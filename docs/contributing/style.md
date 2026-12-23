@@ -35,6 +35,26 @@ Keep this order in a `.c` file:
 
 Link order comes first, because retail fixed it. Do not reorder functions to make a file look nicer.
 
+### Big files
+
+A file of more than 1,500 lines has a contents list at the end of its first comment, and a divider before each group of
+functions. The two use the same words, so a search for the name of a group finds it.
+
+```c
+/* The doors and the water of Orxon.
+
+   In this file, in order:
+     Water: water_update
+     Doors: door_update */
+
+/* ---- Water ---- */
+```
+
+- Behind the name of a group stands its first function. No line numbers: they go stale.
+- `python3 tools/check_sections.py` fails when a list and its file differ. `--write` makes the lists new from the
+  dividers.
+- Text about a group goes on the next lines of the divider's comment, not in the divider.
+
 ## Headers
 
 - Put a type or prototype in `include/`, not in a `.c` file, when two files use it.
@@ -62,6 +82,11 @@ Every function gets one or two short sentences: what it does, and why the C has 
 ```c
 /* Spawns a Screamer at the hero's position. */
 ```
+
+A long function also says how it is built:
+
+- The comment on top says what happens in which order.
+- Each `case` and each part begins with one line: what happens there, and what makes it go on to the next state.
 
 Do:
 

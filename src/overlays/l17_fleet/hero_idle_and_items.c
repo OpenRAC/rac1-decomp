@@ -36,8 +36,6 @@ extern Hero g_hero;
 extern MoveUsage item_usage[];
 extern MoveUsage usage_stats[];
 
-extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
-
 extern int truncate_float_to_s32(float);
 
 extern int fleet_game_mode MACRO_ADDR;

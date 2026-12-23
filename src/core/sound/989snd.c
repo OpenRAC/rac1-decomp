@@ -48,7 +48,6 @@ enum SndIopCommand {
     SND_CMD_GET_MOVIE_NAX = 91
 };
 
-
 /*
  * 989snd.c (0x12DB68-0x12F308): 989 Studios' sound library, the EE half.
  * The path "/usr/local/989snd/ee/989snd.c" is in its messages. Name and
@@ -72,6 +71,7 @@ struct StartSoundWork {
     u8 pad_4[12];
     volatile s32 read_error;
 };
+/* KEPT: as another type here. */
 extern struct StartSoundWork sound_read_work_r __asm__("D_00137C00");
 struct SifClientDataStartSound {
     u8 pad_0[36];
@@ -85,7 +85,8 @@ extern u8 snd_return_buffer1[];
 extern u8 snd_return_buffer2[];
 extern u8 snd_sif_bind_rpc_error_string[];
 extern u8 snd_989_snd_source_file[];
-extern struct SifClientDataStartSound sound_command_client_r __asm__("D_0015ECC0");
+extern struct SifClientDataStartSound sound_command_client;
+/* KEPT: as another type here. */
 extern struct SifClientDataStartSound snd_bank_load_client_r __asm__("D_0015ECE8");
 extern short snd_batch_command_buffers;
 extern short snd_batch_free_bytes;
@@ -95,11 +96,9 @@ extern short snd_batch_return_buffers;
 extern short snd_bank_load_pending;
 extern short snd_bank_load_callback;
 extern s64 snd_bank_load_callback_data MACRO_ADDR;
-extern s32 snd_bank_load_result_r __asm__("D_0015EE00") MACRO_ADDR;
+extern unsigned int snd_bank_load_result MACRO_ADDR;
 extern void sceSifInitRpc(u32);
 extern s32 sceSifBindRpc(struct SifClientDataStartSound *, u32, s32);
-/* KEPT: libc_printf with its real type; its header gives it one argument. */
-extern s32 libc_printf_v(const char *, ...) __asm__("func_00116078");
 extern s32 snd_SendIOPCommandAndWait(s32, s32, void *);
 
 /* Starts the 989snd driver: sets up the two halves of the command, return and stream buffers, connects to its two
@@ -122,16 +121,16 @@ s32 snd_StartSoundSystem(void) {
     sceSifInitRpc(0);
 
     for (;;) {
-        bind_result = sceSifBindRpc(&sound_command_client_r, 0x123456, 0);
+        bind_result = sceSifBindRpc(&sound_command_client, 0x123456, 0);
         if (bind_result < 0) {
-            libc_printf_v((const char *)snd_sif_bind_rpc_error_string, snd_989_snd_source_file, 0x73);
+            libc_printf((const char *)snd_sif_bind_rpc_error_string, snd_989_snd_source_file, 0x73);
             for (;;) {
             }
         }
         command_arg = 10000;
         for (command_arg--; command_arg != -1; command_arg--) {
         }
-        if (sound_command_client_r.server != 0) {
+        if (sound_command_client.server != 0) {
             break;
         }
     }
@@ -139,12 +138,12 @@ s32 snd_StartSoundSystem(void) {
     (*(s32 *)&snd_bank_load_pending) = 0;
     (*(s32 *)&snd_bank_load_callback) = 0;
     snd_bank_load_callback_data = 0;
-    snd_bank_load_result_r = 0;
+    *(s32 *)&snd_bank_load_result = 0;
 
     do {
         bind_result = sceSifBindRpc(&snd_bank_load_client_r, 0x123457, 0);
         if (bind_result < 0) {
-            libc_printf_v((const char *)snd_sif_bind_rpc_error_string, snd_989_snd_source_file, 0x88);
+            libc_printf((const char *)snd_sif_bind_rpc_error_string, snd_989_snd_source_file, 0x88);
             for (;;) {
             }
         }
@@ -187,7 +186,6 @@ extern short snd_return_callback_data; /* its argument (64-bit) */
 /* volatile: retail's compiler keeps its 64-bit accesses out of delay
    slots, so they stay lui-based rather than going through $gp. */
 extern volatile long snd_cd_callback_data_l __asm__("D_0015EDD8") MACRO_ADDR;
-extern unsigned int snd_bank_load_result MACRO_ADDR;
 extern int snd_iop_return_word[];
 extern int snd_GotReturns(void);
 extern void snd_SendCurrentBatch(void);
@@ -263,8 +261,6 @@ int snd_FlushSoundCommands(void) {
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012DFA0);
 
-extern int sound_command_client;
-
 extern char snd_no_return_error_string[];
 
 extern short snd_current_buffer;
@@ -309,7 +305,7 @@ LINKER_REMNANT("asm/remnants/core_text", func_0012E058);
 
 extern short snd_bank_load_pending;
 extern short snd_cd_load_error;
-extern int snd_cd_bank_load_request_a[] __asm__("D_00137C40");
+extern int snd_cd_bank_load_request[];
 extern int snd_bank_load_client;
 extern char snd_bank_load_by_loc_progress_string[];
 extern char snd_bank_load_by_loc_cd_busy_string[];
@@ -329,16 +325,16 @@ unsigned int snd_BankLoadByLoc(int sector, int offset) {
         libc_printf(snd_bank_load_by_loc_cd_busy_string);
         return 0;
     }
-    snd_cd_bank_load_request_a[1] = offset;
+    snd_cd_bank_load_request[1] = offset;
     snd_bank_load_result = 0xFFFFFFFF;
-    snd_cd_bank_load_request_a[0] = sector;
+    snd_cd_bank_load_request[0] = sector;
     while (sce_sif_check_stat_rpc(&snd_bank_load_client) != 0) {
         libc_printf(snd_non_idle_error_string);
         snd_FlushSoundCommands();
         flush_cache(0);
     }
-    if (sif_call_rpc(&snd_bank_load_client, SND_CMD_LOAD_BANK_BY_LOC, 1, snd_cd_bank_load_request_a, 8,
-                     &snd_bank_load_result, 4, 0, 0) < 0) {
+    if (sif_call_rpc(&snd_bank_load_client, SND_CMD_LOAD_BANK_BY_LOC, 1, (int)snd_cd_bank_load_request, 8,
+                     (int)&snd_bank_load_result, 4, 0, 0) < 0) {
         libc_printf(snd_bank_load_by_loc_rpc_error_string);
         *(int *)&snd_cd_load_error = 0x106;
         return 0;
@@ -355,7 +351,6 @@ LINKER_REMNANT("asm/remnants/core_text", func_0012E1B8);
 
 extern short snd_bank_load_callback;
 extern long snd_bank_load_callback_data MACRO_ADDR;
-extern int snd_cd_bank_load_request;
 extern char snd_bank_load_from_ee_progress_string[];
 extern char snd_bank_load_from_ee_cd_busy_string[];
 
@@ -371,7 +366,7 @@ void snd_BankLoadFromEE_CB(int bank, int callback, long data) {
         libc_printf(snd_bank_load_from_ee_cd_busy_string);
         return;
     }
-    snd_cd_bank_load_request = bank;
+    snd_cd_bank_load_request[0] = bank;
     snd_bank_load_result = 0xFFFFFFFF;
     *(int *)&snd_bank_load_callback = callback;
     snd_bank_load_callback_data = data;
@@ -381,8 +376,8 @@ void snd_BankLoadFromEE_CB(int bank, int callback, long data) {
         flush_cache(0);
     }
     *(int *)&snd_bank_load_pending = 1;
-    sif_call_rpc(&snd_bank_load_client, SND_CMD_LOAD_BANK_FROM_EE, 1, &snd_cd_bank_load_request, 4,
-                 &snd_bank_load_result, 4, 0, 0);
+    sif_call_rpc(&snd_bank_load_client, SND_CMD_LOAD_BANK_FROM_EE, 1, (int)&snd_cd_bank_load_request[0], 4,
+                 (int)&snd_bank_load_result, 4, 0, 0);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012E2D8);
@@ -499,6 +494,7 @@ LINKER_REMNANT("asm/remnants/core_text", func_0012E648);
 
 extern unsigned char snd_sync_send_buffer[];
 extern int snd_sync_buffer[];
+/* KEPT: its result is used here. */
 extern int snd_PrepareReturnBuffer_s(int *, int) __asm__("func_0012E038");
 
 /* snd_SendIOPCommandAndWait: sends one command by itself and waits for its answer, which it returns. A batch
@@ -525,9 +521,9 @@ int snd_SendIOPCommandAndWait(int cmd, int size, void *arg) {
         flush_cache(0);
     }
     if (size != 0) {
-        sif_call_rpc(&sound_command_client, cmd, 1, snd_sync_send_buffer, size, snd_sync_buffer, 0xC, 0, 0);
+        sif_call_rpc(&sound_command_client, cmd, 1, (int)snd_sync_send_buffer, size, (int)snd_sync_buffer, 0xC, 0, 0);
     } else {
-        sif_call_rpc(&sound_command_client, cmd, 1, 0, 0, snd_sync_buffer, 0xC, 0, 0);
+        sif_call_rpc(&sound_command_client, cmd, 1, 0, 0, (int)snd_sync_buffer, 0xC, 0, 0);
     }
     while (snd_GotReturns() == 0) {
     }
@@ -552,13 +548,14 @@ extern char snd_send_iop_command_buffer_full_string[];
 extern char snd_no_wait_continuing_string[];
 extern void snd_PostMessage(void);
 
-void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_data) __asm__("func_0012E820");
+/* KEPT: other argument types, no result. */
+void snd_SendIOPCommandNoWait_r(int cmd, int size, unsigned char *data, int cb, long cb_data) __asm__("func_0012E820");
 
 /* snd_SendIOPCommandNoWait: sends a bare command at once when nothing is queued or pending; otherwise waits
    for room in the current batch, appends the command and its data, and records the callback for its reply.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/audio/rpc/snd_send_iop_command_no_wait.c,
    snd_send_iop_command_no_wait. */
-void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_data) {
+void snd_SendIOPCommandNoWait_r(int cmd, int size, unsigned char *data, int cb, long cb_data) {
     int need;
     int tries;
     int held;
@@ -570,11 +567,11 @@ void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_dat
     if (*(int *)&snd_batches_held == 0 && *(int *)&snd_current_buffer == 0 && size == 0 && cb == 0) {
         snd_PrepareReturnBuffer_s(snd_sync_buffer, 1);
         while (sce_sif_check_stat_rpc(&sound_command_client) != 0) {
-            libc_printf_v(snd_non_idle_error_string);
+            libc_printf(snd_non_idle_error_string);
             snd_FlushSoundCommands();
             flush_cache(0);
         }
-        sif_call_rpc(&sound_command_client, cmd, 1, 0, 0, snd_sync_buffer, 0xC, 0, 0);
+        sif_call_rpc(&sound_command_client, cmd, 1, 0, 0, (int)snd_sync_buffer, 0xC, 0, 0);
         return;
     }
     need = size + 4;
@@ -590,13 +587,13 @@ void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_dat
         }
         snd_FlushSoundCommands();
         if (tries == 1) {
-            libc_printf_v(snd_send_iop_command_buffer_full_string, *(int *)&snd_batch_index,
-                          *((int **)&snd_batch_command_buffers)[*(int *)&snd_batch_index]);
+            libc_printf(snd_send_iop_command_buffer_full_string, *(int *)&snd_batch_index,
+                        *((int **)&snd_batch_command_buffers)[*(int *)&snd_batch_index]);
         }
         tries++;
     }
     if (tries != 0) {
-        libc_printf_v(snd_no_wait_continuing_string, tries);
+        libc_printf(snd_no_wait_continuing_string, tries);
     }
     if (held != 0) {
         *(int *)&snd_batches_held = 1;
@@ -617,7 +614,6 @@ void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_dat
     snd_PostMessage();
 }
 
-
 /* Counts one more message in the current batch and sends the batches. */
 void snd_PostMessage(void) {
     int idx = *(int *)&snd_batch_index;
@@ -632,14 +628,9 @@ extern s32 snd_batch_index_sb SDATA(D_0015EDC0);
 extern s32 *snd_batch_command_buffers_sb[2] SDATA(D_0015EDA0);
 extern s32 snd_batch_free_bytes_sb[2] SDATA(D_0015EDA8);
 extern void *snd_batch_return_buffers_sb[2] SDATA(D_0015EDB8);
-extern u8 sound_command_client_sb[] __asm__("D_0015ECC0");
-extern char snd_non_idle_error_string_sb[] __asm__("D_00153E20");
+/* KEPT: called with 3 arguments here. */
 extern void snd_PrepareReturnBuffer_sb(void *, s32, s32 *) __asm__("func_0012E038");
 extern s32 sce_sif_check_stat_rpc(void *);
-extern s32 libc_printf_sb(const char *, ...) __asm__("func_00116078");
-
-extern s32 sif_call_rpc_sb(void *, u32, u32, void *, s32, void *, s32, void (*)(void *),
-                           void *) __asm__("func_0011B4C8");
 
 /* snd_SendCurrentBatch: sends the current batch once the IOP is free, with the buffer for its answers, and
    goes on with the other, empty batch.
@@ -650,20 +641,19 @@ void snd_SendCurrentBatch(void) {
     snd_PrepareReturnBuffer_sb(snd_batch_return_buffers_sb[snd_batch_index_sb],
                                *snd_batch_command_buffers_sb[snd_batch_index_sb],
                                snd_batch_command_buffers_sb[snd_batch_index_sb]);
-    while (sce_sif_check_stat_rpc(sound_command_client_sb) != 0) {
-        libc_printf_sb(snd_non_idle_error_string_sb);
+    while (sce_sif_check_stat_rpc(&sound_command_client) != 0) {
+        libc_printf(snd_non_idle_error_string);
         flush_cache(0);
     }
-    sif_call_rpc_sb(sound_command_client_sb, SND_CMD_BATCH, 1, snd_batch_command_buffers_sb[snd_batch_index_sb],
-                    0x1000 - snd_batch_free_bytes_sb[snd_batch_index_sb],
-                    snd_batch_return_buffers_sb[snd_batch_index_sb],
-                    (*snd_batch_command_buffers_sb[snd_batch_index_sb] << 2) + 8, 0, 0);
+    sif_call_rpc(&sound_command_client, SND_CMD_BATCH, 1, (int)snd_batch_command_buffers_sb[snd_batch_index_sb],
+                 0x1000 - snd_batch_free_bytes_sb[snd_batch_index_sb],
+                 (int)snd_batch_return_buffers_sb[snd_batch_index_sb],
+                 (*snd_batch_command_buffers_sb[snd_batch_index_sb] << 2) + 8, 0, 0);
     next = snd_batch_index_sb != 1;
     snd_batch_index_sb = next;
     *snd_batch_command_buffers_sb[next] = 0;
     snd_batch_free_bytes_sb[next] = 0xFFC;
 }
-
 
 /* Holds the command batches back until snd_release_command_batches. The game does this at the end of each sound
    update, so the commands of a frame go together. */
@@ -714,6 +704,7 @@ void snd_StopAllStreams(void) {
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012ED40);
 
+/* KEPT: other argument types. */
 extern int snd_SendIOPCommandNoWait_l(int, int, void *, int, long) __asm__("func_0012E820");
 
 /* Plays a VAG stream: seven words, the third and fourth each packing two 16-bit
@@ -768,15 +759,13 @@ extern short snd_cd_sync_pending;
 
 extern CdSafeState sound_read_work;
 
-extern int sce_cd_read_v(int, int, int, void *) __asm__("func_00121750");
-
 /* Reads COUNT sectors from SECTOR into BUFFER; through the IOP's stream code when it owns the disc. Returns 0 when it
    cannot start. MODE is that of sceCdRead. */
 int snd_StreamSafeCdRead(int sector, int count, int buffer, void *mode) {
     int local[3];
 
     if (*(int *)&snd_cd_stream_active == 0) {
-        return sce_cd_read_v(sector, count, buffer, mode);
+        return sce_cd_read(sector, count, buffer, mode);
     }
 
     if (snd_StreamSafeCdSync(1) == 1) {
@@ -838,6 +827,7 @@ int snd_StreamSafeCdGetError(void) {
 }
 
 extern short snd_cd_status_callback;
+/* KEPT: called with no arguments here. */
 extern int sce_cd_callback_v(void) __asm__("func_00120978");
 
 /* Sets the function that is called at the end of a read and returns the old one. While the stream code owns the disc it

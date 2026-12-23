@@ -20,6 +20,7 @@
 #include "core/gs/load_image.h"
 #include "enums/game_mode.h"
 #include "enums/hud_icon.h"
+#include "game/render/draw.h"
 
 extern HudIcon *hud_icon_table;
 
@@ -35,6 +36,7 @@ int Hud_GetIconIndex(int icon_id) {
 }
 
 extern HudState hud_state NOT_SDA;
+/* KEPT: called with 4 arguments here. */
 extern char *Hud_HeapAlloc_d(int, int, char *, int) __asm__("func_001FFAB8");
 extern char hud_file_str[];
 extern unsigned char *hud_bank_main MACRO_ADDR;
@@ -76,7 +78,6 @@ void init_hud(void) {
 
 /* Padding: the next function starts at a multiple of 8. */
 __asm__(".section .text\n\tnop\n");
-
 
 /* Bank number bank is now loaded at addr: turns the offsets of its images and palettes into addresses. */
 void LinkHudBank(int bank, int addr) {
@@ -124,7 +125,7 @@ LINKER_REMNANT("asm/remnants/text", func_001FF950);
 
 extern s32 depth_buffer_address MACRO_ADDR;
 extern void LinkHudBank(s32 bank, s32 base);
-extern void Hud_sendTexture_r(u32 data, s32 dbp, s32 psm, s32 wlog, s32 hlog, s32 immediate) __asm__("func_00201348");
+extern void Hud_sendTexture(char *, int, int, int, int, int);
 
 /* Uploads the images of one HUD bank to GS memory, from the depth buffer address up, and records where each one is.
    Bank 0 is linked first when that has not been done yet.
@@ -159,7 +160,7 @@ void Hud_SendResidentBank(s32 bank, s32 base, s32 immediate) {
         width_log2 = hud_state.images[i].width_log2;
         height_log2 = hud_state.images[i].height_log2;
         size = 1 << (width_log2 + height_log2);
-        Hud_sendTexture_r(hud_state.images[i].data, block, GS_PIXELS_8H, width_log2, height_log2, immediate);
+        Hud_sendTexture(hud_state.images[i].data, block, GS_PIXELS_8H, width_log2, height_log2, immediate);
         address += size * 4;
         hud_state.images[i].gs_block = block;
     }
@@ -243,7 +244,6 @@ int show_hud_element(int element, int icon, int init, int update, int draw, int 
 
 extern void set_hud_element_icon(HudElement *, int);
 
-
 /* Starts what waits in this element: the next_ values become the real ones, and init runs. */
 void start_hud_element(HudElement *e) {
     set_hud_element_icon(e, e->next_icon);
@@ -258,7 +258,6 @@ void start_hud_element(HudElement *e) {
     }
     e->pending = 0;
 }
-
 
 /* Lets the element with this id slide out. Returns 0 when there is none. */
 int remove_hud_item(int id) {
@@ -319,7 +318,6 @@ typedef struct {
 #define MESSAGE_SIZE 80
 extern MessageLabel message_text_buffer NOT_SDA;
 extern MessageLabel message_too_long_label NOT_SDA;
-
 
 /* Copies a message into the shared buffer. */
 void copy_text_to_shared_buffer(void *text) {
@@ -445,12 +443,11 @@ extern struct TextureUpload pending_texture_uploads[];
    palette once more, 32x32 at that place. */
 #define UNUSED_BLOCK ((TEXTURE_MEMORY - 0x1000) >> 8)
 
-u64 func_00200248_r(s32 frame_id) __asm__("func_00200248");
 /* get_frame_tex: returns the value of the TEX0 register for a HUD picture. The first time it gives the picture and its
    palette a place in GS memory and queues their upload.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/textbin/gameplay/animation/get_frame_texture.c, get_frame_texture. */
-u64 func_00200248_r(s32 frame_id) {
+u64 GetFrameTex(s32 frame_id) {
     HudFrame *frame;
     HudTexture *palette;
     HudTexture *image;
@@ -569,7 +566,7 @@ void draw_hud_sprite(int tex, int x, int y, int w, int h, int alpha) {
     p = (long *)g_render_packet_cursor;
     p[0] = GIF_REGLIST_END(7);
     p[1] = GS_REGS_SPRITE;
-    p[2] = GetFrameTex(tex);
+    p[2] = (long)GetFrameTex(tex);
     p[3] = GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     p[4] = GS_GREY_WITH_ALPHA(alpha);
     p[5] = 0;
@@ -601,7 +598,7 @@ void draw_hud_sprite_flipped(int tex, int x, int y, int w, int h, int alpha) {
     p = (long *)g_render_packet_cursor;
     p[0] = GIF_REGLIST_END(11);
     p[1] = GS_REGS_QUAD;
-    p[2] = GetFrameTex(tex);
+    p[2] = (long)GetFrameTex(tex);
     p[3] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     p[4] = GS_GREY_WITH_ALPHA(alpha);
     p[5] = tw * 16;
@@ -639,7 +636,7 @@ void draw_hud_sprite_subpixel(int tex, int x, int y, int w, int h, int alpha) {
     p = (long *)g_render_packet_cursor;
     p[0] = GIF_REGLIST_END(7);
     p[1] = GS_REGS_SPRITE;
-    p[2] = GetFrameTex(tex);
+    p[2] = (long)GetFrameTex(tex);
     p[3] = GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     p[4] = GS_GREY_WITH_ALPHA(alpha);
     p[5] = 0;
@@ -672,7 +669,7 @@ void draw_hud_sprite_uv(int tex, int x, int y, int w, int h, int u, int v, int a
     p = (long *)g_render_packet_cursor;
     p[0] = GIF_REGLIST_END(7);
     p[1] = GS_REGS_SPRITE;
-    p[2] = GetFrameTex(tex);
+    p[2] = (long)GetFrameTex(tex);
     p[3] = GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     p[4] = GS_GREY_WITH_ALPHA(alpha);
     p[5] = GS_UV(u, v);
@@ -682,7 +679,6 @@ void draw_hud_sprite_uv(int tex, int x, int y, int w, int h, int u, int v, int a
     p[9] = 0;
     g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 0x50);
 }
-
 
 /* Draws a part of any texture (tex0 is the value of its TEX0 register) as a sprite. Places and the size on the screen
    are in 16ths of a pixel, the size in the texture is its log2. */
@@ -711,7 +707,6 @@ void append_power_of_two_textured_screen_sprite(long tex0, s32 x, s32 y, s32 wid
     p[9] = 0;
     g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 80);
 }
-
 
 /* Draws a texture (tex0 is the value of its TEX0 register) turned by rot around x, y. w and h go from the middle to
    the sides. */
@@ -783,7 +778,7 @@ void draw_hud_sprite_rect(int tex, int x0, int y0, int x1, int y1, int u0, int v
     p = (long *)g_render_packet_cursor;
     p[0] = GIF_REGLIST_END(7);
     p[1] = GS_REGS_SPRITE;
-    p[2] = GetFrameTex(tex);
+    p[2] = (long)GetFrameTex(tex);
     p[3] = GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     p[4] = GS_GREY_WITH_ALPHA(alpha);
     p[5] = GS_UV(u0, v0);
@@ -795,6 +790,7 @@ void draw_hud_sprite_rect(int tex, int x0, int y0, int x1, int y1, int u0, int v
     g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 0x50);
 }
 
+/* KEPT: no result. */
 extern void sceGsSetDefLoadImage_v(void *, int, int, int, int, int, int, int) __asm__("func_00122630");
 
 /* Uploads pixels of 8 bits to block dbp of GS memory, in the form psm: now, or with the next draw packets when
@@ -848,7 +844,6 @@ void Hud_sendTexture(char *data, int dbp, int psm, int width_log2, int height_lo
     }
 }
 
-
 /* Corner of a flat shape: in 16ths of a pixel, or in pixels. */
 #define FLAT_CORNER(x, y, z) GS_XYZ(SCREEN_X(x), SCREEN_Y(y), z)
 #define FLAT_CORNER_PIXELS(x, y, z) GS_XYZ((x) * 16 + g_screen_extent[4] - 16, (y) * 16 + g_screen_extent[5] - 16, z)
@@ -880,7 +875,6 @@ void draw_hud_line(int x0, int y0, int x1, int y1, long color, int subpixel) {
     g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 48);
 }
 
-
 /* draw_hud_line for a filled rectangle. */
 void append_screen_rect_packet(int x0, int y0, int x1, int y1, long color, int subpixel) {
     int *base;
@@ -907,7 +901,6 @@ void append_screen_rect_packet(int x0, int y0, int x1, int y1, long color, int s
     }
     g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 48);
 }
-
 
 /* append_screen_rect_packet at a depth of its own. */
 void draw_hud_rect_depth(int x0, int y0, int x1, int y1, long color, int z, int subpixel) {
@@ -954,7 +947,6 @@ void draw_stretchable_ui_frame(int x, int y, int width, int height, int alpha) {
     draw_hud_sprite_flipped(end, x - 32, y, 32, height, alpha);
 }
 
-extern s32 FontPrintCenterLarge_r(s32, s32, u64, s32, s32) __asm__("func_001F6FD8");
 extern void draw_stretchable_ui_frame(s32, s32, s32, s32, s32);
 void draw_framed_text(s32 x, s32 y, s32 color, s32 text);
 
@@ -970,14 +962,15 @@ void draw_framed_text(s32 x, s32 y, s32 color, s32 text) {
     if (alpha > 80) {
         alpha = 80;
     }
-    text_left = FontPrintCenterLarge_r(x + 1, y + 1, (s64)color & (s64)(s32)0xFF000000, text, -1);
+    text_left = FontPrintCenterLarge(x + 1, y + 1, (s64)color & (s64)(s32)0xFF000000, text, -1);
     left = text_left - 32;
     draw_stretchable_ui_frame(left, y - 8, (x - left) * 2, 32, alpha);
-    FontPrintCenterLarge_r(x, y, color, text, -1);
+    FontPrintCenterLarge(x, y, color, text, -1);
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00201AE0);
 
+/* KEPT: as another type here. */
 extern union PacketCursor g_render_packet_cursor_r __asm__("D_00161000") MACRO_ADDR;
 extern s32 pal_mode MACRO_ADDR;
 extern s32 draw_buffer_address MACRO_ADDR;

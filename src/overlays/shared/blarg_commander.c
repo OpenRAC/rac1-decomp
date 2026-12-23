@@ -140,8 +140,6 @@ extern float g_frame_time MACRO_ADDR;
 
 extern int truncate_float_to_s32(float);
 
-extern void InitKnockback_v(float, void *, void *, int, int, int) __asm__("func_L00_0025D5B0");
-
 #define PILOT_BALL_RADIUS 0.7f /* also how far its middle is above Moby.pos */
 #define PILOT_GRAVITY 40.0f /* per second per second */
 #define PILOT_DRAG 100.0f /* the same, on its way over the ground */
@@ -188,7 +186,7 @@ void start_blarg_commander_knockback(void *helicopter, struct Moby *m) {
     vars->knockback.unk_3D = 0;
     vars->knockback.flags = 1;
     split_hit_push(push, &yaw, &vars->knockback.speed, &vars->knockback.rise_speed);
-    InitKnockback_v(yaw, m, &vars->knockback, PILOT_ANIM_THROWN, 5, 2);
+    InitKnockback(m, &vars->knockback, yaw, PILOT_ANIM_THROWN, 5, 2);
     vars->knockback.end_speed = g_frame_time + g_frame_time; /* 2 per second */
     vars->knockback.top_anim_time = -1.0f;
     vars->knockback.land_anim_time = -1.0f;

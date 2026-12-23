@@ -11,6 +11,21 @@
  * Also here: frog spawners, containment tubes, electric fences, spark emitters, help hints and breakable props. The
  * commandos of the file name are in overlays/shared/space_commando_and_door_lock.c. Times in seconds are for 60
  * frames a second. More in docs/game/blarg_station.md.
+ *
+ * In this file, in order:
+ *   Meshes with two textures: draw_dual_texture_50_quad_mesh
+ *   Frog spawner: frog_spawner_update
+ *   Containment tube: containment_tube_update
+ *   Warship pieces: warship_piece_update
+ *   Fred, the scientist: fred_update
+ *   Escape countdown: countdown_sequence_update
+ *   Shuttle: ShuttleUpdate
+ *   Red button: red_button_update
+ *   Electric fence: electric_fence_update
+ *   Help hints: Level6_UpdateHelpHints
+ *   Spark emitter: spark_emitter_update
+ *   Sparks on the infobot: infobot_sparks_update_l06
+ *   Breakable props: orange_prop_update
  */
 #include "common.h"
 #include "enums/item_id.h"
@@ -133,6 +148,8 @@ extern short dual_mesh50_corner_indices[][4][2];
 extern float dual_mesh50_verts[][4];
 extern char dual_mesh50_centers[][16];
 extern char dual_mesh50_normals[][16];
+
+/* ---- Meshes with two textures ---- */
 
 /*
  * Draws a mesh of 50 quads twice, with two textures. The first one slides as the camera turns.
@@ -565,10 +582,10 @@ void containment_tube_update(Moby *moby) {
                  * BUG: an empty tube gets here too when the hero is near, and then reads the moby before the first one.
                  */
                 if (vars->is_whole == 1 && vec_distance_xy(&moby->pos, &blarg_mobys[vars->contents].pos) > 0.1f) {
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                     containment_tube_break(moby, 1);
                 }
-                ApproachWithVelocity(&vars->camera_blend, &vars->camera_blend_velocity, 1.0f, g_frame_time_sq,
+                ApproachWithVelocity(&vars->camera_blend, 1.0f, &vars->camera_blend_velocity, g_frame_time_sq,
                                      g_frame_time_sq, g_frame_time * 1.5f);
                 /* The camera goes from the tube to 2 units behind the hero. rot is that place, hero_rot its angles. */
                 {
@@ -989,7 +1006,7 @@ void fred_update(Moby *moby) {
                 FredVec camera_end_rotation = {0.07f, 0.13f, -1.21f};
                 FredVec pos;
                 FredVec rot;
-                ApproachWithVelocity(&vars->camera_blend, &vars->camera_blend_velocity, 1.0f, g_frame_time_sq * 0.1f,
+                ApproachWithVelocity(&vars->camera_blend, 1.0f, &vars->camera_blend_velocity, g_frame_time_sq * 0.1f,
                                      g_frame_time_sq * 0.1f, g_frame_time * 0.1f);
                 if (vars->camera_blend > 0.1f) {
                     iris_door_open(&blarg_mobys[vars->rail_door]);
@@ -1858,7 +1875,7 @@ int update_shuttle_path_ride(Moby *moby, int route) {
     moby->scale = moby->pclass->scale * (vars->start_scale - (vars->start_scale - vars->end_scale) * vars->progress);
     if (vars->progress > 0.8f) {
         rate = g_frame_time_sq * DEG(720);
-        SteerAngleWithVelocity(&vars->sway, &vars->sway_velocity, DEG(180), rate, rate, g_frame_time * DEG(360));
+        SteerAngleWithVelocity(&vars->sway, DEG(180), &vars->sway_velocity, rate, rate, g_frame_time * DEG(360));
     }
     /* The point before counts too, in case a frame skips one. A mark is used only once. */
     marker = truncate_float_to_s32(camera_path->points[camera_index].w);
@@ -2182,7 +2199,7 @@ void red_button_update(Moby *m) {
             break;
         case RED_BUTTON_OPENS: {
             float turn;
-            ApproachWithVelocity(&vars->time, &vars->time_velocity, 1.0f, g_frame_time_sq, g_frame_time_sq,
+            ApproachWithVelocity(&vars->time, 1.0f, &vars->time_velocity, g_frame_time_sq, g_frame_time_sq,
                                  g_frame_time);
             turn = vars->time_velocity * DEG(45);
             m->rot.x = FastAddRots(m->rot.x, turn);
@@ -2240,7 +2257,7 @@ void red_button_update(Moby *m) {
                 blarg_fade_level = 1.0f - sweep;
             }
             sweep = vars->time;
-            ApproachWithVelocity(&vars->time, &vars->time_velocity, 2.0f, g_frame_time_sq, g_frame_time_sq,
+            ApproachWithVelocity(&vars->time, 2.0f, &vars->time_velocity, g_frame_time_sq, g_frame_time_sq,
                                  g_frame_time * 0.5f);
             qcopy(&view_a, &blarg_cuboids[vars->camera_cuboid].pos);
             view_a.z = view_a.z + vars->time * 18.0f;
@@ -2279,7 +2296,7 @@ void red_button_update(Moby *m) {
             }
             break;
         case RED_BUTTON_HOLDS:
-            ApproachWithVelocity(&vars->time, &vars->time_velocity, 2.0f, g_frame_time_sq, g_frame_time_sq,
+            ApproachWithVelocity(&vars->time, 2.0f, &vars->time_velocity, g_frame_time_sq, g_frame_time_sq,
                                  g_frame_time + g_frame_time);
             /* Here view_b is the place of the camera and view_a its angles; before this it is the other way round. */
             qcopy(&view_b, &blarg_cuboids[vars->hero_cuboid].pos);
@@ -2565,7 +2582,7 @@ void electric_fence_hit_test(Moby *moby) {
     FastVecAdd(from, from, &moby->pos);
     transform_vector_by_basis(to, to, &moby->rot_row0);
     FastVecAdd(to, to, &moby->pos);
-    coll_line(from, to, 0, (int)moby, (int)&hit);
+    coll_line(from, to, 0, moby, &hit);
     from[0] = electric_fence_collision_local_x_offset;
     from[1] = -electric_fence_collision_local_y_offset;
     from[2] = electric_fence_collision_local_z_offset;
@@ -2576,7 +2593,7 @@ void electric_fence_hit_test(Moby *moby) {
     FastVecAdd(from, from, &moby->pos);
     transform_vector_by_basis(to, to, &moby->rot_row0);
     FastVecAdd(to, to, &moby->pos);
-    coll_line(from, to, 0, (int)moby, (int)&hit);
+    coll_line(from, to, 0, moby, &hit);
 }
 
 extern float electric_fence_matrix_scale SDATA(electric_fence_matrix_scale);
@@ -2664,7 +2681,6 @@ struct HelpHintVars {
     s32 commando; /* 0x28: the Taunter hints come once it is dead */
     s32 trespasser_pad; /* 0x2C */
 };
-
 
 /*
  * Shows the help messages of the level: gliding, the Gadgebots, their device, and the Taunter.
@@ -3017,7 +3033,7 @@ void orange_prop_update(Moby *moby) {
             break;
         case PROP_BREAKS: {
             Moby *broken;
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             spawn_proximity_gated_bolts(moby);
             SpawnBreakFragment(moby, ORANGE_PROP_SHARD, &moby->pos, &moby->rot, 0, 0, 0.0f, blarg_zero_vec,
                                blarg_zero_vec, blarg_zero_vec);
@@ -3056,7 +3072,7 @@ void blue_prop_update(Moby *moby) {
             break;
         case PROP_BREAKS: {
             Moby *broken;
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             spawn_proximity_gated_bolts(moby);
             SpawnBreakFragment(moby, BLUE_PROP_SHARD, &moby->pos, &moby->rot, 0, 0, 0.0f, blarg_zero_vec,
                                blarg_zero_vec, blarg_zero_vec);

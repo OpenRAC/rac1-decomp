@@ -3,7 +3,7 @@
    (PAD_STICK_FLICK): pushed within 4 frames, or turned by 55 degrees within 5; and it repeats a button that is held,
    for pads with rep_rate.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/input/pad/process_pad_input.c, process_pad_input. */
-void func_002181F0_r(PadState *pad, u8 *data, s32 size) {
+void process_pad_input(PadState *pad, u8 *data, s32 size) {
     float stick[2];
     s32 i, j, k;
     s32 held;

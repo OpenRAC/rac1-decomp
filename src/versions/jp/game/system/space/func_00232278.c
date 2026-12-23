@@ -27,7 +27,7 @@ void initialize_level_runtime(void) {
     gFade = 1.0f;
     g_hero_moby = 0;
     current_vu_chain = 0x100000;
-    frame_drawing_stops_m = 0;
+    frame_drawing_stops = 0;
     white_fade_level = 0;
     InitMemSlots();
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_base;

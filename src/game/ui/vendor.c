@@ -38,7 +38,7 @@
 #include "structs/draw.h"
 #include "enums/item_id.h"
 
-extern void truncate_float_to_s32(float);
+extern int truncate_float_to_s32(float);
 
 #define VENDOR_TEXT_COLOUR 0x80F0F0F0L
 
@@ -76,7 +76,7 @@ void render_capture_scrolling_text(char *text, s32 start_x, s32 start_y, f32 sca
 
     blink_next_glyph = 0;
     cursor_text = text;
-    texture = GetFrameTex(GetIconFrame(HUD_ICON_VENDOR_FONT, 0));
+    texture = (long)GetFrameTex(GetIconFrame(HUD_ICON_VENDOR_FONT, 0));
     cursor_x = start_x;
     cursor_y = start_y;
 
@@ -180,11 +180,8 @@ void format_with_thousands(void *text, int value) {
     }
 }
 
-
 extern ItemInfo item_info_table[];
 extern VendorItemPrice vendor_item_prices[];
-
-extern void draw_framebuffer_rect_u(int, int, int, int, int, int, unsigned int) __asm__("func_001FBAB8");
 
 /* The row of icons of everything for sale. Up to seven stand still and the frame moves; with more the row moves under
    the frame in the middle. */
@@ -210,7 +207,7 @@ void render_vendor_item_icon_strip_pass(void) {
         frame_x = vendor_state.selected * VENDOR_ITEM_WIDTH;
         color = ((absolute_int(((vendor_state.timer * 4) & 0x3F) - 32) + 64) * 0x10202) | 0x80000000;
         draw_framebuffer_rect(frame_x + 8, 2, frame_x + 64, 58, 512, 128, color);
-        draw_framebuffer_rect_u(frame_x + 10, 4, frame_x + 62, 56, 512, 128, 0x80000000);
+        draw_framebuffer_rect(frame_x + 10, 4, frame_x + 62, 56, 512, 128, 0x80000000);
         if (vendor_state.row_count > 0) {
             do {
                 is_ammo = &vendor_state.rows[row].is_ammo;
@@ -234,7 +231,7 @@ void render_vendor_item_icon_strip_pass(void) {
             draw_framebuffer_rect(176, 2, 232, 58, 512, 128,
                                   ((absolute_int(((vendor_state.timer * 4) & 0x3F) - 32) + 64) * 0x10202) -
                                       (s32)0x80000000);
-            draw_framebuffer_rect_u(178, 4, 230, 56, 512, 128, 0x80000000);
+            draw_framebuffer_rect(178, 4, 230, 56, 512, 128, 0x80000000);
         }
         x = vendor_state.row_scroll - 100;
         i = -2;
@@ -255,10 +252,9 @@ void render_vendor_item_icon_strip_pass(void) {
     }
 }
 
-
 extern void format_with_thousands(void *, int);
 
-extern unsigned char item_available_b[] __asm__("D_0013D5C8") NOT_SDA;
+extern unsigned char item_available[] NOT_SDA;
 
 #define OLD_PRICE_COLOUR 0x80808080L
 
@@ -302,13 +298,13 @@ void render_vendor_item_details_pass(void) {
         FontPrintSmall(6, 8, VENDOR_TEXT_COLOUR,
                        msg_string(item_info_table[vendor_state.rows[vendor_state.selected].item].name_id), -1);
         format_with_thousands(text, vendor_item_prices[vendor_state.rows[vendor_state.selected].item].price);
-        font_print_right_small(118, 101, item_available_b[ITEM_PERSUADER] ? OLD_PRICE_COLOUR : VENDOR_TEXT_COLOUR, text,
+        font_print_right_small(118, 101, item_available[ITEM_PERSUADER] ? OLD_PRICE_COLOUR : VENDOR_TEXT_COLOUR, text,
                                -1);
-        if (item_available_b[ITEM_PERSUADER] != 0) {
+        if (item_available[ITEM_PERSUADER] != 0) {
             width = measure_text_width_regular((unsigned char *)text, -1);
             strike_out_price(width);
             format_with_thousands(text,
-                                  item_available_b[ITEM_PERSUADER]
+                                  item_available[ITEM_PERSUADER]
                                       ? vendor_item_prices[vendor_state.rows[vendor_state.selected].item].discount_price
                                       : vendor_item_prices[vendor_state.rows[vendor_state.selected].item].price);
             font_print_right_small(118, 85, VENDOR_TEXT_COLOUR, text, -1);
@@ -381,7 +377,6 @@ void render_vendor_buy_label_pass(char *unused, int width, int height) {
 extern int weapon_ammo_counts[];
 extern int gBolts MACRO_ADDR;
 
-
 /* The screen of the exit button: what Triangle does now. During a purchase it is only there for ammo that the player
    can pay for and has room for. KEPT: the two tests for ammo; one test in their place changes the code. */
 void draw_vendor_exit_label(void) {
@@ -419,7 +414,6 @@ LINKER_REMNANT("asm/remnants/text", func_0023A5D8);
 
 extern s32 vendor_flash_timers[];
 extern s32 vendor_scroll_timers[];
-extern void VU1_addGSregister_r(s32, u64) __asm__("func_00234C98");
 
 /* Makes a screen look like an old monitor: noise that flashes now and then, and a bright band that moves down.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -435,7 +429,7 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
     f32 overlay_height;
     s32 overlay_width;
 
-    VU1_addGSregister_r(GS_REG_TEST, GS_DEPTH_ALWAYS | GS_FAIL_DEPTH | GS_TEST_ALPHA_ALWAYS);
+    VU1_addGSregister(GS_REG_TEST, (u64)(GS_DEPTH_ALWAYS | GS_FAIL_DEPTH | GS_TEST_ALPHA_ALWAYS));
     if (vendor_flash_timers[pass_index] != 0 || pass_index == VENDOR_SCREEN_STATUS) {
         if (vendor_flash_timers[pass_index] != 0) {
             vendor_flash_timers[pass_index] += 2;
@@ -451,11 +445,11 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
         random_v = random_integer_below(200);
         zero_offset = 0.0f;
         flash_opacity = 128 - absolute_int(flash_timer - 128);
-        VU1_addGSregister_r(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+        VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
         flash_opacity *= 2;
         if (flash_opacity > 128)
             flash_opacity = 128;
-        VU1_addGSregister_r(GS_REG_ALPHA, ((u64)flash_opacity << 32) | GS_BLEND_ADD_FIXED);
+        VU1_addGSregister(GS_REG_ALPHA, (u64)(((u64)flash_opacity << 32) | GS_BLEND_ADD_FIXED));
         append_subpixel_textured_screen_quad(
             0.0f, 0.0f, capture_width, capture_height, random_u + zero_offset, random_v + zero_offset,
             capture_width + random_u, capture_height + random_v, 0x808080, GetEffectTex(EFFECT_TEXTURE_VENDOR_NOISE));
@@ -466,8 +460,8 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
     if (vendor_flash_timers[pass_index] == 0 && random_integer_below(700) == 0) {
         vendor_flash_timers[pass_index] = 2;
     }
-    VU1_addGSregister_r(GS_REG_CLAMP, GS_CLAMP_REPEAT);
-    VU1_addGSregister_r(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
+    VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
+    VU1_addGSregister(GS_REG_ALPHA, (u64)(GS_BLEND_MIX | GS_BLEND_FIXED(128)));
     if (pass_index > VENDOR_SCREEN_STATUS) {
         if (vendor_scroll_timers[pass_index] != 0) {
             vendor_scroll_timers[pass_index] += 2;
@@ -526,11 +520,12 @@ extern int vendor_screens_grow_step SDATA(vendor_screens_grow_step);
 extern int pal_mode MACRO_ADDR;
 extern long capture_texture_tex0 MACRO_ADDR;
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+/* KEPT: called with one argument here. */
 extern void update_scrolling_status_message_r(char *) __asm__("func_00239838");
 extern void render_vendor_item_details_pass_r(char *) __asm__("func_00239CF8");
 extern void draw_vendor_shopkeeper_r(char *) __asm__("func_00239948");
 extern void render_vendor_buy_label_pass(char *, int, int);
+/* KEPT: called with one argument here. */
 extern void draw_vendor_exit_label_r(char *) __asm__("func_0023A478");
 extern void render_vendor_item_icon_strip_pass_r(char *) __asm__("func_00239A00");
 
@@ -627,8 +622,8 @@ void draw_vendor_screens(char *vendor) {
         tex0 = capture_texture_tex0;
         if (pal_mode != 0) {
             append_subpixel_textured_screen_quad(left, top, width, height, 0, 0, (int)(texture_width - 1.0f),
-                                                 truncate_float_to_s32_r(texture_height * 0.92857146f - 1.0f),
-                                                 0x80808080, tex0);
+                                                 truncate_float_to_s32(texture_height * 0.92857146f - 1.0f), 0x80808080,
+                                                 tex0);
         } else {
             append_subpixel_textured_screen_quad(left, top, width, height, 0, 0, (int)(texture_width - 1.0f),
                                                  (int)(texture_height - 1.0f), 0x80808080, tex0);
@@ -677,14 +672,13 @@ extern ZoneBox *water_height_boxes MACRO_ADDR;
 extern SurfaceHeightTile *surface_height_tiles MACRO_ADDR;
 extern int water_box_count MACRO_ADDR;
 extern SurfaceHeightGrid surface_height_grid;
-extern int truncate_float_to_s32_i(float) __asm__("func_001FA898");
 
 /* Which piece of water is this point in? Looks at the box around each, and then at the parts of it that have water. -1
    none. */
 int find_water_at_point(float x, float y, float z) {
-    int ix = truncate_float_to_s32_i(x * 1024.0f);
-    int iy = truncate_float_to_s32_i(y * 1024.0f);
-    int iz = truncate_float_to_s32_i(z * 1024.0f);
+    int ix = truncate_float_to_s32(x * 1024.0f);
+    int iy = truncate_float_to_s32(y * 1024.0f);
+    int iz = truncate_float_to_s32(z * 1024.0f);
     ZoneBox *box = water_height_boxes;
     int i;
 
@@ -701,9 +695,8 @@ int find_water_at_point(float x, float y, float z) {
             continue;
         }
         tile = &surface_height_tiles[i];
-        column =
-            truncate_float_to_s32_i((x - (tile->x + surface_height_grid.origin_x)) / surface_height_grid.cell_width);
-        row = truncate_float_to_s32_i((y - (tile->y + surface_height_grid.origin_y)) / surface_height_grid.cell_height);
+        column = truncate_float_to_s32((x - (tile->x + surface_height_grid.origin_x)) / surface_height_grid.cell_width);
+        row = truncate_float_to_s32((y - (tile->y + surface_height_grid.origin_y)) / surface_height_grid.cell_height);
         bit = 1 << (((column >> 2) & 3) | (row & 12));
         if (tile->used_parts & bit) {
             return i;
@@ -718,8 +711,6 @@ __asm__(".section .text\n\tnop\n\tnop\n\tnop\n");
 LINKER_REMNANT("asm/remnants/text", func_0023B1E8);
 
 extern s32 surface_height_layer SDATA(surface_height_layer);
-
-extern void fast_vec_normalize_r(f32 *, f32 *, f32) __asm__("func_001F9DC0");
 
 /* Gives the height of the waves at a point, and the direction that is up there. Both outputs may be 0. Returns 0 when
    the point is not over water.
@@ -753,8 +744,8 @@ s32 get_water_height(f32 *height, f32 *normal, f32 x, f32 y, f32 z) {
     fraction_y += surface_height_grid.origin_y;
     fraction_x = x - fraction_x;
     fraction_y = y - fraction_y;
-    column = truncate_float_to_s32_i(fraction_x / surface_height_grid.cell_width);
-    row = truncate_float_to_s32_i(*&fraction_y / surface_height_grid.cell_height);
+    column = truncate_float_to_s32(fraction_x / surface_height_grid.cell_width);
+    row = truncate_float_to_s32(*&fraction_y / surface_height_grid.cell_height);
     fraction_x -= IntToFloat(column) * surface_height_grid.cell_width;
     weight_x = fraction_x / surface_height_grid.cell_width;
     fraction_y -= IntToFloat(row) * surface_height_grid.cell_height;
@@ -795,7 +786,7 @@ s32 get_water_height(f32 *height, f32 *normal, f32 x, f32 y, f32 z) {
         y_tangent[2] = h01 - h00;
         y_tangent[3] = 1.0f;
         FastVecCross(normal, x_tangent, y_tangent);
-        fast_vec_normalize_r(normal, normal, 1.0f);
+        fast_vec_normalize(normal, normal, 1.0f);
     }
     return 1;
 }

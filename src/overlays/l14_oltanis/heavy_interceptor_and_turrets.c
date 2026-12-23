@@ -15,7 +15,17 @@
    shoot.
 
    Times are in ticks of 1/60 second; scale_ticks makes frames of them. The numbers after the declarations are the
-   values in the PAL game. */
+   values in the PAL game.
+
+   In this file, in order:
+     Platform that goes along a path (moby 903): path_platform_update_l14
+     Heavy interceptor: a flying searchlight that calls turrets (moby 8): blarg_heavy_interceptor_update
+     Machine-gun turret (moby 30): machinegun_turret_update
+     Hovertank that throws bombs (moby 31): hovertank_update
+     Burning piece of a hovertank (moby 81): hovertank_piece_update
+     Robots that chase the hero on the grind rails (moby 211): rail_racer_update
+     Platform that leans towards the hero (moby 309): tilting_platform_update
+     Electricity across the grind rails (moby 386): rail_electricity_update */
 #include "common.h"
 #include "callees.h"
 #include "structs/records.h"
@@ -253,7 +263,7 @@ void path_platform_update_l14(struct Moby *m) {
                 Vec4A *from;
 
                 if (!voice_is_playing(m, vars->voice)) {
-                    vars->voice = Moby_PlaySound(0, VOICE_LOOPS, (int)m);
+                    vars->voice = Moby_PlaySound(0, VOICE_LOOPS, m);
                 }
                 vars->speed += vars->target_speed * g_frame_time;
                 if (absolute_float(vars->speed) > absolute_float(vars->target_speed)) {
@@ -290,9 +300,9 @@ void path_platform_update_l14(struct Moby *m) {
                     FastVecScale(step.f, step.f, frac);
                     FastVecAdd(goal.f, step.f, from);
                 }
-                Spring(&m->pos.x, &vars->velocity.x, goal.f[0], 0.005f, 0.2f, 0.0f);
-                Spring(&m->pos.y, &vars->velocity.y, goal.f[1], 0.005f, 0.2f, 0.0f);
-                Spring(&m->pos.z, &vars->velocity.z, goal.f[2], 0.005f, 0.2f, 0.0f);
+                Spring(&m->pos.x, goal.f[0], &vars->velocity.x, 0.005f, 0.2f, 0.0f);
+                Spring(&m->pos.y, goal.f[1], &vars->velocity.y, 0.005f, 0.2f, 0.0f);
+                Spring(&m->pos.z, goal.f[2], &vars->velocity.z, 0.005f, 0.2f, 0.0f);
                 vars->rise = m->pos.z - old_pos.f[2];
             }
             break;
@@ -323,11 +333,10 @@ void ease_path_mover_to_endpoint(struct Moby *moby) {
     } else {
         qcopy(goal, &path->points[0]);
     }
-    Spring(&moby->pos.x, &vars->velocity.x, goal[0], 0.005f, 0.2f, 0.0f);
-    Spring(&moby->pos.y, &vars->velocity.y, goal[1], 0.005f, 0.2f, 0.0f);
-    Spring(&moby->pos.z, &vars->velocity.z, goal[2], 0.005f, 0.2f, 0.0f);
+    Spring(&moby->pos.x, goal[0], &vars->velocity.x, 0.005f, 0.2f, 0.0f);
+    Spring(&moby->pos.y, goal[1], &vars->velocity.y, 0.005f, 0.2f, 0.0f);
+    Spring(&moby->pos.z, goal[2], &vars->velocity.z, 0.005f, 0.2f, 0.0f);
 }
-
 
 /* ---- Heavy interceptor: a flying searchlight that calls turrets (moby 8) ---- */
 
@@ -432,8 +441,6 @@ extern VoicePoolRow voice_pool;
 
 /* KEPT: with the declaration of the headers the float goes as a double. Does nothing in this game. */
 extern void Profile_Mark_v(void *, float) __asm__("func_001E9768");
-/* KEPT: with the arguments in the order of the header the code of the call has another order */
-extern f32 Spring_r(f32 *value, f32 goal, f32 *velocity, f32, f32, f32) __asm__("func_L00_0025C918");
 
 void activate_waiting_turrets_in_group(s32 group);
 int try_retract_turret_group(int group);
@@ -505,6 +512,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
     int path_seg;
     float path_t;
 
+    /* A chicken now. */
     if (vars->info.morph == MORPH_DONE) {
         vars->draw_flags = 0;
         DeleteMoby(m);
@@ -534,6 +542,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
         vars->aiming = 0;
     }
     switch (m->state) {
+        /* Once: its values. One without all of its paths and turrets is deleted. */
         case INTERCEPTOR_STARTS:
             ((MobyTargetInfo *)get_moby_target_info_lvl(m))->morph = MORPH_ALLOWED;
             if (vars->draws_group == 1) {
@@ -582,6 +591,8 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             m->state = INTERCEPTOR_PATROLS;
             m->command = 0; /* it does not burn */
             break;
+        /* Flies along the patrol path while its light goes along the aim path. The light finds what it touches with
+           two spheres. */
         case INTERCEPTOR_PATROLS: {
             int found;
             int hit;
@@ -605,8 +616,8 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                 qcopy(w, &vars->light_pos);
                 Profile_Mark_v(w, vars->light_size * 0.8f);
                 Profile_Mark_v(v, vars->light_size * 0.48f);
-                if (coll_sphere_mobys(vars->light_size * 0.48f, v, 0, 0, 0) ||
-                    coll_sphere_mobys(vars->light_size * 0.9f, w, 0, 0, 0)) {
+                if (coll_sphere_mobys(v, vars->light_size * 0.48f, 0, 0, 0) ||
+                    coll_sphere_mobys(w, vars->light_size * 0.9f, 0, 0, 0)) {
                     struct Moby *t = oltanis_coll_hit.moby;
 
                     if (t == g_hero_moby ||
@@ -621,6 +632,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             }
         }
             /* fall through */
+        /* One frame: wakes the turrets. */
         case INTERCEPTOR_FINDS: {
             s32 voice = vars->voice;
 
@@ -631,6 +643,8 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             vars->track_timer = scale_ticks(blarg_heavy_interceptor_target_tracking_duration_frames_gp);
             break;
         }
+        /* The light follows the target for a while and it stays on the patrol path. Then, or without a target, it
+           flees. */
         case INTERCEPTOR_FOLLOWS:
             m->glow_color = 0xFF000000 | (blarg_heavy_interceptor_tracking_and_group_wait_glow_blue_gp << 16) |
                             (blarg_heavy_interceptor_tracking_and_group_wait_glow_green_gp << 8) |
@@ -648,9 +662,9 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                 } else {
                     v[2] -= 0.5f;
                 }
-                Spring(&vars->aim_point.x, &vars->aim_vel.x, v[0], 0.003f, 0.2f, 0.0f);
-                Spring(&vars->aim_point.y, &vars->aim_vel.y, v[1], 0.003f, 0.2f, 0.0f);
-                Spring(&vars->aim_point.z, &vars->aim_vel.z, v[2], 0.003f, 0.2f, 0.0f);
+                Spring(&vars->aim_point.x, v[0], &vars->aim_vel.x, 0.003f, 0.2f, 0.0f);
+                Spring(&vars->aim_point.y, v[1], &vars->aim_vel.y, 0.003f, 0.2f, 0.0f);
+                Spring(&vars->aim_point.z, v[2], &vars->aim_vel.z, 0.003f, 0.2f, 0.0f);
                 update_blarg_heavy_interceptor_patrol_path_position(m);
                 if ((s8)vars->target->state < 0 || FastDecTimer(&vars->track_timer)) {
                     vars->flee_along = 0.0f;
@@ -665,6 +679,8 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                 m->state = INTERCEPTOR_FLEES;
             }
             /* fall through */
+        /* The siren and the swaying are for the state before too. Fleeing: along the flee path until the turrets can
+           go down. */
         case INTERCEPTOR_FLEES:
             m->glow_color = 0xFF000000 | (blarg_heavy_interceptor_tracking_and_group_wait_glow_blue_gp << 16) |
                             (blarg_heavy_interceptor_tracking_and_group_wait_glow_green_gp << 8) |
@@ -690,8 +706,8 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                     m, blarg_heavy_interceptor_group_wait_return_path_position_easing_factor_gp,
                     blarg_heavy_interceptor_group_wait_return_path_traversal_speed_gp, 1.0f);
                 if (vars->pitch != 0.0f || vars->yaw != 0.0f) {
-                    Spring_r(&vars->pitch, 0.0f, &vars->pitch_vel, 0.004f, 0.2f, 0.0f);
-                    Spring_r(&vars->yaw, 0.0f, &vars->yaw_vel, 0.004f, 0.2f, 0.0f);
+                    Spring(&vars->pitch, 0.0f, &vars->pitch_vel, 0.004f, 0.2f, 0.0f);
+                    Spring(&vars->yaw, 0.0f, &vars->yaw_vel, 0.004f, 0.2f, 0.0f);
                     if (absolute_float(vars->pitch) < 0.0001f) {
                         vars->pitch = 0.0f;
                     }
@@ -713,6 +729,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                 }
             }
             break;
+        /* Along the flee path to its start. Then it takes the nearest place on the aim path. */
         case INTERCEPTOR_COMES_BACK:
             update_blarg_heavy_interceptor_oscillation_and_patrol_heading(m);
             move_heavy_interceptor_on_flee_path(m, 0.01f, 5.0f, -1.0f);
@@ -728,6 +745,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                 m->state = INTERCEPTOR_JOINS_PATROL;
             }
             break;
+        /* Flies to the place on the patrol path that belongs to that. There it patrols again. */
         case INTERCEPTOR_JOINS_PATROL: {
             int i;
             int n;
@@ -751,25 +769,26 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             path_seg = 0;
             path_t = 0.0f;
             sample_path(patrol, v, &path_seg, &path_t, loops, along);
-            Spring(&m->pos.x, &vars->pos_vel.x, v[0], 0.005f,
+            Spring(&m->pos.x, v[0], &vars->pos_vel.x, 0.005f,
                    l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
-            Spring(&m->pos.y, &vars->pos_vel.y, v[1], 0.005f,
+            Spring(&m->pos.y, v[1], &vars->pos_vel.y, 0.005f,
                    l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
-            Spring(&m->pos.z, &vars->pos_vel.z, v[2], 0.005f,
+            Spring(&m->pos.z, v[2], &vars->pos_vel.z, 0.005f,
                    l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
             update_blarg_heavy_interceptor_aim_transforms(m, 0);
             if (fast_vec_dist(&m->pos, v) < 0.5f) {
                 m->state = INTERCEPTOR_PATROLS;
             }
             sample_path(oltanis_paths[vars->aim_path], v, &vars->aim_seg, &vars->aim_along, vars->path_loops, 0.0f);
-            Spring(&vars->aim_point.x, &vars->aim_vel.x, v[0], l14_blarg_heavy_interceptor_path_easing_error_gain,
+            Spring(&vars->aim_point.x, v[0], &vars->aim_vel.x, l14_blarg_heavy_interceptor_path_easing_error_gain,
                    l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
-            Spring(&vars->aim_point.y, &vars->aim_vel.y, v[1], l14_blarg_heavy_interceptor_path_easing_error_gain,
+            Spring(&vars->aim_point.y, v[1], &vars->aim_vel.y, l14_blarg_heavy_interceptor_path_easing_error_gain,
                    l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
-            Spring(&vars->aim_point.z, &vars->aim_vel.z, v[2], l14_blarg_heavy_interceptor_path_easing_error_gain,
+            Spring(&vars->aim_point.z, v[2], &vars->aim_vel.z, l14_blarg_heavy_interceptor_path_easing_error_gain,
                    l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
             break;
         }
+        /* Once: wakes the turrets, explodes, and is thrown away from the hero with a spin. */
         case INTERCEPTOR_DIES: {
             s32 voice;
             float ang;
@@ -806,6 +825,8 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             flicker_falling_interceptor_beam(m);
             return;
         }
+        /* Falls until it hits something, its time is over or it is out of the level. It explodes a second time, with
+           smoke on the way. */
         case INTERCEPTOR_FALLS: {
             int i;
 
@@ -834,7 +855,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                 DeleteMoby(m);
                 return;
             }
-            if (FastDecTimer(&vars->fall_timer) || coll_sphere(0.5f, &m->pos, 0, m)) {
+            if (FastDecTimer(&vars->fall_timer) || coll_sphere(&m->pos, 0.5f, 0, m)) {
                 spawn_explosion(m, &vars->info.velocity, &m->pos, 2.0f, 1.0f, 5, 2, 4, 2.0f, 1.0f, 9.0f, 1.0f, 1, 15.0f,
                                 1, 5, -1, 0);
                 DeleteMoby(m);
@@ -870,6 +891,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             return;
         }
     }
+    /* Flames, when it burns. */
     if ((s8)m->state >= 0 && m->next_seq == 1) {
         if (m->command == INTERCEPTOR_BURNS) {
             spawn_burning_moby_flames(m, oltanis_zero_vector, 65535);
@@ -877,6 +899,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
     } else {
         m->command = 0;
     }
+    /* One sound for the patrol, another one for following and fleeing. */
     if (m->state == INTERCEPTOR_PATROLS && !voice_is_playing(m, vars->voice)) {
         vars->voice = Moby_PlaySound(0, VOICE_LOOPS, m);
     }
@@ -1324,11 +1347,11 @@ void update_blarg_heavy_interceptor_patrol_aim_point(struct Moby *moby) {
     int at_end = sample_path(oltanis_paths[vars->aim_path], goal, &vars->aim_seg, &vars->aim_along, vars->path_loops,
                              vars->aim_speed);
 
-    Spring(&vars->aim_point.x, &vars->aim_vel.x, goal[0], l14_blarg_heavy_interceptor_path_easing_error_gain,
+    Spring(&vars->aim_point.x, goal[0], &vars->aim_vel.x, l14_blarg_heavy_interceptor_path_easing_error_gain,
            l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
-    Spring(&vars->aim_point.y, &vars->aim_vel.y, goal[1], l14_blarg_heavy_interceptor_path_easing_error_gain,
+    Spring(&vars->aim_point.y, goal[1], &vars->aim_vel.y, l14_blarg_heavy_interceptor_path_easing_error_gain,
            l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
-    Spring(&vars->aim_point.z, &vars->aim_vel.z, goal[2], l14_blarg_heavy_interceptor_path_easing_error_gain,
+    Spring(&vars->aim_point.z, goal[2], &vars->aim_vel.z, l14_blarg_heavy_interceptor_path_easing_error_gain,
            l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
     if (vars->path_loops == 0) {
         if (at_end != 0) {
@@ -1365,11 +1388,11 @@ void update_blarg_heavy_interceptor_patrol_path_position(struct Moby *moby) {
     seg = 0;
     along = 0.0f;
     sample_path(patrol, goal, &seg, &along, loops, step);
-    Spring(&moby->pos.x, &vars->pos_vel.x, goal[0], l14_blarg_heavy_interceptor_path_easing_error_gain,
+    Spring(&moby->pos.x, goal[0], &vars->pos_vel.x, l14_blarg_heavy_interceptor_path_easing_error_gain,
            l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
-    Spring(&moby->pos.y, &vars->pos_vel.y, goal[1], l14_blarg_heavy_interceptor_path_easing_error_gain,
+    Spring(&moby->pos.y, goal[1], &vars->pos_vel.y, l14_blarg_heavy_interceptor_path_easing_error_gain,
            l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
-    Spring(&moby->pos.z, &vars->pos_vel.z, goal[2], l14_blarg_heavy_interceptor_path_easing_error_gain,
+    Spring(&moby->pos.z, goal[2], &vars->pos_vel.z, l14_blarg_heavy_interceptor_path_easing_error_gain,
            l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
 }
 
@@ -1390,11 +1413,11 @@ void move_heavy_interceptor_on_flee_path(struct Moby *moby, float stiffness, flo
             vars->flee_done = 1;
         }
     }
-    Spring(&moby->pos.x, &vars->pos_vel.x, goal[0], stiffness,
+    Spring(&moby->pos.x, goal[0], &vars->pos_vel.x, stiffness,
            blarg_heavy_interceptor_return_path_position_damping_coefficient_gp, 0.0f);
-    Spring(&moby->pos.y, &vars->pos_vel.y, goal[1], stiffness,
+    Spring(&moby->pos.y, goal[1], &vars->pos_vel.y, stiffness,
            blarg_heavy_interceptor_return_path_position_damping_coefficient_gp, 0.0f);
-    Spring(&moby->pos.z, &vars->pos_vel.z, goal[2], stiffness,
+    Spring(&moby->pos.z, goal[2], &vars->pos_vel.z, stiffness,
            blarg_heavy_interceptor_return_path_position_damping_coefficient_gp, 0.0f);
 }
 
@@ -1426,7 +1449,7 @@ void update_blarg_heavy_interceptor_oscillation_and_patrol_heading(struct Moby *
             }
             vars->heading = FastAddRots(moby->rot.z, turn);
         }
-        Spring(&moby->rot.z, &vars->heading_vel, vars->heading, interceptor_heading_stiffness,
+        Spring(&moby->rot.z, vars->heading, &vars->heading_vel, interceptor_heading_stiffness,
                interceptor_heading_damping, interceptor_heading_max_rate);
     }
 }
@@ -1452,8 +1475,7 @@ void flicker_falling_interceptor_beam(struct Moby *moby) {
 }
 
 /* KEPT: the header declares it with a result, which gives other registers */
-extern void AddDrawCallback_v(void *, void *) __asm__("func_001F49B0");
-#define add_draw_callback_before_mobys_v AddDrawCallback_v /* see draw_lists.h */
+#define add_draw_callback_before_mobys_v AddDrawCallback_void /* see draw_lists.h */
 
 /* Turns the lamp to aim_point and puts the spot of light there, if the camera can see the beam; returns whether it can.
    `lights` 0: without the light. BUG: it uses the vector from the lamp to the middle of the beam, not to its end. The
@@ -1776,7 +1798,7 @@ void machinegun_turret_update(struct Moby *moby) {
             vars->sweep_angle = 0.0f;
             return;
         case TURRET_WATCHES:
-            target = FindNearestTargetMoby(moby, goal, TURRET_RANGE);
+            target = FindNearestTargetMoby(moby, TURRET_RANGE, goal);
             if (target != LOCK_NONE) {
                 if (is_point_in_cuboid(goal, vars->wake_cuboid) != 0) {
                     moby->state = TURRET_SHOOTS;
@@ -1847,7 +1869,7 @@ void machinegun_turret_update(struct Moby *moby) {
                     set_moby_color(spawn_flying_bolt(pos, step, (int)moby, 1), 224, 224, 224);
                 }
             }
-            target = FindNearestTargetMoby(moby, &lock, TURRET_RANGE);
+            target = FindNearestTargetMoby(moby, TURRET_RANGE, &lock);
             no_target = target == LOCK_NONE || is_point_in_cuboid(&lock, vars->wake_cuboid) == 0;
             if (no_target == 0) {
                 return;
@@ -2469,7 +2491,7 @@ void hovertank_update(struct Moby *moby) {
     }
     if (moby->state > HOVERTANK_WAITS && moby->state != HOVERTANK_DIES) {
         if (voice_is_playing(moby, vars->voice) == 0) {
-            vars->voice = Moby_PlaySound(0, VOICE_LOOPS, (int)moby);
+            vars->voice = Moby_PlaySound(0, VOICE_LOOPS, moby);
         }
     }
 }
@@ -2561,11 +2583,11 @@ void update_hovertank_oscillation(struct Moby *moby) {
     if ((whole_state >= HOVERTANK_COMES && whole_state <= HOVERTANK_LEAVES) || state == HOVERTANK_CROSSES) {
         tilt = tilt * 1.5f;
     } else {
-        Spring(&vars->bob_rate, &vars->bob_rate_vel, hovertank_vertical_oscillation_phase_increment_target, 0.002f,
+        Spring(&vars->bob_rate, hovertank_vertical_oscillation_phase_increment_target, &vars->bob_rate_vel, 0.002f,
                0.2f, 0.0f);
         bob_moby(hovertank_vertical_oscillation_amplitude, vars->bob_rate, moby, &vars->bob_phase, &vars->bob_offset);
     }
-    Spring(&vars->tilt, &vars->tilt_vel, tilt, 0.003f, 0.2f, 0.0f);
+    Spring(&vars->tilt, tilt, &vars->tilt_vel, 0.003f, 0.2f, 0.0f);
     wobble_moby(moby, &vars->wobble_a, &vars->wobble_b, vars->tilt,
                 hovertank_rotation_oscillation_first_phase_increment,
                 hovertank_rotation_oscillation_second_phase_increment);
@@ -2614,16 +2636,12 @@ int advance_hovertank_along_path(struct Moby *moby, LevelPath *path, s32 *seg, f
     float goal[4];
     int at_end = sample_path(path, goal, seg, along, 0, step);
 
-    Spring(&moby->pos.x, velocity, goal[0], stiffness, damping, limit);
-    Spring(&moby->pos.y, velocity + 1, goal[1], stiffness, damping, limit);
-    Spring(&moby->pos.z, velocity + 2, goal[2], stiffness, damping, limit);
-    MobySpringTurn(moby, turn_vel, fast_atan2(velocity[0], velocity[1]), turn_stiffness, turn_damping, turn_limit);
+    Spring(&moby->pos.x, goal[0], velocity, stiffness, damping, limit);
+    Spring(&moby->pos.y, goal[1], velocity + 1, stiffness, damping, limit);
+    Spring(&moby->pos.z, goal[2], velocity + 2, stiffness, damping, limit);
+    MobySpringTurn(moby, fast_atan2(velocity[0], velocity[1]), turn_vel, turn_stiffness, turn_damping, turn_limit);
     return at_end != 0;
 }
-
-/* KEPT: with the arguments in the order of the header the code of the call has another order */
-extern void MobySpringTurn_r(struct Moby *moby, float goal, f32 *velocity, float stiffness, float damping,
-                             float limit) __asm__("func_L00_002592B0");
 
 /* While it hovers: springs to its place and its yaw. */
 void ease_hovertank_position_and_heading(struct Moby *moby, float *goal, float goal_yaw, float stiffness, float damping,
@@ -2633,10 +2651,10 @@ void ease_hovertank_position_and_heading(struct Moby *moby, float *goal, float g
 
     if ((state >= HOVERTANK_HOVERS && state <= HOVERTANK_THROWS) || state == HOVERTANK_STATE_8) {
         vars = (HovertankVars *)moby->pvars;
-        Spring(&moby->pos.x, &vars->velocity.x, goal[0], stiffness, damping, limit);
-        Spring(&moby->pos.y, &vars->velocity.y, goal[1], stiffness, damping, limit);
-        Spring(&moby->pos.z, &vars->velocity.z, goal[2], stiffness, damping, limit);
-        MobySpringTurn_r(moby, goal_yaw, &vars->turn_vel, turn_stiffness, turn_damping, turn_limit);
+        Spring(&moby->pos.x, goal[0], &vars->velocity.x, stiffness, damping, limit);
+        Spring(&moby->pos.y, goal[1], &vars->velocity.y, stiffness, damping, limit);
+        Spring(&moby->pos.z, goal[2], &vars->velocity.z, stiffness, damping, limit);
+        MobySpringTurn(moby, goal_yaw, &vars->turn_vel, turn_stiffness, turn_damping, turn_limit);
     }
 }
 
@@ -2876,10 +2894,10 @@ void hovertank_piece_update(struct Moby *m) {
         remove_hovertank_piece(m);
         return;
     }
-    if (coll_sphere(0.75f, &m->pos, 0, 0) != 0 || (absolute_float(m->pos.x - g_hero.motion.pos.f[0]) < 10.0f &&
+    if (coll_sphere(&m->pos, 0.75f, 0, 0) != 0 || (absolute_float(m->pos.x - g_hero.motion.pos.f[0]) < 10.0f &&
                                                    absolute_float(m->pos.y - g_hero.motion.pos.f[1]) < 10.0f)) {
         clear_vector(joint);
-        Sound_PlayClassSound(1, 0, (int)m, vars->owner->oclass);
+        Sound_PlayClassSound(1, 0, m, vars->owner->oclass);
         spawn_explosion(m, joint, &m->pos, 2.0f, 4.0f, 5, 2, 4, 1.0f, 0.5f, 9.0f, 1.0f, -1, 5.0f, 0, 2, -1, 0);
         remove_hovertank_piece(m);
         return;
@@ -3340,9 +3358,9 @@ void update_rail_racer_chase(struct Moby *m) {
     zero = vars->along;
     find_nearest_path_point(rail, &hero_pos, &near.f[0], &vars->seg, &vars->along, 0, 20.0f, 5.0f, zero);
     sample_path(rail, &near, &vars->seg, &vars->along, 0, -vars->behind);
-    Spring(&m->pos.x, &vars->velocity, near.f[0], 0.01f, 0.2f, zero);
-    Spring(&m->pos.y, &vars->velocity.y, near.f[1], 0.01f, 0.2f, zero);
-    Spring(&m->pos.z, &vars->velocity.z, near.f[2], 0.01f, 0.2f, zero);
+    Spring(&m->pos.x, near.f[0], &vars->velocity, 0.01f, 0.2f, zero);
+    Spring(&m->pos.y, near.f[1], &vars->velocity.y, 0.01f, 0.2f, zero);
+    Spring(&m->pos.z, near.f[2], &vars->velocity.z, 0.01f, 0.2f, zero);
     {
         int i = vars->seg;
 
@@ -3736,13 +3754,13 @@ void update_platform_tilt_basis(struct Moby *moby, float unused_a, float unused_
             0.1f < absolute_float(moby->rot_row2.z - goal.f[2])) {
             vars->creak_timer = scale_ticks(60);
             moby->pos.z = moby->pos.z + 2.0f; /* the sound comes from 2 m higher */
-            allocate_voice_slot(moby->pclass->sounds, VOICE_STAYS, (int)moby, (int)&moby->pos, VOICE_MAX_VOLUME);
+            allocate_voice_slot(moby->pclass->sounds, VOICE_STAYS, moby, &moby->pos, VOICE_MAX_VOLUME);
             moby->pos.z = moby->pos.z - 2.0f;
         }
     }
-    Spring(&moby->rot_row2.x, &vars->tilt_vel.x, goal.f[0], 0.005f, 0.2f, 0.0f);
-    Spring(&moby->rot_row2.y, &vars->tilt_vel.y, goal.f[1], 0.005f, 0.2f, 0.0f);
-    Spring(&moby->rot_row2.z, &vars->tilt_vel.z, goal.f[2], 0.005f, 0.2f, 0.0f);
+    Spring(&moby->rot_row2.x, goal.f[0], &vars->tilt_vel.x, 0.005f, 0.2f, 0.0f);
+    Spring(&moby->rot_row2.y, goal.f[1], &vars->tilt_vel.y, 0.005f, 0.2f, 0.0f);
+    Spring(&moby->rot_row2.z, goal.f[2], &vars->tilt_vel.z, 0.005f, 0.2f, 0.0f);
     vec_scale_to_length(&moby->rot_row2, &moby->rot_row2, 1.0f);
     v.q = 0;
     v.f[0] = 1.0f;
@@ -3795,7 +3813,7 @@ void rail_electricity_update(struct Moby *m) {
                 }
             }
             if (voice_is_playing(m, vars->voice) == 0) {
-                vars->voice = Sound_PlayClassSound(6, VOICE_LOOPS, (int)m, MOBY_CLASS_RAIL_RACER);
+                vars->voice = Sound_PlayClassSound(6, VOICE_LOOPS, m, MOBY_CLASS_RAIL_RACER);
             }
             kill_hero_in_rail_electricity(m);
             middle[0] = FastCos(m->rot.z) * 3.125f;

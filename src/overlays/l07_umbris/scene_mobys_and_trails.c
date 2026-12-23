@@ -125,7 +125,7 @@ void boss_riser_update(Moby *moby) {
             way.q = step.q;
             vars->way = FastVecLength(&way);
             if (vars->move_sound != -1)
-                Moby_PlaySound(vars->move_sound, 0, (int)moby);
+                Moby_PlaySound(vars->move_sound, 0, moby);
             moby->state = RISER_GOES;
             break;
         case RISER_GOES:
@@ -133,7 +133,7 @@ void boss_riser_update(Moby *moby) {
                               trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED &&
                               trigger->state == vars->return_state)) {
                 if (vars->move_sound != -1)
-                    Moby_PlaySound(vars->move_sound, 0, (int)moby);
+                    Moby_PlaySound(vars->move_sound, 0, moby);
                 moby->state = RISER_RETURNS;
                 break;
             }
@@ -156,7 +156,7 @@ void boss_riser_update(Moby *moby) {
             moby->state = RISER_IS_AWAY;
             /* BUG: it asks for stop_sound and plays move_sound. */
             if (vars->stop_sound != -1)
-                Moby_PlaySound(vars->move_sound, 0, (int)moby);
+                Moby_PlaySound(vars->move_sound, 0, moby);
             return;
         case RISER_IS_AWAY:
             if (!must_stay &&
@@ -165,7 +165,7 @@ void boss_riser_update(Moby *moby) {
                 return;
             vars->way = 0;
             if (vars->move_sound != -1)
-                Moby_PlaySound(vars->move_sound, 0, (int)moby);
+                Moby_PlaySound(vars->move_sound, 0, moby);
             moby->state = RISER_RETURNS;
             break;
         case RISER_RETURNS:
@@ -173,7 +173,7 @@ void boss_riser_update(Moby *moby) {
                 (must_go || vars->trigger == -1 || (trigger = &umbris_mobys[vars->trigger]) == 0 ||
                  trigger->state == MOBY_FREE || trigger->state == MOBY_DELETED || trigger->state == vars->go_state)) {
                 if (vars->move_sound != -1)
-                    Moby_PlaySound(vars->move_sound, 0, (int)moby);
+                    Moby_PlaySound(vars->move_sound, 0, moby);
                 moby->state = RISER_GOES;
                 break;
             }
@@ -193,7 +193,7 @@ void boss_riser_update(Moby *moby) {
             qcopy(&moby->pos, vars->home);
             /* BUG: tests the other sound */
             if (vars->move_sound != -1)
-                Moby_PlaySound(vars->stop_sound, 0, (int)moby);
+                Moby_PlaySound(vars->stop_sound, 0, moby);
             if (vars->indicator != -1)
                 umbris_map_filter_unlocked_flags[vars->indicator] = 0;
             moby->state = RISER_IS_HOME;
@@ -252,7 +252,7 @@ void swing_gate_update_l07(Moby *moby) {
                 }
                 vars->speed = speed;
                 moby->rot.y = speed;
-                Moby_PlaySound(0, 0, (int)moby);
+                Moby_PlaySound(0, 0, moby);
                 moby->state = GATE_SWINGS;
                 break;
             case GATE_SWINGS:
@@ -271,7 +271,7 @@ void swing_gate_update_l07(Moby *moby) {
                 if (vars->trigger == -1 || (trigger = umbris_mobys + vars->trigger) == 0 ||
                     trigger->state == MOBY_FREE || trigger->state == MOBY_DELETED ||
                     trigger->state == vars->fall_state) {
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                     /* BUG: most likely it should swing again; from this state it does not move any more. */
                     moby->state = GATE_IS_STUCK;
                 } else {
@@ -314,15 +314,12 @@ typedef struct AmmoSpawnerVars {
 
 extern int truncate_float_to_s32(float);
 
-extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
-
 /* The messages of the game's own debug builds */
 extern char equalizer_ammo_spawner_missing_trigger_message[], ammo_spawner_deleted_fmt[], ammo_spawner_place_fmt[];
 extern char equalizer_ammo_spawn_counts_format[], equalizer_ammo_batch_reduced_format[];
 extern LevelPath *umbris_paths[];
 extern VendorItemPrice umbris_item_prices[];
 extern int umbris_ammo_items SDATA(umbris_arena_ammo_items); /* Bomb Glove, Blaster, Glove of Doom, and -1 */
-extern Moby *umbris_mobys_r __asm__("D_L07_00160058") MACRO_ADDR;
 
 /* The ammo spawner: once, when the hero comes in, it puts ammo for three weapons on a path round the arena, not within
    12 of the boss. Whoever has less than the full ammo gets what is missing, and at least a quarter of the most.
@@ -406,11 +403,11 @@ void equalizer_ammo_spawner_update(Moby *moby) {
                         rest = amount - piece;
                         found = 0;
                         do {
-                            sample_path_v(path, pos, &point, (float *)&point_distance, distance, 1);
+                            sample_path_dist_first(path, pos, &point, (float *)&point_distance, distance, 1);
                             if (vars->keep_away == -1) {
                                 found = 1;
                             } else if (clear_distance <
-                                       vec_distance_xy((float *)&umbris_mobys_r[vars->keep_away].pos, pos)) {
+                                       vec_distance_xy((float *)&umbris_mobys[vars->keep_away].pos, pos)) {
                                 found = 1;
                             } else {
                                 distance = distance + step;
@@ -544,7 +541,7 @@ void mushroom_update(char *self) {
                 ((Moby *)self)->state = BREAKABLE_BREAKS;
             break;
         case BREAKABLE_BREAKS:
-            Moby_PlaySound(0, 0, (int)self);
+            Moby_PlaySound(0, 0, self);
             still = umbris_zero_vec;
             spawn_proximity_gated_bolts(self);
             pos = (char *)&((Moby *)self)->pos;
@@ -585,7 +582,7 @@ void robot_head_update(char *self) {
             break;
         case BREAKABLE_BREAKS: {
             Moby *rest;
-            Moby_PlaySound(0, 0, (int)self);
+            Moby_PlaySound(0, 0, self);
             spawn_proximity_gated_bolts(self);
             SpawnBreakFragment(self, ROBOT_HEAD_PIECE_CLASS, &((Moby *)self)->pos, &((Moby *)self)->rot, 0, 0, 0.0f,
                                umbris_zero_vec, umbris_zero_vec, umbris_zero_vec);
@@ -627,7 +624,7 @@ void seashell_update(unsigned char *self) {
                 ((Moby *)self)->state = BREAKABLE_BREAKS;
             break;
         case BREAKABLE_BREAKS:
-            Moby_PlaySound(0, 0, (int)self);
+            Moby_PlaySound(0, 0, self);
             zero = 0.0f;
             still = umbris_zero_vec;
             pos = (char *)&((Moby *)self)->pos;

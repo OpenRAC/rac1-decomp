@@ -4,6 +4,21 @@
  *
  * draw.cpp in the original source; text 0x1F0F30-0x1F7C60. Name and boundary from the NTSC split of this game,
  * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ *
+ * In this file, in order:
+ *   Debug texts and the debug menu: reset_draw_config
+ *   Places on the screen, and what is left of the profiler: project_to_screen
+ *   Starting the GS, the matrices of the view, and fog: reset_graphics
+ *   What the camera can see: ParseOcclGrid
+ *   The view, and the memory of the GS: InitViewContext
+ *   The whole frame: draw_whole_frame
+ *   Textures of the effects: get_hud_state
+ *   Lists of draw callbacks: AddDrawCallback
+ *   Spots of light: draw_light_quads
+ *   Fades, subtitles and colours over the whole screen: FadeToBlack
+ *   Rectangles and pictures: DrawRectOverlay_FiiiiUl
+ *   Fonts: enable_font_color_codes
+ *   Getting ready to draw: queue_framebuffer_upload
  */
 #include "common.h"
 #include "ee_timer.h"
@@ -57,6 +72,8 @@
 #include "enums/occlusion.h"
 #include "structs/screen_tint.h"
 #include "structs/debug_text.h"
+
+/* ---- Debug texts and the debug menu ---- */
 
 /* Turns on all switches of draw_config. */
 void reset_draw_config(void) {
@@ -188,6 +205,8 @@ void update_render_debug_menu(void) {
         debug_menu_state.camera_cell[2] = (int)gCamera.pos.f[2] >> 2;
         return;
     } else {
+        /* Moves the choice. Three columns are above the other three: left and right stay in their row of columns, up
+           and down go on in the column above or below at the end of one. */
         counts = render_debug_menu_row_counts;
 
         if (g_controller_state.pressed & PAD_RIGHT) {
@@ -226,6 +245,8 @@ void update_render_debug_menu(void) {
     }
 
     switch (debug_menu_state.column) {
+        /* Cross turns one part of the update on or off. The row that runs single steps turns all others off, and on
+           again. */
         case DEBUG_COLUMN_UPDATE:
             if (g_controller_state.pressed & PAD_CROSS) {
                 int bit = 1 << debug_menu_state.row;
@@ -239,6 +260,7 @@ void update_render_debug_menu(void) {
                 }
             }
             break;
+        /* Cross and Triangle go through the values of the row. */
         case DEBUG_COLUMN_MODE:
             switch (debug_menu_state.row) {
                 case DEBUG_MODE_CONTROL:
@@ -253,6 +275,7 @@ void update_render_debug_menu(void) {
                                 debug_menu_state.control = DEBUG_CONTROL_COUNT - 1;
                             }
                         }
+                        /* Who the controller moves decides what else goes on. */
                         switch (debug_menu_state.control) {
                             case DEBUG_CONTROL_HERO:
                                 debug_menu_state.run_flags = DEBUG_RUN_ALL;
@@ -314,6 +337,7 @@ void update_render_debug_menu(void) {
                         debug_menu_state.invincible = !debug_menu_state.invincible;
                     }
                     break;
+                /* Draws only what is near, or as far as usual. */
                 case DEBUG_MODE_DRAW_DISTANCE:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
                         if ((debug_menu_state.draw_near = !debug_menu_state.draw_near) != 0) {
@@ -348,6 +372,7 @@ void update_render_debug_menu(void) {
                         debug_menu_state.television_mode = !debug_menu_state.television_mode;
                     }
                     break;
+                /* A picture of a quarter of the width and the height, or the whole one. */
                 case DEBUG_MODE_SCREEN:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
                         if ((debug_menu_state.small_screen = !debug_menu_state.small_screen) != 0) {
@@ -367,6 +392,7 @@ void update_render_debug_menu(void) {
                         UpdateViewContext();
                     }
                     break;
+                /* The scene that starts when the menu closes, or none. */
                 case DEBUG_MODE_SCENE:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
                         if (g_controller_state.pressed & PAD_CROSS) {
@@ -387,6 +413,7 @@ void update_render_debug_menu(void) {
                         debug_menu_state.next_mode = GAME_MODE_PLAY;
                     }
                     break;
+                /* Chooses a mission. Circle marks it as done, or as not done. */
                 case DEBUG_MODE_SEGMENT:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
                         if (g_controller_state.pressed & PAD_CROSS) {
@@ -409,11 +436,14 @@ void update_render_debug_menu(void) {
                     break;
             }
             break;
+        /* Cross turns one part of the picture on or off. */
         case DEBUG_COLUMN_DRAW:
             if (g_controller_state.pressed & PAD_CROSS) {
                 debug_menu_state.draw_flags ^= 1 << debug_menu_state.row;
             }
             break;
+        /* The ammo of the weapon in this row, or the bolts below them. Cross adds and Circle takes away: 1, 60 with
+           R1, 600 with R2. */
         case DEBUG_COLUMN_AMMO: {
             int limit = 999999;
             int *value;
@@ -459,6 +489,7 @@ void update_render_debug_menu(void) {
             if (*value > limit) {
                 *value = limit;
             }
+            /* Triangle and Square change how many gold ones of the weapon there are. */
             if (g_controller_state.pressed & PAD_TRIANGLE) {
                 gold_weapon_purchased[debug_weapon_item_ids[debug_menu_state.row]]++;
             }
@@ -475,6 +506,7 @@ void update_render_debug_menu(void) {
             }
             return;
         }
+        /* Cross and Triangle change the value while they are held, R1 and L1 once each time. */
         case DEBUG_COLUMN_FOG:
             if (debug_menu_state.row == DEBUG_FOG_NEAR_DISTANCE) {
                 if ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1)) {
@@ -560,6 +592,7 @@ void update_render_debug_menu(void) {
             }
             ((void (*)(void))UpdateFog)();
             return;
+        /* Two switches and two rows that save the place of the camera to a file. */
         case DEBUG_COLUMN_MISC:
             if (debug_menu_state.row == DEBUG_MISC_BATTLE_CAMERA &&
                 (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS))) {
@@ -569,6 +602,8 @@ void update_render_debug_menu(void) {
                 (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS))) {
                 debug_menu_state.actuator = !debug_menu_state.actuator;
             }
+            /* Saves the place to a text file and to a binary one, but not when a place within 0.5 is saved already.
+               Then it reads the binary one again. */
             if (debug_menu_state.row == DEBUG_MISC_SAVE_SAMPLE &&
                 (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CIRCLE | PAD_CROSS | PAD_SQUARE))) {
                 extern char camera_sample_path_format;
@@ -628,6 +663,7 @@ void update_render_debug_menu(void) {
                     }
                 }
             }
+            /* Saves the place as the start. */
             if (debug_menu_state.row == DEBUG_MISC_SAVE_START &&
                 (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CIRCLE | PAD_CROSS | PAD_SQUARE))) {
                 /* KEPT: char and char[] are addressed differently at -G2. */
@@ -654,10 +690,9 @@ void update_render_debug_menu(void) {
 
 LINKER_REMNANT("asm/remnants/text", func_001F2410);
 
-extern float screen_projection_focal;
+/* ---- Places on the screen, and what is left of the profiler ---- */
 
-/* KEPT: gCamera once more, for the address that is loaded only once. */
-extern CameraSystem gCamera_cam __asm__("D_00187040");
+extern float screen_projection_focal;
 
 /* Where a place in the level is on the screen: x and y in 1/16 of a pixel, z how far it is. */
 void project_to_screen(Vec3f *screen, float *place) {
@@ -668,10 +703,10 @@ void project_to_screen(Vec3f *screen, float *place) {
     float scale;
 
     set_identity_matrix(translation);
-    translation[3][0] = -gCamera_cam.pos.f[0] * 1024.0f;
-    translation[3][1] = -gCamera_cam.pos.f[1] * 1024.0f;
-    translation[3][2] = -gCamera_cam.pos.f[2] * 1024.0f;
-    multiply_matrix(view, gCamera_cam.view_matrix, translation);
+    translation[3][0] = -gCamera.pos.f[0] * 1024.0f;
+    translation[3][1] = -gCamera.pos.f[1] * 1024.0f;
+    translation[3][2] = -gCamera.pos.f[2] * 1024.0f;
+    multiply_matrix(view, gCamera.view_matrix, translation);
 
     FastVecScale(scaled, place, 1024.0f);
     scaled[3] = 1.0f;
@@ -694,6 +729,8 @@ void profile_draw_end(void) {
 /* Does nothing, too. */
 void profile_draw_begin(void) {
 }
+
+/* ---- Starting the GS, the matrices of the view, and fog ---- */
 
 extern int frame_drawing_stops MACRO_ADDR;
 extern int pal_mode MACRO_ADDR;
@@ -754,11 +791,11 @@ void update_camera_view_matrices(void) {
         qcopy(m[2], camera_rows + 32);
     } else {
         sceVu0UnitMatrix(m[0]);
-        sceVu0RotMatrixX(m[0], m[0], gCamera_cam.rot.f[0]);
-        sceVu0RotMatrixY(m[0], m[0], gCamera_cam.rot.f[1]);
-        sceVu0RotMatrixZ(m[0], m[0], gCamera_cam.rot.f[2]);
+        sceVu0RotMatrixX(m[0], m[0], gCamera.rot.f[0]);
+        sceVu0RotMatrixY(m[0], m[0], gCamera.rot.f[1]);
+        sceVu0RotMatrixZ(m[0], m[0], gCamera.rot.f[2]);
     }
-    camera = &gCamera_cam;
+    camera = &gCamera;
     projection = view_context_projection;
     view = (ViewParams *)(projection - (int)&((ViewParams *)0)->projection);
     camera->to_view[0][0] = -m[1][0];
@@ -837,6 +874,8 @@ void UpdateFog(void) {
     level_fog_mode = 0;
 }
 
+/* ---- What the camera can see ---- */
+
 __asm__(".section .text\n\tnop\n");
 
 #define OCCLUSION_BYTES 128
@@ -905,7 +944,7 @@ int GetOcclGridFromPair(int x0, int y0, int z0, int x1, int y1, int z1, float t)
     return ParseOcclGrid(other_x, other_y, other_z);
 }
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
 extern int GetOcclGridFromPair(int, int, int, int, int, int, float);
 
@@ -929,9 +968,9 @@ void BuildOcclVisibility(void) {
     float *octants;
     int bx, by, bz;
 
-    x = truncate_float_to_s32_r(gCamera_cam.pos.f[0] * scale);
-    y = truncate_float_to_s32_r(gCamera_cam.pos.f[1] * scale);
-    z = truncate_float_to_s32_r(gCamera_cam.pos.f[2] * scale);
+    x = truncate_float_to_s32(gCamera.pos.f[0] * scale);
+    y = truncate_float_to_s32(gCamera.pos.f[1] * scale);
+    z = truncate_float_to_s32(gCamera.pos.f[2] * scale);
     vis = (char *)ParseOcclGrid(x, y, z);
     if (vis != 0) {
         occl_invalid_grid = 0;
@@ -940,9 +979,9 @@ void BuildOcclVisibility(void) {
     } else {
         occl_invalid_grid = 1;
         if (occl_fallback_mode == 0) {
-            gx = (char *)GetOcclGridFromPair(x - 1, y, z, x + 1, y, z, gCamera_cam.pos.f[0] * scale - IntToFloat(x));
-            gy = (char *)GetOcclGridFromPair(x, y - 1, z, x, y + 1, z, gCamera_cam.pos.f[1] * scale - IntToFloat(y));
-            gz = (char *)GetOcclGridFromPair(x, y, z - 1, x, y, z + 1, gCamera_cam.pos.f[2] * scale - IntToFloat(z));
+            gx = (char *)GetOcclGridFromPair(x - 1, y, z, x + 1, y, z, gCamera.pos.f[0] * scale - IntToFloat(x));
+            gy = (char *)GetOcclGridFromPair(x, y - 1, z, x, y + 1, z, gCamera.pos.f[1] * scale - IntToFloat(y));
+            gz = (char *)GetOcclGridFromPair(x, y, z - 1, x, y, z + 1, gCamera.pos.f[2] * scale - IntToFloat(z));
             if (gx != 0 || gy != 0 || gz != 0) {
                 FastMemZero16(occl_visibility_merged, OCCLUSION_BYTES);
                 if (gx != 0) {
@@ -974,9 +1013,9 @@ void BuildOcclVisibility(void) {
                 case OCCL_FALLBACK_OCTANT:
                     octants = occl_oct;
                     if (octants != 0) {
-                        bx = 0.0f < gCamera_cam.pos.f[0] - octants[0];
-                        by = 0.0f < gCamera_cam.pos.f[1] - octants[1];
-                        bz = 0.0f < gCamera_cam.pos.f[2] - octants[2];
+                        bx = 0.0f < gCamera.pos.f[0] - octants[0];
+                        by = 0.0f < gCamera.pos.f[1] - octants[1];
+                        bz = 0.0f < gCamera.pos.f[2] - octants[2];
                         FastMemCopy(occl_visibility, (char *)octants + ((bz + by * 2 + bx * 4) * OCCLUSION_BYTES + 16),
                                     OCCLUSION_BYTES);
                     } else if (camera_position_publication_suppressed == 0 && occl_previous_grid != 0) {
@@ -1006,6 +1045,8 @@ void UpdateOcclusion(void) {
         BuildOcclVisibility();
     }
 }
+
+/* ---- The view, and the memory of the GS ---- */
 
 extern int g_screen_extent[]; /* ScreenExtent; SCREEN_X and SCREEN_Y need it as an array */
 #define SCREEN (*(ScreenExtent *)g_screen_extent)
@@ -1305,6 +1346,7 @@ typedef struct {
     u64 scissor2;
 } GsDrawEnvRegs;
 
+/* KEPT: as another type here. */
 extern GsDrawEnvRegs draw_environment_r __asm__("D_0013D010");
 extern u64 depth_buffer_register;
 extern u64 masked_depth_buffer_register;
@@ -1456,9 +1498,12 @@ void ResetGsRegistersPr(void) {
     GS_SHOW(0xD0) = 0; /* EXTWRITE */
 }
 
+/* ---- The whole frame ---- */
+
 extern int screen_color_effect_now SDATA(screen_color_effect_now); /* Stripes * */
 extern char *level_sky_effect_data MACRO_ADDR;
 extern int draw_force_gif_transfer[];
+/* KEPT: as another type here. */
 extern int draw_enable_mask_f __asm__("D_0015F534") MACRO_ADDR;
 extern int loaded_vu1_program MACRO_ADDR;
 extern unsigned char subtitles_enabled[] MACRO_ADDR;
@@ -1491,9 +1536,9 @@ extern char tfrag_dma_block[];
 extern char tie_light_data[];
 extern char shrub_scratchpad_copy[];
 
+/* KEPT: called with 2 arguments here. */
 extern void profile_draw_end_a(void *, int) __asm__("func_001F2558");
 extern void profile_draw_begin_a(void *, int) __asm__("func_001F2560");
-extern void UpdateFog_v(void) __asm__("func_001F2930");
 
 extern void update_camera_view_matrices(void);
 
@@ -1662,13 +1707,13 @@ void draw_whole_frame(void) {
                 if (gFade > 1.0f) {
                     gFade = 1.0f;
                 }
-                emit_rgba_draw_packet(0, 0, 0, truncate_float_to_s32_r(gFade * 128.0f));
+                emit_rgba_draw_packet(0, 0, 0, truncate_float_to_s32(gFade * 128.0f));
             }
             if (white_fade_level > 0.0f) {
                 if (white_fade_level > 1.0f) {
                     white_fade_level = 1.0f;
                 }
-                emit_rgba_draw_packet(255, 255, 255, truncate_float_to_s32_r(white_fade_level * 128.0f));
+                emit_rgba_draw_packet(255, 255, 255, truncate_float_to_s32(white_fade_level * 128.0f));
             }
             if (screen_overlay_enabled != 0 && screen_color_effect_now != 0) {
                 draw_screen_effect();
@@ -1720,7 +1765,7 @@ void draw_whole_frame(void) {
         }
         profile_draw_end_a(moby_patch_label, 3);
     }
-    UpdateFog_v();
+    UpdateFog();
     occl_fallback_mode = OCCL_FALLBACK_LAST;
 }
 
@@ -1737,6 +1782,8 @@ void draw_frame_without_hud(void) {
 }
 
 LINKER_REMNANT("asm/remnants/text", func_001F4628);
+
+/* ---- Textures of the effects ---- */
 
 extern int *gif_page_marker MACRO_ADDR;
 extern int effect_tex_cnt MACRO_ADDR;
@@ -1827,12 +1874,13 @@ __asm__(".section .text\n\tnop\n");
 extern TextureUpload pending_texture_uploads[MAX_TEXTURE_UPLOADS];
 extern s32 level_texture_payload_address MACRO_ADDR;
 
-u64 func_001F4868_r(s32 index) __asm__("func_001F4868");
+/* KEPT: another type of result. */
+u64 GetEffectTex_r(s32 index) __asm__("func_001F4868");
 
 /* The value of the TEX0 register for a texture of the effects. The first time in a frame it gives the texture and its
    palette a place in the memory of the GS and queues their upload.
    Adapted from Lombyte's project (GPL-3.0): src/rendering/effects/get_effect_texture.c, get_effect_texture. */
-u64 func_001F4868_r(s32 index) {
+u64 GetEffectTex_r(s32 index) {
     EffectTexture *texture;
     TextureUpload *upload;
     s32 width_log2;
@@ -1880,6 +1928,8 @@ u64 func_001F4868_r(s32 index) {
     }
     return effect_texture_definitions[index].tex0;
 }
+
+/* ---- Lists of draw callbacks ---- */
 
 #define DRAW_CALLBACKS 64 /* in each list */
 
@@ -1946,6 +1996,8 @@ void dispatch_callback_list_4(void) {
     }
 }
 
+/* ---- Spots of light ---- */
+
 /* A spot of light on the ground or a wall. */
 typedef struct LightSpot {
     QuadCorner pos; /* w is how large it is */
@@ -1955,7 +2007,6 @@ extern QuadCorner light_quad_vertex_template[4]; /* x, y, then the place in the 
 extern LightSpot effect_quad_entries[];
 
 /* GetEffectTex with the 64 bits that it returns. Other files have it with 32. */
-extern long GetEffectTex64(int) __asm__("func_001F4868");
 
 /* Draws the spots of light. Each corner is moved along the normal so that the quad lies flat on it. */
 void draw_light_quads(void) {
@@ -1994,6 +2045,8 @@ void draw_light_quads(void) {
         draw_world_quad_packet(&quad, 0, 0);
     }
 }
+
+/* ---- Fades, subtitles and colours over the whole screen ---- */
 
 extern int game_frame_counter MACRO_ADDR;
 extern char second_clear_packet[];
@@ -2047,6 +2100,7 @@ extern CutsceneState render_sequence;
 #define SUBTITLE_COLOR 0x80B0B0B0
 extern int g_game_language MACRO_ADDR;
 extern void FontSetWindow(void *, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8);
+/* KEPT: other argument types. */
 extern void font_print_window_regular_l(void *, long, char *, int) __asm__("func_001F7560");
 extern void DrawUIFrame(int, int, int, int, int);
 
@@ -2261,6 +2315,8 @@ void emit_rgba_draw_packet(int red, int green, int blue, int alpha) {
     g_render_packet_cursor += 4;
 }
 
+/* ---- Rectangles and pictures ---- */
+
 /* Draws a rectangle of one colour on the screen. */
 void DrawRectOverlay_FiiiiUl(int y0, int y1, int x0, int x1, unsigned long color) {
     g_render_packet_cursor[0] = DMA_CNT(5);
@@ -2341,15 +2397,13 @@ void DrawTexturedQuad(int x, int y, int width, int height, int u, int v, int u_w
     g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 96);
 }
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
-
 /* As DrawTexturedQuad, but the place on the screen may be a part of a pixel. */
 void append_subpixel_textured_screen_quad(float x, float y, float width, float height, int u, int v, int u_width,
                                           int v_height, unsigned long color, unsigned long tex0) {
-    int x0 = truncate_float_to_s32_r(x * 16.0f) + g_screen_extent[4] - 8;
-    int x1 = truncate_float_to_s32_r((x + width) * 16.0f) + g_screen_extent[4] - 8;
-    int y0 = truncate_float_to_s32_r(y * 16.0f) + g_screen_extent[5] - 8;
-    int y1 = truncate_float_to_s32_r((y + height) * 16.0f) + g_screen_extent[5] - 8;
+    int x0 = truncate_float_to_s32(x * 16.0f) + g_screen_extent[4] - 8;
+    int x1 = truncate_float_to_s32((x + width) * 16.0f) + g_screen_extent[4] - 8;
+    int y0 = truncate_float_to_s32(y * 16.0f) + g_screen_extent[5] - 8;
+    int y1 = truncate_float_to_s32((y + height) * 16.0f) + g_screen_extent[5] - 8;
     int u_right = (u + u_width) * 16;
     int u_left = u * 16;
     int v_bottom = v + v_height;
@@ -2390,10 +2444,10 @@ extern char textured_rectangle_packet_header_template[];
    this part of the texture never show. */
 void emit_textured_rectangle(float x, float y, float width, float height, int u, int v, int u_width, int v_height,
                              unsigned long color, unsigned long tex0) {
-    int x0 = truncate_float_to_s32_r(x * 16.0f) + g_screen_extent[4] - 8;
-    int x1 = truncate_float_to_s32_r((x + width) * 16.0f) + g_screen_extent[4] - 8;
-    int y0 = truncate_float_to_s32_r(y * 16.0f) + g_screen_extent[5] - 8;
-    int y1 = truncate_float_to_s32_r((y + height) * 16.0f) + g_screen_extent[5] - 8;
+    int x0 = truncate_float_to_s32(x * 16.0f) + g_screen_extent[4] - 8;
+    int x1 = truncate_float_to_s32((x + width) * 16.0f) + g_screen_extent[4] - 8;
+    int y0 = truncate_float_to_s32(y * 16.0f) + g_screen_extent[5] - 8;
+    int y1 = truncate_float_to_s32((y + height) * 16.0f) + g_screen_extent[5] - 8;
     int u_right;
     int u_left;
     int v_bottom;
@@ -2434,10 +2488,9 @@ void emit_textured_rectangle(float x, float y, float width, float height, int u,
     g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 112);
 }
 
+/* KEPT: as another type here. */
 extern ScreenExtent g_screen_extent_r __asm__("D_0013E600");
 extern union PacketCursor g_render_packet_cursor_r __asm__("D_00161000") MACRO_ADDR;
-
-extern s32 truncate_float_to_s32(f32);
 
 /* Draws a texture on the screen, turned by `angle` around a point of it (pivot_u and pivot_v, 0 to 1, as a part
    of the size from the right edge and from the edge where the texture ends). It can be mirrored.
@@ -2588,6 +2641,8 @@ void draw_outlined_rect(int top, int bottom, int left, int right, int color) {
     DrawRectOverlay_FiiiiUl(t0, t3, right + 3, t2, color);
 }
 
+/* ---- Fonts ---- */
+
 extern int font_color_codes_enabled MACRO_ADDR;
 
 /* Characters 8 to 15 in a text change the colour from now on. */
@@ -2608,6 +2663,10 @@ void disable_font_color_codes(void) {
 #define CHAR_HALF_VOICED 190
 #define RGB_BITS 0xFFFFFF
 #define ALPHA_BITS 0xFF000000
+
+/* Second names that only the text functions of the US and JP version use (src/versions). */
+extern void DrawTexturedQuad_r(s32, s32, s32, s32, s32, s32, s32, s32, s64, s64) __asm__("func_001F5800");
+extern void emit_textured_rectangle_r(f32, f32, f32, f32, s32, s32, s32, s32, u64, s64) __asm__("func_001F5BB8");
 
 /* A character of a font, and where it is in the texture. The table starts with character 0. */
 struct Glyph {
@@ -2659,17 +2718,15 @@ int measure_text_width_large(unsigned char *text, int count) {
 
 __asm__(".section .text\n\tnop\n\tnop\n");
 
+/* KEPT: the text functions of the US and JP version (src/versions) use these two. */
 extern s32 font_window_active_r __asm__("D_0015F5A0") MACRO_ADDR;
 extern s32 font_color_codes_gp SDATA(D_0015F59C);
 extern s32 font_palette_colors_r[] __asm__("D_0018CBF8");
-extern void DrawTexturedQuad_r(s32, s32, s32, s32, s32, s32, s32, s32, s64, s64) __asm__("func_001F5800");
 
-extern void func_001F6668_r(s32 x, s32 y, u64 color, u8 *text, s32 character_limit, s64 texture,
-                            struct Glyph *glyphs) __asm__("func_001F6668");
 /* Draws a text on one line. Characters below a space are the buttons of the pad, which are 24 pixels wide and always
    grey.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/ui/text/font_print.c, font_print. */
-void func_001F6668_r(s32 x, s32 y, u64 color, u8 *text, s32 character_limit, s64 texture, struct Glyph *glyphs) {
+void FontPrint(s32 x, s32 y, u64 color, u8 *text, s32 character_limit, s64 texture, struct Glyph *glyphs) {
     s32 character_count;
     u8 *cursor;
     u8 character;
@@ -2697,8 +2754,8 @@ void func_001F6668_r(s32 x, s32 y, u64 color, u8 *text, s32 character_limit, s64
             if (glyphs[character].width != 0) {
                 if ((u8)(character + CHAR_ACCENTED) < CHAR_ACCENTS) {
                     accent = (struct Glyph *)(((character + 64) << 2) + (s32)glyphs);
-                    DrawTexturedQuad_r(x + accent->width, y + accent->top, 16, 16, accent->u, accent->v, 16, 16, color,
-                                       texture);
+                    DrawTexturedQuad(x + accent->width, y + accent->top, 16, 16, accent->u, accent->v, 16, 16, color,
+                                     texture);
                 }
                 if (*cursor < ' ') {
                     grey = (s32)((color & 0xFF) + ((color >> 8) & 0xFF) + ((color >> 16) & 0xFF)) / 3;
@@ -2706,11 +2763,11 @@ void func_001F6668_r(s32 x, s32 y, u64 color, u8 *text, s32 character_limit, s64
                     grey_color += grey << 16;
                     grey_color += grey << 8;
                     grey += grey_color;
-                    DrawTexturedQuad_r(x, y + glyphs[*cursor].top, 24, 16, glyphs[*cursor].u, glyphs[*cursor].v, 24, 16,
-                                       grey, texture);
+                    DrawTexturedQuad(x, y + glyphs[*cursor].top, 24, 16, glyphs[*cursor].u, glyphs[*cursor].v, 24, 16,
+                                     grey, texture);
                 } else if (*cursor > ' ') {
-                    DrawTexturedQuad_r(x, y + glyphs[*cursor].top, 16, 16, glyphs[*cursor].u, glyphs[*cursor].v, 16, 16,
-                                       color, texture);
+                    DrawTexturedQuad(x, y + glyphs[*cursor].top, 16, 16, glyphs[*cursor].u, glyphs[*cursor].v, 16, 16,
+                                     color, texture);
                 }
                 x += glyphs[*cursor].width;
             }
@@ -2723,20 +2780,18 @@ void func_001F6668_r(s32 x, s32 y, u64 color, u8 *text, s32 character_limit, s64
     } while (*cursor != 0);
 }
 
-extern void FontPrint_v(void *, void *, void *, void *, void *, long, unsigned char *) __asm__("func_001F6668");
-
 /* Draws a text in the normal font. */
 void FontPrintNormal(void *x, void *y, void *color, void *text, void *count) {
     long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT);
 
-    FontPrint_v(x, y, color, text, count, tex0, normal_font_metrics);
+    FontPrint(x, y, color, text, count, tex0, normal_font_metrics);
 }
 
 /* Draws a text in the small font. */
 void FontPrintSmall(void *x, void *y, void *color, void *text, void *count) {
     long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT_SMALL);
 
-    FontPrint_v(x, y, color, text, count, tex0, small_font_metrics);
+    FontPrint(x, y, color, text, count, tex0, small_font_metrics);
 }
 
 LINKER_REMNANT("asm/remnants/text", func_001F69E8);
@@ -2744,7 +2799,6 @@ LINKER_REMNANT("asm/remnants/text", func_001F69E8);
 extern s32 font_window_active MACRO_ADDR;
 extern s32 font_palette_colors[];
 
-extern void emit_textured_rectangle_r(f32, f32, f32, f32, s32, s32, s32, s32, u64, s64) __asm__("func_001F5BB8");
 void draw_text_scaled(u64 color, u8 *s, f32 x, s32 n, s64 tex, struct Glyph *g, f32 y, f32 scale);
 
 /* Draws a text on one line, in any size and at any part of a pixel.
@@ -2782,7 +2836,7 @@ void draw_text_scaled(u64 color, u8 *str, f32 x, s32 count, s64 tex0, struct Gly
                 accent = (struct Glyph *)(((*cursor + 64) << 2) + (s32)glyphs);
                 dx = IntToFloat(accent->width) * scale;
                 dy = IntToFloat(accent->top) * scale;
-                emit_textured_rectangle_r(x + dx, y + dy, size, size, accent->u, accent->v, 16, 16, color, tex0);
+                emit_textured_rectangle(x + dx, y + dy, size, size, accent->u, accent->v, 16, 16, color, (s64)tex0);
             }
             if (*cursor < ' ') {
                 grey = (s32)((color & 0xFF) + ((color >> 8) & 0xFF) + ((color >> 16) & 0xFF)) / 3;
@@ -2790,11 +2844,11 @@ void draw_text_scaled(u64 color, u8 *str, f32 x, s32 count, s64 tex0, struct Gly
                 grey_color += grey << 16;
                 grey_color += grey << 8;
                 grey += grey_color;
-                emit_textured_rectangle_r(x, y + top, scale * 24.0f, scale * 16.0f, glyphs[*cursor].u,
-                                          glyphs[*cursor].v, 24, 16, grey, tex0);
+                emit_textured_rectangle(x, y + top, scale * 24.0f, scale * 16.0f, glyphs[*cursor].u, glyphs[*cursor].v,
+                                        24, 16, grey, (s64)tex0);
             } else if (*cursor > ' ') {
-                emit_textured_rectangle_r(x, y + top, size, size, glyphs[*cursor].u, glyphs[*cursor].v, 16, 16, color,
-                                          tex0);
+                emit_textured_rectangle(x, y + top, size, size, glyphs[*cursor].u, glyphs[*cursor].v, 16, 16, color,
+                                        (s64)tex0);
             }
             x += IntToFloat(glyphs[*cursor].width) * scale;
         }
@@ -2816,7 +2870,7 @@ void font_print_right(char *x, void *y, void *color, unsigned char *text, int co
     char *left = x - measure_text_width_regular(text, count);
     long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT);
 
-    FontPrint_v(left, y, color, text, (void *)count, tex0, normal_font_metrics);
+    FontPrint(left, y, color, text, count, tex0, normal_font_metrics);
 }
 
 /* Draws a text in the small font that ends at x. */
@@ -2824,7 +2878,7 @@ void font_print_right_small(char *x, void *y, void *color, unsigned char *text, 
     char *left = x - measure_text_width_small(text, count);
     long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT_SMALL);
 
-    FontPrint_v(left, y, color, text, (void *)count, tex0, small_font_metrics);
+    FontPrint(left, y, color, text, count, tex0, small_font_metrics);
 }
 
 /* Draws a text in the large font that ends at x. */
@@ -2832,7 +2886,7 @@ void font_print_right_large(char *x, void *y, void *color, unsigned char *text, 
     char *left = x - measure_text_width_large(text, count);
     long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT_LARGE);
 
-    FontPrint_v(left, y, color, text, (void *)count, tex0, large_font_metrics);
+    FontPrint(left, y, color, text, count, tex0, large_font_metrics);
 }
 
 /* Draws a text in the normal font with its middle at x. Returns where it starts. */
@@ -2840,7 +2894,7 @@ int FontPrintCenter(int x, int y, int color, int text, int count) {
     int left = x - (measure_text_width_regular((unsigned char *)text, count) >> 1);
     long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT);
 
-    FontPrint_v((void *)left, (void *)y, (void *)color, (void *)text, (void *)count, tex0, normal_font_metrics);
+    FontPrint(left, y, color, (void *)text, count, tex0, normal_font_metrics);
     return left;
 }
 
@@ -2849,7 +2903,7 @@ int FontPrintCenterSmall(int x, int y, int color, int text, int count) {
     int left = x - (measure_text_width_small((unsigned char *)text, count) >> 1);
     long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT_SMALL);
 
-    FontPrint_v((void *)left, (void *)y, (void *)color, (void *)text, (void *)count, tex0, small_font_metrics);
+    FontPrint(left, y, color, (void *)text, count, tex0, small_font_metrics);
     return left;
 }
 
@@ -2858,7 +2912,7 @@ int FontPrintCenterLarge(int x, int y, int color, int text, int count) {
     int left = x - (measure_text_width_large((unsigned char *)text, count) >> 1);
     long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT_LARGE);
 
-    FontPrint_v((void *)left, (void *)y, (void *)color, (void *)text, (void *)count, tex0, large_font_metrics);
+    FontPrint(left, y, color, (void *)text, count, tex0, large_font_metrics);
     return left;
 }
 
@@ -2978,11 +3032,11 @@ void FontPrintWindow(void *window_data, long color, void *text_data, int count, 
                 draw_text_scaled(font_palette_colors[line_color[line]], text + line_start[line], x, length, tex0,
                                  (struct Glyph *)glyphs, y + win->y_part * (1.0f / 16.0f), 1.0f);
             } else if (win->flags & FONT_WINDOW_CENTER_X) {
-                FontPrint_v((void *)(win->x - (width >> 1)), (void *)y, (void *)font_palette_colors[line_color[line]],
-                            text + line_start[line], (void *)length, tex0, glyphs);
+                FontPrint(win->x - (width >> 1), y, font_palette_colors[line_color[line]], text + line_start[line],
+                          length, tex0, glyphs);
             } else {
-                FontPrint_v((void *)(int)win->x, (void *)y, (void *)font_palette_colors[line_color[line]],
-                            text + line_start[line], (void *)length, tex0, glyphs);
+                FontPrint(win->x, y, font_palette_colors[line_color[line]], text + line_start[line], length, tex0,
+                          glyphs);
             }
         }
     }
@@ -3023,6 +3077,8 @@ void FontSetWindow(void *window_data, int top, int bottom, int left, int right, 
     window->x_part = 0;
     window->y_part = 0;
 }
+
+/* ---- Getting ready to draw ---- */
 
 extern int frame_size[];
 #define FRAME_ROW_SIZE 2048 /* 512 pixels of 32 bits */

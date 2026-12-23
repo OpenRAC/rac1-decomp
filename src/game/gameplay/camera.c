@@ -233,7 +233,7 @@ void switch_active_camera_record(Camera *next_camera) {
 }
 
 extern LevelRail *cam_activation_rule7_table MACRO_ADDR;
-extern char g_hero[];
+extern struct Hero g_hero;
 extern char hero_pos[];
 
 /* Whether cur should take over from other, the current camera. The camera's type may decide; if not, its activation
@@ -286,7 +286,7 @@ int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
             break;
         }
         case CAMERA_ACTIVATION_MATCH_LISTENER_GROUP: {
-            struct Hero *base = (struct Hero *)g_hero;
+            struct Hero *base = &g_hero;
             short e = cur->id;
 
             if (e != base->camera_id) {
@@ -430,7 +430,7 @@ void compute_camera_angles(float *out, void *p0, void *p1, void *dir0, void *dir
 
 /* Starts an orbit around the hero: keeps the hero's axes, and the yaw, pitch and distance the view has from there. */
 void capture_camera_orientation(void) {
-    struct Hero *g = (struct Hero *)g_hero;
+    struct Hero *g = &g_hero;
     CamBlend *r = &gCamera.blend;
     char row0[16];
     char row1[16];
@@ -496,7 +496,7 @@ void start_camera_blend(Camera *from) {
             extract_matrix_rotation_quaternion(&r->orbit.saved_rot, from);
             capture_camera_orientation();
         } else {
-            struct Hero *g = (struct Hero *)g_hero;
+            struct Hero *g = &g_hero;
 
             fast_vec_normalize(local0, &g->moby->rot_row0, 1.0f);
             fast_vec_normalize(local1, &g->moby->rot_row1, 1.0f);
@@ -629,7 +629,7 @@ int step_camera_orbit_blend(Camera *cam, CamBlendOrbit *orbit) {
     } else {
         /* Around the new camera the goal is distance 0, half a turn from the hero's forward. */
         qcopy(&target, &cam->pos);
-        hero = (struct Hero *)g_hero;
+        hero = &g_hero;
         fast_vec_normalize(&fwd, &hero->moby->rot_row0, 1.0f);
         fast_vec_normalize(&up, &hero->moby->rot_row2, 1.0f);
         goal.v[2] = 0.0f;
@@ -759,9 +759,6 @@ void apply_camera_shake(CameraShake *s, int along_row0) {
 }
 __asm__(".section .text\n\tnop\n");
 
-extern struct Hero g_hero_r __asm__("D_0013F450");
-extern f32 Cam_InterpValues_r(f32 *vel, f32 from, f32 to, f32 stiffness, f32 damping, f32 max) __asm__("func_001EC120");
-
 /* Tracks the hero for the cameras: a smoothed up direction and height, the movement along and across up, the last
    yaws, and the moby the hero stands on.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -775,7 +772,7 @@ void update_camera_tracking_state(void) {
     struct Moby *m;
 
     f = &gCamera.follow;
-    fast_vec_normalize(&dir, &g_hero_r.gravity_dir, -1.0f);
+    fast_vec_normalize(&dir, &g_hero.gravity_dir, -1.0f);
     qcopy(&f->up_target_prev, &f->up_target);
     qcopy(&f->up_target, &dir);
     /* Gravity flipped over: nudge the goal sideways, or the spring would go straight through zero. */
@@ -784,12 +781,12 @@ void update_camera_tracking_state(void) {
         dir.f[1] += 0.2f;
         dir.f[2] += 0.2f;
     }
-    f->up.f[0] = Cam_InterpValues_r(&f->up_vel[0], f->up.f[0], dir.f[0], 0.015f, 0.2f, 0.0f);
-    f->up.f[1] = Cam_InterpValues_r(&f->up_vel[1], f->up.f[1], dir.f[1], 0.015f, 0.2f, 0.0f);
-    f->up.f[2] = Cam_InterpValues_r(&f->up_vel[2], f->up.f[2], dir.f[2], 0.015f, 0.2f, 0.0f);
+    f->up.f[0] = Cam_InterpValues(f->up.f[0], dir.f[0], &f->up_vel[0], 0.015f, 0.2f, 0.0f);
+    f->up.f[1] = Cam_InterpValues(f->up.f[1], dir.f[1], &f->up_vel[1], 0.015f, 0.2f, 0.0f);
+    f->up.f[2] = Cam_InterpValues(f->up.f[2], dir.f[2], &f->up_vel[2], 0.015f, 0.2f, 0.0f);
     fast_vec_normalize(&f->up, &f->up, 1.0f);
 
-    FastVecSub(&f->hero_delta, &g_hero_r.motion.pos, &f->hero_prev);
+    FastVecSub(&f->hero_delta, &g_hero.motion.pos, &f->hero_prev);
     f->hero_dist = FastVecLength(&f->hero_delta);
     d = FastVecDot(&f->hero_delta, &dir);
     f->up_dist = d;
@@ -798,25 +795,25 @@ void update_camera_tracking_state(void) {
     FastVecSub(&f->hero_delta_side, &f->hero_delta, &proj);
     f->side_dist = FastVecLength(&f->hero_delta_side);
     FastVecScale(&f->hero_delta_side, &f->hero_delta_side, 1.0f / f->side_dist);
-    qcopy(&f->hero_prev, &g_hero_r.motion.pos);
+    qcopy(&f->hero_prev, &g_hero.motion.pos);
 
-    if (g_hero_r.camera_id != HERO_CAMERA_JUMP || g_hero_r.state.current == HERO_STATE_WALL_JUMP) {
-        f->pos.f[0] = g_hero_r.motion.pos.f[0];
-        f->pos.f[1] = g_hero_r.motion.pos.f[1];
-        f->pos.f[2] = Cam_InterpValues_r(&f->z_vel, f->pos.f[2], g_hero_r.motion.pos.f[2], 0.0075f, 0.175f, 0.0f);
-        f->pos.f[3] = g_hero_r.motion.pos.f[2];
+    if (g_hero.camera_id != HERO_CAMERA_JUMP || g_hero.state.current == HERO_STATE_WALL_JUMP) {
+        f->pos.f[0] = g_hero.motion.pos.f[0];
+        f->pos.f[1] = g_hero.motion.pos.f[1];
+        f->pos.f[2] = Cam_InterpValues(f->pos.f[2], g_hero.motion.pos.f[2], &f->z_vel, 0.0075f, 0.175f, 0.0f);
+        f->pos.f[3] = g_hero.motion.pos.f[2];
     } else {
-        f->pos.f[0] = g_hero_r.motion.pos.f[0];
-        f->pos.f[1] = g_hero_r.motion.pos.f[1];
+        f->pos.f[0] = g_hero.motion.pos.f[0];
+        f->pos.f[1] = g_hero.motion.pos.f[1];
     }
 
     for (i = 0; i < 4; i++) {
         f->yaw_hist[i] = f->yaw_hist[i + 1];
     }
-    f->yaw_hist[i] = g_hero_r.motion.rot.f[2];
+    f->yaw_hist[i] = g_hero.motion.rot.f[2];
 
     /* The trains count as no moby, so the camera does not move with them. */
-    m = g_hero_r.ground_moby;
+    m = g_hero.ground_moby;
     if (m != 0 && m->oclass != MOBY_CLASS_METROPOLIS_TRAIN_CARRIAGE &&
         m->oclass != MOBY_CLASS_METROPOLIS_TRAIN_LOCOMOTIVE) {
         if (m == f->ground_moby) {
@@ -834,7 +831,7 @@ void update_camera_tracking_state(void) {
     } else {
         f->ground_dz = 0.0f;
         f->ground_moby = 0;
-        f->ground_z = g_hero_r.motion.pos.f[2];
+        f->ground_z = g_hero.motion.pos.f[2];
     }
 }
 
@@ -881,8 +878,6 @@ extern int cam_coll_flag MACRO_ADDR;
 extern int cam_coll_flag_prev MACRO_ADDR;
 extern int cam_coll_mode MACRO_ADDR;
 
-extern Hero g_hero_HERO __asm__("D_0013F450");
-
 /* The collision flags of all probes of the camera. */
 #define PROBE (COLL_MOVES | COLL_BOTH_SIDES)
 
@@ -890,7 +885,7 @@ extern Hero g_hero_HERO __asm__("D_0013F450");
    sphere probe, cam_coll_mode for the line probe. */
 void refresh_camera_control_flags(void) {
     CameraFollow *f = &gCamera.follow;
-    Hero *g = &g_hero_HERO;
+    Hero *g = &g_hero;
     int st;
 
     cam_coll_flag = PROBE;
@@ -901,13 +896,13 @@ void refresh_camera_control_flags(void) {
     }
     {
         /* A hero at the surface with the eye above the water: the surface stops the camera. */
-        Hero *g2 = &g_hero_HERO;
+        Hero *g2 = &g_hero;
         if (g2->state.control_mode != HERO_MODE_SWIM && g2->water_surface_z < gCamera.pos.f[2]) {
             cam_coll_flag = PROBE;
         }
     }
     {
-        Hero *g3 = &g_hero_HERO;
+        Hero *g3 = &g_hero;
         cam_coll_flag_prev = cam_coll_flag;
         cam_coll_flag |= COLL_SKIPS_OPEN;
         /* The line probe goes through the ground type the hero is in, and keeps that until the hero is in another one.

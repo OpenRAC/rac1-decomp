@@ -5,7 +5,18 @@
    here runs once a frame, reads the fire button (g_hero.items[0].button_mask) and makes the shots. What flies is in
    other files: the Devastator missile in mine_bomb_and_debris.c, the beam of the Tesla Claw and the flames in
    walloper_and_beam_effects.c, the Blaster shot in morphoray_chicken_and_drones.c. docs/game/weapons.md tells it all
-   together. Starts at 0x002B33E8. */
+   together. Starts at 0x002B33E8.
+
+   In this file, in order:
+     Devastator: devastator_update
+     Visibomb Gun: visibomb_update
+     Class 166, a spawner that is no weapon: four_moby_spawner_update
+     Flames of the Thruster-Pack: draw_thruster_flame
+     Blaster: select_blaster_auto_aim_target
+     Visibomb missile: start_visibomb_view
+     Taunter: apply_taunter_to_nearby_mobies
+     Pyrocitor: pyrocitor_update
+     Tesla Claw: tesla_claw_update */
 #include "common.h"
 #include "callees.h"
 #include "enums/hero_anim.h"
@@ -83,9 +94,7 @@ extern float g_frame_time MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 
-/* KEPT: the next two take their floats in another order than the headers say. */
 extern void queue_sprite(int, int, float, void *, float, int, int, float, int);
-extern int coll_sphere_mobys_r(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
 
 /* ---- Devastator ---- */
 
@@ -146,7 +155,7 @@ void devastator_update(Moby *m) {
         velocity.f[2] = 70.0f;
         transform_vector(&velocity, &velocity, from_view);
         FastVecAdd(&launch, level_camera_pos, &velocity);
-        if (coll_line(level_camera_pos, &launch, 0, (int)m, 0)) {
+        if (coll_line(level_camera_pos, &launch, 0, m, 0)) {
             hit = &coll_hit_result;
             if (hit->moby && (((Moby *)hit->moby)->flags & MOBY_IS_TARGET)) {
                 vars->target = (Moby *)hit->moby;
@@ -261,7 +270,7 @@ void devastator_update(Moby *m) {
                                     }
                                 }
                                 if (angle < spread + DEG(10)) {
-                                    if (!coll_line(level_camera_pos, &point, COLL_NO_SHAPES | COLL_MOVES, (int)m, 0)) {
+                                    if (!coll_line(level_camera_pos, &point, COLL_NO_SHAPES | COLL_MOVES, m, 0)) {
                                         best = other;
                                         nearest = distance;
                                         pitch = -target_pitch;
@@ -283,7 +292,7 @@ void devastator_update(Moby *m) {
                     other = active_mobies[i];
                 }
             }
-            Moby_PlaySound(0, 0, (int)m);
+            Moby_PlaySound(0, 0, m);
             vars->flash_timer = scale_ticks(5) + scale_ticks(10);
             if (g_hero.state.current != HERO_STATE_LOOK_WITH_WEAPON)
                 spawn_devastator_shot_flash(m);
@@ -334,7 +343,7 @@ void devastator_update(Moby *m) {
                 start_equipped_item_animation();
             }
         } else {
-            Moby_PlaySound(1, 0, (int)m);
+            Moby_PlaySound(1, 0, m);
         }
         vars->cooldown = scale_ticks(35);
     }
@@ -460,7 +469,7 @@ void visibomb_update(Moby *m) {
                                     vars->cooldown = scale_ticks(60);
                                 }
                             } else if ((pad->pressed & hero->items[0].button_mask) != 0) {
-                                Moby_PlaySound(0, 0, (int)m);
+                                Moby_PlaySound(0, 0, m);
                             }
                         }
                     }
@@ -592,8 +601,6 @@ extern float thruster_flame_ring_points[][4];
 extern Vec3f thruster_flame_world_points[];
 extern int thruster_flame_ribbon_colors[];
 
-extern long GetEffectTex_r(int) __asm__("func_001F4868"); /* KEPT: it gives a whole TEX0 */
-
 /* Draws the flame at its nozzle, whose place and direction come from two joints of the pack: two quads that cross and
    flicker, a red glow that faces the camera, and a cone on which the texture runs down. */
 void draw_thruster_flame(Moby *moby) {
@@ -650,7 +657,7 @@ void draw_thruster_flame(Moby *moby) {
     shift[3].x = 0.0f;
     shift[3].y = 0.0f;
     multiply_matrix(quad_matrix, matrix, shift);
-    quad.tex0 = GetEffectTex_r(12);
+    quad.tex0 = (long)GetEffectTex(12);
     for (i = 0; i < 4; i++) {
         quad.color[i] = 0x80808080;
         if (i == 0 || i == 2) {
@@ -676,7 +683,7 @@ void draw_thruster_flame(Moby *moby) {
     }
     draw_world_quad(&quad, quad_matrix, 0);
     /* The red glow; it turns to the camera. */
-    quad.tex0 = GetEffectTex_r(11);
+    quad.tex0 = (long)GetEffectTex(11);
     FastVecScale(&glow_pos, &matrix[2], -0.13f);
     FastVecAdd(&glow_pos, &glow_pos, &matrix[3]);
     FastVecSub(&to_camera, level_camera_pos, &glow_pos);
@@ -691,7 +698,7 @@ void draw_thruster_flame(Moby *moby) {
     }
     draw_world_quad(&quad, 0, 0);
     /* The cone, as two strips; its texture runs down and starts again after 7 pictures. */
-    VU1_addGSregister(GS_REG_TEX0, GetEffectTex_r(10));
+    VU1_addGSregister(GS_REG_TEX0, (long)GetEffectTex(10));
     VU1_addGSregister(GS_REG_ALPHA, quad.alpha);
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
@@ -713,8 +720,6 @@ void draw_thruster_flame(Moby *moby) {
                           &thruster_flame_ribbon_colors[CONE_SECOND_STRIP],
                           &thruster_flame_ribbon_uvs[CONE_SECOND_STRIP], 1);
 }
-
-extern u8 *spawn_drifting_glow_particle_v(Vec4 *, f32, f32, f32, f32, s32, Vec4 *, u32) __asm__("func_L00_0026DEA0");
 
 /* Leaves sparks and smoke behind the flame. One more
    spark half way to the last ones and more smoke on the first half of that way fill the gap, however far that is. The
@@ -786,7 +791,7 @@ void emit_thruster_flame_particles(Moby *moby) {
         growth = 1.037f;
         velocity.f[2] -= g_frame_time * 3.0f;
     }
-    smoke = spawn_drifting_glow_particle_v(&place, 0.05f, 1.01f, growth, 30000.0f, 6, &velocity, color);
+    smoke = spawn_drifting_glow_particle(&place, 0.05f, 1.01f, growth, 6, &velocity, 30000.0f, color);
     if (smoke)
         smoke[3] = PART_BLENDS;
     if (vars->has_last_pos) {
@@ -802,7 +807,7 @@ void emit_thruster_flame_particles(Moby *moby) {
         for (i = 1; i < count; i++) {
             vec_scale_to_length(&between, &back, gap * (f32)i);
             FastVecAdd(&between, &place, &between);
-            smoke = spawn_drifting_glow_particle_v(&between, 0.05f, 1.01f, growth, 30000.0f, 6, &velocity, color);
+            smoke = spawn_drifting_glow_particle(&between, 0.05f, 1.01f, growth, 6, &velocity, 30000.0f, color);
             if (smoke)
                 smoke[3] = PART_BLENDS;
         }
@@ -1008,8 +1013,8 @@ Moby *select_blaster_auto_aim_target(Moby *blaster, Vec4 *from, float *yaw, floa
         }
         if (angle < DEG(9)) {
             /* Both the camera and the weapon must see it. */
-            if (coll_line(level_camera_pos, &target, COLL_NO_SHAPES | COLL_MOVES, (int)blaster, 0) ||
-                coll_line(from, &target, COLL_NO_SHAPES | COLL_MOVES, (int)blaster, 0)) {
+            if (coll_line(level_camera_pos, &target, COLL_NO_SHAPES | COLL_MOVES, blaster, 0) ||
+                coll_line(from, &target, COLL_NO_SHAPES | COLL_MOVES, blaster, 0)) {
                 return best;
             }
             *pitch = -target_pitch;
@@ -1103,7 +1108,7 @@ void blaster_update(Moby *m) {
             vec_scale_to_length(&reach, &velocity, 20.0f);
             FastVecAdd(&end, &reach, &launch);
             reach = end;
-            if (coll_line(&gCameraLvl.pos, &reach, 0, (int)m, 0)) {
+            if (coll_line(&gCameraLvl.pos, &reach, 0, m, 0)) {
                 if (g_coll_hit_moby && (g_coll_hit_moby->flags & MOBY_IS_TARGET))
                     target = g_coll_hit_moby;
             }
@@ -1191,7 +1196,7 @@ void blaster_update(Moby *m) {
                 w.hit.strength = 1;
                 w.hit.source_class = (*(unsigned short *)&m->oclass);
                 transform_hero_local_offset_to_world(from_view, 0.7f, -0.15f, 0.5f);
-                coll_sphere_mobys_r(from_view, 0.42f, COLL_NO_LEVEL | COLL_MOVES, g_hero.moby, &w.hit);
+                coll_sphere_mobys(from_view, 0.42f, COLL_NO_LEVEL | COLL_MOVES, g_hero.moby, &w.hit);
                 spawn_blaster_shot(g_hero.moby, yaw, pitch, yaw0, pitch0, &launch, target);
                 vars->flash_timer = scale_ticks(15);
                 /* Five sparks and a flash at the barrel. */
@@ -1272,6 +1277,7 @@ extern float level_fog_far_intensity MACRO_ADDR;
 /* KEPT: each is one byte, but as a byte the compiler would reach it in another way. */
 extern int level_fog_color_red MACRO_ADDR;
 extern int level_fog_color_green MACRO_ADDR;
+/* KEPT: as another type here. */
 extern int level_fog_color_blue_m __asm__("D_L00_0015F546") MACRO_ADDR;
 #define FOG_RED (*(u8 *)&level_fog_color_red)
 #define FOG_GREEN (*(u8 *)&level_fog_color_green)
@@ -1430,7 +1436,7 @@ int spawn_visibomb_missile(Moby *gun, Vec4 *start, float yaw, float pitch) {
             vars->wanted_speed = speed;
         }
         copy_hero_light(m);
-        vars->sound = Moby_PlaySound(0, 4, (int)m);
+        vars->sound = Moby_PlaySound(0, 4, m);
         /* A wall between the gun and the start: it explodes in its first frame. */
         from.q = ((Vec4 *)&gun->pos)->q;
         from.f[2] = start->f[2];
@@ -1501,10 +1507,6 @@ void place_visibomb_flame(Moby *missile, VisibombMissileVars *vars) {
 
 extern int truncate_float_to_s32(float);
 
-extern void spawn_fire_particle_v(void *, void *, int, int, int, int, int, int, float,
-                                  float) __asm__("func_L00_0026B890");
-extern void spawn_glow_particle_v(void *, void *, void *, int, int, int, int, int, float) __asm__("func_L00_002ADBB0");
-
 extern IntVec6 glow_burst_spark_colors_a;
 extern IntVec6 glow_burst_spark_colors_b;
 extern float cpu_frame_load MACRO_ADDR;
@@ -1551,17 +1553,17 @@ void spawn_visibomb_explosion(Moby *moby, int sparks) {
                 color_b = colors_b.v + random_integer_below(6);
                 frames_a = random_int_between(scale_ticks(15), scale_ticks(20));
                 frames_b = random_int_between(scale_ticks(25), scale_ticks(30));
-                spawn_fire_particle_v(&moby->pos, velocity, *color_a, *color_b, frames_a, frames_b, 0, 0, 400000.0f,
-                                      speed);
+                spawn_fire_particle(&moby->pos, velocity, *color_a, *color_b, 400000.0f, frames_a, frames_b, 0, 0,
+                                    speed);
             } while (--i);
         }
         if (cpu_frame_load < 0.95f) {
-            spawn_glow_particle_v(moby, &moby->pos, velocity, scale_ticks(15), 127, 127, 127, 32, 3.0f);
-            spawn_glow_particle_v(moby, &moby->pos, velocity, scale_ticks(24), 127, 32, 0, 32, 2.0f);
+            spawn_glow_particle(moby, &moby->pos, velocity, 3.0f, scale_ticks(15), 127, 127, 127, 32);
+            spawn_glow_particle(moby, &moby->pos, velocity, 2.0f, scale_ticks(24), 127, 32, 0, 32);
         }
-        spawn_glow_particle_v(moby, &moby->pos, velocity, scale_ticks(20), 127, 64, 0, 48, 3.0f);
-        spawn_glow_particle_v(moby, &moby->pos, velocity, scale_ticks(27), 96, 16, 0, 64, 2.0f);
-        spawn_glow_particle_v(moby, &moby->pos, velocity, scale_ticks(29), 32, 0, 0, 32, 1.0f);
+        spawn_glow_particle(moby, &moby->pos, velocity, 3.0f, scale_ticks(20), 127, 64, 0, 48);
+        spawn_glow_particle(moby, &moby->pos, velocity, 2.0f, scale_ticks(27), 96, 16, 0, 64);
+        spawn_glow_particle(moby, &moby->pos, velocity, 1.0f, scale_ticks(29), 32, 0, 0, 32);
     }
 }
 
@@ -1572,7 +1574,6 @@ extern float visibomb_missile_pitch_range SDATA(visibomb_missile_pitch_range);
 extern float visibomb_missile_boost_speed SDATA(visibomb_missile_boost_speed);
 extern float visibomb_missile_speed_blend SDATA(visibomb_missile_speed_blend);
 extern float visibomb_missile_speed_follow SDATA(visibomb_missile_speed_follow);
-
 
 /* Stops voice `voice` if it still plays a sound of this moby. */
 #define STOP_VOICE_OF(moby, voice)                                                       \
@@ -1770,7 +1771,7 @@ void visibomb_missile_update(Moby *m) {
         /* The blast reaches 4 and does 6 damage to all in it; not when it hit the hero itself. */
         if (hit_hero == 0) {
             spawn_explosion(m, &bounce, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 0.0f, 1.0f, 1, 20.0f, 1, 1, -1, 0);
-            count = coll_sphere_mobys_r(&m->pos, 4.0f, COLL_BOTH_SIDES, m, 0);
+            count = coll_sphere_mobys(&m->pos, 4.0f, COLL_BOTH_SIDES, m, 0);
             place.q = ((Vec4 *)&m->pos)->q;
             SendRadialMessageToMobys(m, &place, coll_sphere_moby_hits, count, 0, HIT_FROM_HERO, HIT_KIND_BLAST, 2, 6.0f,
                                      1.0f, 1.0f);
@@ -1974,7 +1975,7 @@ void taunter_update(Moby *m) {
             item_usage[ITEM_TAUNTER].level_mask |= USAGE_ANYWHERE;
             if (m->next_seq != 3)
                 MobyBlendAnimation(m, 3, 0, scale_ticks(3));
-            vars->voice = Moby_PlaySound(vars->sound, 1, (int)m);
+            vars->voice = Moby_PlaySound(vars->sound, 1, m);
             /* The next taunt. The taunts come first in the sounds of the class, all with a near and a far distance of
                3. */
             next = vars->sound + 1;
@@ -2172,8 +2173,6 @@ extern char player_camera_up_axis[]; /* gCameraLvl.matrix[2] */
 
 extern void update_pyrocitor_usage_and_cleanup(Moby *);
 
-extern float ApproachWithVelocity_v(float, float, float, float, float *, float *) __asm__("func_00214D88");
-
 extern void register_pyrocitor_flame_effect(Moby *, s32);
 
 extern void update_pyrocitor_flame_effect_slots(Moby *);
@@ -2265,12 +2264,12 @@ void pyrocitor_update(Moby *moby) {
                 if (vars->light == -1)
                     vars->light = allocate_packed_color_point_light_slot(&moby->pos, PYROCITOR_LIGHT_RANGE, 0.0f, 0);
             } else if ((g_controller_state.pressed & g_hero.items[0].button_mask) && !get_ammo(-1)) {
-                Moby_PlaySound(0, 0, (int)moby);
+                Moby_PlaySound(0, 0, moby);
             }
             break;
         case PYROCITOR_BURNS:
             if (!voice_is_playing(moby, vars->voice))
-                vars->voice = Moby_PlaySound(1, 4, (int)moby);
+                vars->voice = Moby_PlaySound(1, 4, moby);
             if (vars->light != -1 && moby->state == PYROCITOR_BURNS) {
                 /* The light: above and in front of the hero, its colour goes to and fro in 120 frames. */
                 dir.q = 0;
@@ -2316,7 +2315,7 @@ void pyrocitor_update(Moby *moby) {
             /* The particles get slower as they fly: the speed at which they stop at the end. */
             accel = flame_particle_speed_decay * g_frame_time_sq;
             damping = pyrocitor_flame_maximum_speed_gp * g_frame_time;
-            ApproachWithVelocity_v(length, 1.0f, accel, damping, &pos_out, &vel_out);
+            ApproachWithVelocity(&pos_out, length, &vel_out, 1.0f, accel, damping);
             vec_scale_to_length(&dir, &dir, vel_out);
             {
                 s32 initial_count, extra;
@@ -2359,11 +2358,11 @@ void pyrocitor_update(Moby *moby) {
             hit.push.f[3] = HIT_PUSH_MARK;
             hit.has_push = 1;
             hit.kind = HIT_KIND_FIRE;
-            coll_sphere_mobys_r(&random_vec, 0.42f, COLL_NO_LEVEL | COLL_MOVES, g_hero.moby, &hit);
+            coll_sphere_mobys(&random_vec, 0.42f, COLL_NO_LEVEL | COLL_MOVES, g_hero.moby, &hit);
             particle_pos.f[0] = -0.8f;
             transform_vector_by_basis(&random_vec, &particle_pos, &g_hero.basis);
             FastVecAdd(&random_vec, &random_vec, &pos);
-            coll_sphere_mobys_r(&random_vec, 0.42f, COLL_NO_LEVEL | COLL_MOVES, g_hero.moby, &hit);
+            coll_sphere_mobys(&random_vec, 0.42f, COLL_NO_LEVEL | COLL_MOVES, g_hero.moby, &hit);
             /* Now and then a spark. */
             if (FastDecTimer(&vars->spark_timer)) {
                 vars->spark_timer = truncate_float_to_s32(scale_frames(random_float_between(10.0f, 30.0f)));
@@ -2389,7 +2388,7 @@ void pyrocitor_update(Moby *moby) {
                 }
                 vars->voice = -1;
                 if (!has_ammo)
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
             }
             break;
     }
@@ -2471,8 +2470,6 @@ extern int pyrocitor_spark_random_frame_count_min_gp SDATA(pyrocitor_spark_rando
 extern int pyrocitor_spark_random_frame_count_max_gp SDATA(pyrocitor_spark_random_frame_count_max_gp);
 extern int pyrocitor_spark_burst_count_gp SDATA(pyrocitor_spark_burst_count_gp);
 
-extern void make_hit_descriptor_v(char *arg, int a, int b, void *src, float scale) __asm__("func_L00_0025A8C0");
-
 /* One frame of the particles that burn what they touch. Each one also throws sparks ten frames before its end. A
    particle that is over, or that became something else, leaves its place in the list. */
 void update_pyrocitor_flame_effect_slots(Moby *m) {
@@ -2497,11 +2494,11 @@ void update_pyrocitor_flame_effect_slots(Moby *m) {
             vec_set_length_xy(push, direction, 1.0f);
             push[2] = 1.0f;
             push[3] = HIT_PUSH_MARK;
-            make_hit_descriptor_v((char *)&hit, (int)m, HIT_FROM_MOBY, push, IntToFloat(gold[ITEM_PYROCITOR]) + 1.0f);
+            make_hit_descriptor((char *)&hit, m, HIT_FROM_MOBY, IntToFloat(gold[ITEM_PYROCITOR]) + 1.0f, push);
             hit.kind = HIT_KIND_FIRE;
             hit.strength = 1;
             hit.source_class = *(unsigned short *)&m->oclass;
-            coll_sphere_mobys_r(&flame->pos, radius, 0, m, &hit);
+            coll_sphere_mobys(&flame->pos, radius, 0, m, &hit);
             frames = flame->timer;
             if (frames == 10) {
                 int j;
@@ -2562,7 +2559,6 @@ void register_pyrocitor_flame_effect(Moby *moby, s32 particle) {
     }
 }
 INCLUDE_ASM("asm/overlays", func_L00_002B9AA8);
-
 
 /* ---- Tesla Claw ---- */
 
@@ -2752,7 +2748,7 @@ void tesla_claw_update(Moby *m) {
         }
         vars->sound = -1;
     } else if (!voice_is_playing(m, vars->sound)) {
-        vars->sound = Moby_PlaySound(4, 4, (int)m);
+        vars->sound = Moby_PlaySound(4, 4, m);
     }
     /* Without a living target the beam may look for a new one. */
     if (!vars->target || vars->target->state == MOBY_FREE || vars->target->state == MOBY_DELETED ||
@@ -2794,7 +2790,7 @@ void tesla_claw_update(Moby *m) {
                     vars->may_change = 0;
                     vars->may_change2 = 0;
                     m->state = TESLA_READY;
-                    Moby_PlaySound(0, 0, (int)m);
+                    Moby_PlaySound(0, 0, m);
                     cancel_hero_item_animation();
                 }
             }

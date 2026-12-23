@@ -6,7 +6,15 @@
    unpacked core data, one part after the other: "mem" is where the free memory starts, and it is a multiple of 64
    again after each part. When the hero dies only the gameplay file is loaded again.
 
-   The last three functions read scenes from the disc: a cutscene, the scene of a vendor, a flight of the ship. */
+   The last three functions read scenes from the disc: a cutscene, the scene of a vendor, a flight of the ship.
+
+   In this file, in order:
+     Ship of the hero: load_hero_ship
+     Texture registers of a class: SetupVisGifViewer
+     Collision, and the sizes of the classes: use_level_collision
+     The gameplay file: load_level_gameplay
+     The start of a level: start_level_from_files
+     Scenes from the disc: start_cutscene_chunk_read */
 #include "common.h"
 #include "callees.h"
 #include "include_asm.h"
@@ -67,14 +75,15 @@
 /* No class has been registered under this number (g_class_slot). */
 #define NO_CLASS_SLOT 255
 
+/* KEPT: disc_table as a DiscTable. Further down it is a ShipSceneTable. */
 extern DiscTable disc_table_r __asm__("D_00137C80");
 /* KEPT: level_render_state from an address below it, to have the offsets that the original has. */
-extern char level_render_state_base_r[] __asm__("D_0013DE6E");
-#define HERO_SHIP_MODEL (((SpaceFlight *)(level_render_state_base_r + 706))->ship_model)
+extern char level_render_state_base[];
+#define HERO_SHIP_MODEL (((SpaceFlight *)(level_render_state_base + 706))->ship_model)
 extern char *ship_file MACRO_ADDR; /* the packed ship */
 extern int depth_buffer_address[2] MACRO_ADDR;
-extern LevelTextureRow moby_texture_table_r[] __asm__("D_L00_001AEF40");
-extern int moby_texture_count_r __asm__("D_L00_00160088") MACRO_ADDR;
+extern LevelTextureRow moby_texture_table[];
+extern int moby_texture_count MACRO_ADDR;
 /* The textures of the ship and of its other part, in small data and with a full address. KEPT: the store and the copy
    of each go through different addresses. */
 extern LevelTextureRow ship_texture_sda SDATA(D_L00_0015FCC0);
@@ -83,9 +92,9 @@ extern LevelTextureRow ship_texture MACRO_ADDR;
 extern LevelTextureRow ship_part_texture MACRO_ADDR;
 /* The number of the texture, as LevelClassRow.textures. */
 extern unsigned char ship_texture_number SDATA(ship_texture_number);
-extern unsigned char g_class_slot_r[] __asm__("D_L00_00197F40");
-extern unsigned int moby_texture_addrs_r[] __asm__("D_L00_00199E00");
-extern int ship_class_ids_r[] __asm__("D_L00_00160608");
+extern unsigned char g_class_slot[];
+extern unsigned int moby_texture_addrs[];
+extern int ship_class_ids[];
 extern int ship_part_class_ids[];
 extern int ship_loaded_flag_628 MACRO_ADDR;
 extern int ship_loaded_flag_624 MACRO_ADDR;
@@ -109,6 +118,8 @@ typedef struct ShipFile {
     int part; /* 0x08 the class of its other part */
     int part_texture; /* 0x0C */
 } ShipFile;
+
+/* ---- Ship of the hero ---- */
 
 /* Makes the ship of the hero ready, one of three: its two classes and their textures. The small sizes and the palettes
    go to the memory of the GS and stay there; the large sizes go to `buf`, over the file that was there. Returns the
@@ -163,38 +174,40 @@ char *load_hero_ship(char *buf, LevelIndex *index) {
     base = buf;
     buf = src;
     ship_texture.palette_block = index->ship_palette >> 8;
-    slot = moby_texture_count_r;
+    slot = moby_texture_count;
     ship_texture.level_blocks[0] = index->ship_image_64 >> 8;
     ship_texture.level_blocks[1] = index->ship_image_32 >> 8;
-    qcopy(&moby_texture_table_r[slot], &ship_texture_sda);
+    qcopy(&moby_texture_table[slot], &ship_texture_sda);
     /* 256 is 1 << 8. KEPT: "-", which gives the same as "+" with this number, but other code. */
-    moby_texture_addrs_r[slot] = (unsigned int)buf - (8U << TEXTURE_SIZE_SHIFT);
+    moby_texture_addrs[slot] = (unsigned int)buf - (8U << TEXTURE_SIZE_SHIFT);
     FastMemCopy(buf, base + texture + PICTURE_PIXELS, SHIP_PIXELS_SIZE);
     buf += SHIP_PIXELS_SIZE;
-    ship_texture_number = moby_texture_count_r;
-    if (g_class_slot_r[ship_class_ids_r[HERO_SHIP_MODEL]] == NO_CLASS_SLOT) {
-        /* the number of its texture is moby_texture_count_r, so the list starts that many rows before it */
-        register_moby_class(base + ship, &ship_texture_sda - moby_texture_count_r, &ship_texture_number,
-                            ship_class_ids_r[HERO_SHIP_MODEL]);
+    ship_texture_number = moby_texture_count;
+    if (g_class_slot[ship_class_ids[HERO_SHIP_MODEL]] == NO_CLASS_SLOT) {
+        /* the number of its texture is moby_texture_count, so the list starts that many rows before it */
+        register_moby_class(base + ship, &ship_texture_sda - moby_texture_count, &ship_texture_number,
+                            ship_class_ids[HERO_SHIP_MODEL]);
     }
-    part_slot = moby_texture_count_r + 1;
+    part_slot = moby_texture_count + 1;
     ship_part_texture.palette_block = index->ship_part_palette >> 8;
-    moby_texture_count_r = part_slot;
-    qcopy(&moby_texture_table_r[part_slot], &ship_part_texture_sda);
-    moby_texture_addrs_r[part_slot] = (unsigned int)buf + (7U << TEXTURE_SIZE_SHIFT);
+    moby_texture_count = part_slot;
+    qcopy(&moby_texture_table[part_slot], &ship_part_texture_sda);
+    moby_texture_addrs[part_slot] = (unsigned int)buf + (7U << TEXTURE_SIZE_SHIFT);
     FastMemCopy(buf, base + part_texture + PICTURE_PIXELS, SHIP_PART_PIXELS_SIZE);
     buf += SHIP_PART_PIXELS_SIZE;
-    ship_texture_number = moby_texture_count_r;
-    if (g_class_slot_r[ship_part_class_ids[HERO_SHIP_MODEL]] == NO_CLASS_SLOT) {
-        register_moby_class(base + part, &ship_part_texture_sda - moby_texture_count_r, &ship_texture_number,
+    ship_texture_number = moby_texture_count;
+    if (g_class_slot[ship_part_class_ids[HERO_SHIP_MODEL]] == NO_CLASS_SLOT) {
+        register_moby_class(base + part, &ship_part_texture_sda - moby_texture_count, &ship_texture_number,
                             ship_part_class_ids[HERO_SHIP_MODEL]);
     }
     ship_loaded_flag_624 = 1; /* read by nothing that is known, as the next two */
     ship_loaded_flag_628 = 1;
-    moby_texture_count_r = moby_texture_count_r + 1;
+    moby_texture_count = moby_texture_count + 1;
     ship_loaded_flag_62c = 0;
     return buf;
 }
+
+/* ---- Texture registers of a class ---- */
 
 /* Three registers of the GS for each texture that stays in its memory: TEX0, TEX1 and MIPTBP1. */
 extern u64 vis_gif_tex_regs_table[];
@@ -262,7 +275,9 @@ void SetupVisGifViewer(char *out, int lod_constant, int filter, u64 clamp_x, int
 INCLUDE_ASM("asm/overlays", func_L00_00240D80);
 INCLUDE_ASM("asm/overlays", func_L00_00240DE0);
 
-extern int coll_hit_result_a[] __asm__("D_L00_00173F40");
+/* ---- Collision, and the sizes of the classes ---- */
+
+extern CollisionHit coll_hit_result;
 extern const int *level_collision_row_list SDATA(level_collision_row_list);
 
 /* Takes the collision of the level into use. The part starts with two offsets, 0 for none: the triangles
@@ -275,7 +290,7 @@ void use_level_collision(char *data) {
     int count;
 
     if (*(int *)data != 0) {
-        *coll_hit_result_a = (int)(data + *(int *)data);
+        *(int *)&coll_hit_result = (int)(data + *(int *)data);
     }
     if (*(int *)(data + 4) != 0) {
         list = (const int *)(data + *(int *)(data + 4));
@@ -346,6 +361,8 @@ void print_moby_class_sizes(int *row, int count) {
     }
 }
 
+/* ---- The gameplay file ---- */
+
 /* A light of an environment zone: the zones have two each, and a number to mix them (apply_env_zone_lighting). */
 typedef struct EnvironmentLight {
     char pad00[72];
@@ -365,15 +382,13 @@ typedef struct LevelCameraRow {
 /* What one row of the var_table says: where in var_data, or later in the memory, and how large. */
 typedef FilePart VarPart;
 
+/* KEPT: other argument types, no result. */
 extern void Load_r(void *, int, int) __asm__("func_002176C8");
-
-extern void copy_memory_by_alignment_v(void *, void *, int) __asm__("func_L00_001FF040");
 
 extern int truncate_float_to_s32(float);
 
 extern LevelMemory lvl_resource_buffers;
 extern int pal_mode MACRO_ADDR;
-extern DiscTable disc_table_r2 __asm__("D_00137C80");
 /* The two pointers at 0x15EF4C and 0x15EF50, as one object. The assembly names the second gameplay_file; under a
    name of its own its store lands in a branch delay slot where retail has a nop (8 bytes short), so it is
    reached as element 1 of the pair. Nothing else in the project names gameplay_file. */
@@ -382,7 +397,6 @@ extern Hero g_hero;
 extern char gCameraLvl[];
 extern char moby_animation_slots[];
 extern float frame_scale MACRO_ADDR;
-extern CollisionHit coll_hit_result;
 extern char coll_hit_vector_buffer[];
 extern char coll_cell_grid[];
 extern char coll_cell_slot_bitmap[];
@@ -484,7 +498,6 @@ extern int particle_pool_field_8 MACRO_ADDR;
 extern int particle_pool_field_4 MACRO_ADDR;
 extern int level_particle_count MACRO_ADDR;
 extern int ship_level_entry_active MACRO_ADDR;
-extern int ship_class_ids[];
 extern int occlusion_grid MACRO_ADDR;
 extern char occlusion_moby_mismatch_fmt[];
 extern char occlusion_tfrag_mismatch_msg[];
@@ -587,13 +600,14 @@ char *load_level_gameplay(int full) {
 #ifdef OPENRAC_HAS_DISC
     expanded_ram = get_memory_size() > 0x02000000;
 #endif
+    /* The hero died: read the file again, the one for 50 or 60 Hz. */
     if (full == 0) {
         if (pal_mode != 0) {
-            CHECK_LEVEL_HEAP(mem, disc_table_r2.gameplay_archive_alt.size);
-            Load_r(mem, disc_table_r2.gameplay_archive_alt.sector, disc_table_r2.gameplay_archive_alt.size);
+            CHECK_LEVEL_HEAP(mem, disc_table_r.gameplay_archive_alt.size);
+            Load_r(mem, disc_table_r.gameplay_archive_alt.sector, disc_table_r.gameplay_archive_alt.size);
         } else {
-            CHECK_LEVEL_HEAP(mem, disc_table_r2.gameplay_archive.size);
-            Load_r(mem, disc_table_r2.gameplay_archive.sector, disc_table_r2.gameplay_archive.size);
+            CHECK_LEVEL_HEAP(mem, disc_table_r.gameplay_archive.size);
+            Load_r(mem, disc_table_r.gameplay_archive.sector, disc_table_r.gameplay_archive.size);
         }
         level_root[1] = mem; /* gameplay_file */
     }
@@ -601,6 +615,7 @@ char *load_level_gameplay(int full) {
     /* the first draw list is free as long as the level loads */
     fast_decompress(level_root[1], file);
     flush_cache(0);
+    /* Empties what the last life left: the hero, the camera, the animation slots and the collision. */
     FastMemSet(&g_hero, 0, sizeof(Hero));
     FastMemSet(gCameraLvl, 0, 928);
     FastMemSet(moby_animation_slots, 0, 384);
@@ -622,6 +637,8 @@ char *load_level_gameplay(int full) {
     FastMemZero16(coll_cell_grid, 0x10000);
     FastMemZero16(coll_cell_slot_bitmap, 96);
     {
+        /* The settings: background, fog, the height of death, the place of the ship, and the path and cameras for
+           its scenes. */
         int *p = (int *)PART(settings);
         int *c;
 
@@ -666,7 +683,7 @@ char *load_level_gameplay(int full) {
             n = MAX_DIRECTIONAL_LIGHTS;
         }
         if (n != 0) {
-            copy_memory_by_alignment_v(level_directional_lights, p, n << 6);
+            copy_memory_by_alignment(level_directional_lights, p, n << 6);
         }
     }
     /* Environment zones: balls in which the light on the mobys changes, first all the balls, then their lights. */
@@ -679,8 +696,8 @@ char *load_level_gameplay(int full) {
             EnvironmentLight *light;
             int i;
 
-            copy_memory_by_alignment_v(env_zone_spheres, p, env_zone_count << 4);
-            copy_memory_by_alignment_v(env_zone_lights, p + (env_zone_count << 4), env_zone_count << 7);
+            copy_memory_by_alignment(env_zone_spheres, p, env_zone_count << 4);
+            copy_memory_by_alignment(env_zone_lights, p + (env_zone_count << 4), env_zone_count << 7);
             for (i = 0; i < env_zone_count; i++) {
                 light = &env_zone_lights[i];
                 if (light->first_light < 0) {
@@ -734,7 +751,7 @@ char *load_level_gameplay(int full) {
         size &= ~3;
         size -= 8;
         CHECK_LEVEL_HEAP(mem, size);
-        copy_memory_by_alignment_v(mem, p, size);
+        copy_memory_by_alignment(mem, p, size);
         for (i = 0; i < help_popup_state.count; i++) {
             int delta = (int)help_text_entries - 8;
 
@@ -802,7 +819,7 @@ char *load_level_gameplay(int full) {
             level_tie_matrices[i].axes[0].w = 1.0f / FastVecLength(&level_tie_matrices[i]);
             level_tie_matrices[i].axes[1].w = 1.0f / FastVecLength(&level_tie_matrices[i].axes[1]);
             level_tie_matrices[i].axes[2].w = 1.0f / FastVecLength(&level_tie_matrices[i].axes[2]);
-            copy_memory_by_alignment_v(mtx->colors, p, sizeof(mtx->colors));
+            copy_memory_by_alignment(mtx->colors, p, sizeof(mtx->colors));
             p += sizeof(mtx->colors);
             inst->dir_lights = *(unsigned short *)p;
             p += 16;
@@ -1001,7 +1018,7 @@ char *load_level_gameplay(int full) {
             for (i = 0; i < voice_pool.updater_count; i++) {
                 SoundUpdater *box = voice_pool.updaters + i;
 
-                copy_memory_by_alignment_v(box, p, sizeof(SoundUpdater));
+                copy_memory_by_alignment(box, p, sizeof(SoundUpdater));
                 p += sizeof(SoundUpdater);
                 set_sound_box_update((short *)box);
             }
@@ -1053,6 +1070,7 @@ char *load_level_gameplay(int full) {
             TAKE(int, bolts_after_mission);
             full_bolts = bolts;
             bolts_now = full_bolts;
+            /* Is it there now? And how many bolts does it hold: half of them when it was killed before. */
             if (flags != 0) {
                 tmp = g_current_level_index; /* read before the test: see the loop of the groups */
                 if (flags & MOBY_SPAWN_BOLT_SOURCE) {
@@ -1105,6 +1123,7 @@ char *load_level_gameplay(int full) {
                 int blue;
                 int lights;
 
+                /* It is there: fills its Moby from the record. */
                 idx[i] = count;
                 m = moby_array_start + count;
                 InitMobyInstance(m, *(int *)p);
@@ -1445,7 +1464,7 @@ char *load_level_gameplay(int full) {
         }
         for (i = 0; i < level_clip_volume_count; i++) {
             /* BUG: copies 144 bytes, but the next one starts 128 further, so the last 16 are the start of that one. */
-            copy_memory_by_alignment_v(level_clip_volumes + i * CLIP_VOLUME_SIZE, q, CLIP_VOLUME_SIZE);
+            copy_memory_by_alignment(level_clip_volumes + i * CLIP_VOLUME_SIZE, q, CLIP_VOLUME_SIZE);
             q += 128;
         }
     }
@@ -1464,7 +1483,7 @@ char *load_level_gameplay(int full) {
             FastMemSet(level_cuboids, 0, n << 7);
         }
         for (i = 0; i < level_cuboid_count; i++) {
-            copy_memory_by_alignment_v(level_cuboids + (i << 7), q, 128);
+            copy_memory_by_alignment(level_cuboids + (i << 7), q, 128);
             q += 128;
         }
     }
@@ -1483,7 +1502,7 @@ char *load_level_gameplay(int full) {
             FastMemSet(level_spheres, 0, n << 7);
         }
         for (i = 0; i < level_sphere_count; i++) {
-            copy_memory_by_alignment_v(level_spheres + (i << 7), q, 128);
+            copy_memory_by_alignment(level_spheres + (i << 7), q, 128);
             q += 128;
         }
     }
@@ -1502,7 +1521,7 @@ char *load_level_gameplay(int full) {
             FastMemSet(level_cylinders, 0, n << 7);
         }
         for (i = 0; i < level_cylinder_count; i++) {
-            copy_memory_by_alignment_v(level_cylinders + (i << 7), q, 128);
+            copy_memory_by_alignment(level_cylinders + (i << 7), q, 128);
             q += 128;
         }
     }
@@ -1516,7 +1535,7 @@ char *load_level_gameplay(int full) {
         size += CELL_LIST_SIZE;
         CHECK_LEVEL_HEAP(mem, size);
         mem += size;
-        copy_memory_by_alignment_v(camera_collision_grid, q, size);
+        copy_memory_by_alignment(camera_collision_grid, q, size);
         mem = ALIGN64(mem);
     }
     if (file->circle_zone_grid != 0) {
@@ -1528,9 +1547,10 @@ char *load_level_gameplay(int full) {
         size += CELL_LIST_SIZE;
         CHECK_LEVEL_HEAP(mem, size);
         mem += size;
-        copy_memory_by_alignment_v(level_circle_zone_grid, q, size);
+        copy_memory_by_alignment(level_circle_zone_grid, q, size);
         mem = ALIGN64(mem);
     }
+    /* The circle zones that the last grid speaks of. */
     if (file->circle_zones != 0) {
         char *q = PART(circle_zones);
         int n = *(int *)q;
@@ -1542,7 +1562,7 @@ char *load_level_gameplay(int full) {
         mem += n << 5;
         mem = ALIGN64(mem);
         if (n != 0) {
-            copy_memory_by_alignment_v(level_circle_zones, q, n << 5);
+            copy_memory_by_alignment(level_circle_zones, q, n << 5);
         }
     }
     /* Places with the light of the surroundings: a moby can take the nearest one (apply_nearest_environment_sample). */
@@ -1557,9 +1577,10 @@ char *load_level_gameplay(int full) {
         mem += n * ENVIRONMENT_SAMPLE_SIZE;
         mem = ALIGN64(mem);
         if (n != 0) {
-            copy_memory_by_alignment_v(environment_samples, q, n * ENVIRONMENT_SAMPLE_SIZE);
+            copy_memory_by_alignment(environment_samples, q, n * ENVIRONMENT_SAMPLE_SIZE);
         }
     }
+    /* No particles yet. */
     particle_pool = mem;
     CHECK_LEVEL_HEAP(mem, PARTICLE_POOL_SIZE);
     mem += PARTICLE_POOL_SIZE;
@@ -1655,6 +1676,7 @@ char *load_level_gameplay(int full) {
             int missing = 0;
             int total = 0;
 
+            /* Mobys find their row by save_id. The ground and the ties follow below, each with its own test. */
             for (m = moby_array_start; m->state != MOBY_LIST_END; m++) {
                 if (m->occlusion != OCCLUSION_ALWAYS_VISIBLE) {
                     int save_id = (*(short *)&m->save_id);
@@ -1742,6 +1764,7 @@ char *load_level_gameplay(int full) {
         TieInstance *t;
         int i;
 
+        /* No data: everything can always be seen. */
         STUB_printf(no_occlusion_data_msg);
         for (m = moby_array_start; m != moby_array_last; m++) {
             m->occlusion = OCCLUSION_ALWAYS_VISIBLE;
@@ -1754,6 +1777,7 @@ char *load_level_gameplay(int full) {
         }
         ((DebugMenu *)gDebugFreeCamLvl)->occlusion_mode = 0;
     }
+    /* All of the level is in place: resets what the game counts, and starts the hero and the camera. */
     Level_ResetGameplayGlobals();
     initialize_hero();
     reset_hero_to_idle();
@@ -1799,6 +1823,9 @@ char *load_level_gameplay(int full) {
     CHECK_LEVEL_HEAP(mem, 0);
     return mem;
 }
+
+/* ---- The start of a level ---- */
+
 typedef int TextureMap __attribute__((mode(TI))); /* LevelClassRow.textures */
 /* KEPT: active_scene_trigger (a SceneTrigger, structs/dialog.h) as a packed struct; with the real type the function
    below comes out 4 bytes longer. */
@@ -1838,9 +1865,6 @@ extern u64 level_mirror_2_gs_regs[3];
 extern u64 level_mirror_3_gs_regs[3];
 extern MobyClass *moby_class_headers[];
 extern s16 moby_class_ids[];
-extern u8 g_class_slot[];
-extern u32 moby_texture_addrs[];
-extern u8 moby_texture_table[]; /* LevelTextureRow */
 extern s32 swap_class_ids[];
 extern char *swap_class_data[];
 extern s32 swap_class_packed_sizes[];
@@ -1883,12 +1907,9 @@ extern char mem_report_total_used_fmt[];
 extern s32 g_current_level_index MACRO_ADDR;
 extern s32 sound_bank_handle MACRO_ADDR;
 extern s32 g_gs_texture_allocation_base MACRO_ADDR;
-extern s32 moby_texture_count MACRO_ADDR;
 extern u8 mission_state[] MACRO_ADDR;
 extern s32 level_frame_count MACRO_ADDR;
 extern PackedSceneTrigger active_scene_trigger;
-
-extern void copy_memory_by_alignment_v(void *, void *, s32) __asm__("func_L00_001FF040");
 
 extern void use_level_collision(char *);
 extern void print_moby_class_sizes(int *, int);
@@ -1983,8 +2004,8 @@ s32 start_level_from_files(s32 full, s32 keep) {
     if (full) {
         FastMemCopy(index, (char *)(file->index.offset + (s32)file), file->index.size);
         level_texture_data_base = 0;
-        copy_memory_by_alignment_v(mission_state, saved_mission_state + g_current_level_index * MISSIONS_IN_LEVEL,
-                                   MISSIONS_IN_LEVEL);
+        copy_memory_by_alignment(mission_state, saved_mission_state + g_current_level_index * MISSIONS_IN_LEVEL,
+                                 MISSIONS_IN_LEVEL);
         upload_texture_images((char *)(file->textures.offset + (s32)file), index->image_count, LIST(images));
         saved_sound_bank_handle = sound_bank_handle;
         flush_cache(0);
@@ -2095,7 +2116,7 @@ s32 start_level_from_files(s32 full, s32 keep) {
         n = list->count;
         level_sound_slots = (VoiceDefinition *)free;
         level_sound_slot_count = n;
-        copy_memory_by_alignment_v(free, sounds + list->offset, n * sizeof(VoiceDefinition));
+        copy_memory_by_alignment(free, sounds + list->offset, n * sizeof(VoiceDefinition));
         list++;
         free += n * sizeof(VoiceDefinition);
         numbers = sounds + list->offset;
@@ -2206,6 +2227,9 @@ s32 start_level_from_files(s32 full, s32 keep) {
     level_frame_count++;
     return 0;
 }
+
+/* ---- Scenes from the disc ---- */
+
 /* Where the parts of the scenes of a level are on the disc: one row for each scene, with the sector in which each part
    starts and, behind the last one, where it ends. */
 struct SceneSectors {
@@ -2216,9 +2240,10 @@ struct SceneSectorTable {
     u8 pad0[11004];
     struct SceneSectors scenes[1]; /* 0x2AFC, in the table of the level */
 };
+/* KEPT: as another type here. */
 extern struct SceneSectorTable disc_table_r3 __asm__("D_00137C80");
-extern CutsceneState cutscene_state_r __asm__("D_L00_0016C960");
-extern s32 start_audio_stream_read_r(void *, s32, s32) __asm__("func_00217628");
+extern CutsceneState cutscene_state;
+extern void start_audio_stream_read(int, int, int);
 extern void update_audio_stream_until_idle(s32);
 
 /* Starts to read a part of the cutscene that plays, still packed. A part behind the last one has no sectors.
@@ -2226,21 +2251,21 @@ extern void update_audio_stream_until_idle(s32);
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/world/loaders/00240348.c, FUN_L00_002451b8. */
 s32 start_cutscene_chunk_read(s32 part) {
-    u8 *buf = (u8 *)cutscene_state_r.memory2;
+    u8 *buf = (u8 *)cutscene_state.memory2;
     s32 start;
     s32 size;
 
     if (pal_mode != 0) {
-        size = disc_table_r3.scenes[cutscene_state_r.scene].parts_50hz[part + 1] -
-               disc_table_r3.scenes[cutscene_state_r.scene].parts_50hz[part];
-        start = disc_table_r3.scenes[cutscene_state_r.scene].parts_50hz[part];
+        size = disc_table_r3.scenes[cutscene_state.scene].parts_50hz[part + 1] -
+               disc_table_r3.scenes[cutscene_state.scene].parts_50hz[part];
+        start = disc_table_r3.scenes[cutscene_state.scene].parts_50hz[part];
     } else {
-        size = disc_table_r3.scenes[cutscene_state_r.scene].parts_60hz[part + 1] -
-               disc_table_r3.scenes[cutscene_state_r.scene].parts_60hz[part];
-        start = disc_table_r3.scenes[cutscene_state_r.scene].parts_60hz[part];
+        size = disc_table_r3.scenes[cutscene_state.scene].parts_60hz[part + 1] -
+               disc_table_r3.scenes[cutscene_state.scene].parts_60hz[part];
+        start = disc_table_r3.scenes[cutscene_state.scene].parts_60hz[part];
     }
     if (size > 0) {
-        start_audio_stream_read_r(buf, start, size);
+        start_audio_stream_read((int)buf, start, size);
         update_audio_stream_until_idle(0);
     }
     return 1;
@@ -2250,20 +2275,16 @@ s32 start_cutscene_chunk_read(s32 part) {
 #define SCENE_FILE_HEAD 2048
 #define SCENE_PARTS 70
 
-extern DiscTable disc_table_g __asm__("D_00137C80");
-extern CutsceneState cutscene_state;
-extern void start_audio_stream_read(int, int, int);
-
 /* Reads a scene of a vendor while the picture goes black, and notes where its parts are. */
 void load_vendor_scene(int scene) {
     FilePart *part;
     int i;
     if (pal_mode == 0) {
-        start_audio_stream_read(cutscene_state.memory2, disc_table_g.vendor_scenes[scene].sector,
-                                disc_table_g.vendor_scenes[scene].size);
+        start_audio_stream_read(cutscene_state.memory2, disc_table_r.vendor_scenes[scene].sector,
+                                disc_table_r.vendor_scenes[scene].size);
     } else {
-        start_audio_stream_read(cutscene_state.memory2, disc_table_g.vendor_scenes_50hz[scene].sector,
-                                disc_table_g.vendor_scenes_50hz[scene].size);
+        start_audio_stream_read(cutscene_state.memory2, disc_table_r.vendor_scenes_50hz[scene].sector,
+                                disc_table_r.vendor_scenes_50hz[scene].size);
     }
     update_audio_stream_until_idle(0);
     FadeToBlack(4);
@@ -2288,8 +2309,6 @@ typedef struct ShipSceneTable {
     DiscFile scenes_50hz[SHIP_SCENES];
 } ShipSceneTable;
 extern ShipSceneTable disc_table;
-extern CutsceneState cutscene_state_r2 __asm__("D_L00_0016C960");
-void start_audio_stream_read_r2(void *, s32, s32) __asm__("func_00217628");
 
 /* As load_vendor_scene, for a scene in which the hero gets into the ship or out of it. With `fade` the picture goes
    black meanwhile, in so many frames.
@@ -2299,23 +2318,22 @@ void load_ship_scene(s32 scene, s32 fade) {
     s32 n;
     FilePart *part;
     if (pal_mode == 0) {
-        start_audio_stream_read_r2((void *)cutscene_state_r2.memory2, disc_table.scenes_60hz[scene].sector,
-                                   disc_table.scenes_60hz[scene].size);
+        start_audio_stream_read((int)cutscene_state.memory2, disc_table.scenes_60hz[scene].sector,
+                                disc_table.scenes_60hz[scene].size);
     } else {
-        start_audio_stream_read_r2((void *)cutscene_state_r2.memory2, disc_table.scenes_50hz[scene].sector,
-                                   disc_table.scenes_50hz[scene].size);
+        start_audio_stream_read((int)cutscene_state.memory2, disc_table.scenes_50hz[scene].sector,
+                                disc_table.scenes_50hz[scene].size);
     }
     if (fade != 0) {
         update_audio_stream_until_idle(0);
         FadeToBlack(fade);
     }
     update_audio_stream_until_idle(1);
-    part = (FilePart *)cutscene_state_r2.memory2;
+    part = (FilePart *)cutscene_state.memory2;
     n = 0;
     if (part->size != 0) {
         do {
-            cutscene_state_r2.packed_chunks[n] =
-                (s32)((u8 *)cutscene_state_r2.memory2 + (part->offset + SCENE_FILE_HEAD));
+            cutscene_state.packed_chunks[n] = (s32)((u8 *)cutscene_state.memory2 + (part->offset + SCENE_FILE_HEAD));
             n++;
             part++;
         } while (n < SCENE_PARTS && part->size != 0);

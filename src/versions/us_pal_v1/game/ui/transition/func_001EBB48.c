@@ -110,7 +110,7 @@ void transition_do_transition(void) {
             VU1_initChain();
             continue;
         }
-        if (requested_video_mode_byte != pal_mode) {
+        if ((u8)requested_video_mode != pal_mode) {
             pal_mode = pal_mode == 0;
             FadeToBlack(4);
             sceGsResetPath();

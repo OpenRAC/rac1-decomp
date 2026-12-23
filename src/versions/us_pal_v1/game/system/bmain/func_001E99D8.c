@@ -35,9 +35,9 @@ void startlevel(void) {
     reset_draw_config();
     game_frame_counter = 0;
     sce_gs_sync_v(0);
-    g_game_mode_r = 0;
+    g_game_mode = 0;
     PutDispBuffer();
-    SetBackgroundColor_r(0, 0, 0);
+    SetBackgroundColor(0, 0, 0);
     archive = (BootArchive *)(((u32)image_end_round_16k & 0xFFFFC000) + 0x2C0000);
     while ((cur = check_memory_card_at_start()) != 0 && (frames < 11 || g_controller_state.pressed == 0)) {
         if (cur != prev) {
@@ -51,7 +51,7 @@ void startlevel(void) {
                             archive->iop_modules[0].offset + (s32)archive);
             flush_cache(0);
             VU1_initChain();
-            SetBackgroundColor_r(0, 0, 0);
+            SetBackgroundColor(0, 0, 0);
             PutDrawBufferLarge();
             clear_large_picture();
             draw_boot_image(archive->iop_modules[0].offset + (s32)archive);
@@ -69,27 +69,27 @@ void startlevel(void) {
     if (prev != 0) {
         FadeToBlack(10);
     }
-    decode_mode_r = MOVIE_NO_SKIP;
+    decode_mode = MOVIE_NO_SKIP;
     code = archive->iop_modules[0].offset + (s32)archive;
     startlevel_code_addr = code;
-    if (pal_mode_r == 0) {
-        play_mpeg_movie_r(intro_movie_disc_entry_ntsc.sector, intro_movie_disc_entry_ntsc.size, (code + 0x3F) & ~0x3F,
-                          (code + 0x2C003F) & ~0x3F, 0);
+    if (pal_mode == 0) {
+        play_mpeg_movie(intro_movie_disc_entry_ntsc.sector, intro_movie_disc_entry_ntsc.size, (code + 0x3F) & ~0x3F,
+                        (void *)((code + 0x2C003F) & ~0x3F), 0);
     } else {
-        play_mpeg_movie_r(intro_movie_disc_entry_pal.sector, intro_movie_disc_entry_pal.size, (code + 0x3F) & ~0x3F,
-                          (code + 0x2C003F) & ~0x3F, 0);
+        play_mpeg_movie(intro_movie_disc_entry_pal.sector, intro_movie_disc_entry_pal.size, (code + 0x3F) & ~0x3F,
+                        (void *)((code + 0x2C003F) & ~0x3F), 0);
     }
-    decode_mode_r = MOVIE_START_BUTTON;
+    decode_mode = MOVIE_START_BUTTON;
     FadeToBlack(scale_game_frame_count(18));
     flush_cache(0);
-    if (pal_mode_r != 0) {
+    if (pal_mode != 0) {
         fast_decompress(archive->picture_50hz.offset + (s32)archive, archive->iop_modules[0].offset + (s32)archive);
     } else {
         fast_decompress(archive->picture_60hz.offset + (s32)archive, archive->iop_modules[0].offset + (s32)archive);
     }
     flush_cache(0);
     VU1_initChain();
-    SetBackgroundColor_r(0, 0, 0);
+    SetBackgroundColor(0, 0, 0);
     PutDrawBufferLarge();
     clear_large_picture();
     draw_boot_image(archive->iop_modules[0].offset + (s32)archive);
@@ -118,10 +118,10 @@ void startlevel(void) {
     level_sound_defs = startlevel_sound_defs;
     level_sound_def_count = 7;
     transition_do_transition();
-    if (pal_mode_r != requested_video_mode[0]) {
-        pal_mode_r = requested_video_mode[0];
-        sceGsResetPath_r();
-        sceGsResetGraph_r(GS_RESET_ALL, 1, pal_mode_r != 0 ? GS_MODE_PAL : GS_MODE_NTSC, 0);
+    if (pal_mode != requested_video_mode[0]) {
+        pal_mode = requested_video_mode[0];
+        sceGsResetPath();
+        sceGsResetGraph(GS_RESET_ALL, 1, (s16)(pal_mode != 0 ? GS_MODE_PAL : GS_MODE_NTSC), 0);
         SetPalMode();
         PutDispBuffer();
     }

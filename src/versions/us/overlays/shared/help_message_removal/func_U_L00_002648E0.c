@@ -1,3 +1,4 @@
+#include "versions/us.h"
 /* Only in the US version. Runs all mobys for a frame, and while three buttons of the second pad and one of the first
    are held it also counts how long each class takes and prints a list, with the slowest class first.
    Adapted from Lombyte's project (GPL-3.0): src/overlays/shared/mobys/update_all_mobys_profiled.c,
@@ -17,7 +18,7 @@ typedef struct {
 
 extern s32 profiled_frame __asm__("D_U_L00_0015F3F8") MACRO_ADDR;
 extern unsigned long profile_pad_held __asm__("D_U_L00_0013CAE0") NOT_SDA;
-extern s16 profiled_class_ids[] __asm__("D_L00_00197D80");
+extern s16 moby_class_ids[];
 extern char profile_newline[] __asm__("D_U_L00_00160118") NOT_SDA;
 extern char profile_frame_format[] __asm__("D_U_L00_001E90B0"); /* "*** frame %d ***" */
 extern char profile_class_format[] __asm__("D_U_L00_001E90C8"); /* "class: %d count: %d cycles: %d Percent: %f" */
@@ -26,7 +27,7 @@ extern Moby *build_resident_visibility_list(void);
 extern float IntToFloat(int);
 extern s32 float_to_double(float);
 
-void func_U_L00_002648E0(void) {
+void update_all_mobys_profiled(void) {
     Moby *moby;
     ClassProfile *profile;
     s32 *counters;
@@ -98,7 +99,7 @@ void func_U_L00_002648E0(void) {
             if (profile->count != 0) {
                 if (profile->ticks == ticks) {
                     cycles = (ticks << 5) / profile->count;
-                    class_id = profiled_class_ids[i];
+                    class_id = moby_class_ids[i];
                     share = IntToFloat(ticks) / total;
                     share = share * 100.0f;
                     STUB_printf(profile_class_format, class_id, profile->count, cycles, float_to_double(share));

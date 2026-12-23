@@ -1,6 +1,12 @@
 /* Batalia (level 8), second file: the big cannon of the walled city with its display, the four gunships that it fights,
    which are put together from many mobys, the bolt thief, and an older version of the bolts that nothing uses.
-   What happens on the level: docs/game/batalia.md. The code starts at 0x002E0258. */
+   What happens on the level: docs/game/batalia.md. The code starts at 0x002E0258.
+
+   In this file, in order:
+     The big cannon: draw_batalia_cannon_hud
+     Parts of the ships: gunship_part_update
+     Bolt thief: build_bolt_thief_target_list
+     Older bolts: old_bolt_update */
 #include "common.h"
 #include "include_asm.h"
 #include "structs/hero.h"
@@ -68,17 +74,13 @@ extern Hero g_hero;
     corners[2] = NEAREST;   \
     corners[1] = NEAREST;   \
     corners[0] = NEAREST
-#define SCREEN_X(x) ((truncate_float_to_s32_r(x) << 4) + GS_CENTRE)
-#define SCREEN_X16(x16) (truncate_float_to_s32_r(x16) + GS_CENTRE)
-#define SCREEN_Y16(y16) ((unsigned int)((truncate_float_to_s32_r(y16) << 16) - (int)(GS_CENTRE << 16)))
+#define SCREEN_X(x) ((truncate_float_to_s32(x) << 4) + GS_CENTRE)
+#define SCREEN_X16(x16) (truncate_float_to_s32(x16) + GS_CENTRE)
+#define SCREEN_Y16(y16) ((unsigned int)((truncate_float_to_s32(y16) << 16) - (int)(GS_CENTRE << 16)))
 #define SET_FOUR(array, value) array[0] = array[1] = array[2] = array[3] = value
 
-
-extern long GetEffectTex_v(int) __asm__("func_001F4868");
-extern void draw_screen_quad_v(void *, void *, void *, long, int) __asm__("func_L02_0020BF88");
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
-
-extern char *batalia_mobys_r __asm__("D_L08_00160058") MACRO_ADDR;
+extern int truncate_float_to_s32(float);
+extern char *batalia_mobys MACRO_ADDR;
 extern int batalia_frame_count MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern float radar_distance_scale SDATA(batalia_cannon_hud_radar_distance_scale);
@@ -125,6 +127,8 @@ extern int needle_uv3 SDATA(batalia_cannon_hud_needle_uv3);
 
 #define DIAL_STEP DEG(11.25) /* one of the 32 slices */
 
+/* ---- The big cannon ---- */
+
 /* The display while the hero sits in the cannon: a radar of the rockets and ships round it, what is left of its
    health, and the sights. In the radar ahead is up; a mark is as far from the middle as the thing is from the
    cannon. */
@@ -143,7 +147,7 @@ void draw_batalia_cannon_hud(Moby *moby) {
     long base;
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     /* The radar at the bottom right: its frame, from one quarter mirrored */
-    texture = GetEffectTex_v(frame_texture_offset + 40);
+    texture = GetEffectTex64(frame_texture_offset + 40);
     uv[0] = frame_uv0;
     uv[1] = frame_uv1;
     uv[2] = frame_uv2;
@@ -161,9 +165,9 @@ void draw_batalia_cannon_hud(Moby *moby) {
         corners[2] += SCREEN_X(radar_center_x);
         corners[3] += SCREEN_Y16(radar_center_y * 16.0f);
         corners[3] += SCREEN_X(radar_center_x);
-        draw_screen_quad_v(corners, uv, colours, texture, 1);
+        draw_screen_quad(corners, uv, colours, texture, 1);
     }
-    texture = GetEffectTex_v(marker_texture);
+    texture = GetEffectTex64(marker_texture);
     uv[0] = marker_uv0;
     uv[1] = marker_uv1;
     uv[2] = marker_uv2;
@@ -198,7 +202,7 @@ void draw_batalia_cannon_hud(Moby *moby) {
                 corners[2] += SCREEN_X16((radar_center_x - rocket_marker_half_width) * 16.0f + offset[0]);
                 corners[3] += SCREEN_Y16((radar_center_y - rocket_marker_half_height) * 16.0f + offset[1]);
                 corners[3] += SCREEN_X16((radar_center_x - rocket_marker_half_width) * 16.0f + offset[0]);
-                draw_screen_quad_v(corners, uv, colours, texture, 1);
+                draw_screen_quad(corners, uv, colours, texture, 1);
             } else
                 vars->rockets[k] = 0;
         }
@@ -207,12 +211,12 @@ void draw_batalia_cannon_hud(Moby *moby) {
     /* and for the ships. BUG: with mirrored levels these are not mirrored, unlike the rockets. */
     for (n = 0; n < CANNON_SHIPS; n++) {
         float angle, radius;
-        if (((Moby *)batalia_mobys_r)[*ships].state < MOBY_GONE - 1 /* it is there */) {
+        if (((Moby *)batalia_mobys)[*ships].state < MOBY_GONE - 1 /* it is there */) {
             SET_FOUR(colours, ship_marker_colour);
-            angle = FastSubRots(fast_atan2(((Moby *)batalia_mobys_r)[*ships].pos.x - moby->pos.x,
-                                           ((Moby *)batalia_mobys_r)[*ships].pos.y - moby->pos.y),
+            angle = FastSubRots(fast_atan2(((Moby *)batalia_mobys)[*ships].pos.x - moby->pos.x,
+                                           ((Moby *)batalia_mobys)[*ships].pos.y - moby->pos.y),
                                 moby->rot.z);
-            radius = fast_vec_dist(&((Moby *)batalia_mobys_r)[*ships].pos, &moby->pos) * radar_distance_scale;
+            radius = fast_vec_dist(&((Moby *)batalia_mobys)[*ships].pos, &moby->pos) * radar_distance_scale;
             offset[0] = -FastSin(angle) * radius;
             offset[1] = -FastCos(angle) * radius;
             NO_CORNERS(corners);
@@ -224,7 +228,7 @@ void draw_batalia_cannon_hud(Moby *moby) {
             corners[2] += SCREEN_X16((radar_center_x - ship_marker_half_width) * 16.0f + offset[0]);
             corners[3] += SCREEN_Y16((radar_center_y - ship_marker_half_height) * 16.0f + offset[1]);
             corners[3] += SCREEN_X16((radar_center_x - ship_marker_half_width) * 16.0f + offset[0]);
-            draw_screen_quad_v(corners, uv, colours, texture, 1);
+            draw_screen_quad(corners, uv, colours, texture, 1);
         }
         ships++;
     }
@@ -234,7 +238,7 @@ void draw_batalia_cannon_hud(Moby *moby) {
     uv[2] = frame_uv2;
     uv[3] = frame_uv3;
     SET_FOUR(colours, frame_colour);
-    texture = GetEffectTex_v(frame_texture_offset + 40);
+    texture = GetEffectTex64(frame_texture_offset + 40);
     for (i = 0; i < 4; i++) {
         sx = (i & 1) ? -1.0f : 1.0f;
         sy = (i >= 2) ? -1.0f : 1.0f;
@@ -247,9 +251,9 @@ void draw_batalia_cannon_hud(Moby *moby) {
         corners[2] += SCREEN_X(dial_center_x);
         corners[3] += SCREEN_Y16(dial_center_y * 16.0f);
         corners[3] += SCREEN_X(dial_center_x);
-        draw_screen_quad_v(corners, uv, colours, texture, 1);
+        draw_screen_quad(corners, uv, colours, texture, 1);
     }
-    texture = GetEffectTex_v(marker_texture);
+    texture = GetEffectTex64(marker_texture);
     uv[0] = health_dial_uv0;
     uv[1] = health_dial_uv1;
     uv[2] = health_dial_uv2;
@@ -259,7 +263,7 @@ void draw_batalia_cannon_hud(Moby *moby) {
                                 ((float)vars->health - CANNON_HEALTH / 2.0f) / (CANNON_HEALTH / 2.0f));
     else
         colour = FastTweenColor(0x600000FF, 0x6000FFFF, (float)vars->health / (CANNON_HEALTH / 2.0f));
-    segments = truncate_float_to_s32_r((1.0f - (float)vars->health / (float)CANNON_HEALTH) * 32.0f);
+    segments = truncate_float_to_s32((1.0f - (float)vars->health / (float)CANNON_HEALTH) * 32.0f);
     for (j = 0; j < 32; j++) {
         float angle, next_angle;
         if (j >= segments) {
@@ -269,10 +273,10 @@ void draw_batalia_cannon_hud(Moby *moby) {
         }
         angle = FastNormalizeAngle((float)j * DIAL_STEP);
         next_angle = FastAddRots(angle, DIAL_STEP);
-        x = truncate_float_to_s32_r(health_dial_radius_x * FastSin(angle));
-        y = truncate_float_to_s32_r(health_dial_radius_y * -FastCos(angle));
-        next_x = truncate_float_to_s32_r(health_dial_radius_x * FastSin(next_angle));
-        next_y = truncate_float_to_s32_r(health_dial_radius_y * -FastCos(next_angle));
+        x = truncate_float_to_s32(health_dial_radius_x * FastSin(angle));
+        y = truncate_float_to_s32(health_dial_radius_y * -FastCos(angle));
+        next_x = truncate_float_to_s32(health_dial_radius_x * FastSin(next_angle));
+        next_y = truncate_float_to_s32(health_dial_radius_y * -FastCos(next_angle));
         NO_CORNERS(corners);
         corners[0] += SCREEN_Y16((dial_center_y + (float)next_y) * 16.0f);
         corners[0] += SCREEN_X(dial_center_x + (float)next_x);
@@ -282,7 +286,7 @@ void draw_batalia_cannon_hud(Moby *moby) {
         corners[2] += SCREEN_X(dial_center_x + (float)x);
         corners[3] += SCREEN_Y16(dial_center_y * 16.0f);
         corners[3] += SCREEN_X(dial_center_x);
-        draw_screen_quad_v(corners, uv, colours, texture, 1);
+        draw_screen_quad(corners, uv, colours, texture, 1);
     }
     /* The sights in the middle: two crosses, one turns with the cannon and one with its barrels. They go from green
        over yellow to red while a rocket is in them. */
@@ -310,7 +314,7 @@ void draw_batalia_cannon_hud(Moby *moby) {
     angle = FastNormalizeAngle(FastAddRots(moby->rot.z * 4.0f, DEG(180)));
     corners[3] += SCREEN_Y16(FastSin(angle) * needle_radius_y * 16.0f);
     corners[3] += SCREEN_X16(FastCos(angle) * needle_radius_x * 16.0f);
-    draw_screen_quad_v(corners, uv, colours, GetEffectTex_v(yaw_needle_texture), 1);
+    draw_screen_quad(corners, uv, colours, GetEffectTex64(yaw_needle_texture), 1);
     NO_CORNERS(corners);
     angle = FastNormalizeAngle(FastAddRots(moby->rot.y * 8.0f, 0.0f));
     corners[0] += SCREEN_Y16(FastSin(angle) * needle_radius_y * 16.0f);
@@ -324,7 +328,7 @@ void draw_batalia_cannon_hud(Moby *moby) {
     angle = FastNormalizeAngle(FastAddRots(moby->rot.y * 8.0f, DEG(180)));
     corners[3] += SCREEN_Y16(FastSin(angle) * needle_radius_y * 16.0f);
     corners[3] += SCREEN_X16(FastCos(angle) * needle_radius_x * 16.0f);
-    draw_screen_quad_v(corners, uv, colours, GetEffectTex_v(pitch_needle_texture), 1);
+    draw_screen_quad(corners, uv, colours, GetEffectTex64(pitch_needle_texture), 1);
 }
 extern char batalia_camera_pos[]; /* CameraSystem.pos of the level */
 
@@ -349,13 +353,14 @@ int find_batalia_cannon_aim_target(Moby *moby) {
     return 0;
 }
 
+/* KEPT: as another type here. */
 extern unsigned char saved_mission_state_r[][16] __asm__("D_0014C150");
-#define CANNON_MISSION_DONE(moby) (saved_mission_state_r[g_current_level_index_r][moby->mission] == MISSION_DONE)
+#define CANNON_MISSION_DONE(moby) (saved_mission_state_r[g_current_level_index][moby->mission] == MISSION_DONE)
 extern int aim_is_inverted MACRO_ADDR; /* the option that turns up and down round for aiming */
-extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
+extern int g_current_level_index MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
-extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
-extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
+extern float g_frame_time MACRO_ADDR;
+extern float g_frame_time_sq MACRO_ADDR;
 extern CameraSystem l08_camera;
 /* Places from the middle of the cannon, each a Vec4 */
 extern short dismount_offset SDATA(batalia_cannon_dismount_offset_gp);
@@ -373,7 +378,6 @@ extern float pitch_acceleration SDATA(batalia_cannon_pitch_acceleration_gp);
 extern float yaw_deceleration SDATA(batalia_cannon_yaw_deceleration_gp);
 extern float pitch_deceleration SDATA(batalia_cannon_pitch_deceleration_gp);
 extern float rocket_speed SDATA(batalia_cannon_rocket_speed_gp);
-
 
 /* The two buttons of the pad */
 typedef struct PadButtons {
@@ -414,6 +418,8 @@ void batalia_cannon_update(Moby *moby) {
     float yaw, pitch, magnitude, best_angle;
     qcopy(position, &moby->pos);
     position[2] += 0.4f;
+    /* The hero sits in it: they move and turn with it. Without health they are thrown out. Once the mission is done,
+       Triangle or the menu lets them out; the menu before that costs a life. */
     if (FastDecTimer(&vars->mount_timer) && moby->command == CANNON_HERO_IS_IN) {
         qcopy(g_hero.motion.pos.f, position);
         qcopy(g_hero.motion.rot.f, &moby->rot);
@@ -428,7 +434,7 @@ void batalia_cannon_update(Moby *moby) {
             moby->command = CANNON_HERO_LEFT;
             pose_camera_end(0);
             moby->state = CANNON_IS_EMPTY;
-            plumber = (Moby *)(batalia_mobys_r + (vars->plumber << 8));
+            plumber = (Moby *)(batalia_mobys + (vars->plumber << 8));
             qcopy(direction, &plumber->rot);
             direction[2] = FastAddRots(direction[2], DEG(180));
             vec_scale_to_length(offset2, &plumber->rot_row0, 2.5f);
@@ -466,12 +472,13 @@ void batalia_cannon_update(Moby *moby) {
                 int waiting = SHIP_PATROLS, activated = SHIP_GOES_TO_ATTACK;
                 indices = vars->ships;
                 for (count = 3; count >= 0; count--) {
-                    if (((Moby *)batalia_mobys_r)[*indices].state == waiting)
-                        ((Moby *)batalia_mobys_r)[*indices].state = activated;
+                    if (((Moby *)batalia_mobys)[*indices].state == waiting)
+                        ((Moby *)batalia_mobys)[*indices].state = activated;
                     indices++;
                 }
             }
         }
+        /* They have left it. It is free again a second after they are more than 1 metre away. */
     } else if (moby->command == CANNON_HERO_LEFT) {
         if (vec_distance_xy(position, &g_hero.moby->pos) > 1.0f) {
             moby->command = 0;
@@ -485,6 +492,7 @@ void batalia_cannon_update(Moby *moby) {
         }
     }
     switch (moby->state) {
+        /* Once: its values and the hatch. */
         case CANNON_STARTS: {
             Moby *hatch;
             int *indices;
@@ -520,6 +528,7 @@ void batalia_cannon_update(Moby *moby) {
                 vars->hatch_angle = DEG(90);
             break;
         }
+        /* The stick turns it. */
         case CANNON_IS_USED:
             if (vars->health < 0)
                 vars->health = 0;
@@ -529,24 +538,25 @@ void batalia_cannon_update(Moby *moby) {
             magnitude = vector_length_xy(offset2);
             if (magnitude > 1.0f)
                 divide_vector_xyz(offset2, offset2, magnitude);
-            yaw = max_yaw_rate * DEG_TO_RAD * g_frame_time_r * -offset2[0];
-            pitch = -(max_pitch_rate * DEG_TO_RAD * g_frame_time_r) * offset2[1];
+            yaw = max_yaw_rate * DEG_TO_RAD * g_frame_time * -offset2[0];
+            pitch = -(max_pitch_rate * DEG_TO_RAD * g_frame_time) * offset2[1];
             if ((vars->yaw_speed >= 0.0f && vars->yaw_speed < yaw) ||
                 (vars->yaw_speed <= 0.0f && yaw < vars->yaw_speed))
-                ApproachValue(&vars->yaw_speed, yaw, yaw_acceleration * DEG_TO_RAD * g_frame_time_sq_r);
+                ApproachValue(&vars->yaw_speed, yaw, yaw_acceleration * DEG_TO_RAD * g_frame_time_sq);
             else
-                ApproachValue(&vars->yaw_speed, yaw, yaw_deceleration * DEG_TO_RAD * g_frame_time_sq_r);
+                ApproachValue(&vars->yaw_speed, yaw, yaw_deceleration * DEG_TO_RAD * g_frame_time_sq);
             if ((vars->pitch_speed >= 0.0f && vars->pitch_speed < pitch) ||
                 (vars->pitch_speed <= 0.0f && pitch < vars->pitch_speed))
-                ApproachValue(&vars->pitch_speed, pitch, pitch_acceleration * DEG_TO_RAD * g_frame_time_sq_r);
+                ApproachValue(&vars->pitch_speed, pitch, pitch_acceleration * DEG_TO_RAD * g_frame_time_sq);
             else
-                ApproachValue(&vars->pitch_speed, pitch, pitch_deceleration * DEG_TO_RAD * g_frame_time_sq_r);
+                ApproachValue(&vars->pitch_speed, pitch, pitch_deceleration * DEG_TO_RAD * g_frame_time_sq);
             moby->rot.z = FastAddRots(moby->rot.z, vars->yaw_speed);
             moby->rot.y = FastAddRots(moby->rot.y, vars->pitch_speed);
             if (moby->rot.y < -DEG(45))
                 moby->rot.y = -DEG(45);
             else if (moby->rot.y > DEG(20))
                 moby->rot.y = DEG(20);
+            /* A rocket in the sights is locked on; the shells follow it. */
             aim_target = find_batalia_cannon_aim_target((char *)moby);
             if (aim_target) {
                 if (vars->lock_timer < scale_ticks(30))
@@ -557,7 +567,7 @@ void batalia_cannon_update(Moby *moby) {
             if ((pad_globals_base.held & PAD_CIRCLE) && vars->fire_timer == 0) {
                 if (vars->barrel == 1) {
                     int count;
-                    BuildSphericalOffset(direction, rocket_speed * g_frame_time_r, moby->rot.z, -moby->rot.y);
+                    BuildSphericalOffset(direction, rocket_speed * g_frame_time, moby->rot.z, -moby->rot.y);
                     MobyBlendAnimation(vars->guns[0], GUN_ANIM_FIRES, 0, 0);
                     transform_vector_by_basis(muzzle, &left_muzzle_offset, &moby->rot_row0);
                     FastVecAdd(muzzle, &moby->pos, muzzle);
@@ -580,18 +590,18 @@ void batalia_cannon_update(Moby *moby) {
                                             FastVecLength(direction) * (frame_scale * -0.35000002f + 1.0f));
                         FastVecAdd(scatter, direction, scatter);
                         vec_scale_to_length(scatter, scatter,
-                                            random_float_between(g_frame_time_r * 3.0f, g_frame_time_r * 6.0f));
+                                            random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
                         min_life = scale_ticks(5);
                         spawn_fading_particle((char *)muzzle, (char *)scatter, 0x5F2F4F6F,
                                               random_int_between(min_life, scale_ticks(10)), 50000.0f);
                     } while (--count >= 0);
-                    vec_scale_to_length(direction, direction, g_frame_time_r * 0.5f);
+                    vec_scale_to_length(direction, direction, g_frame_time * 0.5f);
                     min_life = scale_ticks(4);
                     spawn_fading_particle((char *)muzzle, (char *)direction, 0x2F4F7F7F,
                                           random_int_between(min_life, scale_ticks(7)), 500000.0f);
                 } else {
                     int count;
-                    BuildSphericalOffset(direction, rocket_speed * g_frame_time_r, moby->rot.z, -moby->rot.y);
+                    BuildSphericalOffset(direction, rocket_speed * g_frame_time, moby->rot.z, -moby->rot.y);
                     MobyBlendAnimation(vars->guns[1], GUN_ANIM_FIRES, 0, 0);
                     transform_vector_by_basis(muzzle, &right_muzzle_offset, &moby->rot_row0);
                     FastVecAdd(muzzle, &moby->pos, muzzle);
@@ -614,17 +624,18 @@ void batalia_cannon_update(Moby *moby) {
                                             FastVecLength(direction) * (frame_scale * -0.35000002f + 1.0f));
                         FastVecAdd(scatter, direction, scatter);
                         vec_scale_to_length(scatter, scatter,
-                                            random_float_between(g_frame_time_r * 3.0f, g_frame_time_r * 6.0f));
+                                            random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
                         min_life = scale_ticks(5);
                         spawn_fading_particle((char *)muzzle, (char *)scatter, 0x5F2F4F6F,
                                               random_int_between(min_life, scale_ticks(10)), 50000.0f);
                     } while (--count >= 0);
-                    vec_scale_to_length(direction, direction, g_frame_time_r * 0.5f);
+                    vec_scale_to_length(direction, direction, g_frame_time * 0.5f);
                     min_life = scale_ticks(4);
                     spawn_fading_particle((char *)muzzle, (char *)direction, 0x2F4F7F7F,
                                           random_int_between(min_life, scale_ticks(7)), 500000.0f);
                 }
             }
+            /* The camera sits behind the guns. */
             if (FastDecTimer(&vars->camera_timer)) {
                 snap_scripted_camera_to_pose();
                 transform_vector_by_basis(direction, &camera_offset, &moby->rot_row0);
@@ -633,6 +644,8 @@ void batalia_cannon_update(Moby *moby) {
                 set_camera_rotation(&moby->rot);
             }
             add_late_draw_callback(draw_batalia_cannon_hud, moby);
+            /* Now and then a ship fires. How soon and how fast the rocket flies depends on the number of ships that
+               are gone. With no ship left the hero has won. */
             if (FastDecTimer(&vars->wave_timer)) {
                 int count;
                 ships_gone = 0;
@@ -651,7 +664,7 @@ void batalia_cannon_update(Moby *moby) {
                     count = 3;
                     do {
                         Moby *ship;
-                        ship = (Moby *)((*walk << 8) + (unsigned int)batalia_mobys_r);
+                        ship = (Moby *)((*walk << 8) + (unsigned int)batalia_mobys);
                         if ((signed char)ship->state <= cutoff)
                             ships_gone++;
                         walk++;
@@ -680,7 +693,7 @@ void batalia_cannon_update(Moby *moby) {
                                 moby->command = CANNON_HERO_LEFT;
                                 pose_camera_end(0);
                                 moby->state = CANNON_IS_EMPTY;
-                                plumber = (Moby *)(batalia_mobys_r + (vars->plumber << 8));
+                                plumber = (Moby *)(batalia_mobys + (vars->plumber << 8));
                                 qcopy(muzzle, &plumber->rot);
                                 muzzle[2] = FastAddRots(muzzle[2], DEG(180));
                                 vec_scale_to_length(direction, &plumber->rot_row0, 2.5f);
@@ -692,15 +705,16 @@ void batalia_cannon_update(Moby *moby) {
                             }
                             break;
                     }
+                    /* The ship that is nearest to the middle of the picture gets the command to fire. */
                     if (fast_dec_byte_timer(&vars->ship_timer) ||
-                        (signed char)((Moby *)batalia_mobys_r)[*(int *)((unsigned int)indices + (vars->ship << 2))]
+                        (signed char)((Moby *)batalia_mobys)[*(int *)((unsigned int)indices + (vars->ship << 2))]
                                 .state < 0) {
                         vars->ship_timer = 1;
                         best_angle = DEG(180);
                         nearest = -1;
                         for (i = 0; i < CANNON_SHIPS; i++) {
                             Moby *ship;
-                            ship = (Moby *)(batalia_mobys_r + (indices[i] << 8));
+                            ship = (Moby *)(batalia_mobys + (indices[i] << 8));
                             if (FastDiffRots(fast_atan2(ship->pos.x - g_hero.motion.pos.f[0],
                                                         ship->pos.y - g_hero.motion.pos.f[1]),
                                              g_hero.motion.rot.f[2]) < best_angle &&
@@ -713,19 +727,20 @@ void batalia_cannon_update(Moby *moby) {
                         }
                         vars->ship = nearest;
                     }
-                    ((Moby *)batalia_mobys_r)[*(int *)((unsigned int)indices + (vars->ship << 2))].command =
-                        1; /* fire */
+                    ((Moby *)batalia_mobys)[*(int *)((unsigned int)indices + (vars->ship << 2))].command = 1; /* fire */
                 }
             }
             break;
         case CANNON_IS_EMPTY:
             break;
+        /* It goes, with its guns. */
         case CANNON_IS_REMOVED:
             DeleteMoby(vars->guns[0]);
             DeleteMoby(vars->guns[1]);
             DeleteMoby(moby);
             return;
     }
+    /* The two guns turn with it. Each is made when it is not there. */
     if (vars->guns[0] == 0) {
         Moby *new_gun;
         new_gun = CreateMoby(MOBY_CLASS_CANNON_GUN);
@@ -786,6 +801,7 @@ void batalia_cannon_update(Moby *moby) {
         }
     }
 
+    /* The hatch too. */
     if (vars->hatch) {
         transform_vector_by_basis(offset2, &hatch_offset, &moby->rot_row0);
         FastVecAdd(&vars->hatch->pos, offset2, &moby->pos);
@@ -828,14 +844,6 @@ typedef struct TwoColours {
     int v[2];
 } TwoColours;
 
-
-extern void spawn_fire_particle_v(void *, void *, int, int, int, int, int, int, float,
-                                  float) __asm__("func_L00_0026B890");
-
-extern int truncate_float_to_s32(float);
-
-extern float g_frame_time MACRO_ADDR;
-extern float g_frame_time_sq MACRO_ADDR;
 extern TwoColours gunship_part_smoke_choices;
 extern int gunship_part_burst_particle_count SDATA(gunship_part_burst_particle_count);
 extern int gunship_part_burst_start_color SDATA(gunship_part_burst_start_color);
@@ -894,8 +902,8 @@ void gunship_part_update(Moby *moby) {
                     int min = scale_ticks(25);
                     fade = random_int_between(min, scale_ticks(30));
                 }
-                spawn_fire_particle_v(&moby->pos, velocity, 0x2F3F3F7F, *colour, life, fade, 0, 0, 400000.0f,
-                                      random_float_between(8.0f, 16.0f) * g_frame_time);
+                spawn_fire_particle(&moby->pos, velocity, 0x2F3F3F7F, *colour, 400000.0f, life, fade, 0, 0,
+                                    random_float_between(8.0f, 16.0f) * g_frame_time);
             }
             if (moby->pos.z < WATER_LEVEL) {
                 for (i = 0; i < gunship_part_burst_particle_count; i++) {
@@ -1161,20 +1169,14 @@ void process_gunship_part_hits(Moby *moby) {
     if (sound >= 0)
         Moby_PlaySound(sound, 0, moby);
 }
-extern void spawn_gunship_parts_v(Moby *) __asm__("func_L08_002E30E8");
-extern void update_gunship_parts_v(Moby *) __asm__("func_L08_002E33F0");
 extern s32 gunship_updates_disabled_gp SDATA(gunship_updates_disabled_gp);
 extern f32 gunship_path_speed_gp SDATA(gunship_path_speed_gp);
 extern f32 gunship_turn_acceleration_degrees_gp SDATA(gunship_turn_acceleration_degrees_gp);
 extern f32 gunship_max_turn_speed_degrees_gp SDATA(gunship_max_turn_speed_degrees_gp);
-extern s32 g_current_level_index MACRO_ADDR;
 extern u8 saved_mission_state[];
 extern LevelPath *batalia_paths[];
+/* KEPT: as another type here. */
 extern Moby *batalia_mobys_r2 __asm__("D_L08_00160058") MACRO_ADDR;
-
-extern s32 truncate_float_to_s32(f32);
-
-extern void MobySpringTurn_r(Moby *, f32, f32 *, f32, f32, f32) __asm__("func_L00_002592B0");
 
 /* Update of the large gunship. First it patrols round the city, and now and then fires a rocket, which turns to a
    random way. When the hero is in the cannon it jumps to the start of its other path and flies along that; when the
@@ -1221,7 +1223,7 @@ void gunship_update_l08(Moby *moby) {
             vars->patrol.walk.path = batalia_paths[vars->patrol.walk.path_number];
             vars->fire_timer = truncate_float_to_s32(scale_frames(random_float_between(300.0f, 600.0f)));
             qcopy(&moby->pos, &vars->patrol.walk.path->points[0]);
-            spawn_gunship_parts_v(moby);
+            spawn_gunship_parts(moby);
             moby->state = SHIP_PATROLS;
             moby->rot.z = fast_atan2(vars->patrol.walk.path->points[1].x - moby->pos.x,
                                      vars->patrol.walk.path->points[1].y - moby->pos.y);
@@ -1231,12 +1233,12 @@ void gunship_update_l08(Moby *moby) {
             to = (vars->attack.walk.point + vars->attack.walk.path->count + vars->attack.walk.state) %
                  vars->attack.walk.path->count;
             cannon = &batalia_mobys_r2[vars->cannon];
-            MobySpringTurn_r(moby,
-                             fast_atan2(vars->attack.walk.path->points[to].x - moby->pos.x,
-                                        vars->attack.walk.path->points[to].y - moby->pos.y),
-                             &vars->turn_velocity, 0.004f, 0.3f, 0.02f);
+            MobySpringTurn(moby,
+                           fast_atan2(vars->attack.walk.path->points[to].x - moby->pos.x,
+                                      vars->attack.walk.path->points[to].y - moby->pos.y),
+                           &vars->turn_velocity, 0.004f, 0.3f, 0.02f);
             process_gunship_part_hits(moby);
-            update_gunship_parts_v(moby);
+            update_gunship_parts(moby);
             qcopy(&point, &vars->attack.walk.path->points[to]);
             if (fast_vec_dist(&moby->pos, &point) < 0.5f) {
                 vars->attack.walk.point = to;
@@ -1288,7 +1290,7 @@ void gunship_update_l08(Moby *moby) {
             /* not used: it steers to the next point */
             FastAddRots(turn * distance, next_heading);
             heading = fast_atan2(route->path->points[next].x - moby->pos.x, route->path->points[next].y - moby->pos.y);
-            SteerAngleWithVelocity(&moby->rot.z, &vars->turn_velocity, heading,
+            SteerAngleWithVelocity(&moby->rot.z, heading, &vars->turn_velocity,
                                    gunship_turn_acceleration_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
                                    gunship_turn_acceleration_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
                                    gunship_max_turn_speed_degrees_gp * DEG_TO_RAD * g_frame_time);
@@ -1301,7 +1303,7 @@ void gunship_update_l08(Moby *moby) {
                 vec_scale_to_length(&step, &step, gunship_path_speed_gp * g_frame_time);
             }
             FastVecAdd(&moby->pos, &moby->pos, &step);
-            update_gunship_parts_v(moby);
+            update_gunship_parts(moby);
             if (!fast_dec_timer(&vars->fire_timer)) {
                 break;
             }
@@ -1325,7 +1327,7 @@ void gunship_update_l08(Moby *moby) {
             qcopy(&moby->pos, &path->points[0]);
             moby->rot.z = fast_atan2(path->points[1].x - moby->pos.x, path->points[1].y - moby->pos.y);
             moby->rot.x = 0.0f;
-            update_gunship_parts_v(moby);
+            update_gunship_parts(moby);
             break;
         }
         case SHIP_EXPLODES:
@@ -1345,7 +1347,6 @@ void gunship_update_l08(Moby *moby) {
             break;
     }
 }
-extern char *batalia_mobys MACRO_ADDR;
 
 /* ---- Bolt thief ---- */
 
@@ -1410,7 +1411,6 @@ void build_bolt_thief_target_list(Moby *moby) {
     }
 }
 extern float bolt_thief_waypoint_speed_gp SDATA(bolt_thief_waypoint_speed_gp);
-extern LevelPath *batalia_paths_r[] __asm__("D_L08_001B0FB0");
 
 /* Moby.state of an older bolt, which the bolt thief takes too */
 enum OldBoltState {
@@ -1431,7 +1431,7 @@ void Batalia_BoltThiefUpdate(Moby *moby) {
     BoltThiefVars *vars;
 
     vars = (BoltThiefVars *)moby->pvars;
-    apply_big_head_cheat(2.5f, (int)moby, 1, &vars->head);
+    apply_big_head_cheat(moby, 1, &vars->head, 2.5f);
     if (moby->visible != 0) {
         if (fast_vec_dist(&moby->pos, batalia_camera_pos) < 29.0f) {
             set_ground_height_band(moby);
@@ -1451,9 +1451,9 @@ void Batalia_BoltThiefUpdate(Moby *moby) {
         }
         vars->knockback.gravity = 0.008f;
         vars->knockback.drag = 0.0005f;
-        vars->knockback.speed = g_frame_time_r * 8.0f;
+        vars->knockback.speed = g_frame_time * 8.0f;
         vars->knockback.flags = 1;
-        vars->knockback.rise_speed = g_frame_time_r * 10.0f;
+        vars->knockback.rise_speed = g_frame_time * 10.0f;
         vars->knockback.unk_3D = 0;
         InitKnockback(moby, &vars->knockback,
                       fast_atan2(moby->pos.x - g_hero.motion.pos.f[0], moby->pos.y - g_hero.motion.pos.f[1]), 4, 1, 0);
@@ -1464,11 +1464,11 @@ void Batalia_BoltThiefUpdate(Moby *moby) {
     moby->hit_slot = MOBY_NO_HIT;
     switch (moby->state) {
         case THIEF_STARTS:
-            vars->route.walk.path = batalia_paths_r[vars->route.walk.path_number];
+            vars->route.walk.path = batalia_paths[vars->route.walk.path_number];
             qcopy(&moby->pos, &vars->route.walk.path->points[0]);
             vars->route.walk.point = 1;
             if (vars->escape.walk.path_number >= 0) {
-                vars->escape.walk.path = batalia_paths_r[vars->escape.walk.path_number];
+                vars->escape.walk.path = batalia_paths[vars->escape.walk.path_number];
                 vars->escape.walk.point = 1;
             }
             moby->flags |= MOBY_IS_TARGET;
@@ -1481,7 +1481,7 @@ void Batalia_BoltThiefUpdate(Moby *moby) {
             }
             break;
         case THIEF_WAITS:
-            qcopy(&to, &batalia_paths_r[vars->start_path]->points[0]);
+            qcopy(&to, &batalia_paths[vars->start_path]->points[0]);
             if (fast_vec_dist(&g_hero.motion.pos, &to) < 24.0f) {
                 build_bolt_thief_target_list((char *)moby);
                 moby->state = THIEF_COLLECTS;
@@ -1499,7 +1499,7 @@ void Batalia_BoltThiefUpdate(Moby *moby) {
             walk = &vars->route.walk;
             next = (walk->point + walk->path->count + walk->state) % walk->path->count;
             yaw = fast_atan2(walk->path->points[next].x - moby->pos.x, walk->path->points[next].y - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.01f, 0.3f, 0.1f);
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.01f, 0.3f, 0.1f);
             path = walk->path;
             qcopy(&to, &path->points[next]);
             if (path->points[next].w == 0.0f) {
@@ -1509,7 +1509,7 @@ void Batalia_BoltThiefUpdate(Moby *moby) {
                 }
             } else {
                 FastVecSub(&step, &to, &moby->pos);
-                vec_scale_to_length(&step, &step, bolt_thief_waypoint_speed_gp * g_frame_time_r);
+                vec_scale_to_length(&step, &step, bolt_thief_waypoint_speed_gp * g_frame_time);
                 FastVecAdd(&moby->pos, &moby->pos, &step);
                 if (fast_vec_dist(&moby->pos, &to) < 0.5f) {
                     walk->point = next;
@@ -1549,9 +1549,9 @@ void Batalia_BoltThiefUpdate(Moby *moby) {
                     moby_point_position(moby, 0, &step);
                     left++;
                     FastVecSub(&to, &step, &bolt->pos);
-                    ClampVectorLength(&to, g_frame_time_r * 4.0f);
+                    ClampVectorLength(&to, g_frame_time * 4.0f);
                     FastVecAdd(&bolt->pos, &bolt->pos, &to);
-                    if (FastVecLength(&to) < 2.0f * g_frame_time_r) {
+                    if (FastVecLength(&to) < 2.0f * g_frame_time) {
                         bolt->state = OLD_BOLT_FALLS;
                         vars->bolts[i] = 0;
                         vars->taken++;
@@ -1577,7 +1577,7 @@ void Batalia_BoltThiefUpdate(Moby *moby) {
             found = 0;
             next = (walk->point + walk->path->count + walk->state) % walk->path->count;
             yaw = fast_atan2(walk->path->points[next].x - moby->pos.x, walk->path->points[next].y - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.01f, 0.3f, 0.1f);
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.01f, 0.3f, 0.1f);
             qcopy(&to, &walk->path->points[next]);
             for (i = 0; i < 50; i++) {
                 Moby *bolt = vars->bolts[i];
@@ -1605,7 +1605,7 @@ void Batalia_BoltThiefUpdate(Moby *moby) {
                 return;
             }
             FastVecSub(&step, &to, &moby->pos);
-            vec_scale_to_length(&step, &step, bolt_thief_waypoint_speed_gp * g_frame_time_r);
+            vec_scale_to_length(&step, &step, bolt_thief_waypoint_speed_gp * g_frame_time);
             FastVecAdd(&moby->pos, &moby->pos, &step);
             if (fast_vec_dist(&moby->pos, &to) < 0.5f) {
                 walk->point = next;
@@ -1620,10 +1620,10 @@ void Batalia_BoltThiefUpdate(Moby *moby) {
             walk = &vars->escape.walk;
             next = (walk->point + walk->path->count + walk->state) % walk->path->count;
             yaw = fast_atan2(walk->path->points[next].x - moby->pos.x, walk->path->points[next].y - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.01f, 0.3f, 0.1f);
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.01f, 0.3f, 0.1f);
             qcopy(&to, &walk->path->points[next]);
             FastVecSub(&step, &to, &moby->pos);
-            vec_scale_to_length(&step, &step, bolt_thief_waypoint_speed_gp * g_frame_time_r);
+            vec_scale_to_length(&step, &step, bolt_thief_waypoint_speed_gp * g_frame_time);
             FastVecAdd(&moby->pos, &moby->pos, &step);
             if (fast_vec_dist(&moby->pos, &to) < 0.5f) {
                 walk->point = next;
@@ -1640,7 +1640,7 @@ void Batalia_BoltThiefUpdate(Moby *moby) {
 
             hero = &g_hero;
             yaw = fast_atan2(hero->motion.pos.f[0] - moby->pos.x, hero->motion.pos.f[1] - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.01f, 0.3f, 0.1f);
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.01f, 0.3f, 0.1f);
             distance = fast_vec_dist(&hero->motion.pos, &moby->pos);
             if (distance < 17.0f || find_homing_missile_by_target(moby) != 0) {
                 PathWalk *walk;
@@ -1720,8 +1720,10 @@ extern void set_old_bolt_rest_rot(Moby *moby, float *normal);
 extern void get_old_bolt_pose(Moby *moby, float *pos, float *rot);
 extern void draw_old_bolt_glint(Moby *moby);
 
+/* KEPT: the arguments in another order. */
 extern float step_angle_toward_target_v(float *, float, float, int) __asm__("func_L00_0025CC58");
 
+/* KEPT: called with no arguments here. */
 extern void init_bolt_hud_r(void) __asm__("func_L00_0023A658");
 
 extern int l08_bolt_pickup_last_collection_sound_frame SDATA(l08_bolt_pickup_last_collection_sound_frame);
@@ -1750,7 +1752,6 @@ extern Moby *batalia_mobys_end MACRO_ADDR;
 extern KilledMobys batalia_current_level_state;
 extern KilledMobys batalia_checkpoint_level_state;
 extern unsigned char batalia_mission_state_at_load[] MACRO_ADDR;
-extern unsigned char saved_mission_state_r[][16] __asm__("D_0014C150");
 extern BoltSource bolt_source_stats[][BOLT_SOURCES];
 
 extern int batalia_coll_hit_moby;
@@ -1768,6 +1769,7 @@ void old_bolt_update(Moby *moby) {
     float matrix[16];
 
     switch (moby->state) {
+        /* Once: looks for the ground, or the moby, below it and lies down on it. */
         case OLD_BOLT_STARTS: {
             OldBoltVars *vars = (OldBoltVars *)moby->pvars;
             Moby *ground;
@@ -1818,6 +1820,8 @@ void old_bolt_update(Moby *moby) {
             vars->u78.glint_colour = l08_bolt_pickup_initial_rotating_quad_color;
             break;
         }
+        /* Turns where it lies, or where its carrier takes it. Falls when the carrier is gone. A hero in reach takes
+           it. */
         case OLD_BOLT_LIES: {
             OldBoltVars *vars = (OldBoltVars *)moby->pvars;
 
@@ -1888,6 +1892,7 @@ void old_bolt_update(Moby *moby) {
             }
             break;
         }
+        /* Leaves upwards from what it lay on, with a spin and a sound. */
         case OLD_BOLT_IS_TAKEN: {
             OldBoltVars *vars = (OldBoltVars *)moby->pvars;
 
@@ -1935,6 +1940,8 @@ void old_bolt_update(Moby *moby) {
             }
             break;
         }
+        /* To the target. For the first part its own speed goes down and the one towards the target goes up. Near the
+           target it fades and gets smaller. */
         case OLD_BOLT_FLIES: {
             OldBoltVars *vars = (OldBoltVars *)moby->pvars;
             float distance;
@@ -1993,6 +2000,7 @@ void old_bolt_update(Moby *moby) {
                     float size;
                     Moby *source;
 
+                    /* There: it counts. How much it is worth depends on its class. */
                     switch (moby->oclass) {
                         case MOBY_CLASS_COLLECTED_COUNT_BOLT_BONUS_PICKUP: {
                             int i;
@@ -2058,6 +2066,8 @@ void old_bolt_update(Moby *moby) {
             multiply_matrix3x3(&moby->rot_row0, vars, &moby->rot_row0);
             break;
         }
+        /* Falls. Out of the level it counts at once; 4 below the hero it goes to them by itself. On flat ground it
+           lands. */
         case OLD_BOLT_FALLS: {
             OldBoltVars *vars = (OldBoltVars *)moby->pvars;
 
@@ -2097,7 +2107,7 @@ void old_bolt_update(Moby *moby) {
                 moby->state = OLD_BOLT_IS_TAKEN;
                 break;
             }
-            if (coll_sphere(0.25f, &moby->pos, COLL_NO_SHAPES | COLL_SKIPS_GROUND, moby) != 0) {
+            if (coll_sphere(&moby->pos, 0.25f, COLL_NO_SHAPES | COLL_SKIPS_GROUND, moby) != 0) {
                 FastVecSub(way, &moby->pos, &batalia_coll_hit.point);
                 reflect_vector(vars->velocity, vars->velocity, way);
                 if (fast_atan2(way[2], vector_length_xy(way)) < DEG(45) &&
@@ -2108,6 +2118,7 @@ void old_bolt_update(Moby *moby) {
 
                     moby->flags &= ~MOBY_OWN_MATRIX;
                     vars = (OldBoltVars *)moby->pvars;
+                    /* Works out the way to its place on the ground: a hop with a turn, in a random number of frames. */
                     n = truncate_float_to_s32(
                         scale_frames(l08_bolt_pickup_landing_frames + random_float_between(-10.0f, 10.0f)));
                     step = 1.0f / IntToFloat(n);
@@ -2148,6 +2159,7 @@ void old_bolt_update(Moby *moby) {
             }
             break;
         }
+        /* One hop. After the first it makes a second one of 20 ticks, then it lies. */
         case OLD_BOLT_LANDS: {
             OldBoltVars *vars = (OldBoltVars *)moby->pvars;
 
@@ -2291,7 +2303,6 @@ void get_old_bolt_pose(Moby *moby, float *pos, float *rot) {
     vec_scale_to_length(part_b, way, forward);
     FastVecAdd(pos, pos, part_b);
 }
-extern int truncate_float_to_s32(float);
 
 extern char batalia_view_params[];
 extern float bolt_pickup_glint_up_offset SDATA(bolt_pickup_glint_up_offset);
@@ -2365,7 +2376,7 @@ void draw_old_bolt_glint(Moby *moby) {
             corners[3] += (truncate_float_to_s32(x3) << 4) + x;
         }
         VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
-        draw_screen_quad(corners, uv, colours, GetEffectTex(GLINT_TEXTURE), 1);
+        draw_screen_quad(corners, uv, colours, (int)GetEffectTex(GLINT_TEXTURE), 1);
         VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     }
 }
@@ -2510,14 +2521,8 @@ void update_small_gunship_parts(Moby *moby) {
     }
 }
 
-extern void spawn_small_gunship_parts_v(Moby *) __asm__("func_L08_002E9B60");
-extern void update_small_gunship_parts_v(Moby *) __asm__("func_L08_002E9F78");
-extern s32 g_current_level_index_r2 __asm__("D_0015EE84") MACRO_ADDR;
-extern u8 saved_mission_state_r2[] __asm__("D_0014C150");
-extern LevelPath *l08_paths_r2[] __asm__("D_L08_001B0FB0");
-
-
-extern void MobySpringTurn_r2(Moby *, f32, f32 *, f32, f32, f32) __asm__("func_L00_002592B0");
+extern void spawn_small_gunship_parts(Moby *);
+extern void update_small_gunship_parts(Moby *);
 
 extern short small_gunships_stop SDATA(small_gunships_disabled);
 extern short small_gunship_speed SDATA(small_gunship_path_speed);
@@ -2563,16 +2568,16 @@ void small_gunship_update(Moby *moby) {
     }
     switch (moby->state) {
         case SHIP_STARTS:
-            if (saved_mission_state_r2[moby->mission + g_current_level_index_r2 * 16] == MISSION_DONE) {
+            if (saved_mission_state[moby->mission + g_current_level_index * 16] == MISSION_DONE) {
                 DeleteMoby(moby);
                 return;
             }
-            vars->attack.walk.path = l08_paths_r2[vars->attack.walk.path_number];
-            vars->patrol.walk.path = l08_paths_r2[vars->patrol.walk.path_number];
+            vars->attack.walk.path = batalia_paths[vars->attack.walk.path_number];
+            vars->patrol.walk.path = batalia_paths[vars->patrol.walk.path_number];
             vars->fire_timer = truncate_float_to_s32(scale_frames(random_float_between(300.0f, 600.0f)));
             moby->flags |= MOBY_TAKES_HITS;
             qcopy(&moby->pos, &vars->patrol.walk.path->points[0]);
-            spawn_small_gunship_parts_v(moby);
+            spawn_small_gunship_parts(moby);
             moby->state = SHIP_PATROLS;
             moby->rot.z = fast_atan2(vars->patrol.walk.path->points[1].x - moby->pos.x,
                                      vars->patrol.walk.path->points[1].y - moby->pos.y);
@@ -2581,19 +2586,19 @@ void small_gunship_update(Moby *moby) {
             to = (vars->attack.walk.point + vars->attack.walk.path->count + vars->attack.walk.state) %
                  vars->attack.walk.path->count;
             cannon = &batalia_mobys_r2[vars->cannon];
-            MobySpringTurn_r2(moby,
-                              fast_atan2(vars->attack.walk.path->points[to].x - moby->pos.x,
-                                         vars->attack.walk.path->points[to].y - moby->pos.y),
-                              &vars->turn_velocity, 0.004f, 0.3f, 0.02f);
+            MobySpringTurn(moby,
+                           fast_atan2(vars->attack.walk.path->points[to].x - moby->pos.x,
+                                      vars->attack.walk.path->points[to].y - moby->pos.y),
+                           &vars->turn_velocity, 0.004f, 0.3f, 0.02f);
             process_small_gunship_part_hits(moby);
-            update_small_gunship_parts_v(moby);
+            update_small_gunship_parts(moby);
             qcopy(&point, &vars->attack.walk.path->points[to]);
             if (fast_vec_dist(&moby->pos, &point) < 0.5f) {
                 vars->attack.walk.point = to;
             }
             FastVecSub(&step, &point, &moby->pos);
-            if (FastVecLength(&step) > SMALL_GUNSHIP_SPEED * g_frame_time_r) {
-                vec_scale_to_length(&step, &step, SMALL_GUNSHIP_SPEED * g_frame_time_r);
+            if (FastVecLength(&step) > SMALL_GUNSHIP_SPEED * g_frame_time) {
+                vec_scale_to_length(&step, &step, SMALL_GUNSHIP_SPEED * g_frame_time);
             }
             FastVecAdd(&moby->pos, &moby->pos, &step);
             if (moby->command == 0) {
@@ -2609,7 +2614,7 @@ void small_gunship_update(Moby *moby) {
             } else if (yaw <= 0.0f && yaw > -0.34f) {
                 yaw = -0.34f;
             }
-            vec_scale_to_length(&velocity, &step, (SMALL_GUNSHIP_SPEED + SMALL_GUNSHIP_SPEED) * g_frame_time_r);
+            vec_scale_to_length(&velocity, &step, (SMALL_GUNSHIP_SPEED + SMALL_GUNSHIP_SPEED) * g_frame_time);
             rocket = spawn_rocket_435_projectile(&muzzle, cannon, &velocity, pitch, yaw);
             rocket->scale = rocket->pclass->scale / 5.0f;
             cannon_vars = (BataliaCannonVars *)cannon->pvars;
@@ -2644,11 +2649,11 @@ void small_gunship_update(Moby *moby) {
                 route->point = next;
             }
             FastVecSub(&step, &point, &moby->pos);
-            if (FastVecLength(&step) > SMALL_GUNSHIP_SPEED * g_frame_time_r) {
-                vec_scale_to_length(&step, &step, SMALL_GUNSHIP_SPEED * g_frame_time_r);
+            if (FastVecLength(&step) > SMALL_GUNSHIP_SPEED * g_frame_time) {
+                vec_scale_to_length(&step, &step, SMALL_GUNSHIP_SPEED * g_frame_time);
             }
             FastVecAdd(&moby->pos, &moby->pos, &step);
-            update_small_gunship_parts_v(moby);
+            update_small_gunship_parts(moby);
             if (!FastDecTimer(&vars->fire_timer)) {
                 break;
             }
@@ -2656,7 +2661,7 @@ void small_gunship_update(Moby *moby) {
             moby_point_position(vars->parts[4].moby, 1, &muzzle);
             pitch = random_float_between(-DEG(30), -DEG(15));
             yaw = random_angle_radians();
-            vec_scale_to_length(&velocity, &step, (SMALL_GUNSHIP_SPEED + SMALL_GUNSHIP_SPEED) * g_frame_time_r);
+            vec_scale_to_length(&velocity, &step, (SMALL_GUNSHIP_SPEED + SMALL_GUNSHIP_SPEED) * g_frame_time);
             rocket_ahead = spawn_rocket_435_projectile(&muzzle, 0, &velocity, pitch, yaw);
             if (rocket_ahead != 0) {
                 rocket_ahead->rot.z = vars->parts[4].moby->rot.z;
@@ -2671,7 +2676,7 @@ void small_gunship_update(Moby *moby) {
             path = vars->attack.walk.path;
             qcopy(&moby->pos, &path->points[0]);
             moby->rot.z = fast_atan2(path->points[1].x - moby->pos.x, path->points[1].y - moby->pos.y);
-            update_small_gunship_parts_v(moby);
+            update_small_gunship_parts(moby);
             break;
         }
         case SHIP_EXPLODES:
@@ -2681,7 +2686,7 @@ void small_gunship_update(Moby *moby) {
                     Vec4 *drift = (Vec4 *)part->pvars;
                     spawn_small_explosion(moby, &part->pos, -1, 3.0f, 13.0f);
                     FastVecSub(drift, &part->pos, &moby->pos);
-                    vec_scale_to_length(drift, drift, g_frame_time_r * 5.0f);
+                    vec_scale_to_length(drift, drift, g_frame_time * 5.0f);
                     part->state = SHIP_PART_FALLS;
                     vars->parts[i].moby = 0;
                 }

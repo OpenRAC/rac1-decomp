@@ -44,21 +44,21 @@
     }
     for (i = 0; i < 8; i++) {
         if (g_hero.gravity_mode != HERO_GRAVITY_WORLD_DOWN) {
-            if (!coll_sphere(frame_scale * 0.4f, &g_hero.motion.pos, mask, g_hero.moby))
+            if (!coll_sphere(&g_hero.motion.pos, frame_scale * 0.4f, mask, g_hero.moby))
                 break;
 #if HERO_HAS_SWIM
         } else if (g_hero.state.control_mode == HERO_MODE_SWIM) {
-            if (!coll_sphere(0.6f, &g_hero.motion.pos, mask, g_hero.moby))
+            if (!coll_sphere(&g_hero.motion.pos, 0.6f, mask, g_hero.moby))
                 break;
 #endif
 #if HERO_HAS_HOVERBOARD
         } else if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
-            if (!coll_sphere(frame_scale * 0.5f, &g_hero.motion.pos, mask, g_hero.moby))
+            if (!coll_sphere(&g_hero.motion.pos, frame_scale * 0.5f, mask, g_hero.moby))
                 break;
 #endif
 #if HERO_HAS_GRIND
         } else if (g_hero.state.control_mode == HERO_MODE_GRIND) {
-            if (!coll_sphere(frame_scale * 0.45f, &g_hero.motion.pos, mask, g_hero.moby))
+            if (!coll_sphere(&g_hero.motion.pos, frame_scale * 0.45f, mask, g_hero.moby))
                 break;
 #endif
         } else {

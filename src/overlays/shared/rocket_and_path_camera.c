@@ -144,9 +144,7 @@ extern char hero_pos[];
 extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 
-extern float SpringTurn_v(float, float, float, float, float, float *) __asm__("func_L00_00259148");
-extern void BuildSphericalOffset_v(float, float, float, void *) __asm__("func_00215C00");
-
+/* KEPT: the arguments in another order. */
 extern void PostHitMessage_v(float, int, void *, int, void *, void *) __asm__("func_L00_0025AC00");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -217,12 +215,12 @@ void rocket_819_update(Moby *m) {
                     yaw = fast_atan2(to_target[0], to_target[1]);
                     pitch = -fast_atan2(vector_length_xy(to_target), to_target[2]);
                 }
-                m->rot.z = SpringTurn_v(m->rot.z, yaw, g_frame_time_sq * ROCKET_TURN, g_frame_time_sq * DEG(180),
-                                        g_frame_time * ROCKET_TURN, &d->yaw_speed);
-                m->rot.y = SpringTurn_v(m->rot.y, pitch, g_frame_time_sq * ROCKET_TURN, g_frame_time_sq * DEG(180),
-                                        g_frame_time * ROCKET_TURN, &d->pitch_speed);
+                m->rot.z = SpringTurn(m->rot.z, yaw, &d->yaw_speed, g_frame_time_sq * ROCKET_TURN,
+                                      g_frame_time_sq * DEG(180), g_frame_time * ROCKET_TURN);
+                m->rot.y = SpringTurn(m->rot.y, pitch, &d->pitch_speed, g_frame_time_sq * ROCKET_TURN,
+                                      g_frame_time_sq * DEG(180), g_frame_time * ROCKET_TURN);
                 m->rot.x = FastAddRots(m->rot.x, g_frame_time * DEG(360));
-                BuildSphericalOffset_v(speed, m->rot.z, -m->rot.y, d);
+                BuildSphericalOffset(d, speed, m->rot.z, -m->rot.y);
             }
             clear_vector(rest);
             spawn_growing_spark_particle(p, rest, ROCKET_FLASH, 255, scale_ticks(random_int_between(15, 22)), 40,
@@ -355,8 +353,6 @@ extern float quad_corner_base_uvs[][2];
 extern QuadCorner l10_animated_quad_second_base_corners[];
 extern QuadCorner l10_animated_quad_first_base_corners[];
 
-extern long GetEffectTex_v(int) __asm__("func_001F4868");
-
 /* GS_REG_ALPHA from its parts */
 #define BLEND(a, b, c, d, fix)                                                                                \
     ((unsigned long)(a) | ((unsigned long)(b) << 2) | ((unsigned long)(c) << 4) | ((unsigned long)(d) << 6) | \
@@ -378,10 +374,10 @@ void draw_moby_animated_quad_layers(unsigned char *m) {
     copy_matrix_rotation(transform, &((Moby *)m)->rot_row0);
     qcopy(position, &((Moby *)m)->pos);
     position[3] = 1.0f;
-    first.tex0 = GetEffectTex_v(EFFECT_GAS);
+    first.tex0 = GetEffectTex64(EFFECT_GAS);
     first.tex1 = GS_TEX1_SMOOTH;
     first.clamp = GS_CLAMP_REPEAT;
-    second.tex0 = GetEffectTex_v(EFFECT_GAS);
+    second.tex0 = GetEffectTex64(EFFECT_GAS);
     second.tex1 = GS_TEX1_SMOOTH;
     second.clamp = GS_CLAMP_REPEAT;
     second.color[3] = 0;
@@ -620,8 +616,6 @@ extern float orxon_camera_fade_rate;
 extern char orxon_view_params[];
 extern float orxon_camera_matrix[];
 
-extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
-
 #define FADE_RATE 0.05f /* per frame, without g_frame_time: 20 frames */
 
 /* Flies the path camera: fades out, moves along the path while it looks at a moby or along the second path, changes the
@@ -724,7 +718,8 @@ void update_path_flythrough_camera(Camera *cam) {
 
         path = orxon_paths[info->path];
         qcopy(va, &cam->pos);
-        ends = sample_path_v(path, &cam->pos, &run->segment, &run->segment_dist, info->speed * g_frame_time, 0);
+        ends =
+            sample_path_dist_first(path, &cam->pos, &run->segment, &run->segment_dist, info->speed * g_frame_time, 0);
         if (run->timer != 0) {
             if (FastDecTimer(&run->timer) != 0) {
                 ends = 1;
@@ -792,7 +787,7 @@ void update_path_flythrough_camera(Camera *cam) {
             look = orxon_paths[info->look_path];
             segment = 0;
             segment_dist = 0.0f;
-            sample_path_v(look, v2, &segment, &segment_dist, dist, 0);
+            sample_path_dist_first(look, v2, &segment, &segment_dist, dist, 0);
             /* Left from debugging: Profile_Mark does nothing. */
             ((void (*)(void *, float))Profile_Mark)(v2, 0.2f);
             Profile_Mark(look + 16, look + (((CameraPath *)look)->count << 4));

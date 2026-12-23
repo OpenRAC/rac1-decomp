@@ -94,8 +94,6 @@ extern float batalia_hero_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
 
-extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
-
 /* Moves the hero this frame, in the way of the state they are in. */
 void l08_hero_update_movement(void) {
 #define HERO_LEVEL 8

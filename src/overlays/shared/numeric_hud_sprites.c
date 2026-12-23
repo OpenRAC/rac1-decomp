@@ -23,7 +23,6 @@
 extern u8 gSpecialItems[];
 extern Hero g_hero;
 
-
 /* ---- The tricks ---- */
 
 /* HudElement.fade of this element: 0 how far the text is faded in (and in the last two states the ticks that are
@@ -60,7 +59,7 @@ void initialize_trick_combo_hud(HudElement *e) {
     init_hud_counter_value_and_size(e);
 }
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
 extern Hero g_hero_again __asm__("D_0013F450"); /* KEPT: g_hero, by a second name for the same code */
 extern int trick_combo_spins MACRO_ADDR;
@@ -90,7 +89,7 @@ void update_trick_combo_hud(HudElement *element) {
     shown = (float)element->shown;
     ApproachValue(&shown, (float)*element->value, 6.0f);
     fade = element->fade;
-    element->shown = truncate_float_to_s32_r(shown);
+    element->shown = truncate_float_to_s32(shown);
     switch (fade[2]) {
         case TRICK_HUD_WAITS: {
             struct Hero *hero = &g_hero;
@@ -212,7 +211,6 @@ void update_trick_combo_hud(HudElement *element) {
 }
 
 /* FontPrintCenterLarge. KEPT: with a colour of 64 bits. */
-extern int FontPrintCenterLarge_x(int, int, u64, int, int) __asm__("func_001F6FD8");
 
 extern char rilgar_fmt_number[];
 #if defined(VERSION_US)
@@ -301,19 +299,19 @@ int draw_trick_combo_hud(HudElement *element) {
         } else {
             colour = trick_combo_text_color;
         }
-        shadow = truncate_float_to_s32_r(alpha * 128.0f) << 24;
+        shadow = truncate_float_to_s32(alpha * 128.0f) << 24;
         colour += shadow;
         if (fade[2] == TRICK_HUD_COUNTS || fade[2] == TRICK_HUD_FAILED) {
-            FontPrintCenterLarge_x(trick_combo_spin_text_x + 1, trick_combo_spin_text_y + 1, shadow, (int)text, -1);
-            FontPrintCenterLarge_x(trick_combo_spin_text_x, trick_combo_spin_text_y, colour, (int)text, -1);
+            FontPrintCenterLarge(trick_combo_spin_text_x + 1, trick_combo_spin_text_y + 1, shadow, text, -1);
+            FontPrintCenterLarge(trick_combo_spin_text_x, trick_combo_spin_text_y, colour, text, -1);
 #if defined(VERSION_US) /* "x%d Poses" for one too */
             sprintf(text, rilgar_fmt_poses, trick_combo_trick_count);
 #else
             sprintf(text, rilgar_fmt_count_and_word, trick_combo_trick_count,
                     msg_string(trick_combo_trick_count == 1 ? TEXT_POSE : TEXT_POSES));
 #endif
-            FontPrintCenterLarge_x(trick_combo_count_text_x + 1, trick_combo_count_text_y + 1, shadow, (int)text, -1);
-            FontPrintCenterLarge_x(trick_combo_count_text_x, trick_combo_count_text_y, colour, (int)text, -1);
+            FontPrintCenterLarge(trick_combo_count_text_x + 1, trick_combo_count_text_y + 1, shadow, text, -1);
+            FontPrintCenterLarge(trick_combo_count_text_x, trick_combo_count_text_y, colour, text, -1);
         } else if (fade[2] == TRICK_HUD_LANDED) {
             /* With three poses: 0 when the last pose is missing, up to 3 when the first one is. 4: all four. */
             group = -1;
@@ -420,7 +418,6 @@ void hud_release_held_element(void) {
     rilgar_hud_hold_active = 0;
     rilgar_hud_release_count = rilgar_hud_release_count + 1;
 }
-
 
 /* ---- Lap, place and rockets ---- */
 
@@ -617,7 +614,6 @@ extern char rilgar_fmt_race_score_value[];
 extern char rilgar_fmt_race_time_width[];
 extern char rilgar_fmt_race_time_label[];
 extern char rilgar_fmt_race_time_value[];
-
 
 /* Draws the score, once the hero has the Zoomerator, the prize of the first race, and the time as
    minutes, seconds and hundredths. Both are in the middle: rilgar_fmt_race_score_width and _time_width give the text

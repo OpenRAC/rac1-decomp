@@ -3,7 +3,21 @@
    Objects of Rilgar and their helpers: triggers that switch other objects, Insta-Faucets, the hoverboard with its
    rings, racers and camera, searchlights, floor buttons, pieces of broken things, taxis and street lamps. The
    hoverboard is in Kalebo III too, and most of the others are in more levels. docs/game/rilgar.md describes them.
-   KEPT marks a form that is not the plainest one: the plain one gives other machine code than the game has. */
+   KEPT marks a form that is not the plainest one: the plain one gives other machine code than the game has.
+
+   In this file, in order:
+     Rocket of the hoverboard race: create_rocket_1475_moby
+     Spatial trigger: apply_spatial_trigger_to_moby
+     Insta-Faucet: hydrodisplacer_faucet_update
+     Hoverboard: hoverboard_update
+     Searchlight: searchlight_update
+     Floor button: floor_button_update
+     Big heads in scenes: attach_big_head_cheat_manipulator
+     Pieces of broken things: launch_flying_piece
+     Taxis: move_hidden_taxi_to_free_stop
+     Ring of the hoverboard race: hoverboard_ring_update
+     Street lamp: breakable_lamp_update
+     Hoverboard camera: update_hoverboard_camera_target */
 #include "common.h"
 #include "enums/cheat.h"
 #include "enums/game_mode.h"
@@ -78,6 +92,8 @@ extern u16 *rilgar_moby_groups[];
 LINKER_REMNANT("asm/overlays", func_L05_002CF2C0);
 LINKER_REMNANT("asm/overlays", func_L05_002D5398);
 
+/* ---- Rocket of the hoverboard race ---- */
+
 /* Makes the rocket that the hero fires at another racer in the hoverboard race, and returns it, or 0. yaw and pitch are
    the way it starts. Only Kalebo III has rockets to pick up (measured), so Rilgar never gets here. */
 Moby *create_rocket_1475_moby(Moby *owner, void *pos, Moby *target, float yaw, float pitch) {
@@ -103,6 +119,8 @@ Moby *create_rocket_1475_moby(Moby *owner, void *pos, Moby *target, float yaw, f
     return moby;
 }
 LINKER_REMNANT("asm/overlays", func_L05_002D54C0);
+
+/* ---- Spatial trigger ---- */
 
 /* Switches moby number `index` as the variables of a spatial trigger say, for inside or outside. */
 void apply_spatial_trigger_to_moby(int index, SpatialTriggerVars *trigger, int inside) {
@@ -218,6 +236,8 @@ void moby_spatial_trigger_update(Moby *moby) {
     }
 }
 
+/* ---- Insta-Faucet ---- */
+
 extern void update_hydrodisplacer_faucet_pulse_color(Moby *);
 /* KEPT: rilgar_mobys through the gp register, for the next function; apply_spatial_trigger_to_moby does not. */
 extern Moby *moby_pool_gp SDATA(rilgar_mobys);
@@ -309,6 +329,8 @@ void update_hydrodisplacer_faucet_pulse_color(Moby *moby) {
     }
 }
 
+/* ---- Hoverboard ---- */
+
 extern int rilgar_frame_count SDATA(rilgar_frame_count); /* frames since the level started */
 extern int hoverboard_race_finished MACRO_ADDR; /* they finished one on this visit, and had the Zoomerator */
 extern int hoverboard_exhaust_spark_size SDATA(hoverboard_exhaust_spark_size);
@@ -317,7 +339,6 @@ extern int l05_hoverboard_effect_color_endpoint SDATA(l05_hoverboard_effect_colo
 extern unsigned char special_items_base[];
 extern unsigned char help_stats_base[];
 extern u16 hoverboard_race_help_shown_count[]; /* the count in help_records[HELP_RECORD_HOVERBOARD_TRICKS] */
-
 
 /* Update of the hoverboard (MOBY_CLASS_HOVERBOARD_439), in Rilgar and Kalebo III. When the hero comes near they get on
    without a button, and from then on their own code moves the board. Here it waits, goes home when they get off, and
@@ -473,7 +494,7 @@ void boost_racer_at_rings_and_pads(Moby *racer) {
                     }
                 }
             }
-            get_next_moby_in_group(&ring, ring, 0, 0);
+            get_next_moby_in_group(&ring, (void *)ring, 0, 0);
         }
     }
     if (race->boost_pad_group != -1) {
@@ -493,10 +514,12 @@ void boost_racer_at_rings_and_pads(Moby *racer) {
                     }
                 }
             }
-            get_next_moby_in_group(&pad, pad, 0, 0);
+            get_next_moby_in_group(&pad, (void *)pad, 0, 0);
         }
     }
 }
+
+/* ---- Searchlight ---- */
 
 extern void draw_searchlight_beam(Moby *);
 
@@ -552,7 +575,6 @@ extern int searchlight_beam_end_color_gp SDATA(searchlight_beam_end_color_gp);
 extern int searchlight_beam_texture_index_gp SDATA(searchlight_beam_texture_index_gp);
 
 /* KEPT: GetEffectTex returning a long; with its own type the stores after it are in another order. */
-extern long GetEffectTex_l(int) __asm__("func_001F4868");
 
 /* Draw callback of the searchlight: its beam, ten pairs of quads one behind the other. They get wider and fade to
    nothing with the distance, and turn around the beam to face the camera.
@@ -589,7 +611,7 @@ void draw_searchlight_beam(Moby *moby) {
     FastVecCross(to_camera, beam, side);
     qcopy(matrix + 12, position);
 
-    texture = GetEffectTex_l(searchlight_beam_texture_index_gp);
+    texture = GetEffectTex64(searchlight_beam_texture_index_gp);
     blend = (u64)(s64)searchlight_beam_blend_a_selector_gp | ((u64)(s64)searchlight_beam_blend_b_selector_gp << 2) |
             ((u64)(s64)searchlight_beam_blend_c_selector_gp << 4) |
             ((u64)(s64)searchlight_beam_blend_d_selector_gp << 6) | 0x8000000000UL;
@@ -637,6 +659,8 @@ void draw_searchlight_beam(Moby *moby) {
         draw_world_quad(&narrow, matrix, 0);
     }
 }
+
+/* ---- Floor button ---- */
 
 /* Four records say whether a button was pressed. In mobys.killed 0 is no; else it is the mission + 2, which for no
    mission (255) is 1 in a byte. set_checkpoint copies the first record to the second and third, but not what belongs
@@ -743,6 +767,9 @@ void floor_button_update(Moby *moby) {
             break;
     }
 }
+
+/* ---- Big heads in scenes ---- */
+
 extern int rilgar_game_mode MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern CutsceneState rilgar_cutscene_state;
@@ -768,6 +795,8 @@ void attach_big_head_cheat_manipulator(Moby *npc) {
         }
     }
 }
+
+/* ---- Pieces of broken things ---- */
 
 /* Lets a piece of something that broke fly off for some frames, with a random spin. velocity is per frame, and pivot is
    the point of the model that it turns around. The caller has to set vars->radius too. It may set
@@ -833,7 +862,7 @@ void flying_piece_update(Moby *moby) {
                 FastVecAdd(after, after, &moby->pos);
             }
 
-            if (coll_sphere(IntToFloat(vars->radius) * (1.0f / 1024.0f), after, 0, moby)) {
+            if (coll_sphere(after, IntToFloat(vars->radius) * (1.0f / 1024.0f), 0, moby)) {
                 hit = &rilgar_coll_hit;
                 if (hit->moby == 0 || (Moby *)hit->moby != vars->source) {
                     vars->life = 0;
@@ -861,6 +890,8 @@ void flying_piece_update(Moby *moby) {
             break;
     }
 }
+
+/* ---- Taxis ---- */
 
 extern LevelCuboid *rilgar_cuboids MACRO_ADDR;
 
@@ -904,16 +935,13 @@ found:
 /* Two instructions that nothing calls. */
 INCLUDE_ASM("asm/overlays", func_L05_0031AB00);
 
-/* KEPT: ApproachWithVelocity with the floats first; the order of the arguments decides the order of the code. */
-extern float ApproachWithVelocity_v(float, float, float, float, float *, float *) __asm__("func_00214D88");
-
 /* Moves a taxi along its route for a frame, slower at both ends. Returns 1 when it is at the end. */
 int advance_taxi_on_route(Moby *moby) {
     TaxiVars *vars = (TaxiVars *)moby->pvars;
     LevelPath *path;
-    ApproachWithVelocity_v(1.0f, vars->path_accel, vars->path_accel, vars->path_speed, &vars->blend, &vars->blend_vel);
+    ApproachWithVelocity(&vars->blend, 1.0f, &vars->blend_vel, vars->path_accel, vars->path_accel, vars->path_speed);
     path = vars->path;
-    sample_camera_path(path, 0, &vars->base_pos, &vars->base_rot, 0, vars->blend * (float)(path->count - 1));
+    sample_camera_path(vars->blend * (float)(path->count - 1), path, 0, &vars->base_pos, &vars->base_rot, 0);
     return vars->blend >= 1.0f;
 }
 
@@ -992,6 +1020,8 @@ void lay_taxi_barrier_path(Moby *moby) {
     }
 }
 
+/* ---- Ring of the hoverboard race ---- */
+
 extern char rilgar_zero_vec[] MACRO_ADDR;
 
 /* Update of a ring of the hoverboard race (MOBY_CLASS_HOVERBOARD_RING). The model is never drawn: three lights a
@@ -1024,10 +1054,11 @@ void hoverboard_ring_update(Moby *moby) {
     }
 }
 
+/* ---- Street lamp ---- */
+
 extern f32 breakable_lamp_tip_distance_gp SDATA(breakable_lamp_tip_distance_gp); /* from Moby.pos to its head */
 extern f32 breakable_lamp_axis_launch_speed SDATA(breakable_lamp_axis_launch_speed);
 extern f32 breakable_lamp_upward_launch_speed SDATA(breakable_lamp_upward_launch_speed);
-
 
 extern Moby *spawn_lamp_destroyed_from_source(Moby *);
 extern void draw_street_lamp_light(Moby *);
@@ -1228,6 +1259,8 @@ Moby *spawn_lamp_destroyed_from_source(Moby *lamp) {
     }
     return moby;
 }
+
+/* ---- Hoverboard camera ---- */
 
 /* The camera behind the hoverboard (HERO_CAMERA_HOVERBOARD, id 8). Behind the hero it follows with springs; when they
    fly up from a steep ramp it swings to a place above them. Its axes are basis[0] forward, basis[1] to the side and
@@ -1585,7 +1618,7 @@ void update_hoverboard_camera(Camera *camera) {
         FastVecSub(&step, pos, &probe);
         FastVecScale(&step, &step, 0.16666667f);
         while (i < 6) {
-            if (coll_sphere(0.5f, &probe, COLL_NO_SHAPES | COLL_BOTH_SIDES, 0) != 0) {
+            if (coll_sphere(&probe, 0.5f, COLL_NO_SHAPES | COLL_BOTH_SIDES, 0) != 0) {
                 offset->height = Cam_InterpValues(offset->height, rilgar_coll_resolved_pos_z - target_pos.z,
                                                   &info->height_velocity, 0.05f, 0.2f, 0.0f);
                 break;

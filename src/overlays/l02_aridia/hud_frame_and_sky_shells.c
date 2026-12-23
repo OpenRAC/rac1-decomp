@@ -149,11 +149,11 @@ s32 draw_hud_counter(HudElement *hud) {
     colour = FastTweenColor(l02_hud_counter_text_fade_start_color, l02_hud_counter_text_fade_end_color, text_shown);
     shadow = FastTweenColor(0, 0x80000000, text_shown);
     if (on_left) {
-        font_print_right(x + 67, y + 9, shadow, text, -1);
-        font_print_right(x + 66, y + 8, colour, text, -1);
+        font_print_right(x + 67, y + 9, (int)shadow, text, -1);
+        font_print_right(x + 66, y + 8, (int)colour, text, -1);
     } else {
-        font_print_right(x - 25, y + 9, shadow, text, -1);
-        font_print_right(x - 26, y + 8, colour, text, -1);
+        font_print_right(x - 25, y + 9, (int)shadow, text, -1);
+        font_print_right(x - 26, y + 8, (int)colour, text, -1);
     }
     return hud->w;
 }

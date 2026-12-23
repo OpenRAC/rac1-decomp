@@ -974,7 +974,7 @@ void gadgebot_1906_update(Moby *moby) {
         case GADGEBOT_HITS: {
             float *heading = &moby->rot.z; /* KEPT: worked out before the rest */
             float yaw = fast_atan2(vars->target.pos.f[0] - moby->pos.x, vars->target.pos.f[1] - moby->pos.y);
-            SteerAngleWithVelocity(heading, &vars->turn_speed, yaw, g_frame_time_sq * DEG(360),
+            SteerAngleWithVelocity(heading, yaw, &vars->turn_speed, g_frame_time_sq * DEG(360),
                                    g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
             if (moby_anim_passes_frame(moby, 14.0f))
                 hit_mobys_around_moby_point(moby, 0.5f, 1.0f, 1.0f, 1, 1, 0, 1, 0);
@@ -1128,18 +1128,18 @@ float move_gadgebot_toward_target(Moby *moby, float *goal) {
     to = *(Vec4A *)goal;
     {
         float yaw = FastAddRots(fast_atan2(to.x - moby->pos.x, to.y - moby->pos.y), vars->off_course);
-        SteerAngleWithVelocity(&moby->rot.z, &vars->turn_speed, yaw, g_frame_time_sq * DEG(360),
+        SteerAngleWithVelocity(&moby->rot.z, yaw, &vars->turn_speed, g_frame_time_sq * DEG(360),
                                g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
     }
     at[0] = zero;
     distance = vec_distance_xy(&moby->pos, &to);
-    ApproachWithVelocity(at, &vars->speed, distance, g_frame_time_sq * 6.0f, g_frame_time_sq * 6.0f,
+    ApproachWithVelocity(at, distance, &vars->speed, g_frame_time_sq * 6.0f, g_frame_time_sq * 6.0f,
                          g_frame_time * 5.0f);
     step[0] = FastCos(moby->rot.z) * vars->speed;
     step[1] = FastSin(moby->rot.z) * vars->speed;
     step[2] = -(g_frame_time + g_frame_time);
     MoveMobyWithCollision((int)moby, (int)step, radius, radius, zero, 0);
-    push_point_out_of_path(radius, vars->path, &moby->pos, &moby->pos);
+    push_point_out_of_path(vars->path, radius, &moby->pos, &moby->pos);
     return distance;
 }
 

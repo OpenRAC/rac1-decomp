@@ -18,8 +18,8 @@
 #include "overlays/shared/smoke_puff_projectiles.h"
 #include "overlays/l04_eudora/big_axebot.h"
 
-extern struct Hero g_hero_r __asm__("D_0013F450");
-extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
+extern struct Hero g_hero;
+extern float g_frame_time MACRO_ADDR;
 
 /* Moby.command of a shot */
 enum BlargShotState {
@@ -71,27 +71,25 @@ void *spawn_blarg_trooper_projectile(void *owner_moby, void *pos, void *velocity
         m->rot.z = fast_atan2(v->x, v->y);
         qcopy(&m->pos, p);
         qcopy(&vars->velocity, v);
-        vars->spin = random_float_between(-(g_frame_time_r * DEG(90)), g_frame_time_r * DEG(90));
+        vars->spin = random_float_between(-(g_frame_time * DEG(90)), g_frame_time * DEG(90));
         vars->unk_14 = 0;
         vars->time = life;
         vars->full_time = life;
-        vars->hero_distance = fast_vec_dist(&m->pos, &g_hero_r.motion.pos);
+        vars->hero_distance = fast_vec_dist(&m->pos, &g_hero.motion.pos);
         vars->comes_closer = 0;
         vars->sound_played = 0;
         if (owner->oclass == BIG_SHOT_OWNER) {
-            spawn_glow_on_moby_particle(m, 0x2F7F4F4F, life * 5 / 4, -1, 100000.0f);
-            spawn_glow_on_moby_particle(m, 0x4F7F7F7F, life * 5 / 4, -1, 40000.0f);
+            spawn_glow_on_moby_particle(100000.0f, m, 0x2F7F4F4F, life * 5 / 4, -1);
+            spawn_glow_on_moby_particle(40000.0f, m, 0x4F7F7F7F, life * 5 / 4, -1);
         } else {
-            spawn_glow_on_moby_particle(m, 0x2F4F7F7F, life * 5 / 4, -1, 100000.0f);
-            spawn_glow_on_moby_particle(m, 0x4F6F7F7F, life * 5 / 4, -1, 40000.0f);
+            spawn_glow_on_moby_particle(100000.0f, m, 0x2F4F7F7F, life * 5 / 4, -1);
+            spawn_glow_on_moby_particle(40000.0f, m, 0x4F6F7F7F, life * 5 / 4, -1);
         }
         moby_build_matrix(m);
     }
     return m;
 }
 
-extern struct Hero g_hero;
-extern float g_frame_time MACRO_ADDR;
 extern s32 g_current_level_index SDATA(g_current_level_index);
 extern f32 eudora_camera_pos[];
 extern Vec4 eudora_coll_hit_point;
@@ -237,7 +235,6 @@ void spawn_puffs_along_edges(void *moby) {
     spawn_puffs_along_edge(moby, 18, 19, eudora_puff_count_h);
     spawn_puffs_along_edge(moby, 22, 23, eudora_puff_count_h);
 }
-
 
 /* Makes the gun that `owner` holds at `pos`, in the light that the owner is in. 0 when there is no room for a moby. */
 void *spawn_gun(void *owner, void *pos) {

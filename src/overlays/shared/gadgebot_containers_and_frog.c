@@ -12,6 +12,18 @@
  *
  * The game calls the update functions from the classes of these mobys. The frog and the iris door have their pvars in
  * include/pvars/blarg.h, because src/overlays/l06_blarg/hangar_door_and_gas_vents.c uses them too.
+ *
+ * In this file, in order:
+ *   Container and pad of a Gadgebot: destroy_gadgebot_spawn_container
+ *   Frog: frog_update
+ *   Suck Cannon hooks of the frog (SuckHooks), called with what the hook of any class gets: update_moby_grab_state
+ *   Gadgebot: GadgebotUpdate
+ *   Who an enemy goes for when the hero is Clank: consider_moby_target_candidate
+ *   Lights of the Gadgebots: draw_gadgebot_group_glow_effects
+ *   Iris door: iris_door_update
+ *   Energy sphere and its holder: energy_sphere_holder_update
+ *   Places where one falls to death: respawn_volume_update
+ *   Energy sphere: energy_sphere_update
  */
 #include "common.h"
 #include "structs/hit_message.h"
@@ -103,7 +115,7 @@ void destroy_gadgebot_spawn_container(Moby *moby, HitMessage *hit) {
     float speed;
     Moby *piece;
 
-    Moby_PlaySound(0, 0, (int)moby);
+    Moby_PlaySound(0, 0, moby);
     qcopy(origin, &moby->pos);
     origin[2] += CONTAINER_MIDDLE;
     spawn_twinkle_particle(origin, 1, FLASH_COLOR, 0.3f, 1.01f, 1.075f, 0.05f, 50000.0f);
@@ -407,11 +419,6 @@ extern void move_frog_with_collision_resolution(Moby *, void *, int, float, floa
 extern void frog_spawn_death_sparks(Moby *, Vec4 *);
 extern void frog_spawn_fire_sparks(Moby *);
 /* The headers have these with other types or another order. */
-extern void InitKnockback_r(void *, void *, int, int, int, float) __asm__("func_L00_0025D5B0");
-extern void hit_mobys_around_moby_point_v(void *, int, int, float, float, float, int, int,
-                                          int) __asm__("func_L00_0025AA20");
-extern int FindNearestEligibleMoby_v(void *, void *, float, int, int, void *, int) __asm__("func_L00_00260FB0");
-extern int coll_sphere_r(void *, float, int, void *) __asm__("func_L00_001F10E0");
 extern int process_moby_suck_cannon_suction_r(Moby *, void *, void *) __asm__("func_L00_002DCDA8");
 
 /*
@@ -432,6 +439,7 @@ void frog_update(Moby *m) {
     if (l06_frog_updates_disabled != 0) {
         return;
     }
+    /* Hidden in scenes, and only there on the visit it belongs to. */
     mode = blarg_game_mode;
     if (mode == GAME_MODE_CUTSCENE && ((m->flags ^ MOBY_HIDDEN) & MOBY_HIDDEN)) {
         d->hidden_by_scene = 1;
@@ -451,7 +459,7 @@ void frog_update(Moby *m) {
             }
         }
     }
-    apply_big_head_cheat(2.1f, (int)m, 1, &d->scale);
+    apply_big_head_cheat(m, 1, &d->scale, 2.1f);
     update_frog_health_respawn_and_target(m);
     if (m->visible != 0 && fast_vec_dist(&m->pos, blarg_camera_pos) < 14.0f) {
         set_ground_height_band(m);
@@ -459,6 +467,7 @@ void frog_update(Moby *m) {
     }
     target = d->lock.moby;
     switch (m->state) {
+        /* Once: its values. It is in a crate, hidden, at the start of a path, or wanders. */
         case FROG_STARTS: {
             float edge_dist;
             int count = frog_look_turn_count;
@@ -522,6 +531,7 @@ void frog_update(Moby *m) {
             }
             break;
         }
+        /* Comes out when a target is within 4. */
         case FROG_IN_CRATE:
             if (vec_distance_xy(&m->pos, &target->pos) < 4.0f) {
                 m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
@@ -532,6 +542,7 @@ void frog_update(Moby *m) {
                 }
             }
             break;
+        /* Turns to its target until the hero is near enough. */
         case FROG_WAITS_ON_PATH:
             FastVecSub(A, &target->pos, &m->pos);
             frog_probe_ground(m);
@@ -543,6 +554,7 @@ void frog_update(Moby *m) {
                 }
             }
             break;
+        /* Walks from point to point. From the last one but one it jumps to the last, which is its home from then on. */
         case FROG_FOLLOWS_PATH: {
             LevelPath *path;
             int count;
@@ -570,11 +582,12 @@ void frog_update(Moby *m) {
                 d->knock.rise_speed = get_jump_rise_speed(&m->pos, &d->home, 0, speed, -d->knock.gravity);
                 d->knock.unk_3D = 3;
                 d->knock.flags = KNOCK_NO_TURN | 1;
-                InitKnockback_r(m, &d->knock, 2, 1, 0, fast_atan2(d->home.x - m->pos.x, d->home.y - m->pos.y));
+                InitKnockback(m, &d->knock, fast_atan2(d->home.x - m->pos.x, d->home.y - m->pos.y), 2, 1, 0);
                 m->state = FROG_JUMPS;
             }
             break;
         }
+        /* Until it lands. */
         case FROG_JUMPS:
             set_vector_unit_z(A);
             frog_turn_toward(m, A, d->knock.velocity.f);
@@ -587,6 +600,7 @@ void frog_update(Moby *m) {
                 m->pos.z = probe_ground_height(&m->pos, 0, 0.5f);
             }
             break;
+        /* Until it lands, or falls out of the level. */
         case FROG_FALLS: {
             int moved = step_moby_motion(m, &d->knock);
             if (moved & KNOCK_HIT_GROUND) {
@@ -603,6 +617,7 @@ void frog_update(Moby *m) {
             }
             break;
         }
+        /* Then it wanders. */
         case FROG_LANDS:
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 m->state = FROG_WANDERS;
@@ -611,6 +626,7 @@ void frog_update(Moby *m) {
                 }
             }
             break;
+        /* From one place near its home to another. Chases a target it sees, or answers a taunt. */
         case FROG_WANDERS:
             if (m->visible != 0) {
                 if (fast_vec_dist(&m->pos, &d->wander_goal) < 0.05f || fast_dec_timer(&d->wander_timer) != 0) {
@@ -642,6 +658,7 @@ void frog_update(Moby *m) {
                 }
             }
             break;
+        /* Walks to the target, a bit to one side, and bites when it is near. Goes home without one. */
         case FROG_CHASES: {
             float angle = FastAddRots(fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y), d->turn_offset);
             B[0] = FastCos(angle);
@@ -661,6 +678,7 @@ void frog_update(Moby *m) {
             }
             break;
         }
+        /* The same to the Taunter, but its edge stops it. */
         case FROG_IS_TAUNTED: {
             int at_edge;
             float angle = FastAddRots(fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y), d->turn_offset);
@@ -692,6 +710,7 @@ void frog_update(Moby *m) {
             }
             break;
         }
+        /* One round of the animation, then it tries again. */
         case FROG_AT_EDGE:
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 m->state = FROG_IS_TAUNTED;
@@ -700,6 +719,7 @@ void frog_update(Moby *m) {
                 }
             }
             break;
+        /* Leaps from frame 10 to 15 and hurts what is near. Then it chases when the target is out of reach. */
         case FROG_BITES: {
             float frame;
             B[0] = FastCos(fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y));
@@ -711,7 +731,7 @@ void frog_update(Moby *m) {
                 g_hero.state.current != HERO_STATE_CLANK_ATTACK) {
                 vec_scale_to_length(A, &m->rot_row0, (d->speed + d->speed) * g_frame_time);
                 move_frog_with_collision_resolution(m, A, 1, FROG_RADIUS, FROG_RADIUS);
-                hit_mobys_around_moby_point_v(m, 0, 1, 0.333f, 1.0f, 1.0f, 0, 1, 0);
+                hit_mobys_around_moby_point(m, 0.333f, 1.0f, 1.0f, 0, 1, 0, 1, 0);
                 return;
             }
             if ((m->anim_flags & MOBY_ANIM_LOOPED) && vec_distance_xy(&m->pos, &target->pos) > FROG_BITE_DIST) {
@@ -722,6 +742,7 @@ void frog_update(Moby *m) {
             }
             break;
         }
+        /* Walks home, then wanders. On the way it still reacts to a target and to a taunt. */
         case FROG_GOES_HOME:
             FastVecSub(B, &d->home, &m->pos);
             frog_probe_ground(m);
@@ -739,6 +760,7 @@ void frog_update(Moby *m) {
                 m->state = FROG_IS_TAUNTED;
             }
             break;
+        /* The Suck Cannon has it. When that is over it wanders. */
         case FROG_IN_SUCK_CANNON:
             if (CarriedMobyUpdate(m, &d->knock) != 0) {
                 m->state = FROG_WANDERS;
@@ -753,7 +775,6 @@ void frog_update(Moby *m) {
 extern f32 frog_glow_phase_rate_degrees_gp SDATA(frog_glow_phase_rate_degrees_gp);
 extern int frog_glow_color_start_gp SDATA(frog_glow_color_start_gp);
 extern int frog_glow_color_end_gp SDATA(frog_glow_color_end_gp);
-extern Moby *g_hero_moby_r __asm__("D_001414D0"); /* not small data here: the same code needs it */
 
 /*
  * What a frog does in every frame: takes hits (its crate too), dies or comes back hidden while it has lives left,
@@ -796,7 +817,7 @@ void update_frog_health_respawn_and_target(Moby *moby) {
                     frog_spawn_fire_sparks(moby);
                     vars->knock.burns = 0;
                 }
-                Moby_PlaySound(3, 0, (int)moby);
+                Moby_PlaySound(3, 0, moby);
                 if (vars->crate != 0) {
                     frog_break_crate(moby);
                 }
@@ -858,7 +879,7 @@ void update_frog_health_respawn_and_target(Moby *moby) {
     } else {
         TargetLock *lock = &vars->lock;
         LevelPath *path = blarg_paths[vars->target_path];
-        if (FindNearestEligibleMoby_v(moby, lock, vars->sight_now, 0, 0, path->points, path->count) != LOCK_NONE) {
+        if (FindNearestEligibleMoby(vars->sight_now, moby, lock, 0, 0, path->points, path->count) != LOCK_NONE) {
             if (vars->sight_now < vec_distance_xy(&vars->home, &lock->pos) ||
                 3.0f < absolute_float(moby->pos.z - vars->lock.pos.f[2])) {
                 vars->lock.result = LOCK_NONE;
@@ -866,7 +887,7 @@ void update_frog_health_respawn_and_target(Moby *moby) {
         }
     }
     if (vars->lock.moby == 0) {
-        vars->lock.moby = g_hero_moby_r;
+        vars->lock.moby = g_hero_moby;
     }
 }
 
@@ -928,12 +949,12 @@ void move_frog_with_collision_resolution(Moby *moby, void *step, int use_path, f
     FastVecAdd(&moby->pos, &moby->pos, step);
     FastVecAdd(to, &moby->pos, middle);
 
-    if (radius < FastVecLength(step) && coll_line(from, to, 0, (int)moby, 0) != 0) {
+    if (radius < FastVecLength(step) && coll_line(from, to, 0, moby, 0) != 0) {
         qcopy(to, blarg_coll_hit_point);
         FastVecSub(&moby->pos, to, middle);
     }
     for (i = 0; i < 6; i++) {
-        if (coll_sphere_r(to, radius, COLL_MOVES, moby) != 0) {
+        if (coll_sphere(to, radius, COLL_MOVES, moby) != 0) {
             qcopy(to, blarg_coll_resolved_pos);
             FastVecSub(&moby->pos, to, middle);
         } else {
@@ -941,12 +962,11 @@ void move_frog_with_collision_resolution(Moby *moby, void *step, int use_path, f
         }
     }
     if (use_path != 0) {
-        push_point_out_of_path(0.5f, ((FrogVars *)moby->pvars)->edge_path, &moby->pos, &moby->pos);
+        push_point_out_of_path(((FrogVars *)moby->pvars)->edge_path, 0.5f, &moby->pos, &moby->pos);
     }
 }
 
 typedef u32 u128_EB360 __attribute__((mode(TI), aligned(16)));
-
 
 /* Breaks the crate that a frog is in: 4 pieces of one kind and 8 of two others fly up, and it is deleted.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -962,7 +982,7 @@ void frog_break_crate(Moby *moby) {
 
     vars = (FrogVars *)moby->pvars;
     vars = (struct FrogVars *)moby->pvars;
-    Moby_PlaySound(4, 0, (int)moby);
+    Moby_PlaySound(4, 0, moby);
     qcopy(origin, &moby->pos);
     origin[2] = origin[2] + 0.5f;
     for (i = 3; i >= 0; i--) {
@@ -1179,13 +1199,8 @@ extern GadgebotCommandStats blarg_hud_state;
 extern void update_gadgebot_glow_effects(Moby *);
 extern void assign_gadgebot_attack_targets(void);
 extern void select_nearest_gadgebot_interaction_target(Moby *);
-/* The headers have these with other types or another order. */
-extern void MobySpringTurn_v(void *moby, float target, float *vel, float k, float d,
-                             float max) __asm__("func_L00_002592B0");
-extern void make_hit_descriptor_v(void *, void *, int, void *, float) __asm__("func_L00_0025A8C0");
-extern char *spawn_glow_on_moby_particle_v(float, void *, int, int, int) __asm__("func_L00_0026E940");
-extern void spawn_flare_particle_v(void *, int, float, float, int, int, int, float,
-                                   void *) __asm__("func_L00_00272F00");
+
+extern int process_gadgebot_interactions(Moby *, int);
 
 /*
  * The Gadgebot (MOBY_CLASS_GADGEBOT_857). It waits in a container until something breaks that, then follows Clank
@@ -1213,11 +1228,14 @@ void GadgebotUpdate(Moby *moby) {
     float dz;
     int used;
 
+    extern void handle_gadgebot_hit_knockback(Moby *);
+
     flags = 0;
     walk = &d->walk;
     dist = vec_distance_xy(&moby->pos, g_hero.motion.pos.f);
     dz = absolute_float(moby->pos.z - g_hero.ground_point.f[2]);
     *(VecQuad *)before_push = *(VecQuad *)before = *(VecQuad *)&moby->pos;
+    /* Takes hits, and the order of the hero when it is near enough to hear it. */
     if (moby->state != GADGEBOT_IN_CONTAINER) {
         handle_gadgebot_hit_knockback(moby);
         if (dist < GADGEBOT_ORDER_RANGE &&
@@ -1253,6 +1271,7 @@ void GadgebotUpdate(Moby *moby) {
             }
         }
     }
+    /* The big head cheat: the head grows when it is out of the container. */
     if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0) {
         if (d->head.attached == 0) {
             AttachManipulator(moby, 0, &d->head);
@@ -1269,6 +1288,7 @@ void GadgebotUpdate(Moby *moby) {
         DetachManipulator(moby, &d->head);
     }
     switch (moby->state) {
+        /* Once: makes its pad and its container, and notes its places. It goes away when the mission is done. */
         case GADGEBOT_STARTS: {
             int i;
 
@@ -1311,6 +1331,7 @@ void GadgebotUpdate(Moby *moby) {
             moby->collision = 0;
             break;
         }
+        /* Hidden while the hero is Ratchet. When the container is broken it gets ready to walk and follows. */
         case GADGEBOT_IN_CONTAINER:
             if (d->container == 0 || d->container->state == MOBY_FREE || d->container->state == MOBY_DELETED ||
                 d->container->state >= CONTAINER_BROKEN) {
@@ -1357,12 +1378,15 @@ void GadgebotUpdate(Moby *moby) {
                 return;
             }
             break;
+        /* No order leads here. */
         case GADGEBOT_WANDERS:
             if (moby->next_seq != GADGEBOT_ANIM_WALKS) {
                 MobyBlendAnimation(moby, GADGEBOT_ANIM_WALKS, 0, scale_ticks(7));
             }
             update_object_wander_movement(moby, (char *)d, 0.35f, 0.25f);
             break;
+        /* Follows the hero. First it finds out in which of its places both of them are, and if a shut door is
+           between them. Moby.command says which part of the following it does. */
         case GADGEBOT_FOLLOWS: {
             int j;
 
@@ -1387,6 +1411,7 @@ void GadgebotUpdate(Moby *moby) {
                     }
                 }
             }
+            /* The hero is behind a lab door that is not open: it stays. */
             for (j = 0; j < GADGEBOT_STOPS; j++) {
                 Moby *door;
                 int *door_id;
@@ -1420,6 +1445,8 @@ void GadgebotUpdate(Moby *moby) {
                         qcopy(&d->old_pos, &moby->pos);
                         d->side_angle = randf_sym(DEG(8), DEG(20));
                         /* fall through */
+                    /* Walks to the hero, faster when they are far away. Stands when they are within 0.8, when it is
+                       stuck, or when they are too far above or below; stays when it is at an edge. */
                     case FOLLOW_WALKS: {
                         int stuck;
 
@@ -1435,7 +1462,7 @@ void GadgebotUpdate(Moby *moby) {
                                 qcopy(v50, g_hero.motion.pos.f);
                             }
                             COPY_QUAD(v70, &moby->pos);
-                            push_point_out_of_path(0.17f, d->edge_paths[d->place], &moby->pos, v70);
+                            push_point_out_of_path(d->edge_paths[d->place], 0.17f, &moby->pos, v70);
                             edge = blarg_paths[d->edge_paths[d->place]];
                             if (point_in_path_xy(v70, edge->points, edge->count) != 0) {
                                 COPY_QUAD(&moby->pos, v70);
@@ -1443,7 +1470,7 @@ void GadgebotUpdate(Moby *moby) {
                         } else {
                             qcopy(v50, g_hero.motion.pos.f);
                         }
-                        MobySpringTurn_v(
+                        MobySpringTurn(
                             moby, FastAddRots(fast_atan2(v50[0] - moby->pos.x, v50[1] - moby->pos.y), d->side_angle),
                             &d->walk.turn_velocity, g_frame_scale_sq * 0.07f, g_frame_scale_sq * 0.3f,
                             g_frame_time * DEG(300));
@@ -1495,6 +1522,7 @@ void GadgebotUpdate(Moby *moby) {
                         }
                         break;
                     }
+                    /* Looks at the hero until they have gone away, then follows again. */
                     case FOLLOW_STANDS: {
                         float home_dist = vec_distance_xy(&d->wander.home_x, g_hero.motion.pos.f);
 
@@ -1507,7 +1535,7 @@ void GadgebotUpdate(Moby *moby) {
                         if (moby->next_seq != GADGEBOT_ANIM_STANDS) {
                             MobyBlendAnimation(moby, GADGEBOT_ANIM_STANDS, 0, scale_ticks(7));
                         }
-                        MobySpringTurn_v(
+                        MobySpringTurn(
                             moby,
                             fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y),
                             &d->walk.turn_velocity, g_frame_scale_sq * 0.05f, g_frame_scale_sq * 0.3f,
@@ -1519,14 +1547,16 @@ void GadgebotUpdate(Moby *moby) {
             }
             break;
         }
+        /* Stands and looks at the hero until there is a new order. */
         case GADGEBOT_STAYS:
             if (moby->next_seq != GADGEBOT_ANIM_STANDS) {
                 MobyBlendAnimation(moby, GADGEBOT_ANIM_STANDS, 0, scale_ticks(7));
             }
-            MobySpringTurn_v(
-                moby, fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y),
-                &d->walk.turn_velocity, g_frame_scale_sq * 0.05f, g_frame_scale_sq * 0.3f, g_frame_time * DEG(200));
+            MobySpringTurn(moby, fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y),
+                           &d->walk.turn_velocity, g_frame_scale_sq * 0.05f, g_frame_scale_sq * 0.3f,
+                           g_frame_time * DEG(200));
             break;
+        /* Attacks. Off Blarg it first finds the place where it and the hero are. */
         case GADGEBOT_ATTACKS:
             if (g_current_level_index != LEVEL_BLARG) {
                 int i;
@@ -1555,6 +1585,8 @@ void GadgebotUpdate(Moby *moby) {
                 d->target_frame = blarg_frame_count;
             }
             switch (moby->command) {
+                /* Runs to its target, in its place when it has one, and hits when the target is right in front of
+                   it. */
                 case ATTACK_RUNS:
                     if (d->target_frame < blarg_frame_count) {
                         assign_gadgebot_attack_targets();
@@ -1573,7 +1605,7 @@ void GadgebotUpdate(Moby *moby) {
                                 qcopy(v40, &d->target->pos);
                             }
                             COPY_QUAD(v60, &moby->pos);
-                            push_point_out_of_path(0.17f, d->edge_paths[d->place], &moby->pos, v60);
+                            push_point_out_of_path(d->edge_paths[d->place], 0.17f, &moby->pos, v60);
                             edge = blarg_paths[d->edge_paths[d->place]];
                             if (point_in_path_xy(v60, edge->points, edge->count) != 0) {
                                 COPY_QUAD(&moby->pos, v60);
@@ -1589,8 +1621,8 @@ void GadgebotUpdate(Moby *moby) {
                         if (d->place != -1 && line_crosses_path(d->edge_paths[d->place], &moby->pos, v50) != 0) {
                             step_angle_toward_target(&d->side_angle, 0, 0.0f, g_frame_time * DEG(90));
                         }
-                        MobySpringTurn_v(moby, angle, &d->walk.turn_velocity, g_frame_scale_sq * 0.07f,
-                                         g_frame_scale_sq * 0.3f, g_frame_time * DEG(300));
+                        MobySpringTurn(moby, angle, &d->walk.turn_velocity, g_frame_scale_sq * 0.07f,
+                                       g_frame_scale_sq * 0.3f, g_frame_time * DEG(300));
                         d->walk.max_speed = g_frame_time * 4.5f;
                         if (MobySteerToward(moby, &d->walk, &d->target->pos, moved, 1.0f) & WALK_AT_EDGE) {
                             moby->state = GADGEBOT_STAYS;
@@ -1604,7 +1636,7 @@ void GadgebotUpdate(Moby *moby) {
                             qcopy(v80, v70);
                             v70[0] += FastCos(moby->rot.z) * 0.3f;
                             v70[1] += FastSin(moby->rot.z) * 0.3f;
-                            if (coll_line(v70, v80, 0, (int)moby, 0) != 0 && blarg_coll_hit_moby == d->target) {
+                            if (coll_line(v70, v80, 0, moby, 0) != 0 && blarg_coll_hit_moby == d->target) {
                                 moby->command = ATTACK_HITS;
                             }
                         }
@@ -1614,6 +1646,7 @@ void GadgebotUpdate(Moby *moby) {
                         moby->command = ATTACK_NO_TARGET;
                     }
                     break;
+                /* Hits its target in the frames 12 to 15. */
                 case ATTACK_HITS:
                     if (moby->next_seq != GADGEBOT_ANIM_HITS) {
                         MobyBlendAnimation(moby, GADGEBOT_ANIM_HITS, 8, scale_ticks(7));
@@ -1625,7 +1658,7 @@ void GadgebotUpdate(Moby *moby) {
                             v70[0] = FastCos(moby->rot.z);
                             v70[1] = FastSin(moby->rot.z);
                             v70[2] = 0.0f;
-                            make_hit_descriptor_v(v40, moby, HIT_FROM_MOBY, v70, 2.0f);
+                            make_hit_descriptor(v40, moby, HIT_FROM_MOBY, 2.0f, v70);
                             record_moby_hit(d->target, v40);
                         }
                     }
@@ -1635,6 +1668,7 @@ void GadgebotUpdate(Moby *moby) {
                         moby->command = ATTACK_RESTS;
                     }
                     break;
+                /* Rests for half a second, then runs to its target if it has one. */
                 case ATTACK_RESTS:
                     if (moby->next_seq != GADGEBOT_ANIM_STANDS) {
                         MobyBlendAnimation(moby, GADGEBOT_ANIM_STANDS, 0, scale_ticks(7));
@@ -1650,6 +1684,7 @@ void GadgebotUpdate(Moby *moby) {
                         }
                     }
                     break;
+                /* Looks for a new target. After a second without one it follows the hero. */
                 case ATTACK_NO_TARGET:
                     if (d->target_frame < blarg_frame_count) {
                         assign_gadgebot_attack_targets();
@@ -1669,6 +1704,7 @@ void GadgebotUpdate(Moby *moby) {
                     break;
             }
             break;
+        /* Goes to the nearest thing that a Gadgebot can use. Without one it follows the hero. */
         case GADGEBOT_USES:
             switch (moby->command) {
                 case USE_STARTS:
@@ -1685,9 +1721,9 @@ void GadgebotUpdate(Moby *moby) {
                         } else {
                             COPY_QUAD(v40, &d->target->pos);
                         }
-                        MobySpringTurn_v(moby, fast_atan2(v40[0] - moby->pos.x, v40[1] - moby->pos.y),
-                                         &d->walk.turn_velocity, g_frame_scale_sq * 0.07f, g_frame_scale_sq * 0.3f,
-                                         g_frame_time * DEG(300));
+                        MobySpringTurn(moby, fast_atan2(v40[0] - moby->pos.x, v40[1] - moby->pos.y),
+                                       &d->walk.turn_velocity, g_frame_scale_sq * 0.07f, g_frame_scale_sq * 0.3f,
+                                       g_frame_time * DEG(300));
                         if (MobySteerToward(moby, &d->walk, v40, moved, 1.0f) & WALK_AT_EDGE) {
                             moby->state = GADGEBOT_STAYS;
                             COPY_QUAD(&moby->pos, before);
@@ -1701,6 +1737,7 @@ void GadgebotUpdate(Moby *moby) {
                     break;
             }
             break;
+        /* Circles round the Bot-Device and gets smaller. In the middle it is gone, and the device needs one less. */
         case GADGEBOT_PULLED_IN: {
             float radius;
 
@@ -1715,9 +1752,9 @@ void GadgebotUpdate(Moby *moby) {
                     device->needed--;
                 }
                 if (device->needed == 0) {
-                    Sound_PlayClassSound(1, 0, (int)d->device, CLASS_SOUNDS_OF_DEVICE);
+                    Sound_PlayClassSound(1, 0, d->device, CLASS_SOUNDS_OF_DEVICE);
                 } else {
-                    Sound_PlayClassSound(0, 0, (int)d->device, CLASS_SOUNDS_OF_DEVICE);
+                    Sound_PlayClassSound(0, 0, d->device, CLASS_SOUNDS_OF_DEVICE);
                 }
                 DeleteMoby(moby);
                 return;
@@ -1729,7 +1766,7 @@ void GadgebotUpdate(Moby *moby) {
             moby->pos.y = v40[1] + d->device->pos.y;
             if (radius < 1.0f) {
                 moby->scale = moby->pclass->scale * radius;
-                spawn_glow_on_moby_particle_v((1.0f - radius) * 0.5f * 210000.0f, moby, 0x3000407F, scale_ticks(2), 3);
+                spawn_glow_on_moby_particle((1.0f - radius) * 0.5f * 210000.0f, moby, 0x3000407F, scale_ticks(2), 3);
             }
             if (moby->visible != 0) {
                 update_gadgebot_glow_effects(moby);
@@ -1738,6 +1775,7 @@ void GadgebotUpdate(Moby *moby) {
             moby->flags &= ~MOBY_IS_TARGET;
             return;
         }
+        /* Thrown by a hit. It explodes when it lands, and is back where it started, with coloured lights. */
         case GADGEBOT_THROWN:
             if (step_moby_motion(moby, &d->knock) & (KNOCK_HIT_GROUND | KNOCK_ANIM_ENDED)) {
                 int i;
@@ -1766,17 +1804,20 @@ void GadgebotUpdate(Moby *moby) {
                     green_alpha = (green << 8) | 0x7F000000;
                     start_size = size * 0.07f;
                     end_size = size * 0.7f;
-                    spawn_flare_particle_v(v50, life, start_size, end_size, (blue << 16) | green_alpha | red, 0,
-                                           random_integer_below(2) ? 1 : -1, g_frame_time_sq * 15.0f, v40);
+                    spawn_flare_particle(v50, life, start_size, end_size, (blue << 16) | green_alpha | red, 0,
+                                         random_integer_below(2) ? 1 : -1, v40, g_frame_time_sq * 15.0f);
                 }
                 return;
             }
             break;
     }
+    /* The things in the level that it can use. A Bot-Device may pull it in here. */
     used = process_gadgebot_interactions(moby, moby->state != GADGEBOT_USES);
     if (used == INTERACTION_PULLED_IN) {
         return;
     }
+    /* MobySteerToward with a speed of 0 only finds out where something pushes it to (assumed). It goes there little
+       by little. */
     if (moby->state != GADGEBOT_IN_CONTAINER) {
         float speed;
         float max_speed;
@@ -1803,7 +1844,7 @@ void GadgebotUpdate(Moby *moby) {
             qcopy(&moby->pos, v40);
             max_push = g_frame_time * GADGEBOT_SPEED;
             step = -FastVecLength(v50);
-            Spring(&step, &d->push_speed, 0.0f, g_frame_scale_sq * 0.025f, g_frame_scale_sq * 0.3f, max_push);
+            Spring(&step, 0.0f, &d->push_speed, g_frame_scale_sq * 0.025f, g_frame_scale_sq * 0.3f, max_push);
             length = FastVecLength(v50);
             if (length < d->push_speed) {
                 d->push_speed = length;
@@ -1816,6 +1857,7 @@ void GadgebotUpdate(Moby *moby) {
             d->push_speed = 0.0f;
             qcopy(&moby->pos, v40);
         }
+        /* Keeps it out of walls that are steeper than 30 degrees, then lets it fall, or lifts it to the ground. */
         if (moby->state != GADGEBOT_THROWN) {
             float ground;
 
@@ -1828,7 +1870,7 @@ void GadgebotUpdate(Moby *moby) {
                 do {
                     qcopy(v50, &moby->pos);
                     v50[2] += d->walk.height;
-                    if (coll_sphere(IntToFloat(d->walk.radius) * (1.0f / 1024.0f), v50, COLL_NO_SHAPES | COLL_MOVES,
+                    if (coll_sphere(v50, IntToFloat(d->walk.radius) * (1.0f / 1024.0f), COLL_NO_SHAPES | COLL_MOVES,
                                     moby) == 0) {
                         break;
                     }
@@ -1852,7 +1894,7 @@ void GadgebotUpdate(Moby *moby) {
             ground = probe_ground_height(&moby->pos, 0, 0.5f);
             moby->pos.z -= 0.25f;
             if (moby->pos.z < ground) {
-                Spring(&moby->pos.z, &d->rise_speed, ground, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
+                Spring(&moby->pos.z, ground, &d->rise_speed, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
                        g_frame_time * 1.5f);
                 walk->fall_speed = 0.0f;
             } else if (ground < moby->pos.z) {
@@ -1862,6 +1904,7 @@ void GadgebotUpdate(Moby *moby) {
                 }
             }
         }
+        /* It fell out of the level: back to the start. */
         if (moby->pos.z < d->start_pos.z - 5.0f || moby->pos.x < 2.0f || moby->pos.x > 1021.0f || moby->pos.y < 2.0f ||
             moby->pos.y > 1021.0f || moby->pos.z < 2.0f || moby->pos.z > 1021.0f) {
             qcopy(&moby->pos, &d->start_pos);
@@ -1874,6 +1917,7 @@ void GadgebotUpdate(Moby *moby) {
     } else {
         d->ground_moby = 0;
     }
+    /* It does not step on a platform, a crate or another Gadgebot: back to where it was. */
     COPY_QUAD(v40, &moby->pos);
     v40[2] -= 2.0f;
     if (v40[2] < 0.5f) {
@@ -1881,7 +1925,7 @@ void GadgebotUpdate(Moby *moby) {
     }
     COPY_QUAD(v50, &moby->pos);
     v50[2] += 1.0f;
-    if (coll_line(v50, v40, 0, (int)moby, 0) != 0 && blarg_coll_hit.moby != 0 &&
+    if (coll_line(v50, v40, 0, moby, 0) != 0 && blarg_coll_hit.moby != 0 &&
         (((Moby *)blarg_coll_hit.moby)->oclass == MOBY_CLASS_PLATFORM_1033 ||
          ((Moby *)blarg_coll_hit.moby)->oclass == MOBY_CLASS_GADGEBOT_857 || is_crate_moby(blarg_coll_hit.moby) != 0)) {
         COPY_QUAD(&moby->pos, before);
@@ -1994,7 +2038,7 @@ void assign_gadgebot_attack_targets(void) {
                 COPY_QUAD(to, &target->pos);
                 from[2] += 0.25f;
                 to[2] += 0.25f;
-                if (coll_line(from, to, COLL_NO_SHAPES, (int)bot, 0) != 0 && (Moby *)blarg_coll_hit.moby != target) {
+                if (coll_line(from, to, COLL_NO_SHAPES, bot, 0) != 0 && (Moby *)blarg_coll_hit.moby != target) {
                     continue;
                 }
                 score = score_gadgebot_target_candidate(bot, target, GADGEBOT_ATTACKS);
@@ -2171,7 +2215,7 @@ void select_nearest_gadgebot_interaction_target(Moby *moby) {
                     }
                 }
             }
-            get_next_moby_in_group(&member, (int)member, 0, 0);
+            get_next_moby_in_group(&member, member, 0, 0);
         }
     } else {
         next = blarg_active_mobies;
@@ -2236,7 +2280,7 @@ int process_gadgebot_interaction_candidate(Moby *moby, GadgebotVars *vars, Moby 
                 port->used = number + 1;
             }
             if (thing->oclass == MOBY_CLASS_BOT_PORT) {
-                Sound_PlayClassSound(0, 0, (int)thing, MOBY_CLASS_BOT_PORT);
+                Sound_PlayClassSound(0, 0, thing, MOBY_CLASS_BOT_PORT);
             }
 
             for (k = 0; k < 10; k++) {
@@ -2261,8 +2305,8 @@ int process_gadgebot_interaction_candidate(Moby *moby, GadgebotVars *vars, Moby 
                 ahead[2] = length;
                 life = scale_ticks(random_int_between(15, 30));
                 green_alpha = (green << 8) | 0x7F000000;
-                spawn_flare_particle_v(spark, life, size * 0.07f, size * 0.7f, (blue << 16) | green_alpha | red, 0,
-                                       random_integer_below(2) ? 1 : -1, g_frame_time_sq * 15.0f, ahead);
+                spawn_flare_particle(spark, life, size * 0.07f, size * 0.7f, (blue << 16) | green_alpha | red, 0,
+                                     random_integer_below(2) ? 1 : -1, ahead, g_frame_time_sq * 15.0f);
             }
 
             exit = &blarg_mobys[port->exit];
@@ -2295,8 +2339,8 @@ int process_gadgebot_interaction_candidate(Moby *moby, GadgebotVars *vars, Moby 
                 spark[2] = length;
                 life = scale_ticks(random_int_between(15, 30));
                 green_alpha = (green << 8) | 0x7F000000;
-                spawn_flare_particle_v(spark_2, life, size * 0.07f, size * 0.7f, (blue << 16) | green_alpha | red, 0,
-                                       random_integer_below(2) ? 1 : -1, g_frame_time_sq * 15.0f, spark);
+                spawn_flare_particle(spark_2, life, size * 0.07f, size * 0.7f, (blue << 16) | green_alpha | red, 0,
+                                     random_integer_below(2) ? 1 : -1, spark, g_frame_time_sq * 15.0f);
             }
 
             moby->state = GADGEBOT_STAYS;
@@ -2336,13 +2380,12 @@ typedef struct InteractionSearch {
     Moby *thing;
     int used;
 } InteractionSearch;
-int func_L06_002F4720_r(Moby *moby, int only_ports) __asm__("func_L06_002F4720");
 
 /* process_gadgebot_interactions: lets a Gadgebot use what is next to it, from its group or from the whole level.
    Returns a GadgebotInteraction.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/00297d10.c, FUN_L06_002f32f0. */
-int func_L06_002F4720_r(Moby *moby, int only_ports) {
+int process_gadgebot_interactions(Moby *moby, int only_ports) {
     Moby **moby_ref;
     InteractionSearch search;
     GadgebotVars *vars;
@@ -2359,7 +2402,7 @@ int func_L06_002F4720_r(Moby *moby, int only_ports) {
             if (process_gadgebot_interaction_candidate(moby, vars, search.thing, only_ports, &search.used)) {
                 return search.used;
             }
-            get_next_moby_in_group(&search.thing, (int)search.thing, 0, 0);
+            get_next_moby_in_group(&search.thing, search.thing, 0, 0);
         }
     } else {
         next = blarg_active_mobies;
@@ -2434,13 +2477,11 @@ void select_hero_or_gadgebot_target(Moby *moby, Moby **current, f32 range) {
     *current = best.moby;
 }
 
-void func_L06_002F4A70_r(Moby *moby) __asm__("func_L06_002F4A70");
-
 /* handle_gadgebot_hit_knockback: a hit of an enemy throws a Gadgebot. Not while it hits itself, and hits of the hero
    and of other Gadgebots do not count.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/00297d10.c, FUN_L06_002f3640. */
-void func_L06_002F4A70_r(Moby *moby) {
+void handle_gadgebot_hit_knockback(Moby *moby) {
     GadgebotVars *vars = (GadgebotVars *)moby->pvars;
     if (moby->state != GADGEBOT_THROWN && moby->seq != GADGEBOT_ANIM_HITS && moby->next_seq != GADGEBOT_ANIM_HITS) {
         HitMessage *hit = MobyGetHitMessage(moby, HIT_HURTS_ENEMIES | HIT_HURTS_HERO, 0);
@@ -2450,7 +2491,7 @@ void func_L06_002F4A70_r(Moby *moby) {
             Moby *source = (Moby *)hit->source;
             float yaw;
             yaw = push_yaw;
-            if (source != g_hero_moby_r && source->oclass != moby->oclass) {
+            if (source != g_hero_moby && source->oclass != moby->oclass) {
                 int frames_sq = scale_ticks(80);
                 frames_sq *= scale_ticks(80);
                 vars->knock.unk_3D = 0;
@@ -2459,14 +2500,14 @@ void func_L06_002F4A70_r(Moby *moby) {
                 set_knockback_arc(&vars->knock, 2.0f, 0.5f);
                 push = *(VecQuad *)&hit->push;
                 split_hit_push(&push, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_r(moby, &vars->knock, 4, 5, 2, yaw);
+                InitKnockback(moby, &vars->knock, yaw, 4, 5, 2);
                 {
                     float end_speed = g_frame_time + g_frame_time;
                     vars->knock.top_anim_time = 10.0f;
                     vars->knock.land_anim_time = 20.0f;
                     vars->knock.end_speed = end_speed;
                 }
-                Moby_PlaySound(2, 0, (int)moby);
+                Moby_PlaySound(2, 0, moby);
                 moby->state = GADGEBOT_THROWN;
             }
         }
@@ -2498,7 +2539,7 @@ void draw_gadgebot_group_glow_effects(Moby *owner) {
                 }
             }
         }
-        get_next_moby_in_group(&member, (int)member, 0, 0);
+        get_next_moby_in_group(&member, member, 0, 0);
     }
 }
 
@@ -2659,7 +2700,7 @@ void iris_door_update(Moby *m) {
                         }
                     }
                     if (opens) {
-                        Moby_PlaySound(0, 0, (int)m);
+                        Moby_PlaySound(0, 0, m);
                         m->state = IRIS_DOOR_OPENS;
                         d->unk_18 = 0;
                         d->turn = 0.0f;
@@ -2676,7 +2717,7 @@ void iris_door_update(Moby *m) {
             break;
         case IRIS_DOOR_OPENS:
         case IRIS_BLADE_OPENS:
-            SteerAngleWithVelocity(&d->turn, &d->turn_velocity, IRIS_OPEN_ANGLE,
+            SteerAngleWithVelocity(&d->turn, IRIS_OPEN_ANGLE, &d->turn_velocity,
                                    iris_door_turn_acceleration_degrees * DEG_TO_RAD * g_frame_time_sq,
                                    iris_door_turn_deceleration_degrees * DEG_TO_RAD * g_frame_time_sq,
                                    iris_door_turn_speed_degrees * DEG_TO_RAD * g_frame_time);
@@ -2693,7 +2734,7 @@ void iris_door_update(Moby *m) {
             break;
         case IRIS_DOOR_SHUTS:
         case IRIS_BLADE_SHUTS:
-            SteerAngleWithVelocity(&d->turn, &d->turn_velocity, 0.0f,
+            SteerAngleWithVelocity(&d->turn, 0.0f, &d->turn_velocity,
                                    iris_door_turn_acceleration_degrees * DEG_TO_RAD * g_frame_time_sq,
                                    iris_door_turn_deceleration_degrees * DEG_TO_RAD * g_frame_time_sq,
                                    iris_door_turn_speed_degrees * DEG_TO_RAD * g_frame_time);
@@ -2958,7 +2999,7 @@ void energy_sphere_update(Moby *moby) {
     if (MobyGetHitMessage(moby, HIT_HURTS_ENEMIES, 0) != 0) {
         int voice;
         spawn_energy_sphere_destruction_particles(moby);
-        Moby_PlaySound(1, 0, (int)moby);
+        Moby_PlaySound(1, 0, moby);
         voice = vars->voice;
         if (voice != -1) {
             VoicePoolRow *row = VOICE_ROW(voice);
@@ -2992,10 +3033,11 @@ void energy_sphere_update(Moby *moby) {
         }
     }
     if (voice_is_playing(moby, vars->voice) == 0) {
-        vars->voice = Moby_PlaySound(0, VOICE_LOOPS, (int)moby);
+        vars->voice = Moby_PlaySound(0, VOICE_LOOPS, moby);
     }
 }
 
+/* KEPT: the arguments in another order, no result. */
 extern void spawn_fading_glow_particle_v(void *, float, void *, int, int, int, int) __asm__("func_L00_00273F80");
 extern float energy_sphere_destruction_speed_range_start_gp SDATA(energy_sphere_destruction_speed_range_start_gp);
 extern float energy_sphere_destruction_speed_range_end_gp SDATA(energy_sphere_destruction_speed_range_end_gp);

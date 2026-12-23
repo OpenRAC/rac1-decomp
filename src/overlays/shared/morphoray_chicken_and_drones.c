@@ -4,7 +4,16 @@
 
    The weapons that make them are in visibomb_and_pyrocitor.c (Blaster), walloper_and_beam_effects.c (Morph-o-Ray) and
    trespasser_and_throwing_gloves.c (Glove of Doom, which also has the Doom Bots). docs/game/weapons.md tells it all
-   together. Starts at 0x002C96D0. */
+   together. Starts at 0x002C96D0.
+
+   In this file, in order:
+     The ball of the Glove of Doom: throw_doom_ball
+     Chickens of the Morph-o-Ray: reset_morphoray_chicken_slot_defaults
+     Shots of the Blaster: spawn_blaster_shot
+     Feathers: spawn_feather_moby
+     RYNO: select_ryno_target
+     Drones: replenish_hero_drones
+     Crates: crate_update */
 #include "common.h"
 #include "enums/item_id.h"
 #include "structs/knockback.h"
@@ -62,7 +71,7 @@ extern Hero g_hero;
 extern PadState g_controller_state;
 extern CameraSystem gCameraLvl;
 extern CollisionHit coll_hit_result;
-extern Vec4 level_coll_hit_point; /* coll_hit_result.point */
+extern char level_coll_hit_point[];
 extern Vec4 level_coll_resolved_pos; /* coll_hit_result.pushed */
 extern Vec4 coll_hit_normal; /* coll_hit_result.normal */
 extern Vec4 level_camera_pos; /* gCameraLvl.pos */
@@ -127,8 +136,8 @@ void throw_doom_ball(Vec4 *pos, Moby *ball, Vec4 *new_velocity) {
     from.q = ((Vec4 *)&hero_moby->pos)->q;
     /* From the middle of the hero, at the height of the hand. */
     from.f[2] = pos->f[2];
-    if (coll_line(&from, pos, 0, (int)hero_moby, 0)) {
-        char *point = (char *)&level_coll_hit_point;
+    if (coll_line(&from, pos, 0, hero_moby, 0)) {
+        char *point = (char *)level_coll_hit_point;
         float second_sq;
         qcopy(ball_pos, point);
         second_sq = g_frame_time_sq;
@@ -371,7 +380,7 @@ void doom_ball_update(Moby *m) {
                 drop = size * 0.2f;
                 probe.f[2] = probe.f[2] + drop;
                 /* A ball around it first, then a line at its lower edge. */
-                hit = coll_sphere(size * 0.3f, &probe, COLL_MOVES, hero_moby);
+                hit = coll_sphere(&probe, size * 0.3f, COLL_MOVES, hero_moby);
             }
             if (hit != 0) {
                 base = (char *)&level_coll_resolved_pos;
@@ -384,10 +393,10 @@ void doom_ball_update(Moby *m) {
                 if (FastVecLength(&vars->velocity) < frame_scale * small)
                     goto lies_still;
             } else {
-                hit = coll_line(&line_from, &line_to, 0, (int)hero->moby, 0);
+                hit = coll_line(&line_from, &line_to, 0, hero->moby, 0);
                 if (hit == 0)
                     goto nothing_hit;
-                base = (char *)&level_coll_hit_point;
+                base = (char *)level_coll_hit_point;
                 qcopy(&m->pos, base);
                 {
                     MobyClass *pclass = m->pclass;
@@ -551,8 +560,6 @@ typedef struct ChickenVars {
 
 #define MAX_CHICKENS 20
 
-extern void spawn_flash_particle_v(void *, float, int, int, int, int, float) __asm__("func_L00_0026AA10");
-
 extern Moby *morphoray_chicken_slots[];
 extern SuckRecord morphoray_chicken_suck_records[];
 extern Knockback morphoray_chicken_knockbacks[];
@@ -630,7 +637,7 @@ char *spawn_morphoray_chicken(Moby *enemy) {
             DeleteMoby(enemy);
         }
         zero = 0.0f;
-        spawn_flash_particle_v(&m->pos, 1000000.0f, 127, 127, 127, scale_ticks(15), zero);
+        spawn_flash_particle(&m->pos, 127, 127, 127, 1000000.0f, zero, scale_ticks(15));
         FastMemSet(vars, 0, 32);
         /* The place in the list of 20. Whoever is still in it has to go as soon as nobody sees it. */
         old = morphoray_chicken_slots[morphoray_chicken_next_slot];
@@ -671,9 +678,7 @@ char *spawn_morphoray_chicken(Moby *enemy) {
 }
 LINKER_REMNANT("asm/overlays", func_L00_002CABB8);
 
-/* KEPT: the next two take their floats in another order than the headers say. */
 extern void apply_big_head_cheat(void *, int, void *, float);
-extern int coll_sphere_mobys_v(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
 
 extern int chicken_head_joint SDATA(chicken_head_joint);
 extern float morphoray_chicken_feather_pitch_spread_degrees SDATA(morphoray_chicken_feather_pitch_spread_degrees);
@@ -807,7 +812,7 @@ void morphoray_chicken_update(Moby *m) {
             *(VecQuad *)&velocity = *(VecQuad *)&way;
             spawn_explosion(m, &velocity, 0, 0.0f, 2.0f, 0, 0, 0, 4.0f, 3.0f, 9.0f, 1.0f, -1, 12.0f, 1, 1, -1,
                             (unsigned char)vars->gold);
-            count = coll_sphere_mobys_v(&m->pos, 3.0f, COLL_BOTH_SIDES, m, 0);
+            count = coll_sphere_mobys(&m->pos, 3.0f, COLL_BOTH_SIDES, m, 0);
             *(VecQuad *)&way = *(VecQuad *)&m->pos;
             SendRadialMessageToMobys(m, &way, coll_sphere_moby_hits, count, 0, HIT_FROM_HERO, HIT_KIND_BOMB, 1, 1.0f,
                                      1.0f, 1.0f);
@@ -860,6 +865,7 @@ void morphoray_chicken_update(Moby *m) {
     switch (m->state) {
         case CHICKEN_STARTS:
             break;
+        /* Until the hero is within 5. */
         case CHICKEN_STANDS:
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
@@ -870,8 +876,8 @@ void morphoray_chicken_update(Moby *m) {
                 step.y = FastSin(m->rot.z) * g_frame_time * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, max_step,
-                                                                 DEG(15));
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, size * 0.2f, size * 0.5f, max_step,
+                                                                 DEG(15), 0);
                 if (can_go != 0 || (FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) < DEG(90) &&
                                     fast_vec_dist(&m->pos, &pos) > size * 0.01f)) {
                     m->state = CHICKEN_WALKS;
@@ -881,17 +887,19 @@ void morphoray_chicken_update(Moby *m) {
                 }
             } else if (vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 5.0f &&
                        DEG(30) < FastDiffRots(away, m->rot.z)) {
-                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, max_step, DEG(15));
+                move_moby_xy_with_collision_constraints(m, &pos, &pos, size * 0.2f, size * 0.5f, max_step, DEG(15), 0);
                 m->state = CHICKEN_TURNS;
                 MobyBlendAnimation(m, CHICKEN_ANIM_WALKS, 0, scale_ticks(10));
             } else {
-                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, max_step, DEG(15));
+                move_moby_xy_with_collision_constraints(m, &pos, &pos, size * 0.2f, size * 0.5f, max_step, DEG(15), 0);
             }
             break;
+        /* Turns on the spot, away from the hero. It walks when the ground before it is flat enough, and stands when
+           it is turned away or the hero is gone. */
         case CHICKEN_TURNS:
-            MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
+            MobySpringTurn(m, away, &vars->turn_speed, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
                            g_frame_time * DEG(45));
-            move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, max_step, DEG(15));
+            move_moby_xy_with_collision_constraints(m, &pos, &pos, size * 0.2f, size * 0.5f, max_step, DEG(15), 0);
             if (FastDecTimer(&vars->wait_timer) != 0 && vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 5.0f) {
                 step.x = FastCos(m->rot.z) * g_frame_time * size;
                 step.y = FastSin(m->rot.z) * g_frame_time * size;
@@ -915,16 +923,16 @@ void morphoray_chicken_update(Moby *m) {
                 m->state = CHICKEN_STANDS;
                 vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
-                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, max_step, DEG(15));
+                move_moby_xy_with_collision_constraints(m, &pos, &pos, size * 0.2f, size * 0.5f, max_step, DEG(15), 0);
             } else if (vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 3.0f) {
-                MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
+                MobySpringTurn(m, away, &vars->turn_speed, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
                                g_frame_time * DEG(45));
                 step.x = FastCos(m->rot.z) * (g_frame_time + g_frame_time);
                 step.y = FastSin(m->rot.z) * (g_frame_time + g_frame_time);
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, max_step,
-                                                                 DEG(15));
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, size * 0.2f, size * 0.5f, max_step,
+                                                                 DEG(15), 0);
                 if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
                     m->state = CHICKEN_STANDS;
@@ -935,14 +943,14 @@ void morphoray_chicken_update(Moby *m) {
                     MobyBlendAnimation(m, CHICKEN_ANIM_RUNS, 0, scale_ticks(10));
                 }
             } else {
-                MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
+                MobySpringTurn(m, away, &vars->turn_speed, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
                                g_frame_time * DEG(45));
                 step.x = FastCos(m->rot.z) * g_frame_time * size;
                 step.y = FastSin(m->rot.z) * g_frame_time * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, max_step,
-                                                                 DEG(15));
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, size * 0.2f, size * 0.5f, max_step,
+                                                                 DEG(15), 0);
                 if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
                     m->state = CHICKEN_STANDS;
@@ -951,16 +959,17 @@ void morphoray_chicken_update(Moby *m) {
                 }
             }
             break;
+        /* The same twice as fast. It walks again when the hero is more than 4 away, and stands when it cannot go on. */
         case CHICKEN_RUNS:
             if (FastDecTimer(&vars->wait_timer) != 0 && vec_distance_xy(&m->pos, &g_hero.motion.pos) > size * 4.0f) {
-                MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
+                MobySpringTurn(m, away, &vars->turn_speed, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
                                g_frame_time * DEG(45));
                 step.x = FastCos(m->rot.z) * g_frame_time * size;
                 step.y = FastSin(m->rot.z) * g_frame_time * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, max_step,
-                                                                 DEG(15));
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, size * 0.2f, size * 0.5f, max_step,
+                                                                 DEG(15), 0);
                 if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
                     m->state = CHICKEN_STANDS;
@@ -971,14 +980,14 @@ void morphoray_chicken_update(Moby *m) {
                     MobyBlendAnimation(m, CHICKEN_ANIM_WALKS, 0, scale_ticks(10));
                 }
             } else {
-                MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
+                MobySpringTurn(m, away, &vars->turn_speed, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
                                g_frame_time * DEG(45));
                 step.x = FastCos(m->rot.z) * (g_frame_time + g_frame_time) * size;
                 step.y = FastSin(m->rot.z) * (g_frame_time + g_frame_time) * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, max_step,
-                                                                 DEG(15));
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, size * 0.2f, size * 0.5f, max_step,
+                                                                 DEG(15), 0);
                 if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
                     m->state = CHICKEN_STANDS;
@@ -1143,7 +1152,6 @@ typedef struct BlasterShotVars {
 
 #define SHOT_SPARK_COLOR 0x7F2F4F6F
 
-extern unsigned char coll_hit_normal_v[] __asm__("D_L00_00173F80"); /* coll_hit_result.normal */
 extern float veldin1_zero_vec[] MACRO_ADDR;
 extern float homing_shot_look_up_angles MACRO_ADDR; /* [1]: the shape of the shot looks up by this angle */
 extern short homing_shot_attached_particle_size;
@@ -1216,11 +1224,11 @@ char *spawn_blaster_shot(Moby *owner, float goal_yaw, float goal_pitch, float ya
         vars->full_life = life;
         *(VecQuad *)from = *(VecQuad *)&owner->pos;
         from[2] = pointer[2];
-        alpha = coll_line(from, pointer, 0, (int)owner, 0);
+        alpha = coll_line(from, pointer, 0, owner, 0);
         /* A wall between the weapon and the start: five sparks, and the end, or a bounce of the gold one. */
         if (alpha != 0) {
             BuildSphericalOffset(velocity, g_frame_time * 40.0f, m->rot.z, -m->rot.y);
-            qcopy(&m->pos, &level_coll_hit_point);
+            qcopy(&m->pos, level_coll_hit_point);
             pointer = part;
             k = 4;
             do {
@@ -1230,7 +1238,7 @@ char *spawn_blaster_shot(Moby *owner, float goal_yaw, float goal_pitch, float ya
                 way[1] = random_float_between(-1.0f, 1.0f);
                 way[2] = random_float_between(-1.0f, 1.0f);
                 *(VecQuad *)part = *(VecQuad *)way;
-                reflect_vector(way, velocity, coll_hit_normal_v);
+                reflect_vector(way, velocity, &coll_hit_normal);
                 length = FastVecLength(way);
                 vec_scale_to_length(pointer, pointer, length * 0.5f);
                 FastVecAdd(way, way, pointer);
@@ -1252,13 +1260,13 @@ char *spawn_blaster_shot(Moby *owner, float goal_yaw, float goal_pitch, float ya
                 DeleteMoby(m);
                 return 0;
             }
-            reflect_vector(velocity, velocity, coll_hit_normal_v);
+            reflect_vector(velocity, velocity, &coll_hit_normal);
             m->rot.z = fast_atan2(velocity[0], velocity[1]);
             length = vector_length_xy(velocity);
             m->rot.y = -fast_atan2(length, velocity[2]);
             return (char *)m;
         } else {
-            spawn_glow_on_moby_particle(m, 0x2F4F7F7F, vars->life, -1, *(float *)&homing_shot_attached_particle_size);
+            spawn_glow_on_moby_particle(*(float *)&homing_shot_attached_particle_size, m, 0x2F4F7F7F, vars->life, -1);
             /* The trail gets smaller and paler towards its end. */
             for (i = 0; i < SHOT_TRAIL + 1; i++) {
                 particle =
@@ -1285,12 +1293,10 @@ char *spawn_blaster_shot(Moby *owner, float goal_yaw, float goal_pitch, float ya
 extern Vec4 player_camera_up_axis;
 extern Vec4 hero_pos; /* g_hero.motion.pos */
 extern Moby *g_hero_item_slot0_moby; /* g_hero.items[0].moby */
-extern float homing_shot_look_up_angles_r[2] __asm__("D_L00_00161960") MACRO_ADDR;
 extern float homing_shot_trail_jitter SDATA(homing_shot_trail_jitter);
 extern float homing_shot_trail_gap SDATA(homing_shot_trail_gap);
 extern float homing_shot_trail_gap_factor SDATA(homing_shot_trail_gap_factor);
 
-extern char level_coll_hit_point_v[] __asm__("D_L00_00173F60");
 /* Blaster shot: one frame.
    It turns towards the place where its target was when it was fired, 40 a second. Where it hits something it throws
    sparks and ends, but the gold one bounces, up to six times, not off water and other bad ground. Its trail of 16
@@ -1312,7 +1318,7 @@ void blaster_shot_update(Moby *m) {
     int age;
 
     vars = (BlasterShotVars *)m->pvars;
-    m->rot.y = FastAddRots(m->rot.y, -homing_shot_look_up_angles_r[1]);
+    m->rot.y = FastAddRots(m->rot.y, -(&homing_shot_look_up_angles)[1]);
     if (FastVecLength(&vars->target_pos) < 0.1f) {
         /* Where to turn: the way that it got, after a bounce straight on, or to its target. */
         if (vars->life < scale_ticks(35) - scale_ticks(1) && vars->bounce_count == 0) {
@@ -1328,14 +1334,14 @@ void blaster_shot_update(Moby *m) {
     }
     if (FastVecLength(&vars->target_pos) < 0.1f) {
         /* The turn is slower with a target: 270 degrees a second at most, 360 without. */
-        m->rot.z = SpringTurn(&vars->yaw_velocity, m->rot.z, yaw, g_frame_time_sq * DEG(360),
+        m->rot.z = SpringTurn(m->rot.z, yaw, &vars->yaw_velocity, g_frame_time_sq * DEG(360),
                               g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
-        m->rot.y = SpringTurn(&vars->pitch_velocity, m->rot.y, pitch, g_frame_time_sq * DEG(360),
+        m->rot.y = SpringTurn(m->rot.y, pitch, &vars->pitch_velocity, g_frame_time_sq * DEG(360),
                               g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
     } else {
-        m->rot.z = SpringTurn(&vars->yaw_velocity, m->rot.z, yaw, g_frame_time_sq * DEG(360),
+        m->rot.z = SpringTurn(m->rot.z, yaw, &vars->yaw_velocity, g_frame_time_sq * DEG(360),
                               g_frame_time_sq * DEG(180), g_frame_time * DEG(270));
-        m->rot.y = SpringTurn(&vars->pitch_velocity, m->rot.y, pitch, g_frame_time_sq * DEG(360),
+        m->rot.y = SpringTurn(m->rot.y, pitch, &vars->pitch_velocity, g_frame_time_sq * DEG(360),
                               g_frame_time_sq * DEG(180), g_frame_time * DEG(270));
     }
     BuildSphericalOffset(&step, g_frame_time * 40.0f, m->rot.z, -m->rot.y);
@@ -1371,14 +1377,14 @@ void blaster_shot_update(Moby *m) {
                 vars->life = scale_ticks(3);
             }
         } else {
-            qcopy(&m->pos, level_coll_hit_point_v);
+            qcopy(&m->pos, level_coll_hit_point);
             for (i = 0; i < 5; i++) {
                 *(long long *)&way = 0;
                 way.x = random_float_between(-1.0f, 1.0f);
                 way.y = random_float_between(-1.0f, 1.0f);
                 way.z = random_float_between(-1.0f, 1.0f);
                 part = way;
-                reflect_vector(&way, &step, level_coll_hit_point_v + 32);
+                reflect_vector(&way, &step, level_coll_hit_point + 32);
                 vec_scale_to_length(&part, &part, FastVecLength(&way) * 0.5f);
                 FastVecAdd(&way, &way, &part);
                 vec_scale_to_length(&way, &way, random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
@@ -1408,20 +1414,20 @@ void blaster_shot_update(Moby *m) {
                 return;
             }
             /* The bounce, from just off the wall. The weapon makes the sound. */
-            reflect_vector(&part, &step, level_coll_hit_point_v + 32);
+            reflect_vector(&part, &step, level_coll_hit_point + 32);
             m->rot.z = fast_atan2(part.x, part.y);
             m->rot.y = -fast_atan2(vector_length_xy(&part), part.z);
             vars->yaw_velocity = 0.0f;
             vars->pitch_velocity = 0.0f;
-            vec_scale_to_length(&way, level_coll_hit_point_v + 32, 0.05f);
-            FastVecAdd(&m->pos, level_coll_hit_point_v, &way);
+            vec_scale_to_length(&way, level_coll_hit_point + 32, 0.05f);
+            FastVecAdd(&m->pos, level_coll_hit_point, &way);
             if (g_hero_item_slot0_moby != 0 && g_hero_item_slot0_moby->oclass == MOBY_CLASS_BLASTER &&
                 g_hero_item_slot0_moby->state != MOBY_FREE && g_hero_item_slot0_moby->state != MOBY_DELETED) {
                 Moby_PlaySound(4, 0, g_hero_item_slot0_moby);
             }
         }
     }
-    m->rot.y = FastAddRots(m->rot.y, homing_shot_look_up_angles_r[1]);
+    m->rot.y = FastAddRots(m->rot.y, (&homing_shot_look_up_angles)[1]);
     /* The trail: each particle a step behind the one before, with a little jitter. It gets to its length in 13 ticks.
        */
     age = vars->full_life - vars->life;
@@ -1463,8 +1469,6 @@ void blaster_shot_update(Moby *m) {
     spawn_fading_particle(&m->pos, &velocity, SHOT_SPARK_COLOR, random_int_between(scale_ticks(10), scale_ticks(15)),
                           30000.0f);
 }
-
-extern u8 *spawn_drifting_glow_particle_v(void *, s32, f32, f32, void *, u32, f32, f32) __asm__("func_L00_0026DEA0");
 
 /* The end of a Blaster shot: its trail goes, and there are three puffs of smoke, with five sparks if asked. */
 void end_blaster_shot(Moby *m, s32 with_sparks) {
@@ -1510,8 +1514,8 @@ void end_blaster_shot(Moby *m, s32 with_sparks) {
             vectors[0].f[2] = 1.0f;
             vectors[0].f[3] = 1.0f;
             vectors[0].f[2] = random_float_between(0.01f, 0.025f) * frame_scale;
-            smoke = (struct PartBase *)spawn_drifting_glow_particle_v(pos, way, 0.2f, 1.0f, &vectors[0], color, 1.02f,
-                                                                      140000.0f);
+            smoke = (struct PartBase *)spawn_drifting_glow_particle(pos, 0.2f, 1.0f, 1.02f, way, &vectors[0], 140000.0f,
+                                                                    color);
             if (smoke != 0) {
                 smoke->timer = scale_ticks(random_int_between(50, 80));
                 i = (s32)smoke->data;
@@ -1700,14 +1704,14 @@ char *select_ryno_target(float *pos, float *rot, int *skip, float max_yaw, float
                                     score = distance / 5.0f;
                                 if (score < best_score) {
 #if defined(VERSION_US) || defined(VERSION_PAL_V1) /* there whatever is in the way counts, creatures too */
-                                    if (coll_line(pos, aim, COLL_NO_SHAPES, (int)m, 0) == 0) {
+                                    if (coll_line(pos, aim, COLL_NO_SHAPES, m, 0) == 0) {
                                         best_score = score;
                                         best = (char *)m;
                                     }
 #else
                                     /* A creature in the way does not matter, nor does a moby of type 15 (not known what
                                        these are). */
-                                    if (coll_line(pos, aim, COLL_NO_SHAPES, (int)m, 0) != 0) {
+                                    if (coll_line(pos, aim, COLL_NO_SHAPES, m, 0) != 0) {
                                         hit = HIT_MOBY;
                                         if (hit == 0)
                                             goto next;
@@ -2069,11 +2073,11 @@ unsigned char *spawn_ryno_rocket(Moby *owner, Vec4 *pos, Moby *target, float aim
         away.q = up.q;
         from.q = ((Vec4 *)&hero_moby->pos)->q;
         from.f[2] = pos->f[2];
-        if (coll_line(&from, pos, 0, (int)hero_moby, 0)) {
+        if (coll_line(&from, pos, 0, hero_moby, 0)) {
             m->command = MISSILE_HIT_MOBY;
-            qcopy(&m->pos, &level_coll_hit_point);
+            qcopy(&m->pos, level_coll_hit_point);
             BuildSphericalOffset(&velocity, vars->speed, m->rot.z, -m->rot.y);
-            reflect_vector(&away, &velocity, (char *)&level_coll_hit_point + 32); /* KEPT: coll_hit_result.normal */
+            reflect_vector(&away, &velocity, (char *)level_coll_hit_point + 32); /* KEPT: coll_hit_result.normal */
             vec_scale_to_length(&away, &away, g_frame_time + g_frame_time);
             spawn_explosion(m, &away, 0, 0.0f, 0.0f, 10, 3, 9, 4.0f, 2.0f, 9.0f, 1.0f, 0, 15.0f, 1, 1, -1, 0);
             DeleteMoby(m);
@@ -2186,10 +2190,10 @@ void ryno_rocket_update(Moby *m) {
                 FastVecScale(&meet, &u.v.target_step, time);
                 FastVecAdd(&meet, &meet, &u.v.way);
                 angle = fast_atan2(meet.f[0], meet.f[1]);
-                m->rot.z = SpringTurn(&vars->yaw_velocity, m->rot.z, angle, g_frame_time_sq * DEG(10800), 0.0f, 0.0f);
+                m->rot.z = SpringTurn(m->rot.z, angle, &vars->yaw_velocity, g_frame_time_sq * DEG(10800), 0.0f, 0.0f);
                 angle = fast_atan2(vector_length_xy(&meet), meet.f[2]);
                 m->rot.y =
-                    SpringTurn(&vars->pitch_velocity, m->rot.y, -angle, g_frame_time_sq * DEG(10800), 0.0f, 0.0f);
+                    SpringTurn(m->rot.y, -angle, &vars->pitch_velocity, g_frame_time_sq * DEG(10800), 0.0f, 0.0f);
             }
             distance = FastVecLength(&u.v.way);
             /* Near the target the screw gets narrow. */
@@ -2244,7 +2248,7 @@ void ryno_rocket_update(Moby *m) {
         euler_to_matrix(matrix, &m->rot);
         transform_vector(&u.v.way, &u.v.way, matrix);
         FastVecAdd(&m->pos, &vars->path_pos, &u.v.way);
-        if (coll_line(&last_pos, &m->pos, COLL_NO_SHAPES | COLL_MOVES, (int)m, 0) == 0)
+        if (coll_line(&last_pos, &m->pos, COLL_NO_SHAPES | COLL_MOVES, m, 0) == 0)
             goto done;
         goto hit;
     top:;
@@ -2277,7 +2281,7 @@ done:
     u.hit.push.f[3] = HIT_PUSH_MARK;
     u.hit.strength = 3;
     u.hit.source_class = m->oclass;
-    if (coll_line(&last_pos, &m->pos, 0, (int)m, (int)&u.v.way)) {
+    if (coll_line(&last_pos, &m->pos, 0, m, &u.v.way)) {
         hit = &coll_hit_result;
         hit_moby = (Moby *)hit->moby;
         if (hit_moby != 0) {
@@ -2484,7 +2488,7 @@ char *select_nearest_drone_target(char *pos, int *skip) {
         qcopy(aim, &m->pos);
         if (info != 0)
             aim[2] = aim[2] + (info->aim_height + 0.05f);
-        if (coll_line(pos, aim, COLL_NO_SHAPES | COLL_MOVES, (int)m, 0) == 0) {
+        if (coll_line(pos, aim, COLL_NO_SHAPES | COLL_MOVES, m, 0) == 0) {
             nearest = distance;
             result = (char *)m;
         }
@@ -2532,7 +2536,6 @@ void *spawn_hero_drone(void *unused, void *pos) {
 /* KEPT: the next ones take their floats in another order than the headers say. */
 extern s32 MoveMobyWithCollision_v(f32, f32, f32, void *, void *, s32) __asm__("func_L00_00259868");
 extern void initialize_hit_descriptor_v(void *, void *, s32, f32) __asm__("func_L00_0025A890");
-extern f32 SpringTurn_v(f32, f32, f32, f32, f32, f32 *) __asm__("func_L00_00259148");
 
 /* KEPT: the hit is put together on top of the two vectors `way` and `turned`. It is 4 bytes longer than they are. */
 #define WORK_HIT ((HitInfo *)&way)
@@ -2745,7 +2748,7 @@ circles: {
     }
     qcopy(&ball_pos[0], &m->pos);
     /* What touches a circling drone is hit too. */
-    if (coll_sphere(0.2f, &ball_pos[0], 0, m)) {
+    if (coll_sphere(&ball_pos[0], 0.2f, 0, m)) {
         if (HIT_MOBY && HIT_MOBY->oclass == MOBY_CLASS_RATCHET && HIT_MOBY->state != MOBY_FREE &&
             HIT_MOBY->state != MOBY_DELETED)
             goto update_rotations;
@@ -2760,10 +2763,10 @@ update_rotations:
     {
         f32 yaw = fast_atan2(m->pos.x - old_pos.f[0], m->pos.y - old_pos.f[1]);
         f32 pitch = -fast_atan2(vec_distance_xy(&old_pos, &m->pos), m->pos.z - old_pos.f[2]);
-        m->rot.z = SpringTurn_v(m->rot.z, yaw, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180),
-                                g_frame_time * DEG(360), &vars->yaw_velocity);
-        m->rot.y = SpringTurn_v(m->rot.y, pitch, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180),
-                                g_frame_time * DEG(360), &vars->pitch_velocity);
+        m->rot.z = SpringTurn(m->rot.z, yaw, &vars->yaw_velocity, g_frame_time_sq * DEG(360),
+                              g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
+        m->rot.y = SpringTurn(m->rot.y, pitch, &vars->pitch_velocity, g_frame_time_sq * DEG(360),
+                              g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
     }
     goto update_effects;
 }
@@ -2790,7 +2793,7 @@ attacks: {
         FastVecAdd(&m->pos, &m->pos, &vars->velocity);
         qcopy(&vars->target_pos, &target_pos);
         qcopy(&ball_pos[0], &m->pos);
-        if (coll_sphere(0.25f, &ball_pos[0], 0, m)) {
+        if (coll_sphere(&ball_pos[0], 0.25f, 0, m)) {
             Moby *hit_moby = HIT_MOBY;
             if (!hit_moby || hit_moby->state == MOBY_FREE || hit_moby->state == MOBY_DELETED ||
                 hit_moby != vars->target || hit_moby->oclass == MOBY_CLASS_RATCHET) {
@@ -3058,9 +3061,9 @@ void crate_update(Moby *m) {
                 FastVecAdd(&middle, &middle, &m->pos);
                 radius = IntToFloat(vars->blast_frames) / scale_frames(20.0f);
                 blast.flags = HIT_HURTS_HERO;
-                coll_sphere_mobys(radius + radius, &middle, COLL_BOTH_SIDES, m, &blast);
+                coll_sphere_mobys(&middle, radius + radius, COLL_BOTH_SIDES, m, &blast);
                 blast.flags = HIT_FROM_MOBY | HIT_BREAKS_METAL;
-                coll_sphere_mobys(radius * 3.0f, &middle, COLL_BOTH_SIDES, g_hero_moby, &blast);
+                coll_sphere_mobys(&middle, radius * 3.0f, COLL_BOTH_SIDES, g_hero_moby, &blast);
                 vars->blast_frames++;
                 break;
             }
@@ -3146,7 +3149,7 @@ void crate_update(Moby *m) {
                         break;
                     }
                 }
-                get_next_moby_in_group(&other, other, 0, 0);
+                get_next_moby_in_group(&other, (void *)other, 0, 0);
             }
             if (m->state != CRATE_WHOLE) {
                 m->pos.z = probe_ground_height(&m->pos, 0, 0.5f);

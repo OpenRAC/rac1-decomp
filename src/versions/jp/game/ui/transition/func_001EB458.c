@@ -1,7 +1,8 @@
-extern s32 D_J_0015F050 MACRO_ADDR;
-extern s32 D_J_0015F054 MACRO_ADDR;
-extern s32 D_J_0015F058 MACRO_ADDR;
-extern s32 D_J_0015F05C MACRO_ADDR;
+#include "versions/jp.h"
+extern s32 intro_overlay_alpha_jp MACRO_ADDR;
+extern s32 language_intro_overlay_alpha_jp MACRO_ADDR;
+extern s32 intro_overlay_timer_jp MACRO_ADDR;
+extern s32 intro_lower_pictures_alpha_jp MACRO_ADDR;
 /* The JP version. The shared one, in src/game/ui/transition.c, says what it does. */
 void update_gameplay_frame(void) {
     Vec4 first_position;
@@ -49,23 +50,25 @@ void update_gameplay_frame(void) {
     }
     noop_callback_h();
     if (g_game_mode == GAME_MODE_PLAY) {
-        D_J_0015F058++;
-        if (scale_game_frame_count(30) < D_J_0015F058) {
-            if (++D_J_0015F050 > 64) {
-                D_J_0015F050 = 64;
+        intro_overlay_timer_jp++;
+        if (scale_game_frame_count(30) < intro_overlay_timer_jp) {
+            if (++intro_overlay_alpha_jp > 64) {
+                intro_overlay_alpha_jp = 64;
             }
         }
-        if (scale_game_frame_count(120) < D_J_0015F058) {
-            D_J_0015F054 =
-                (s32)(FastCos((D_J_0015F058 - scale_game_frame_count(120)) % 60 * DEG(6) + -DEG(180)) * 32.0f) + 96;
+        if (scale_game_frame_count(120) < intro_overlay_timer_jp) {
+            language_intro_overlay_alpha_jp =
+                (s32)(FastCos((intro_overlay_timer_jp - scale_game_frame_count(120)) % 60 * DEG(6) + -DEG(180)) *
+                      32.0f) +
+                96;
         }
-        if (scale_game_frame_count(180) < D_J_0015F058) {
-            if ((D_J_0015F05C -= 4) < 4) {
-                D_J_0015F05C = 4;
+        if (scale_game_frame_count(180) < intro_overlay_timer_jp) {
+            if ((intro_lower_pictures_alpha_jp -= 4) < 4) {
+                intro_lower_pictures_alpha_jp = 4;
             }
-        } else if (scale_game_frame_count(30) < D_J_0015F058) {
-            if ((D_J_0015F050 += 2) > 128) {
-                D_J_0015F050 = 128;
+        } else if (scale_game_frame_count(30) < intro_overlay_timer_jp) {
+            if ((intro_overlay_alpha_jp += 2) > 128) {
+                intro_overlay_alpha_jp = 128;
             }
         }
         if (g_controller_state.pressed & (PAD_START | PAD_CROSS | PAD_CIRCLE)) {
@@ -73,15 +76,15 @@ void update_gameplay_frame(void) {
         }
         sound_update();
     } else if (g_game_mode == GAME_MODE_MENU) {
-        D_J_0015F058 = scale_game_frame_count(60);
-        if ((D_J_0015F050 -= 16) < 0) {
-            D_J_0015F050 = 0;
+        intro_overlay_timer_jp = scale_game_frame_count(60);
+        if ((intro_overlay_alpha_jp -= 16) < 0) {
+            intro_overlay_alpha_jp = 0;
         }
-        if ((D_J_0015F054 -= 16) < 0) {
-            D_J_0015F054 = 0;
+        if ((language_intro_overlay_alpha_jp -= 16) < 0) {
+            language_intro_overlay_alpha_jp = 0;
         }
-        if ((D_J_0015F05C -= 16) < 0) {
-            D_J_0015F05C = 0;
+        if ((intro_lower_pictures_alpha_jp -= 16) < 0) {
+            intro_lower_pictures_alpha_jp = 0;
         }
         update_title_menu();
         sound_update();

@@ -5,6 +5,9 @@ imports this C. Every fact here comes from this repository: the C, the data and 
 
 ## Where to start
 
+**You are new to the code.** Take the [tour](tour.md): it follows one press of a button through the code until
+Ratchet jumps on the screen.
+
 **You want to know how the game works.** Read the [words](#words) below, then
 [gameplay.md](gameplay.md) (what happens in a frame), [mobys.md](mobys.md) (the objects) and [hero.md](hero.md) (the
 player). After that, any level page shows how the parts work together; [novalis.md](novalis.md) is the first full level.

@@ -28,6 +28,7 @@
 #include "structs/map.h"
 #include "enums/card_menu.h"
 #include "enums/level.h"
+#include "core/libc/sprintf.h"
 
 extern MapState level_map_selection;
 
@@ -77,13 +78,13 @@ int map_filter_l01_3(int px, int py, float x, float y, float z) {
     return 0;
 }
 
-extern int hero_control_mode_early __asm__("D_001414DC") NOT_SDA;
+extern int hero_control_mode NOT_SDA;
 extern unsigned char special_item_novalis_cave_open NOT_SDA;
 
 /* Map filter: on the left half once the cave is open (special item 14), or on the right half at a height of 58 to 86
    when they do not slide. */
 int map_filter_l01_4(int px, int py, float x, float y, float z) {
-    int sliding = hero_control_mode_early == HERO_MODE_SLIDE;
+    int sliding = hero_control_mode == HERO_MODE_SLIDE;
 
     if (px < 256) {
         if (special_item_novalis_cave_open != 0) {
@@ -154,7 +155,6 @@ union MapPlace {
     f32 f[4];
 };
 extern s32 point_is_clockwise(s32, s32, s32, s32, s32, s32);
-extern f32 vec_distance_xy_r(union MapPlace *, union MapPlace *) __asm__("func_001F9D48");
 /* The flags in the filters of Umbris and Quartu are MapState.filter_flags, which the level sets.
    Map filter: three areas with lines as their sides: one from height 43.9 up; one while they are within 7 of a fixed
    place, and a part of it also while flag 2 is set; and one in the water.
@@ -180,7 +180,7 @@ int map_filter_l07_0(int px, int py, float x, float y, float z) {
         position.f[1] = y;
         centre.f[0] = 337.5f;
         centre.f[1] = 250.0f;
-        if (vec_distance_xy_r(&position, &centre) <= 7.0f) {
+        if (vec_distance_xy(&position, &centre) <= 7.0f) {
             return 1;
         }
         if (point_is_clockwise(px, py, 322, 298, 371, 252) && map_filter_flag_2[0]) {
@@ -363,7 +363,6 @@ int map_filter_l07_7(int px, int py, float x, float y, float z) {
 }
 
 extern unsigned char special_item_batalia_pad_door_open NOT_SDA;
-extern int hero_control_mode NOT_SDA;
 
 /* Map filter: the lower part while they grind on a rail, the upper part once the door with the Trespasser pad is open
    (special item 53). */
@@ -844,8 +843,6 @@ void downsample_map_coverage(void *buffer) {
 extern char menu_item_decimal_format[]; /* "%d" */
 extern char menu_token_error_text[]; /* "error" */
 extern VendorItemPrice vendor_item_prices[];
-extern int sprintf_3(void *, char *, int) __asm__("func_00116248");
-extern int sprintf_2(void *, char *) __asm__("func_00116248");
 
 /* Writes the label of a map icon to dst. "%b" in the text becomes the price of the item of that icon; any other "%"
    gives "error". */
@@ -871,9 +868,9 @@ void FormatMenuItemText(int icon, unsigned char *dst) {
     src++;
     if (*src == 'b') {
         MapState *same_map = &level_map_selection;
-        sprintf_3(value, menu_item_decimal_format, vendor_item_prices[same_map->icons[icon].label_item].price);
+        sprintf(value, menu_item_decimal_format, vendor_item_prices[same_map->icons[icon].label_item].price);
     } else {
-        sprintf_2(value, menu_token_error_text);
+        sprintf(value, menu_token_error_text);
     }
     src++;
     while (*p != 0) {
@@ -892,7 +889,7 @@ extern MapScale level_map_transforms[]; /* in points of a 512x512 map */
 
 /* Turns a place in a level into a place on its map, 0 to 1. level -1 is the current one, and level + OTHER_MAP the
    other map of Blarg Station. */
-void world_to_map_coords(float *map_x, float *map_y, int level, float x, float y) {
+void world_to_map_coords(float x, float y, float *map_x, float *map_y, int level) {
     int row;
     int other_map = 0;
 
@@ -939,7 +936,7 @@ void draw_map_markers(int left, int top, int right, int bottom) {
         int x;
         int y;
 
-        world_to_map_coords(&map_x, &map_y, g_current_level_index, marker->x, marker->y);
+        world_to_map_coords(marker->x, marker->y, &map_x, &map_y, g_current_level_index);
         x = left + (int)((float)(right - left) * map_x);
         y = top + (int)((float)(bottom - top) * map_y);
         if (x < -409 || y < -409 || x >= 8602 || y >= 7066) {
@@ -1017,7 +1014,7 @@ int point_is_clockwise(int x1, int y1, int x0, int y0, int x2, int y2) {
     return 0;
 }
 
-extern char memory_card_state[];
+extern int memory_card_state[];
 extern int mode_freeze_state MACRO_ADDR;
 extern int mode_freeze_flags MACRO_ADDR;
 extern int memory_card_error_latch MACRO_ADDR;
@@ -1049,17 +1046,15 @@ void Menu_RunStateHandler(void) {
     }
 }
 
-extern char memory_card_state[];
 /* From here on: the steps of the memory card menu. mode_freeze_state is the step (enum CardMenuState),
    mode_freeze_flags what the player or the card asks for (enum CardMenuFlags). Each function below is the handler
    of one step. */
 extern int memory_card_status;
 
 /* memory_card_state as whole numbers; the match needs this view of it. */
-extern int memory_card_state_i[] __asm__("D_0013D390");
-#define CARD_RESULT memory_card_state_i[7] /* card[0].result */
-#define CARD_LAST_RESULT memory_card_state_i[49] /* result */
-#define CARD_SAVE_REQUESTS memory_card_state_i[63]
+#define CARD_RESULT memory_card_state[7] /* card[0].result */
+#define CARD_LAST_RESULT memory_card_state[49] /* result */
+#define CARD_SAVE_REQUESTS memory_card_state[63]
 
 /* Begins to look at the card, and turns saving off until the player saves or loads again. */
 void save_card_state_init(void) {
@@ -1237,8 +1232,6 @@ void save_card_state_check_save(void) {
         mode_freeze_state = CARD_MENU_LOOKING;
     }
 }
-
-extern char memory_card_state[];
 
 /* Waits for the search: there is a save, there is none, or there is not even room for one (350 KB). */
 void card_menu_looking(void) {

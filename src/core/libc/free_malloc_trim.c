@@ -32,7 +32,7 @@ extern void __malloc_lock(void *);
 extern void __malloc_unlock(void *);
 extern int _malloc_trim_r(void *, unsigned int);
 
-extern unsigned int __malloc_av__u[] __asm__("D_0012F888"); /* __malloc_av_ bins */
+extern unsigned int __malloc_av_[]; /* __malloc_av_ bins */
 extern unsigned long __malloc_trim_threshold[]; /* trim_threshold */
 extern unsigned long __malloc_top_pad[]; /* top_pad */
 
@@ -67,7 +67,7 @@ struct malloc_chunk {
      : ((((unsigned long)(sz)) >> 9) <= 1364) ? 124 + (((unsigned long)(sz)) >> 18) \
                                               : 126)
 
-#define av_ __malloc_av__u
+#define av_ __malloc_av_
 #define bin_at(i) ((struct malloc_chunk *)((unsigned char *)&(av_[2 * (i) + 2]) - 2 * SIZE_SZ))
 #define top (bin_at(0)->fd)
 #define last_remainder (bin_at(1))
@@ -227,12 +227,10 @@ typedef struct {
     MallocChunk *av2[1];
 } MallocState; /* av_[2] = top */
 
-extern MallocState __malloc_av_;
-
 extern void __malloc_lock(void *); /* MALLOC_LOCK (__malloc_lock, empty) */
 extern void __malloc_unlock(void *); /* MALLOC_UNLOCK (__malloc_unlock, empty) */
 
-#define TOP (__malloc_av_.av2[0])
+#define TOP (((MallocState *)__malloc_av_)->av2[0])
 
 /* newlib malloc_trim (_malloc_trim_r): gives whole pages of the top chunk
  * back to the system with sbrk when it is more than a page bigger than

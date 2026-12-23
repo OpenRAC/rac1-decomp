@@ -64,5 +64,5 @@
     capsule = &g_hero.capsule_top; /* 1: capsule_bottom, 5: capsule_radius, 6: its speed */
     ApproachValue(capsule, g_hero.capsule_top_target, frame_scale * 0.02f);
     ApproachValue(capsule + 1, g_hero.capsule_bottom_target, frame_scale * 0.02f);
-    Spring(capsule + 5, capsule + 6, g_hero.capsule_radius_target, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f,
+    Spring(capsule + 5, g_hero.capsule_radius_target, capsule + 6, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f,
            g_frame_time * 4.0f);

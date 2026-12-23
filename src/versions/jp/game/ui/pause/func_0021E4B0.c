@@ -1,4 +1,5 @@
-extern void func_J_001F81F8(void);
+#include "versions/jp.h"
+extern void FontPrintWindow_jp(void);
 
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 int draw_menu_text_list(MenuScreen *menu) {
@@ -77,8 +78,8 @@ int draw_menu_text_list(MenuScreen *menu) {
             if (selected) {
                 disable_font_color_codes();
             }
-            ((void (*)(void *, long, char *, int, int, void *))func_J_001F81F8)(&box, color, text, -1, texture,
-                                                                                metrics);
+            ((void (*)(void *, long, char *, int, int, void *))FontPrintWindow_jp)(&box, color, text, -1, texture,
+                                                                                   metrics);
             if (selected) {
                 enable_font_color_codes();
             }
@@ -92,8 +93,8 @@ int draw_menu_text_list(MenuScreen *menu) {
             if (menu->data.list.items[i].subtext != 0) {
                 text = msg_string(menu->data.list.items[i].subtext);
                 box.x = 20;
-                ((void (*)(void *, long, char *, int, int, void *))func_J_001F81F8)(&box, color, text, -1, texture,
-                                                                                    metrics);
+                ((void (*)(void *, long, char *, int, int, void *))FontPrintWindow_jp)(&box, color, text, -1, texture,
+                                                                                       metrics);
                 box.y += row_height;
             }
             box.y += 8;

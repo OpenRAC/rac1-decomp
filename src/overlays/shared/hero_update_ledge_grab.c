@@ -84,7 +84,6 @@ extern float g_frame_time MACRO_ADDR;
 extern f32 frame_scale MACRO_ADDR;
 extern int blarg_frame_count MACRO_ADDR;
 
-
 extern float sound_volume[] MACRO_ADDR;
 /* The hero's frame when the player is Clank or in the Hologuise. As update_hero_in_vehicle_mode, which tells the
    parts, but without Giant Clank. */
@@ -128,7 +127,7 @@ void l06_exit_hero_vehicle_mode(void) {
    (GROUND_SLIPPERY, GROUND_SLIPPERY_NO_LEDGE) at the feet. The rays go the way the hero moves, or with use_facing
    set the way they face. Not with the Magneboots at work. Clank is smaller, so his upper ray is a little lower and
    shorter. */
-void l06_clip_hero_velocity_against_probed_surfaces(int use_facing) {
+void l06_clip_hero_velocity_against_probed_surfaces(int use_facing){
 #define HERO_LEVEL 6
 #include "overlays/shared/hero_features.h"
 #define coll_hit_result blarg_coll_hit
@@ -136,10 +135,6 @@ void l06_clip_hero_velocity_against_probed_surfaces(int use_facing) {
 #undef HERO_LEVEL
 #undef coll_hit_result
 }
-
-extern s32 coll_sphere_v(void *, s32, s32, f32) __asm__("func_L00_001F10E0");
-extern s32 rig_probe_v(void *, s32, f32, s32, f32) __asm__("func_L00_001F1D20");
-extern s32 coll_sphere_hero_groups_v(void *, f32) __asm__("func_L00_001F34F0");
 
 /* Pushes the hero out of what they are in, 8 times at most. Returns 1, or -1 when it moved them more than 1.5 radii of
    the capsule; with tries 15, the last call, it then moves them by one radius that way.
@@ -149,15 +144,9 @@ s32 l06_resolve_hero_current_position_collisions(s32 tries) {
 #define HERO_LEVEL 6
 #include "overlays/shared/hero_features.h"
 #define coll_hit_result blarg_coll_hit
-#define coll_sphere(radius, pos, mask, ignore) coll_sphere_v(pos, mask, (s32)(ignore), radius)
-#define coll_sphere_hero_groups(radius, pos) coll_sphere_hero_groups_v(pos, radius)
-#define rig_probe(radius, height, pos, mask, ignore) rig_probe_v(pos, mask, radius, (s32)(ignore), height)
 #include "overlays/shared/hero_push_out.inc"
 #undef HERO_LEVEL
 #undef coll_hit_result
-#undef coll_sphere
-#undef coll_sphere_hero_groups
-#undef rig_probe
 }
 
 struct Moby;

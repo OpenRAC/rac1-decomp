@@ -23,10 +23,7 @@
 #include "overlays/shared/frame_counts.h"
 #include "overlays/shared/rig_probe_setup.h"
 #include "enums/ground_type.h"
-
-/* SpringTurn with its arguments in another order: the order in which GCC 2.95 loads them depends on it. */
-extern float SpringTurn_v(float angle, float goal, float *velocity, float accel, float damping,
-                          float max) __asm__("func_L00_00259148");
+#include "overlays/shared/moby_ground_collision.h"
 
 extern CollisionHit eudora_coll_hit;
 extern float eudora_coll_hit_point_z;
@@ -281,16 +278,16 @@ void turn_leg_rig_joints(Moby *moby, LegRig *rig, int contact, float yaw) {
         base_yaw = FastSubRots(heading, twist);
         if (rig->gait == GAIT_STANDS || (contact & foot) == 0) {
             leg->upper_turn =
-                SpringTurn_v(leg->upper_turn, 0.0f, &rig->legs[i].upper_turn_velocity, 0.1f, 0.1f, TURN_BACK_MAX);
+                SpringTurn(leg->upper_turn, 0.0f, &rig->legs[i].upper_turn_velocity, 0.1f, 0.1f, TURN_BACK_MAX);
             leg->lower_turn =
-                SpringTurn_v(leg->lower_turn, 0.0f, &rig->legs[i].lower_turn_velocity, 0.1f, 0.1f, TURN_BACK_MAX);
+                SpringTurn(leg->lower_turn, 0.0f, &rig->legs[i].lower_turn_velocity, 0.1f, 0.1f, TURN_BACK_MAX);
         } else {
             if (rig->gait == GAIT_RUNS) {
                 leg->upper_turn =
-                    SpringTurn_v(leg->upper_turn, 0.0f, &rig->legs[i].upper_turn_velocity, 0.1f, 0.1f, TURN_BACK_MAX);
+                    SpringTurn(leg->upper_turn, 0.0f, &rig->legs[i].upper_turn_velocity, 0.1f, 0.1f, TURN_BACK_MAX);
             } else {
-                leg->upper_turn = SpringTurn_v(leg->upper_turn, twist * 0.5f, &rig->legs[i].upper_turn_velocity, 0.1f,
-                                               0.1f, TURN_BACK_MAX);
+                leg->upper_turn = SpringTurn(leg->upper_turn, twist * 0.5f, &rig->legs[i].upper_turn_velocity, 0.1f,
+                                             0.1f, TURN_BACK_MAX);
             }
             leg->lower_turn = FastSubRots(twist, leg->upper_turn);
             leg->lower_turn_velocity = 0.0f;
@@ -359,17 +356,17 @@ int leg_walker_update(Moby *moby, LegRig *rig, float speed, float yaw, float acc
     }
     contact = get_leg_rig_contact(moby, rig, t);
     if (rig->flags & LEG_RIG_IN_AIR) {
-        moby->rot.z = SpringTurn_v(moby->rot.z, rig->jump_target.f[3], &rig->turn_velocity, rig->turn_accel,
-                                   rig->turn_damping, rig->turn_max);
+        moby->rot.z = SpringTurn(moby->rot.z, rig->jump_target.f[3], &rig->turn_velocity, rig->turn_accel,
+                                 rig->turn_damping, rig->turn_max);
     } else if (contact & LEG_RIG_FEET) {
         moby->rot.z =
-            SpringTurn_v(moby->rot.z, yaw, &rig->turn_velocity, rig->turn_accel, rig->turn_damping, rig->turn_max);
+            SpringTurn(moby->rot.z, yaw, &rig->turn_velocity, rig->turn_accel, rig->turn_damping, rig->turn_max);
     } else {
-        moby->rot.z = SpringTurn_v(moby->rot.z, yaw, &rig->turn_velocity, 0.0f, rig->turn_damping + rig->turn_damping,
-                                   rig->turn_max);
+        moby->rot.z = SpringTurn(moby->rot.z, yaw, &rig->turn_velocity, 0.0f, rig->turn_damping + rig->turn_damping,
+                                 rig->turn_max);
     }
     turn_leg_rig_joints(moby, rig, contact, yaw);
-    moby->rot.y = SpringTurn_v(moby->rot.y, rig->tilt, &rig->tilt_velocity, 0.005f, 0.01f, frame_scale * DEG_TO_RAD);
+    moby->rot.y = SpringTurn(moby->rot.y, rig->tilt, &rig->tilt_velocity, 0.005f, 0.01f, frame_scale * DEG_TO_RAD);
 
     u.joints[0] = rig->legs[0].heel_joint;
     u.joints[1] = rig->legs[0].toe_joint;

@@ -60,8 +60,6 @@ extern Hero g_hero;
 extern struct HeroEase hero_joint_eases[];
 extern HeroSpeedStep hero_speed_steps[];
 
-extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
-
 extern int play_hero_sound(int, int);
 
 extern int g_current_level_index MACRO_ADDR;
@@ -87,7 +85,7 @@ void update_hero_target_heading(float range, float max_angle, float max_height) 
     if (g_hero.heading_locked == 0) {
         yaw = g_hero.motion.rot.f[2];
         if (g_hero.stick_magnitude > 0.5f) {
-            stick_target_v(0, 1.0f);
+            stick_target(1.0f, 0);
             yaw = g_hero.motion.move_yaw;
             g_hero.heading_locked = 1;
             g_hero.melee_target = 0;
@@ -432,8 +430,6 @@ void compute_rotated_vector_angles(Vec4 *normal, float *angles) {
     angles[1] = -fast_atan2(local.f[2], local.f[0]);
 }
 
-extern float spring_angle_v(char *, char *, int, float, float, float, float) __asm__("func_L00_0025CCF0");
-
 typedef struct {
     Vec4 row[4];
 } HeroMatrix;
@@ -480,8 +476,8 @@ void compute_hero_reference_tilt_rotation(Vec4 *up, HeroMatrix *matrix, float st
         rot.f[2] = angle;
         rot.f[0] = 0.0f;
     } else {
-        spring_angle_v((char *)&step, (char *)&g_hero.motion.rot_spring_vel.f[1], 0, angle, stiffness, damping,
-                       max_speed);
+        spring_angle((char *)&step, angle, (char *)&g_hero.motion.rot_spring_vel.f[1], 0, stiffness, damping,
+                     max_speed);
         rot.f[0] = 0.0f;
         rot.f[2] = step;
     }
@@ -569,10 +565,10 @@ void update_hero_tilt(void) {
             }
             target[0] = 0.0f;
             target[1] = 0.0f;
-            spring_angle_v((char *)&g_hero.motion.rot, (char *)&g_hero.motion.rot_spring_vel, 0, -target[0],
-                           g_frame_scale_sq * 0.015f, g_frame_scale_sq * 0.3f, g_frame_time * DEG(300));
-            spring_angle_v((char *)&g_hero.motion.rot.f[1], (char *)&g_hero.motion.rot_spring_vel.f[1], 0, -target[1],
-                           g_frame_scale_sq * 0.015f, g_frame_scale_sq * 0.3f, g_frame_time * DEG(300));
+            spring_angle((char *)&g_hero.motion.rot, -target[0], (char *)&g_hero.motion.rot_spring_vel, 0,
+                         g_frame_scale_sq * 0.015f, g_frame_scale_sq * 0.3f, g_frame_time * DEG(300));
+            spring_angle((char *)&g_hero.motion.rot.f[1], -target[1], (char *)&g_hero.motion.rot_spring_vel.f[1], 0,
+                         g_frame_scale_sq * 0.015f, g_frame_scale_sq * 0.3f, g_frame_time * DEG(300));
             break;
         case HERO_GRAVITY_OPPOSITE_GROUND_NORMAL:
         case HERO_GRAVITY_TOWARD_REFERENCE_POINT:
@@ -601,7 +597,6 @@ void reduce_and_apply_hero_planar_velocity_addend(float decel) {
 }
 extern f32 g_frame_time_sq MACRO_ADDR;
 extern PadState g_controller_state;
-extern void stick_target_v(s32, f32) __asm__("func_L00_00211F80");
 
 /* Moves the hero over ground they slide on. The stick does not set the speed, it only pulls it: the speed changes by
    accel at most toward the wanted one, more when it goes against the way they slide. Then the slope pushes downhill,
@@ -615,7 +610,7 @@ void update_hero_planar_movement_velocity(void) {
     f32 against, accel, slope_yaw, slope_speed, slope_accel, length, push_length, push_accel, side, frame, zero,
         stick_length;
 
-    stick_target_v(0, 1.0f);
+    stick_target(1.0f, 0);
     turn_to(0, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.2f, g_frame_time * DEG(210));
     if (g_hero.state.current == HERO_STATE_WRENCH_COMBO) {
         if (g_hero.stick_magnitude < 0.2f) {
@@ -726,10 +721,10 @@ int play_hero_sound(int sound, int flags) {
         Moby *moby = g_hero.own_moby;
         if (moby != 0) {
             qcopy(&moby->pos, &g_hero.motion.pos);
-            return Moby_PlaySound(sound, flags, (int)moby);
+            return Moby_PlaySound(sound, flags, moby);
         }
     } else {
-        return Moby_PlaySound(sound, flags, (int)g_hero.moby);
+        return Moby_PlaySound(sound, flags, g_hero.moby);
     }
     return VOICE_NONE;
 }

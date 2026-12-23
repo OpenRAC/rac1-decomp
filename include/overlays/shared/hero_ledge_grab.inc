@@ -77,7 +77,7 @@
         top_pos[2] += highest + 0.15f;
         qcopy(ray_end, ahead);
         ray_end[2] += lowest;
-        if (coll_line(top_pos, ray_end, COLL_MOVES, (int)g_hero.moby, 0)) {
+        if (coll_line(top_pos, ray_end, COLL_MOVES, g_hero.moby, 0)) {
             ground = CollType();
             if (ground != GROUND_NO_LEDGE && ground != GROUND_SLIPPERY_NO_LEDGE && ground != GROUND_WATER) {
                 if (fast_atan2(coll_hit_result.normal.f[2], vector_length_xy(&coll_hit_result.normal)) < DEG(20))
@@ -109,7 +109,7 @@
     ray_end[2] += 0.05f;
     qcopy_nc(own_pos, g_hero.motion.pos.f);
     own_pos[2] = ray_end[2];
-    if (coll_line(own_pos, ray_end, COLL_MOVES, (int)g_hero.moby, 0))
+    if (coll_line(own_pos, ray_end, COLL_MOVES, g_hero.moby, 0))
         return;
     qcopy(head_room, &coll_hit_result.point);
     head_room[2] += 0.6f;
@@ -158,7 +158,7 @@
             qcopy(front_from, front_to);
             front_to[2] += 0.5f;
             front_from[2] -= 0.5f;
-            if (!coll_line(front_to, front_from, COLL_MOVES, (int)g_hero.moby, 0)) {
+            if (!coll_line(front_to, front_from, COLL_MOVES, g_hero.moby, 0)) {
                 qcopy(edge_pos, front_to);
                 out = step * 0.5f;
                 out = -out;

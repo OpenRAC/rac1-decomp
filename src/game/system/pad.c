@@ -16,7 +16,7 @@
 #include "core/mc/memory_card.h"
 #include "core/input/vib_profile.h"
 
-extern char g_controller_state[];
+extern PadState g_controller_state;
 
 void ClearPadInput(PadState *p);
 
@@ -25,6 +25,8 @@ void ClearPadInput(PadState *p);
 
 /* PadState.profile_state */
 enum PadProfileState { PROFILE_ASK = 0, PROFILE_OK = 1, PROFILE_BAD = 2 };
+
+extern void process_pad_input(PadState *, u8 *, s32);
 
 /* Reads a controller. The first time it is there its profile comes first: which buttons tell how hard they are
    pressed, and which motors it has. The motors are never used: their levels are only set to 0.
@@ -126,9 +128,6 @@ struct PadOptions {
     u8 pad5[7];
 };
 extern struct PadOptions gCheats MACRO_ADDR;
-extern PadState g_controller_state_r __asm__("D_0013CA40");
-
-void func_002181F0_r(PadState *p, u8 *buf, s32 len) __asm__("func_002181F0");
 
 #define STICK_MIDDLE 127
 #define STICK_DEAD_ZONE 48
@@ -154,7 +153,7 @@ static inline void swap_left_right(s32 *buttons) {
    (PAD_STICK_FLICK): pushed within 4 frames, or turned by 55 degrees within 5; and it repeats a button that is held,
    for pads with rep_rate.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/input/pad/process_pad_input.c, process_pad_input. */
-void func_002181F0_r(PadState *pad, u8 *data, s32 size) {
+void process_pad_input(PadState *pad, u8 *data, s32 size) {
     float stick[2];
     s32 i, j, k;
     s32 held;
@@ -211,7 +210,7 @@ void func_002181F0_r(PadState *pad, u8 *data, s32 size) {
         pad->held |= PAD_UP;
     if (pad->analog[LEFT_Y] > 0.0f)
         pad->held |= PAD_DOWN;
-    if (g_controller_state_r.ignore_polls != 0) {
+    if (g_controller_state.ignore_polls != 0) {
         pad->pressed = 0;
         pad->released = 0;
     } else {
@@ -299,5 +298,5 @@ extern void poll_pad_device_state(void *);
 
 /* Reads the controller. */
 void UpdatePad(void) {
-    poll_pad_device_state(g_controller_state);
+    poll_pad_device_state(&g_controller_state);
 }

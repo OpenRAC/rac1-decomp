@@ -34,7 +34,13 @@ def canon(text: str) -> str:
     token, names = _table()
     if token is None:
         return text
-    return token.sub(lambda m: names.get(m.group(0), m.group(0)), text)
+
+    def address(m):
+        word = m.group(0)
+        if word.endswith("_r") and word not in names and word[:-2] in names:
+            return names[word[:-2]] + "_r"      # a definition under a second C name: GetEffectTex_r is func_001F4868_r
+        return names.get(word, word)
+    return token.sub(address, text)
 
 
 def read_c(path, **kw) -> str:

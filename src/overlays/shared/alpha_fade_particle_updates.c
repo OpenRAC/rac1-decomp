@@ -1,5 +1,12 @@
 /* More particles, types 44 to 80: as effect_particle_updates.c. At the end, the loading of the miscellaneous
-   animations. Starts at 0x00272158. */
+   animations. Starts at 0x00272158.
+
+   In this file, in order:
+     Types 44 to 52: clouds, smoke and rings on water: spawn_cloud_particle
+     Types 53 to 62: flares, burning ground and glows: spawn_flare_particle
+     Types 64 to 72: embers, splats and footprints: spawn_ember_particle
+     Types 73 to 80: rain, snow, dust and trails of ships: update_weather_particle
+     Miscellaneous animations: load_misc_animations_into_stash */
 #include "common.h"
 #include "structs/particle.h"
 #include "structs/particle_data.h"
@@ -53,6 +60,8 @@ typedef struct CloudData {
     s16 max_timer; /* 0x1C */
     s16 max_alpha; /* 0x1E */
 } CloudData;
+
+/* ---- Types 44 to 52: clouds, smoke and rings on water ---- */
 
 /* Type 44: a piece of smoke or fire that flies at vel, changes its size, slows down and fades out. `carry`: how much
    of the speed of the platform the hero is on it takes along in its place. `carry_vel` pulls it along the gravity of
@@ -405,6 +414,8 @@ void update_tween_particle(Particle *part) {
     }
 }
 
+/* ---- Types 53 to 62: flares, burning ground and glows ---- */
+
 /* Type 53. MobyGlowData of type 78 begins in the same way. */
 typedef struct FlareData {
     f32 end_size; /* 0x00 */
@@ -524,7 +535,7 @@ void update_path_fire_particle(Particle *part) {
     int count;
     unused = *pos;
     data->distance += data->speed;
-    path_sample_at_distance(data->path, &point, &along, pos, data->distance, data->spacing);
+    path_sample_at_distance(data->distance, data->spacing, (void *)data->path, &point, &along, pos);
     if (FastDecTimer(&part->timer)) {
         KillPart(part);
         return;
@@ -533,7 +544,7 @@ void update_path_fire_particle(Particle *part) {
         float timer = IntToFloat(part->timer);
         part->color = PackColorRGBA(0.7f, 0.7f, 0.7f, timer * 0.08f / ((float)scale_ticks(30) * 0.25f));
     }
-    count = coll_sphere_mobys(0.15f, pos, COLL_BOTH_SIDES, data->owner, 0);
+    count = coll_sphere_mobys(pos, 0.15f, COLL_BOTH_SIDES, data->owner, 0);
     place = *pos;
     SendRadialMessageToMobys(data->owner, (void *)&place, coll_sphere_moby_hits, count, 0,
                              HIT_FROM_BLAST | HIT_HURTS_HERO, 2, 1, 2.0f, 1.0f, 1.0f);
@@ -564,14 +575,12 @@ typedef struct JointTailParticle {
 
 #define TAIL_LENGTH 0.0625f
 
-JointTailParticle *create_part_v(s32) __asm__("func_00218928");
-
 /* Type 55: a short line that a joint of a moby drags behind it.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/rendering_002712b8.c, FUN_L00_002725d8. */
 JointTailParticle *spawn_joint_tail_particle(Moby *moby, u8 *joint, s32 color, s32 end_color, f32 width,
                                              f32 end_width) {
-    JointTailParticle *part = create_part_v(PART_TYPE_JOINT_TAIL);
+    JointTailParticle *part = create_part(PART_TYPE_JOINT_TAIL);
     end_color++;
     end_color--;
     if (part) {
@@ -864,7 +873,6 @@ void update_timed_sprite_particle(Particle *part) {
     }
 }
 
-
 typedef struct FadingGlowData {
     Vec4f vel; /* 0x00 */
     Vec3f hero_offset; /* 0x10 */
@@ -1055,6 +1063,8 @@ void update_dot_particle(Particle *part) {
         part->color = (color & PART_RGB) | (alpha << 24);
     }
 }
+
+/* ---- Types 64 to 72: embers, splats and footprints ---- */
 
 typedef struct EmberData {
     Vec4 vel; /* 0x00 */
@@ -1344,7 +1354,7 @@ unsigned char *spawn_orbit_trail_particle(float yaw, float angle, int moby, void
     return (unsigned char *)part;
 }
 
-extern int count_down_top_byte_q(void *, int) __asm__("func_L00_0025A468");
+/* KEPT: other argument types. */
 extern char *spawn_orbit_trail_particle_r(float, void *, void *, float, int, int, int,
                                           void *) __asm__("func_L00_00275248");
 
@@ -1359,7 +1369,7 @@ void update_orbit_trail_particle(char *m) {
     float zero;
     float yaw, turn, angle;
     if (data->kind == ORBIT_TAIL) {
-        if (count_down_top_byte_q(part->color, data->alpha_step)) {
+        if (count_down_top_byte(part->color, data->alpha_step)) {
             KillPart(m);
             return;
         }
@@ -1372,7 +1382,7 @@ void update_orbit_trail_particle(char *m) {
         FastVecAdd(part->pos, &data->moby->pos, work);
         return;
     }
-    if (FastDecTimer(&part->timer) || (part->timer < scale_ticks(10) && count_down_top_byte_q(part->color, 16))) {
+    if (FastDecTimer(&part->timer) || (part->timer < scale_ticks(10) && count_down_top_byte(part->color, 16))) {
         KillPart(m);
         return;
     }
@@ -1664,6 +1674,8 @@ void update_morph_spark_particle(Particle *part) {
     }
 }
 
+/* ---- Types 73 to 80: rain, snow, dust and trails of ships ---- */
+
 extern float particle_drift[];
 extern float particle_clearance MACRO_ADDR;
 extern float particle_min_ground MACRO_ADDR;
@@ -1723,7 +1735,6 @@ void update_weather_particle(Particle *part) {
     vel->f[3] = ground + particle_clearance;
 }
 
-
 /* Type 74: as type 4 (update_growing_spark_particle), but it moves along with a moby. */
 void update_spark_on_moby_particle(Particle *part) {
     MobySparkData *data = (MobySparkData *)part->data;
@@ -1768,8 +1779,6 @@ void update_spark_on_moby_particle(Particle *part) {
     }
 }
 
-extern int count_down_top_byte_r(void *, int) __asm__("func_L00_0025A468");
-
 typedef struct DustData {
     f32 vel[3]; /* 0x00 */
     u8 pad_0C[6];
@@ -1799,7 +1808,7 @@ void update_dust_particle(Particle *part) {
             part->size = 15000.0f;
         }
     } else {
-        if (count_down_top_byte_r(&part->color, data->alpha_step) != 0) {
+        if (count_down_top_byte(&part->color, data->alpha_step) != 0) {
             *(int *)&part->size = 0;
             KillPart(part);
         }
@@ -1809,7 +1818,7 @@ void update_dust_particle(Particle *part) {
 extern void *timed_fading_particle_alpha_step SDATA(timed_fading_particle_alpha_step);
 /* Type 76: loses a fixed alpha each frame of its time. */
 void update_timed_fading_particle(Particle *part) {
-    count_down_top_byte(&part->color, timed_fading_particle_alpha_step);
+    count_down_top_byte(&part->color, (int)timed_fading_particle_alpha_step);
     if (FastDecTimer(&part->timer) != 0) {
         KillPart(part);
     }
@@ -1992,6 +2001,9 @@ void update_jet_trail_particle(char *m) {
 }
 
 LINKER_REMNANT("asm/overlays", func_L00_00276EB0);
+
+/* ---- Miscellaneous animations ---- */
+
 #define MISC_ANIMATIONS 20
 
 typedef struct {

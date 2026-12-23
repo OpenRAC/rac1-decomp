@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void spawn_rain_drop(void *, int, void *, float);
+extern void spawn_rain_drop(void *, int, float, void *);
 
 #endif /* OVERLAYS_SHARED_SPAN_PARTICLE_H */

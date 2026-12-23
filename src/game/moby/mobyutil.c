@@ -355,7 +355,7 @@ extern float blaster_damage_by_weight[HIT_WEIGHTS] SDATA(blaster_damage_by_weigh
 extern unsigned char hit_response_table[][HIT_WEIGHTS]; /* HitResponse for each HitRow */
 extern float hit_push_scales[][8]; /* for each weight, by HitMessage.kind */
 extern unsigned char hero_globals_base[];
-extern Hero g_hero_v __asm__("D_0013F450");
+extern Hero g_hero;
 extern MobyTargetInfo *get_moby_target_info(Moby *);
 extern Knockback *get_moby_knockback(Moby *);
 
@@ -420,7 +420,7 @@ int compute_hit_response(Moby *m, HitMessage *hit, MobyTargetInfo *info, unsigne
         source_class = (u16)hit->source_class;
         hit->push.f[3] = HIT_PUSH_MARK;
         if (source_class == MOBY_CLASS_WRENCH) {
-            Hero *hero = &g_hero_v;
+            Hero *hero = &g_hero;
 
             away.x = FastCos(fast_arc_tan(m->pos.x - hero->motion.pos.f[0], m->pos.y - hero->motion.pos.f[1]));
             away.y = FastSin(fast_arc_tan(m->pos.x - hero->motion.pos.f[0], m->pos.y - hero->motion.pos.f[1]));
@@ -618,7 +618,7 @@ LINKER_REMNANT("asm/remnants/text", func_00214D80);
 /* Moves a value to a goal with a velocity that gains `accel` a frame up to max_speed, and brakes by `braking` in time
    to stop there. Returns what it moved by. KEPT: both absolute values of a test in variables of their own, so the calls
    stay in order. */
-float ApproachWithVelocity(float *value, float *velocity, float goal, float accel, float braking, float max_speed) {
+float ApproachWithVelocity(float *value, float goal, float *velocity, float accel, float braking, float max_speed) {
     float way = goal - *value;
 
     /* Not when it goes the wrong way, or is there. */
@@ -664,9 +664,6 @@ float ApproachWithVelocity(float *value, float *velocity, float goal, float acce
 
 LINKER_REMNANT("asm/remnants/text", func_00214F50);
 
-/* KEPT: the length as a float argument after the pointers. */
-extern void fast_vec_normalize_r(f32 *, f32 *, f32) __asm__("func_001F9DC0");
-
 /* Gives the three columns of a matrix (rows of 4 floats) length 1.
    KEPT: loops that count down and go on by pointer.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -701,7 +698,7 @@ void normalize_vector_triplet(f32 *matrix) {
             *dst = value;
             dst++;
         } while (count >= 0);
-        fast_vec_normalize_r(column.values, column.values, 1.0f);
+        fast_vec_normalize(column.values, column.values, 1.0f);
         dst = (f32 *)((u8 *)base + offset);
         src = column.values;
         count = 2;
@@ -1047,7 +1044,7 @@ LINKER_REMNANT("asm/remnants/text", func_00215CA0);
 /* Where something is on a path: at t = 2.5 halfway between points 2 and 3. Also its rotation, from the directions of
    this piece and the next, with the w of the points as roll, unless flags has PATH_NO_ROTATION. A path that does not go
    round (loops = 0) ends at its last point. */
-void sample_camera_path(LevelPath *path, int loops, void *pos, float *rot, int flags, float t) {
+void sample_camera_path(float t, LevelPath *path, int loops, void *pos, float *rot, int flags) {
     Vec4A from;
     Vec4A to;
     Vec4A after;

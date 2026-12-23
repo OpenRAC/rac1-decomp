@@ -7,6 +7,7 @@
 #include "asm_functions/executable.h"
 #include "core/mpeg/csc.h"
 #include "structs/dma_regs.h"
+#include "core/libc/sprintf.h"
 
 /*
  * core_text object 0x125630-0x12A2F0. Boundaries are retail's linker fill
@@ -21,13 +22,23 @@
  * instructions). Built with Sony's 2.9-ee like the rest of libmpeg.
  *
  * Used only by demux.c and csc.c.
+ *
+ * In this file, in order:
+ *   Prediction of a macroblock: _motionComp0
+ *   Slices, macroblocks and motion vectors: ipu_set_mpeg1
+ *   The IPU: commands and bits: send_ipu_command
+ *   Headers: next_start_code
+ *   Pictures: decoding, and choosing buffers: mpeg_dec_picture
+ *   Pictures: copying them out: _cpr8
  */
 
-extern void _errMessage(void *, char *, int);
+extern void _errMessage(struct MpegDecoder *decoder, char *fmt, int code);
 extern void _getAllRefs(struct MpegDecoder *decoder, int bx, int by, int mb_type, int motion_type, int pmv[2][2][2],
                         int mvfs[2][2], int *dmvector);
 extern void dma_ref_image(void *);
 extern char str_mpeg_invalid_motion_type[];
+
+/* ---- Prediction of a macroblock ---- */
 
 /* Gets one macroblock ready for _doMC: starts the DMA of the pieces of the reference pictures it needs (an intra one
    needs none) and notes where it goes in the picture. Returns 0 for a bad motion type. */
@@ -85,9 +96,7 @@ int _motionComp0(void *decoder_arg, int mbAddr, int mbInc, int mbType, int motio
 extern char str_mpeg_invalid_motion_type_a[];
 extern char str_mpeg_invalid_motion_type_b[];
 extern char str_mpeg_invalid_motion_type_c[];
-extern void _errMessage_r(struct MpegDecoder *decoder, char *fmt, int code) __asm__("func_0012C430");
-extern void dualPrimeVector_r(struct MpegDecoder *decoder, int dmv[2][2], int *dmvector, int mvx,
-                              int mvy) __asm__("func_001275C0");
+extern void dualPrimeVector(void *, int DMV[][2], int *, int, int);
 extern void _getRef0(struct MpegDecoder *decoder, struct MpegRefImage *ref, int sfield, int dfield, int yofs, int h,
                      int bx, int by, int dx, int dy, int fieldpred, int avg);
 
@@ -119,13 +128,13 @@ void _getAllRefs(struct MpegDecoder *decoder, int bx, int by, int mb_type, int m
                 _getRef0(decoder, decoder->ref_images[0], mvfs[1][0], 1, 0, 8, bx, by, pmv[1][0][0], pmv[1][0][1] >> 1,
                          same, 0);
             } else if (motion_type == 3) {
-                dualPrimeVector_r(decoder, dmv, dmvector, pmv[0][0][0], pmv[0][0][1] >> 1);
+                dualPrimeVector(decoder, dmv, dmvector, pmv[0][0][0], pmv[0][0][1] >> 1);
                 _getRef0(decoder, decoder->ref_images[0], 0, 0, 0, 8, bx, by, pmv[0][0][0], pmv[0][0][1] >> 1, same, 0);
                 _getRef0(decoder, decoder->ref_images[0], 1, 0, 0, 8, bx, by, dmv[0][0], dmv[0][1], same, one);
                 _getRef0(decoder, decoder->ref_images[0], 1, 1, 0, 8, bx, by, pmv[0][0][0], pmv[0][0][1] >> 1, same, 0);
                 _getRef0(decoder, decoder->ref_images[0], 0, 1, 0, 8, bx, by, dmv[1][0], dmv[1][1], same, one);
             } else {
-                _errMessage_r(decoder, str_mpeg_invalid_motion_type_a, motion_type);
+                _errMessage(decoder, str_mpeg_invalid_motion_type_a, motion_type);
             }
         } else {
             currentfield = decoder->picture_structure == MPEG_BOTTOM_FIELD;
@@ -148,11 +157,11 @@ void _getAllRefs(struct MpegDecoder *decoder, int bx, int by, int mb_type, int m
                 _getRef0(decoder, refs[same][mvfs[1][0]], 0, 0, 8, 8, bx, by, pmv[1][0][0], pmv[1][0][1], 0, 0);
             } else if (motion_type == 3) {
                 same = decoder->second_field ? motion_type - 2 : 0;
-                dualPrimeVector_r(decoder, dmv, dmvector, pmv[0][0][0], pmv[0][0][1]);
+                dualPrimeVector(decoder, dmv, dmvector, pmv[0][0][0], pmv[0][0][1]);
                 _getRef0(decoder, refs[0][currentfield], 0, 0, 0, 16, bx, by, pmv[0][0][0], pmv[0][0][1], 0, 0);
                 _getRef0(decoder, refs[same][!currentfield], 0, 0, 0, 16, bx, by, dmv[0][0], dmv[0][1], 0, 1);
             } else {
-                _errMessage_r(decoder, str_mpeg_invalid_motion_type_b, motion_type);
+                _errMessage(decoder, str_mpeg_invalid_motion_type_b, motion_type);
             }
         }
         avg = 1;
@@ -178,7 +187,7 @@ void _getAllRefs(struct MpegDecoder *decoder, int bx, int by, int mb_type, int m
             _getRef0(decoder, mvfs[1][1] ? decoder->ref_images[9] : decoder->ref_images[5], 0, 0, 8, 8, bx, by,
                      pmv[1][1][0], pmv[1][1][1], 0, avg);
         } else {
-            _errMessage_r(decoder, str_mpeg_invalid_motion_type_c, motion_type);
+            _errMessage(decoder, str_mpeg_invalid_motion_type_c, motion_type);
         }
     }
 }
@@ -299,11 +308,9 @@ void _getRef0(struct MpegDecoder *decoder, struct MpegRefImage *ref, int sfield,
 
 extern char intra_skip_mb_error_message[];
 
-void func_001263A8_r(void *, int idx) __asm__("func_001263A8");
-
 /* _doMC: finishes the macroblock in buffer IDX: copies its predictions from the older pictures, then writes it to the
    picture: the IPU's blocks alone (intra), the prediction alone (skipped), or both added together. */
-void func_001263A8_r(void *decoder_arg, int idx) {
+void _doMC(void *decoder_arg, int idx) {
     struct MpegDecoder *decoder = (struct MpegDecoder *)decoder_arg;
     int i;
 
@@ -360,6 +367,8 @@ ASM_FUNC("asm/handwritten/core_text", func_001271A0);
 ASM_FUNC("asm/handwritten/core_text", func_001272B8);
 
 ASM_FUNC("asm/handwritten/core_text", func_00127318);
+
+/* ---- Slices, macroblocks and motion vectors ---- */
 
 /* Sets the MPEG-1 bit of IPU_CTRL. */
 void ipu_set_mpeg1(int mpeg1) {
@@ -475,7 +484,6 @@ void dualPrimeVector(void *decoder_arg, int DMV[][2], int *dmvector, int mvx, in
 extern char str_mpeg_invalid_mb_addr_inc[];
 extern int _peepBit(void *, int);
 extern void _flushBuf(void *, int);
-extern void _errMessage(void *, char *, int);
 
 /* Reads macroblock_address_increment (with escapes and stuffing). Returns 1 on a bad code. */
 int mb_address_increment(void *decoder_arg) {
@@ -752,7 +760,7 @@ int _skipMB0(void *decoder_arg, int *pmv, int *motionType, int *mvfs, int *mbTyp
 extern char invalid_macroblock_type_error_message[];
 
 extern void motion_vector(void *, int *, int *, int, int, int, int, int);
-extern void motion_vectors_x(void *, int *, int *, int *, int, int, int, int, int, int, int) __asm__("func_00128270");
+extern void motion_vectors(void *, int PMV[][2][2], int *, int mvfs[][2], int, int, int, int, int, int, int);
 extern void receive_data_from_ipu(void *, int);
 extern void send_ipu_command(char *, unsigned int);
 
@@ -821,8 +829,8 @@ int _decMB0(void *decoder_arg, int *mbType, int *motionType, int *dctType, void 
     }
     if ((*mbType & MPEG_MB_FORWARD) || ((*mbType & MPEG_MB_INTRA) && decoder->concealment_motion_vectors != 0)) {
         if (decoder->is_mpeg2 != 0) {
-            motion_vectors_x(decoder, PMV, dmvector, mvfs_out, 0, motion_vector_count, mv_format,
-                             decoder->f_code_forward_h - 1, decoder->f_code_forward_v - 1, dual_prime, mvscale);
+            motion_vectors(decoder, PMV, dmvector, mvfs_out, 0, motion_vector_count, mv_format,
+                           decoder->f_code_forward_h - 1, decoder->f_code_forward_v - 1, dual_prime, mvscale);
         } else {
             forward_r_size = decoder->forward_f_code - 1;
             motion_vector(decoder, PMV, dmvector, forward_r_size, forward_r_size, 0, 0,
@@ -834,8 +842,8 @@ int _decMB0(void *decoder_arg, int *mbType, int *motionType, int *dctType, void 
     }
     if (*mbType & MPEG_MB_BACKWARD) {
         if (decoder->is_mpeg2 != 0) {
-            motion_vectors_x(decoder, PMV, dmvector, mvfs_out, 1, motion_vector_count, mv_format,
-                             decoder->f_code_backward_h - 1, decoder->f_code_backward_v - 1, 0, mvscale);
+            motion_vectors(decoder, PMV, dmvector, mvfs_out, 1, motion_vector_count, mv_format,
+                           decoder->f_code_backward_h - 1, decoder->f_code_backward_v - 1, 0, mvscale);
         } else {
             backward_r_size = decoder->backward_f_code - 1;
             motion_vector(decoder, PMV + 2, dmvector, backward_r_size, backward_r_size, 0, 0,
@@ -959,6 +967,8 @@ void motion_vector(void *decoder_arg, int *PMV, int *dmvector, int h_r_size, int
         dmvector[1] = mpeg_get_dmvector((int)decoder);
     }
 }
+
+/* ---- The IPU: commands and bits ---- */
 
 extern int IpuCommandTable[];
 
@@ -1133,6 +1143,8 @@ int _nextBit(void *decoder_arg, int n) {
     decoder->bit_buffer = wait_ipu_cmd_result(decoder);
     return result;
 }
+
+/* ---- Headers ---- */
 
 /* Skips to the byte boundary, then to the next start code prefix. */
 void next_start_code(void *decoder) {
@@ -1462,6 +1474,8 @@ void _copyrightExtension(void *decoder) {
     _nextBit(decoder, 22); /* copyright_number_3 */
 }
 
+/* ---- Pictures: decoding, and choosing buffers ---- */
+
 extern int _pictureData0(void *);
 extern char odd_field_picture_count_error_message[];
 extern char unknown_picture_structure_error_message[];
@@ -1645,7 +1659,6 @@ int mpeg_update_ref_image(void *decoder_arg, int second_field) {
 }
 
 extern char str_mpeg_buffer_too_small_fmt[];
-extern void sprintf_4(void *, char *, int, int) __asm__("func_00116248");
 extern void _Error(void *, void *);
 
 /* Does the picture REF_IMAGE fit the output limits of DECODER? With out_max_height set, its width and height must be
@@ -1665,11 +1678,13 @@ int _isOutSizeOK(void *decoder_arg, void *ref_image) {
         ok = decoder->out_max_size >= image->mb_width * image->mb_height;
     }
     if (ok == 0) {
-        sprintf_4(buf, str_mpeg_buffer_too_small_fmt, image->width, image->height);
+        sprintf(buf, str_mpeg_buffer_too_small_fmt, image->width, image->height);
         _Error(decoder_arg, buf);
     }
     return ok;
 }
+
+/* ---- Pictures: copying them out ---- */
 
 /* _cpr8 (libmpeg): copy a decoded picture to its destination with two
    DMA transfers (through the scratchpad) per column of macroblocks, per field (two

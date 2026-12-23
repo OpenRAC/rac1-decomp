@@ -43,12 +43,11 @@ extern void libc_memset(void *, int, int);
 
 extern void scePrintf();
 
-
 extern int mc_sema;
 
 extern int sceSifInitRpc(int);
 extern struct SifRpcClient mc_rpc_client;
-extern int mc_rpc_request;
+extern int mc_rpc_request[];
 extern char mc_rpc_result[];
 extern int sceSifBindRpc(void *, int, int);
 extern char mc_rpc_bind_error_message[];
@@ -102,7 +101,7 @@ int sce_mc_init(void) {
         for (i = 0x100000; i != 0; i--)
             ;
     }
-    r = sif_call_rpc(&mc_rpc_client, MC_RPC_INIT, 0, &mc_rpc_request, 0x30, mc_rpc_result, 0xC, 0, 0);
+    r = sif_call_rpc(&mc_rpc_client, MC_RPC_INIT, 0, (int)&mc_rpc_request[0], 0x30, (int)mc_rpc_result, 0xC, 0, 0);
     signal_semaphore(mc_sema);
     if (r < 0) {
         mc_rpc_client.server = 0;
@@ -123,7 +122,6 @@ int sce_mc_init(void) {
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_001238A8);
-
 
 /* The request of the RPC calls that take a path (open, getdir, delete). */
 struct McPathRequest {
@@ -161,7 +159,7 @@ int sce_mc_open(int port, int slot, int fname_, int mode) {
     fp->name[1023] = 0;
     fp->flags = mode;
     fp->slot = slot;
-    r = sif_call_rpc(cd, MC_RPC_OPEN, 1, fp, sizeof(struct McPathRequest), mc_rpc_result, 4, 0, 0);
+    r = sif_call_rpc(cd, MC_RPC_OPEN, 1, (int)fp, sizeof(struct McPathRequest), (int)mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = MC_RPC_OPEN;
     } else {
@@ -181,8 +179,6 @@ int sce_mc_mkdir(int port, int slot, int name) {
     return r;
 }
 
-extern int mc_rpc_request;
-
 /* sceMcClose: closes the open file FD. */
 int sce_mc_close(int fd) {
     struct SifRpcClient *cd = &mc_rpc_client;
@@ -194,8 +190,8 @@ int sce_mc_close(int fd) {
     if (poll_semaphore(mc_sema) < 0) {
         return -200;
     }
-    mc_rpc_request = fd;
-    r = sif_call_rpc(cd, MC_RPC_CLOSE, 1, &mc_rpc_request, 0x30, mc_rpc_result, 4, 0, 0);
+    mc_rpc_request[0] = fd;
+    r = sif_call_rpc(cd, MC_RPC_CLOSE, 1, (int)&mc_rpc_request[0], 0x30, (int)mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = MC_RPC_CLOSE;
     } else {
@@ -203,8 +199,6 @@ int sce_mc_close(int fd) {
     }
     return r;
 }
-
-extern int mc_rpc_request;
 
 /* sceMcSeek: moves the place of the open file FD to OFFSET from ORIGIN (start, current place or end). */
 int sce_mc_seek(int fd, int offset, int origin) {
@@ -218,11 +212,11 @@ int sce_mc_seek(int fd, int offset, int origin) {
     if (poll_semaphore(mc_sema) < 0) {
         return -200;
     }
-    buf = &mc_rpc_request;
+    buf = mc_rpc_request;
     buf[0] = fd;
     buf[4] = offset;
     buf[5] = origin;
-    r = sif_call_rpc(cd, MC_RPC_SEEK, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
+    r = sif_call_rpc(cd, MC_RPC_SEEK, 1, (int)buf, 0x30, (int)mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = MC_RPC_SEEK;
     } else {
@@ -266,7 +260,6 @@ void mc_read_fix_align(void *result) {
     }
 }
 
-extern int mc_rpc_request;
 extern char mc_rpc_end_data[];
 extern int sceSifWriteBackDCache(void *, int);
 extern void mc_read_fix_align(void *);
@@ -284,13 +277,13 @@ int sce_mc_read(int fd, void *buf, int nbyte) {
     if (poll_semaphore(mc_sema) < 0) {
         return -200;
     }
-    p = &mc_rpc_request;
+    p = mc_rpc_request;
     next = mc_rpc_end_data;
     p[0] = fd;
     p[7] = (int)next;
     sceSifWriteBackDCache((void *)(p[6] = (int)buf), p[3] = nbyte);
     sceSifWriteBackDCache(next, 0xC0);
-    r = sif_call_rpc(cd, MC_RPC_READ, 1, p, 0x30, mc_rpc_result, 4, mc_read_fix_align, next);
+    r = sif_call_rpc(cd, MC_RPC_READ, 1, (int)p, 0x30, (int)mc_rpc_result, 4, (int)mc_read_fix_align, (int)next);
     if (r == 0) {
         mc_current_func = MC_RPC_READ;
     } else {
@@ -310,6 +303,7 @@ struct McWriteReq {
     int reserved_1c;
     unsigned char data[16];
 };
+/* KEPT: as another type here. */
 extern struct McWriteReq mc_rpc_request_r __asm__("D_00159B80");
 
 /* sceMcWrite: copies the unaligned lead of the buffer into the request, sends RPC 6. Adapted from Lombyte's project
@@ -342,7 +336,8 @@ int sce_mc_write_buffer(int fd, unsigned char *buffer, int size) {
         mc_rpc_request_r.data[i] = buffer[i];
     }
     flush_cache(0);
-    rpc_result = sif_call_rpc(&mc_rpc_client, MC_RPC_WRITE, 1, &mc_rpc_request_r, 0x30, mc_rpc_result, 4, 0, 0);
+    rpc_result =
+        sif_call_rpc(&mc_rpc_client, MC_RPC_WRITE, 1, (int)&mc_rpc_request_r, 0x30, (int)mc_rpc_result, 4, 0, 0);
     if (rpc_result == 0) {
         mc_current_func = MC_RPC_WRITE;
     } else {
@@ -413,8 +408,6 @@ void mc_get_info_end(int result) {
         *mc_get_info_format_out = p->format;
 }
 
-extern int mc_rpc_request_a[] __asm__("D_00159B80");
-
 /* sceMcGetInfo: asks for the card's type, its free space and whether it is formatted, each only when its pointer is
    given. mc_get_info_end stores the answers. */
 int sce_mc_get_info(int port, int slot, int *type, int *free, int *format) {
@@ -429,30 +422,30 @@ int sce_mc_get_info(int port, int slot, int *type, int *free, int *format) {
     if (poll_semaphore(mc_sema) < 0) {
         return -200;
     }
-    mc_rpc_request_a[1] = port;
-    mc_rpc_request_a[2] = slot;
-    mc_rpc_request_a[7] = (int)mc_rpc_end_data;
+    mc_rpc_request[1] = port;
+    mc_rpc_request[2] = slot;
+    mc_rpc_request[7] = (int)mc_rpc_end_data;
     if (type != 0) {
-        mc_rpc_request_a[5] = 1;
+        mc_rpc_request[5] = 1;
     } else {
-        mc_rpc_request_a[5] = 0;
+        mc_rpc_request[5] = 0;
     }
     if (free != 0) {
-        mc_rpc_request_a[4] = 1;
+        mc_rpc_request[4] = 1;
     } else {
-        mc_rpc_request_a[4] = 0;
+        mc_rpc_request[4] = 0;
     }
     if (format != 0) {
-        mc_rpc_request_a[3] = 1;
+        mc_rpc_request[3] = 1;
     } else {
-        mc_rpc_request_a[3] = 0;
+        mc_rpc_request[3] = 0;
     }
     mc_get_info_type_out = type;
     mc_get_info_free_out = free;
     mc_get_info_format_out = format;
     sceSifWriteBackDCache(mc_rpc_end_data, 0xC0);
-    r = sif_call_rpc(&mc_rpc_client, MC_RPC_GET_INFO, 1, mc_rpc_request_a, 0x30, mc_rpc_result, 4, mc_get_info_end,
-                     mc_rpc_end_data);
+    r = sif_call_rpc(&mc_rpc_client, MC_RPC_GET_INFO, 1, (int)mc_rpc_request, 0x30, (int)mc_rpc_result, 4,
+                     (int)mc_get_info_end, (int)mc_rpc_end_data);
     if (r == 0) {
         mc_current_func = MC_RPC_GET_INFO;
     } else {
@@ -491,7 +484,7 @@ int sce_mc_get_dir(int port, int slot, char *name, int mode, int count, void *ta
     if (count >= 0) {
         sceSifWriteBackDCache(table, count << 6);
     }
-    r = sif_call_rpc(cd, MC_RPC_GET_DIR, 1, fp, sizeof(struct McPathRequest), mc_rpc_result, 4, 0, 0);
+    r = sif_call_rpc(cd, MC_RPC_GET_DIR, 1, (int)fp, sizeof(struct McPathRequest), (int)mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = MC_RPC_GET_DIR;
     } else {
@@ -514,10 +507,10 @@ int sce_mc_format(int port, int slot) {
     if (poll_semaphore(mc_sema) < 0) {
         return -200;
     }
-    buf = &mc_rpc_request;
+    buf = mc_rpc_request;
     buf[1] = port;
     buf[2] = slot;
-    r = sif_call_rpc(cd, MC_RPC_FORMAT, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
+    r = sif_call_rpc(cd, MC_RPC_FORMAT, 1, (int)buf, 0x30, (int)mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = MC_RPC_FORMAT;
     } else {
@@ -525,7 +518,6 @@ int sce_mc_format(int port, int slot) {
     }
     return r;
 }
-
 
 /* sceMcDelete: deletes file FNAME, or a directory when it is empty. */
 int sce_mc_delete(int port, int slot, char *fname) {
@@ -549,7 +541,7 @@ int sce_mc_delete(int port, int slot, char *fname) {
     fp->slot = slot;
     fp->name[1023] = 0;
     fp->flags = 0;
-    r = sif_call_rpc(cd, MC_RPC_DELETE, 1, fp, sizeof(struct McPathRequest), mc_rpc_result, 4, 0, 0);
+    r = sif_call_rpc(cd, MC_RPC_DELETE, 1, (int)fp, sizeof(struct McPathRequest), (int)mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = MC_RPC_DELETE;
     } else {
@@ -557,8 +549,6 @@ int sce_mc_delete(int port, int slot, char *fname) {
     }
     return r;
 }
-
-extern int mc_rpc_request;
 
 /* sceMcUnformat: takes the format of the card in PORT and SLOT away. */
 int sce_mc_unformat(int port, int slot) {
@@ -572,10 +562,10 @@ int sce_mc_unformat(int port, int slot) {
     if (poll_semaphore(mc_sema) < 0) {
         return -200;
     }
-    buf = &mc_rpc_request;
+    buf = mc_rpc_request;
     buf[1] = port;
     buf[2] = slot;
-    r = sif_call_rpc(cd, MC_RPC_UNFORMAT, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
+    r = sif_call_rpc(cd, MC_RPC_UNFORMAT, 1, (int)buf, 0x30, (int)mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = MC_RPC_UNFORMAT;
     } else {
@@ -589,8 +579,8 @@ extern int RpcReceiveData;
 
 /* sceDbcGetModVersion: the version of the DBC module on the IOP. */
 int sce_dbc_get_mod_version(void) {
-    sif_call_rpc(&dbc_rpc_client, DBC_RPC_GET_MOD_VERSION, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
-                 DBC_BUFFER_SIZE, 0, 0);
+    sif_call_rpc(&dbc_rpc_client, DBC_RPC_GET_MOD_VERSION, 0, (int)&RpcReceiveData, DBC_BUFFER_SIZE,
+                 (int)&RpcReceiveData, DBC_BUFFER_SIZE, 0, 0);
     return RpcReceiveData;
 }
 
@@ -659,8 +649,8 @@ int sceDbcSetWorkAddr(int address) {
     int *buf = &RpcReceiveData;
 
     buf[1] = address;
-    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_SET_WORK_ADDR, 0, buf, DBC_BUFFER_SIZE, buf, DBC_BUFFER_SIZE, 0, 0) >=
-        0) {
+    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_SET_WORK_ADDR, 0, (int)buf, DBC_BUFFER_SIZE, (int)buf, DBC_BUFFER_SIZE, 0,
+                     0) >= 0) {
         return RpcReceiveData;
     } else {
         debug_print_stub(dbc_set_work_address_rpc_error_message);
@@ -690,8 +680,8 @@ int sceDbcCreateSocket(void *socket, int data_a, int data_b) {
     for (i = 0; i < 0x10; i++) {
         namedst[i] = namesrc[i];
     }
-    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_CREATE_SOCKET, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
-                     DBC_BUFFER_SIZE, 0, 0) < 0) {
+    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_CREATE_SOCKET, 0, (int)&RpcReceiveData, DBC_BUFFER_SIZE,
+                     (int)&RpcReceiveData, DBC_BUFFER_SIZE, 0, 0) < 0) {
         debug_print_stub(socket_create_rpc_error_message);
         return 0;
     }
@@ -719,8 +709,8 @@ int sceDbcGetDepNumber(int socket) {
     }
     buf = &RpcReceiveData;
     buf[0] = socket;
-    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_GET_DEP_NUMBER, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
-                     DBC_BUFFER_SIZE, 0, 0) < 0) {
+    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_GET_DEP_NUMBER, 0, (int)&RpcReceiveData, DBC_BUFFER_SIZE,
+                     (int)&RpcReceiveData, DBC_BUFFER_SIZE, 0, 0) < 0) {
         debug_print_stub(dbc_get_dep_number_rpc_error_message);
         return 0;
     }
@@ -742,7 +732,8 @@ int sceDbcReceiveData(int socket, int command, int *size, char *data) {
     buf[0] = socket;
     buf[1] = command;
     buf[2] = *size;
-    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_RECEIVE_DATA, 0, buf, DBC_BUFFER_SIZE, buf, DBC_BUFFER_SIZE, 0, 0) < 0) {
+    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_RECEIVE_DATA, 0, (int)buf, DBC_BUFFER_SIZE, (int)buf, DBC_BUFFER_SIZE, 0,
+                     0) < 0) {
         debug_print_stub(dbc_receive_rpc_error_message);
         return 0;
     }

@@ -478,8 +478,6 @@ extern s32 vendor_exit_cutscene_ids_by_item[]; /* -1: no scene */
 extern s32 level_white_fade_level SDATA(level_white_fade_level);
 extern s32 vendor_exit_cutscene_local_offset_gp SDATA(vendor_exit_cutscene_local_offset_gp);
 
-extern float probe_ground_height_v(float, void *, s32) __asm__("func_00214358");
-
 /* Starts the scene in which Ratchet gets the item that he just bought. It is played in front of the vendor.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/00295100.c, FUN_L00_0029ad08. */
@@ -506,7 +504,7 @@ void start_vendor_exit_cutscene(void) {
     moby = vendor->moby;
     FastVecAdd(place, place, &moby->pos);
     vendor->scene_pos.f[2] += 2.0f;
-    vendor->scene_pos.f[2] = probe_ground_height_v(0.5f, place, 0);
+    vendor->scene_pos.f[2] = probe_ground_height(place, 0, 0.5f);
     clear_vector(&vendor->scene_rot);
     vendor->scene_rot.f[2] = FastAddRots(vendor->moby->rot.z, DEG(180));
     euler_rotation_basis(vendor->scene_axes, &vendor->scene_rot);
@@ -543,7 +541,6 @@ void start_vendor_exit_cutscene(void) {
     continue_audio_stream_if_ready();
 }
 extern short vendor_exit_hero_local_offset_gp;
-
 
 /* Puts the hero in front of the one who gave the item, after the scene of start_giver_scene. */
 void restore_hero_after_vendor_exit_cutscene(void) {
@@ -954,7 +951,6 @@ extern void initialize_vendor_selected_item_mobys();
 
 extern void restore_hero_after_vendor_exit_cutscene();
 
-
 /* The bolts that turn beside the prices: around two axes, in radians a tick. */
 #define BOLT_PITCH_SPEED -0.05f
 #define BOLT_YAW_SPEED 0.05f
@@ -1001,6 +997,8 @@ void update_vendor_menu(void) {
     u8 cut;
 
     switch (vendor_menu.step) {
+        /* The level goes on. Opening: the picture gets lighter and the doors open. Closing: the menu ends, or the
+           scene of the item that was bought starts. */
         case VENDOR_OPENING:
         case VENDOR_CLOSING:
             if (vendor_menu.is_portable == 0 || vendor_menu.step == VENDOR_CLOSING) {
@@ -1077,6 +1075,7 @@ void update_vendor_menu(void) {
                 update_game_frame_and_idle_counters();
             }
             break;
+        /* The level stands still. First what is on the screens, then the buttons, then opening and closing. */
         case VENDOR_OPEN:
             /* The file of the shopkeeper has come from the disc. */
             if (shopkeeper_active == 0 && *(s16 *)cd_read_active == 0 && shopkeeper_load_pending != 0) {
@@ -1248,6 +1247,8 @@ void update_vendor_menu(void) {
                         }
                     }
                 }
+                /* Cross starts to buy, Triangle closes the vendor. Then update_vendor_purchase goes on with what was
+                   started. */
                 if (PRESSED(PAD_YES) && SELECTED.locked == 0) {
                     vendor_menu.buy_step = VENDOR_BUY_START;
                     Moby_PlaySound(VENDOR_SOUND_ANSWER, 0, vendor_menu.moby);
@@ -1262,6 +1263,8 @@ void update_vendor_menu(void) {
 #if defined(VERSION_US) || defined(VERSION_PAL_V1)
             vendor_buttons_before = g_controller_state.pressed_unmasked;
 #endif
+            /* The doors need DOOR_DELAY frames, to open and to close. When they are shut, the camera and the memory
+               of the level come back. */
             if (l00_vendor_opening_countdown_active == 1) {
                 if (vendor_opening_countdown_frames == 0) {
                     l00_vendor_opening_countdown_active = 0;
@@ -1299,6 +1302,7 @@ void update_vendor_menu(void) {
             }
             update_hud_elements(1);
             break;
+        /* The scene of a new item. The level goes on, and the picture is dark at the end. */
         case VENDOR_GIVES_ITEM:
             reset_frame_counters();
             update_visible_resident_objects();

@@ -139,9 +139,6 @@ ASM_FUNC("asm/handwritten/core_text", func_00119678);
 LINKER_REMNANT("asm/remnants/core_text", func_00119710);
 
 extern int deci2_open_workspace;
-/* Deci2Call (syscall 0x7C) returns the result. The declaration in asm_functions/executable.h says
-   void, hence the alias. */
-extern int Deci2Call_ret(int, void *) __asm__("func_00118E90");
 
 /* sceDeci2Open: opens a DECI2 socket for PROTOCOL; HANDLER gets its events with OPT. Returns the socket. */
 int sceDeci2Open(unsigned short protocol, void *opt, void *handler) {
@@ -151,7 +148,7 @@ int sceDeci2Open(unsigned short protocol, void *opt, void *handler) {
     buf[1] = (unsigned int)opt;
     buf[2] = (unsigned int)handler;
     buf[3] = (unsigned int)&deci2_open_workspace | UNCACHED_SEGMENT;
-    return Deci2Call_ret(1, buf);
+    return Deci2Call(1, buf);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_00119760);

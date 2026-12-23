@@ -16,7 +16,7 @@
 #include "core/libc/printf_rand.h"
 #include "structs/moby.h"
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
 extern unsigned char *novalis_part_type10_textures[];
 
@@ -27,7 +27,7 @@ void spawn_blue_shift_particle(char *pos, char *vel) {
         BlueShiftData *data = (BlueShiftData *)part->data;
         qcopy(&part->pos, pos);
         part->color = PackColorRGBA(0.425f, 0.425f, 0.225f, 1.0f);
-        part->draw_range = truncate_float_to_s32_r(8.0f) - 96;
+        part->draw_range = truncate_float_to_s32(8.0f) - 96;
         part->shape = 0;
         part->blend = PART_ADDS;
         part->size = random_float_between(60900.0f, 90300.0f);
@@ -56,7 +56,7 @@ char *spawn_attached_particle(int spin_speed, Moby *moby) {
         part->pos.f[1] += randf_sym(0.0f, 0.03f);
         part->pos.f[2] += randf_sym(0.0f, 0.03f);
         part->color = -1;
-        value = truncate_float_to_s32_r(4.0f);
+        value = truncate_float_to_s32(4.0f);
         part->draw_range = value - 96;
         part->shape = 0;
         part->blend = PART_ADDS;
@@ -79,7 +79,6 @@ char *spawn_attached_particle(int spin_speed, Moby *moby) {
 }
 
 extern char *novalis_part_type41_textures[];
-extern int truncate_float_to_s32(float);
 
 /* Type 41: one of the pictures of digits, to show something while debugging. `timer` -1 stays. With a `blend`
    of 255 the lowest bit of `layer` says how it is drawn: 1 adds, 0 blends.
@@ -112,8 +111,6 @@ char *spawn_number_particle(float size, void *pos, int moby, int digit, int colo
     }
     return (char *)part;
 }
-
-extern int truncate_float_to_s32(float);
 
 extern unsigned char *novalis_part_type52_textures;
 
@@ -150,7 +147,7 @@ unsigned char *spawn_spark_on_moby_particle(Moby *moby, char *pos, float *vel, M
     Particle *part = (Particle *)create_part(PART_TYPE_SPARK_ON_MOBY);
     if (part) {
         MobySparkData *data;
-        part->draw_range = truncate_float_to_s32_r(4.0f) - 96;
+        part->draw_range = truncate_float_to_s32(4.0f) - 96;
         if (adds)
             part->blend = PART_ADDS;
         else
@@ -364,8 +361,6 @@ void evaluate_cubic_hermite_segment(float t, void *out, void *start, void *end, 
 }
 #define CURVE_STEP 0.05f /* of t, to measure a piece */
 
-int resolve_path_node_index_v(PathWalk *walk, int number) __asm__("func_L01_0028C5F0");
-
 /* Measures the curve of every piece of a path into the w of its point, and returns the whole length. `show` draws the
    points and the curve with numbers.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -403,7 +398,7 @@ float compute_sampled_spline_path_lengths(float tension, float bias, PathWalk *w
             spawn_number_particle(1.0f, &point, (int)moby, i % 15 + 2, 0x80108010, 127, -1, 255);
         }
         t = CURVE_STEP;
-        next = resolve_path_node_index_v(walk, i + 1);
+        next = resolve_path_node_index(walk, i + 1);
         length = 0.0f;
         next_point.q = *(VecQuad *)&walk->path->points[next];
         walk->point = i;

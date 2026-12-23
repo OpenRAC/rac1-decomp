@@ -21,6 +21,7 @@ void draw_freeze_message_box(void) {
 
     SetupGifPaging(0);
     switch (mode_freeze_info.reason) {
+        /* Two parts of one text, with the turning icon between them. */
         case FREEZE_SAVE_ICON: {
             f32 alpha;
 
@@ -72,10 +73,11 @@ void draw_freeze_message_box(void) {
                 pos = (f32)(middle << 4);
                 angle = (f32)(game_frame_counter % 55) * -DEG(360) / 55.0f;
                 draw_rotated_sprite(4096.0f, pos, pivot, pivot, angle, 64, 64,
-                                    GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)));
+                                    (long)GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)));
             }
             break;
         }
+        /* Which text and which answers go with the question. */
         case FREEZE_CARD: {
             char *text;
             s32 left;
@@ -205,6 +207,7 @@ void draw_freeze_message_box(void) {
                                           FONT_WINDOW_CENTER_X | FONT_WINDOW_MEASURE});
             break;
         }
+        /* The text and the answers of the step. */
         case FREEZE_VIDEO_MODE: {
             FontWindow box;
             s32 text_colour;
@@ -243,6 +246,8 @@ void draw_freeze_message_box(void) {
             }
             break;
         }
+        /* The box grows, then its text gets its colour. A small box asks whether to quit; the large one after the
+           last lap tells the place, the time and the score. */
         case FREEZE_RACE: {
             char line[64];
             s32 pulse;
@@ -353,10 +358,12 @@ void draw_freeze_message_box(void) {
             }
             break;
         }
+        /* Only the title. */
         case FREEZE_TITLE_ONLY:
             draw_outlined_rect(100, 160, 176, 336, box_pulse_colour());
             FontPrintCenter(256, 122, MESSAGE_TITLE_COLOUR, mode_freeze_info.title, -1);
             break;
+        /* The title and two lines. */
         default: {
             s32 pulse;
 

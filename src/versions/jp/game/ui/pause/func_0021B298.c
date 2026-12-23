@@ -1,8 +1,9 @@
-extern void func_J_001F81F8(void);
+#include "versions/jp.h"
+extern void FontPrintWindow_jp(void);
 #undef DRAW_LABEL
-#define DRAW_LABEL(colour, text)                                                                                       \
-    ((void (*)(void *, long, char *, long, long, unsigned char *))func_J_001F81F8)(&window, colour, text, -1, texture, \
-                                                                                   glyphs)
+#define DRAW_LABEL(colour, text)                                                                                 \
+    ((void (*)(void *, long, char *, long, long, unsigned char *))FontPrintWindow_jp)(&window, colour, text, -1, \
+                                                                                      texture, glyphs)
 
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 int draw_menu_label(MenuScreen *screen) {

@@ -4,6 +4,10 @@
 /* Functions defined in src/callees.c. */
 
 #include "common.h"
+#include "structs/vector.h"
+
+struct Moby;
+struct VoiceDefinition;
 
 extern int libc_memcmp();
 extern void set_alarm(int, void *, int);
@@ -11,7 +15,7 @@ extern int get_thread_id(void);
 extern void delete_semaphore(int);
 extern void set_osd_config_param(void *);
 extern void get_osd_config_param(void *);
-extern int sce_sif_get_reg(int);
+extern unsigned int sce_sif_get_reg(unsigned int);
 extern int get_memory_size(void);
 extern int libc_glue_sbrk();
 extern void osd_set_syscall(int, int);
@@ -50,7 +54,7 @@ extern void get_moby_joint_places_in_model(void *, int, void *, void *);
 extern void get_moby_joint_matrices(void *, int, int *, void *);
 extern void MobyAnimProc(int, int);
 extern void initialize_menu_stream_buffers(int);
-extern void sound_update(void);
-extern int allocate_voice_slot(void *, int, int, int, int);
+extern s32 sound_update(void);
+extern int allocate_voice_slot(struct VoiceDefinition *, unsigned int, struct Moby *, Vec4f *, int);
 
 #endif /* CALLEES_H */

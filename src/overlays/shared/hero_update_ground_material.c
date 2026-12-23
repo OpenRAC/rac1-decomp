@@ -203,7 +203,6 @@ void l01_check_ledge_grab(void) {
 #undef coll_hit_result
 }
 
-
 /* Adds to v an xy offset of length 2r in direction ang. */
 static inline void circle_offset(Vec4 *v, f32 ang, f32 r) {
     r += r;
@@ -286,8 +285,6 @@ s32 l01_hero_check_damage(s32 arg) {
 extern f32 frame_scale MACRO_ADDR;
 extern f32 g_frame_scale_sq MACRO_ADDR;
 
-f32 ApproachValue_v(f32, f32, f32 *) __asm__("func_00214D28");
-
 /* Sets how large the hero's collision capsule should be, by body and by what they do, and eases to it: 0.2 lower at
    the bottom while falling, cut off at the top while crouching, without height while swimming. Not while a wall is
    nearer than half the radius, so that it does not grow into the wall (assumed).
@@ -301,7 +298,6 @@ void l01_update_hero_collision_capsule_dimensions(void){
 }
 
 extern HeroSpeedStep novalis_hero_speed_steps[];
-extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 
 /* Sets target_speed from how far the stick is pushed: the speed of the walk or of the run (HeroSpeedStep). Wading is
    a fifth slower, but 2.5 units a second at least.

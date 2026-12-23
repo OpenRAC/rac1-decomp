@@ -63,7 +63,7 @@ extern Moby *moby_array_start MACRO_ADDR;
         MobyBlendAnimation((moby), (anim), frame, ticks); \
     }
 
-/* ---- Clank */
+/* ---- Clank ---- */
 
 /* Vars of Clank */
 typedef struct ClankTriggerVars {
@@ -136,7 +136,7 @@ void clank_cutscene_trigger_update(Moby *moby) {
     }
 }
 
-/* ---- Hints */
+/* ---- Hints ---- */
 
 /* Vars of the moby with the hints. Cuboids are places in the cuboids of the level. */
 typedef struct VeldinHintVars {
@@ -147,7 +147,6 @@ typedef struct VeldinHintVars {
     s32 interrupt_cuboid; /* 0x10 */
     s32 nanotech_crates[4]; /* 0x14 places in moby_array_start, -1 none */
 } VeldinHintVars;
-
 
 /* The Helpdesk hints of Veldin. Each is asked for until its row of help_records shows that it was played: the
    welcome at once, and in cuboids of their own how to stop a message, the Comet-Strike and the Hyper-Strike (only if
@@ -233,7 +232,7 @@ void help_hints_update_l00(Moby *moby) {
     } while (--i >= 0);
 }
 
-/* ---- Robots */
+/* ---- Robots ---- */
 
 /* Vars of a robot */
 typedef struct VeldinRobotVars {
@@ -314,8 +313,8 @@ extern void update_veldin_robot_damage_and_targeting(void *);
 extern int truncate_float_to_s32(float);
 
 /* KEPT: these two have another order of arguments than the shared prototypes; it shows in the code. */
-extern float SteerAngleWithVelocity_v(void *, float, void *, float, float, float) __asm__("func_L00_0025CE58");
 
+/* KEPT: the arguments in another order. */
 extern float ApproachWithVelocity_v(float, float, float, float, float *, float *) __asm__("func_00214D88");
 
 extern void update_veldin_robot_effects(Moby *);
@@ -392,9 +391,9 @@ void veldin_robot_enemy_update(Moby *moby) {
             step = 0.0f;
             path = level_paths[vars->walk_path];
             qcopy(&delta, &path->points[vars->point]);
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(delta.f[0] - moby->pos.x, delta.f[1] - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq * ROBOT_TURN_SPEED,
-                                     g_frame_time_sq * ROBOT_TURN_SPEED, g_frame_time * ROBOT_TURN_SPEED);
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(delta.f[0] - moby->pos.x, delta.f[1] - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * ROBOT_TURN_SPEED,
+                                   g_frame_time_sq * ROBOT_TURN_SPEED, g_frame_time * ROBOT_TURN_SPEED);
             FastVecSub(&end, &delta, &moby->pos);
             ApproachWithVelocity_v(fast_vec_dist(&moby->pos, &path->points[path->count - 1]), g_frame_time_sq * 8.0f,
                                    g_frame_time_sq * 16.0f, g_frame_time * 12.0f, &step, &vars->speed);
@@ -409,9 +408,9 @@ void veldin_robot_enemy_update(Moby *moby) {
             FastVecAdd(&moby->pos, &moby->pos, &end);
             break;
         case ROBOT_LOOKS:
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq * ROBOT_TURN_SPEED,
-                                     g_frame_time_sq * ROBOT_TURN_SPEED, g_frame_time * ROBOT_TURN_SPEED);
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * ROBOT_TURN_SPEED,
+                                   g_frame_time_sq * ROBOT_TURN_SPEED, g_frame_time * ROBOT_TURN_SPEED);
             if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 20.0f) {
                 BLEND_TO(moby, ROBOT_ANIM_SEES, 0, scale_ticks(20));
             } else if (moby->anim_flags & MOBY_ANIM_LOOPED) {
@@ -423,9 +422,9 @@ void veldin_robot_enemy_update(Moby *moby) {
             }
             break;
         case ROBOT_AIMS:
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq * ROBOT_TURN_SPEED,
-                                     g_frame_time_sq * ROBOT_TURN_SPEED, g_frame_time * ROBOT_TURN_SPEED);
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * ROBOT_TURN_SPEED,
+                                   g_frame_time_sq * ROBOT_TURN_SPEED, g_frame_time * ROBOT_TURN_SPEED);
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 vars->loops = 0;
                 moby->state = ROBOT_FIRES;
@@ -442,8 +441,8 @@ void veldin_robot_enemy_update(Moby *moby) {
             } else {
                 yaw = FastSubRots(yaw, veldin1_robot_beam_sweep_angle);
             }
-            SteerAngleWithVelocity_v(&moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(90),
-                                     g_frame_time_sq * DEG(90), g_frame_time * ROBOT_TURN_SPEED);
+            SteerAngleWithVelocity(&moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(90),
+                                   g_frame_time_sq * DEG(90), g_frame_time * ROBOT_TURN_SPEED);
             get_moby_joint_matrix_in_level(moby, 0, joint);
             qcopy(&delta, &moby->rot_row0);
             delta.f[2] = 0.0f;
@@ -467,11 +466,11 @@ void veldin_robot_enemy_update(Moby *moby) {
             }
             qcopy(&middle, &moby->pos);
             middle.f[2] += 0.5f;
-            if (coll_line(&joint[3], &middle, 0, (int)moby, (int)&hit) != 0 && is_on != 0 &&
+            if (coll_line(&joint[3], &middle, 0, moby, &hit) != 0 && is_on != 0 &&
                 coll_hit_result.moby == (s32)g_hero.moby) {
                 ROBOT_STOPS_BEAM(moby, ROBOT_ANIM_CHEER);
             }
-            if (coll_line(&joint[3], &end, 0, (int)moby, (int)&hit) != 0) {
+            if (coll_line(&joint[3], &end, 0, moby, &hit) != 0) {
                 qcopy(&end, &coll_hit_result.point);
                 if (is_on != 0 && coll_hit_result.moby == (s32)g_hero.moby) {
                     ROBOT_STOPS_BEAM(moby, ROBOT_ANIM_CHEER);
@@ -487,9 +486,9 @@ void veldin_robot_enemy_update(Moby *moby) {
             break;
         }
         case ROBOT_RESTS:
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq * ROBOT_TURN_SPEED,
-                                     g_frame_time_sq * ROBOT_TURN_SPEED, g_frame_time * ROBOT_TURN_SPEED);
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * ROBOT_TURN_SPEED,
+                                   g_frame_time_sq * ROBOT_TURN_SPEED, g_frame_time * ROBOT_TURN_SPEED);
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = ROBOT_LOOKS;
                 BLEND_TO(moby, ROBOT_ANIM_STAND, 0, scale_ticks(10));
@@ -516,8 +515,6 @@ void veldin_robot_enemy_update(Moby *moby) {
     update_veldin_robot_effects(moby);
 }
 
-/* KEPT: the order of the arguments, as above. */
-extern int FindNearestTargetMoby_v(void *, float, void *) __asm__("func_L00_00260D30");
 extern float veldin1_robot_target_range SDATA(veldin1_robot_target_range);
 extern float veldin_robot_knockback_gravity_gp SDATA(veldin_robot_knockback_gravity_gp);
 extern float veldin_robot_knockback_xy_speed_step_gp SDATA(veldin_robot_knockback_xy_speed_step_gp);
@@ -606,7 +603,7 @@ void update_veldin_robot_damage_and_targeting(void *robot) {
         if (vars->angry_timer != 0) {
             range = ROBOT_ANGRY_SIGHT;
         }
-        if (FindNearestTargetMoby_v(m, range, &vars->lock) != LOCK_NONE &&
+        if (FindNearestTargetMoby(m, range, &vars->lock) != LOCK_NONE &&
             range < vec_distance_xy(&m->pos, &vars->lock)) {
             vars->lock.result = LOCK_NONE;
         }
@@ -631,7 +628,7 @@ void update_veldin_robot_damage_and_targeting(void *robot) {
     }
 }
 
-extern void draw_veldin_robot_effect_quad_r(void) __asm__("func_L00_002E3128");
+extern void draw_veldin_robot_effect_quad(Moby *);
 
 /* The flame below the robot: each frame one spark in a random direction and three that stay, at point 1 of the model.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l00/gameplay_vendor_002e0988.c, FUN_L00_002e1aa8. */
@@ -671,7 +668,7 @@ void update_veldin_robot_effects(Moby *m) {
             data->mode = FLICKER_AT_PVARS_E0;
         }
     }
-    add_late_draw_callback(draw_veldin_robot_effect_quad_r, m);
+    add_late_draw_callback(draw_veldin_robot_effect_quad, m);
 }
 extern float l00_veldin_robot_effect_quad_template_corners[][4];
 
@@ -724,7 +721,7 @@ void draw_veldin_robot_effect_quad(Moby *m) {
     draw_world_quad(&quad, forward, 0);
 }
 
-/* ---- The beams of the robots */
+/* ---- The beams of the robots ---- */
 
 #define BEAM_SLOT_COUNT 3
 
@@ -779,11 +776,10 @@ void beam_slot_controller_update(Moby *moby) {
     }
 }
 
-/* ---- Cutscenes */
+/* ---- Cutscenes ---- */
 
 extern Particle *spawn_drifting_glow_particle(void *, int, void *, int, float, float, float, float);
 extern CutsceneState cutscene_state;
-
 
 /* Effects of the Veldin cutscenes: sparks around the Infobot at the end of scene 2 and in scene 3, and a trail of fire
    and smoke behind an actor in scene 4, for a little more than a second. */

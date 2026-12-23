@@ -17,7 +17,7 @@ decide which instructions GCC 2.95 emits for the byte-exact build
 
 **The symbol never changes**: the build and tools read address and level from
 it ([overlays.md](../build/overlays.md) "Names"). `INCLUDE_ASM` lines, `__asm__`
-labels and the names of `_r` definitions always spell it. All other C uses the readable
+labels always spell it. All other C uses the readable
 macro (below), which tools map back through `tools/srcnames.py`.
 
 ### Readable names are macros on top
@@ -43,35 +43,39 @@ comment and the code.
 
 ## 2. Declarations that steer codegen
 
-### Per-file aliases (legacy)
+### Second names (`__asm__` aliases)
 
-Level files grew one landing at a time. When a later landing needs another C
-type for a symbol, it declares a **suffixed alias** of the same linker symbol:
+One thing has one name. In some places the bytes need a symbol with another C type, or its address made in another
+way, than the header has. Such a place declares a **second name** of the same symbol:
 
 ```c
-/* src/overlays/shared/smoke_puff_projectiles.c */
-extern struct Hero g_hero_r __asm__("D_0013F450");
-extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
+/* include/overlays/shared/moby_ground_collision.h */
+extern int sample_path(void *, void *, void *, void *, int, float);
+/* KEPT: sample_path with the distance before the loop flag. The code of many callers has it in this order. */
+extern int sample_path_dist_first(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 ```
 
-The suffix (`_r`, `_r2`, `_v`, ...) only tells the views apart; the symbol is the
-same, and only its C type or the way it is addressed changes. Also seen:
+A `KEPT` comment says why, for one line or for a group. A second name that several files need is in a header, next to the
+first. The name says the difference where that is easy; else a suffix (`_r`, `_v`, ...) only tells the two apart.
 
-- `_r` definitions: a function defined under another C name with an
-  `__asm__` label (`func_L00_00250478_r(...) __asm__("func_L00_00250478")`),
-  when the file's existing prototype has another type
-  ([levers.md](../agents/levers.md) "Rules"). Tools read `func_X_r` as `func_X`.
-- Macros that call a function with another type
-  (`#define func_001F4868 ((u64 (*)(int))func_001F4868)`).
+- A few functions are defined under a second name, as the file already calls them with another type:
+  `u64 GetEffectTex_r(s32 index)`. Tools read `GetEffectTex_r` and `func_001F4868_r` as `func_001F4868`.
+- `D_U_...`, `D_J_...` and `D_E1_...` labels are symbols of one version that have no name in the table. The C name of such
+  a line is its only name.
+
+`tools/tidy/real_names.py` (functions) and `tools/tidy/real_data_names.py` (data) look for second names that can go: they
+try the real name, compile, and compare the code in all versions. Run them after a header gets a better type.
+`real_names.py --since COMMIT` compares the code of all versions with that of a commit. The last proof is the image
+check.
 
 An alias names one existing symbol, never an expression
 (`"D_0013E633 + 0xF1D"`) or a number ([queue.md](../agents/queue.md) "Rules");
 hardware registers are `*(volatile int *)0x10000000`.
 
-**New or reworked C adds no `__asm__`** (no aliases, `_r` definitions,
+**New or reworked C adds no `__asm__`** (no second names, `_r` definitions,
 `SDATA()` or asm statements; exceptions in [section 5](#5-pure-c-no-permuter)).
 Use the file's own declarations, value casts, real symbol names and struct
-copies. Existing aliases stay until tidied with identical bytes. Where
+copies. The second names that are left are those that the bytes need. Where
 [levers.md](../agents/levers.md) or [queue.md](../agents/queue.md) still allow aliases, this
 stricter rule wins.
 
@@ -254,8 +258,7 @@ python3 tools/claims.py unlock <owner>                    # right after
 ## 7. Reading a typical level file
 
 `src/overlays/shared/smoke_puff_projectiles.c` begins with a comment on what is in it, then the includes: `common.h`
-first, then structs, enums and the headers of other files with functions it calls. After that come aliases (`g_hero_r`),
-the structs of its mobys (`BlargShotVars`), and the functions, each with a comment and the declarations that only it
+first, then structs, enums and the headers of other files with functions it calls. After that come the structs of its mobys (`BlargShotVars`), and the functions, each with a comment and the declarations that only it
 needs. Functions stay in retail's address order, so things that belong together can be far apart. The file name says
 where the file is in link order or one thing in it, not all that it holds.
 

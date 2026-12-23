@@ -13,6 +13,24 @@
  *
  * The game calls each *_update function once per frame for each moby of its class. The other functions are local to
  * the level. The rest of the level is in rocks_and_sandmouse.c. docs/game/novalis.md tells how it all fits together.
+ *
+ * In this file, in order:
+ *   Layers of water: update_and_draw_scrolling_overlay_layers
+ *   Particle emitter (27): spark_particle_emitter_update
+ *   Birdbot (459): spawn_birdbot_movement_particles
+ *   Peckbot (577): peckbot_update
+ *   Water current (613): water_current_update
+ *   Cave door (641): cave_door_update
+ *   Fighter ship (660): fighter_jet_update
+ *   Door half (665): door_half_update
+ *   Ship that drops birdbots (666): stationary_ship_update
+ *   More layers of water: update_and_draw_level01_scrolling_layers
+ *   Shot of the ships (686): spawn_explosive_shot
+ *   Jet that shoots at the ground (688): bomber_jet_update
+ *   Water lily (695): SpringStepToward
+ *   Emitter of falling pieces (700): falling_debris_emitter_update
+ *   Falling rock (701): apply_falling_rock_camera_overrides
+ *   Platform that goes up and down (703, 715): piston_platform_update
  */
 #include "common.h"
 #include "callees.h"
@@ -90,13 +108,11 @@ extern int level_moby_killed[][64];
 extern union PacketCursor l01_packet MACRO_ADDR;
 extern u8 water_setup_dma_block[];
 
-void func_L01_002BA898_r(s32 count, ScrollLayer *l) __asm__("func_L01_002BA898");
-
 /* Moves the textures of `count` layers, and draws those that are in view: the registers for the two textures, then the
    mesh. Each offset wraps round at -1 and 1.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l01/gameplay/entities/002b96e0.c, FUN_L01_002b96e0. */
-void func_L01_002BA898_r(s32 count, ScrollLayer *layer) {
+void update_and_draw_scrolling_overlay_layers(s32 count, ScrollLayer *layer) {
     struct DmaTag *tag;
     u64 *words;
     s32 in_view;
@@ -440,7 +456,7 @@ int select_birdbot_path_node(void *birdbot, int *point) {
     range = alert ? vars->sight_range * 2.0f : vars->sight_range;
     prev = 0;
     next = 0;
-    FindNearestTargetMoby(moby, &target, range);
+    FindNearestTargetMoby(moby, range, &target);
     best_dist = 10000.0f;
     best_angle = 0.0f;
     best = 0;
@@ -531,9 +547,7 @@ extern float birdbot_projectile_speed_gp SDATA(birdbot_projectile_speed_gp);
 extern float birdbot_path_speed_scale_gp SDATA(birdbot_path_speed_scale_gp);
 extern float birdbot_take_off_animation_speed_gp SDATA(birdbot_take_off_animation_speed_gp);
 
-extern void InitKnockback_v(float, void *, void *, int, int, int) __asm__("func_L00_0025D5B0");
-
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
 /* The birdbot hides until the hero comes near or a ship drops it, then it flies to points of its path and shoots at the
    hero from there, four shots at a time. A hit makes it alert for 600 ticks. It has 2 health, and water below it kills
@@ -566,7 +580,7 @@ void birdbot_update(Moby *moby) {
     if (vars->info.taunter != 0 || vars->alert_timer != 0) {
         alert = 1;
     }
-    apply_big_head_cheat(2.5f, (int)moby, 2, &vars->head);
+    apply_big_head_cheat(moby, 2, &vars->head, 2.5f);
     qcopy(&old, &moby->pos);
     if (vars->scene_timer > 0) {
         vars->scene_timer--;
@@ -575,7 +589,7 @@ void birdbot_update(Moby *moby) {
         has_better_point = select_birdbot_path_node(moby, &point);
     }
     range = alert ? vars->sight_range * 2.0f : vars->sight_range;
-    FindNearestTargetMoby(moby, &target, range);
+    FindNearestTargetMoby(moby, range, &target);
     hit = MobyGetHitMessage(moby, HIT_FROM_MOBY | HIT_ELECTRIC, 0);
     response = ComputeHitResponse(moby, hit, &vars->info.health, 0, &sound, &damage, 0, HIT_WEIGHT_OF_TARGET);
     FastDecTimer(&vars->info.hurt_timer);
@@ -600,6 +614,7 @@ void birdbot_update(Moby *moby) {
         if (vars->info.health <= 0.0f) {
             response = HIT_KILLS;
         }
+        /* What the hit does: it kills, or throws the birdbot in one of two ways. */
         switch (response) {
             case HIT_NOTHING:
             case HIT_SHAKES:
@@ -621,7 +636,7 @@ void birdbot_update(Moby *moby) {
                 vars->knock.unk_3D = 0;
                 vec1 = hit->push;
                 split_hit_push(&vec1, &push_yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_v(push_yaw, moby, &vars->knock, BIRDBOT_ANIM_DIE, scale_ticks(2), 0);
+                InitKnockback(moby, &vars->knock, push_yaw, BIRDBOT_ANIM_DIE, scale_ticks(2), 0);
                 vars->hit_flash.color[0] = 180;
                 moby->state = BIRDBOT_DIES;
                 moby->flags &= ~MOBY_IS_TARGET;
@@ -642,7 +657,7 @@ void birdbot_update(Moby *moby) {
                 vars->knock.unk_3D = 0;
                 vec1 = hit->push;
                 split_hit_push(&vec1, &push_yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_v(push_yaw, moby, &vars->knock, BIRDBOT_ANIM_THROWN, 6, 0);
+                InitKnockback(moby, &vars->knock, push_yaw, BIRDBOT_ANIM_THROWN, 6, 0);
                 if (moby->next_seq != BIRDBOT_ANIM_HIT) {
                     MobyBlendAnimation(moby, BIRDBOT_ANIM_HIT, 0, scale_ticks(6));
                 }
@@ -662,7 +677,7 @@ void birdbot_update(Moby *moby) {
                 vars->knock.unk_3D = 0;
                 vec1 = hit->push;
                 split_hit_push(&vec1, &push_yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_v(push_yaw, moby, &vars->knock, BIRDBOT_ANIM_THROWN_FAR, 6, 0);
+                InitKnockback(moby, &vars->knock, push_yaw, BIRDBOT_ANIM_THROWN_FAR, 6, 0);
                 moby->state = BIRDBOT_KNOCKED;
                 StartColorFade(moby, &vars->hit_flash);
                 break;
@@ -675,6 +690,8 @@ void birdbot_update(Moby *moby) {
     vars->info.taunter = 0;
     FastDecTimer(&vars->alert_timer);
     switch (moby->state) {
+        /* Once: goes to the start of its path, or of the one on which it arrives, and hides if that is above the
+           ground. */
         case BIRDBOT_STARTS: {
             BirdbotPathWalk *walk;
             int i;
@@ -722,7 +739,7 @@ void birdbot_update(Moby *moby) {
             vars->walk.max_step_up = 2.0f;
             vars->walk.max_step_down = 2.0f;
             vars->info.health = 2.0f;
-            vars->info.max_health = truncate_float_to_s32_r(vars->info.health);
+            vars->info.max_health = truncate_float_to_s32(vars->info.health);
             vars->info.wrench_sound = 0;
             vars->info.weight = 1;
             clear_vector(&vars->info.velocity);
@@ -738,6 +755,8 @@ void birdbot_update(Moby *moby) {
             moby->state = BIRDBOT_HIDES;
             break;
         }
+        /* Turns to the target. Shoots when it looks at the target and nothing is in the way. When it is alert, or
+           the target is within 4, it flies to a better point of its path. */
         case BIRDBOT_STANDS: {
             BirdbotPathWalk *walk;
             float distance;
@@ -745,7 +764,7 @@ void birdbot_update(Moby *moby) {
 
             walk = &vars->main;
             to_target = fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, to_target, 0.02f, 0.3f, 0.1f);
+            MobySpringTurn((char *)moby, to_target, &vars->turn_velocity, 0.02f, 0.3f, 0.1f);
             fast_dec_timer(&vars->shot_wait);
             distance = vec_distance_xy(&moby->pos, &target);
             if ((alert ? distance < vars->sight_range * 2.0f : distance < vars->sight_range) &&
@@ -826,7 +845,7 @@ void birdbot_update(Moby *moby) {
                 next = (walk->point + walk->path->count + walk->direction) % walk->path->count;
                 to_target =
                     fast_atan2(walk->path->points[next].x - moby->pos.x, walk->path->points[next].y - moby->pos.y);
-                MobySpringTurn((char *)moby, &vars->turn_velocity, to_target, 0.01f, 0.3f, 0.1f);
+                MobySpringTurn((char *)moby, to_target, &vars->turn_velocity, 0.01f, 0.3f, 0.1f);
                 path = walk->path;
                 qcopy(&vec2, &path->points[next]);
                 if (walk->point == path->count - 1) {
@@ -851,7 +870,7 @@ void birdbot_update(Moby *moby) {
                 cuboid = (char *)((vars->drop_cuboid << 7) + (int)novalis_cuboids);
                 to_target = fast_atan2(((LevelCuboid *)cuboid)->pos.f[0] - moby->pos.x,
                                        ((LevelCuboid *)cuboid)->pos.f[1] - moby->pos.y);
-                MobySpringTurn((char *)moby, &vars->turn_velocity, to_target, 0.01f, 0.3f, 0.1f);
+                MobySpringTurn((char *)moby, to_target, &vars->turn_velocity, 0.01f, 0.3f, 0.1f);
                 /* It leaves the ship with the speed of the ship, bends towards the cuboid, and ends up between 5 and
                    10 per second. Its fall only slows down after drop_timer. */
                 speed = FastVecLength(&vars->drop_velocity);
@@ -919,7 +938,7 @@ void birdbot_update(Moby *moby) {
                     yaw = fast_atan2(vec2.f[0], vec2.f[1]);
                     pitch = fast_atan2(vector_length_xy(&vec2), vec2.f[2]);
                     spawn_birdbot_projectile(moby, &vec1, &vec2, yaw, pitch,
-                                             truncate_float_to_s32_r(scale_frames(10.0f)));
+                                             truncate_float_to_s32(scale_frames(10.0f)));
                     vars->shots++;
                 } else {
                     if (moby->next_seq != BIRDBOT_ANIM_STAND) {
@@ -942,11 +961,12 @@ void birdbot_update(Moby *moby) {
                 }
             }
             break;
+        /* The pause after the shots. Then it flies to a better point, shoots again, or stands. */
         case BIRDBOT_RESTS: {
             float to_target;
 
             to_target = fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, to_target, 0.02f, 0.3f, 0.1f);
+            MobySpringTurn((char *)moby, to_target, &vars->turn_velocity, 0.02f, 0.3f, 0.1f);
             if (moby->next_seq == BIRDBOT_ANIM_STAND) {
                 if (fast_dec_timer(&vars->shot_wait) != 0) {
                     if (moby->next_seq != BIRDBOT_ANIM_REST) {
@@ -996,6 +1016,7 @@ void birdbot_update(Moby *moby) {
             }
             break;
         }
+        /* One frame, in which the speeds of the flight start at 0. */
         case BIRDBOT_TAKES_OFF:
             moby->anim_speed = 1.0f;
             vars->path_speed = 0.0f;
@@ -1003,6 +1024,7 @@ void birdbot_update(Moby *moby) {
             moby->state = BIRDBOT_FLIES;
             spawn_birdbot_movement_particles(moby, (VecQuad *)&old);
             break;
+        /* Flies to the point it chose, until it is within 0.25 of it. */
         case BIRDBOT_FLIES: {
             BirdbotPathWalk *walk;
             float above;
@@ -1032,9 +1054,9 @@ void birdbot_update(Moby *moby) {
             qcopy(&vec1, &walk->path->points[vars->next_point]);
             above = 0.8f;
             vec1.f[2] += above;
-            MobySpringTurn((char *)moby, &vars->turn_velocity,
-                           fast_atan2(vec1.f[0] - moby->pos.x, vec1.f[1] - moby->pos.y), g_frame_time_sq * DEG(360),
-                           g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
+            MobySpringTurn((char *)moby, fast_atan2(vec1.f[0] - moby->pos.x, vec1.f[1] - moby->pos.y),
+                           &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180),
+                           g_frame_time * DEG(360));
             if (FastDiffRots(moby->rot.z, fast_atan2(vec1.f[0] - moby->pos.x, vec1.f[1] - moby->pos.y)) < DEG(45)) {
                 if (vars->path_speed < birdbot_path_speed_scale_gp * g_frame_time) {
                     vars->path_speed = vars->path_speed + birdbot_path_speed_scale_gp * g_frame_time_sq;
@@ -1043,9 +1065,9 @@ void birdbot_update(Moby *moby) {
                                      fast_atan2(vec_distance_xy(&moby->pos, &vec1), vec1.f[2] - moby->pos.z));
                 FastVecAdd(&moby->pos, &moby->pos, &vec2);
                 moby->rot.y =
-                    SpringTurn(&vars->pitch_velocity, moby->rot.y,
-                               vars->path_speed / (birdbot_path_speed_scale_gp * g_frame_time) * DEG(30),
-                               g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180), g_frame_time * DEG(270));
+                    SpringTurn(moby->rot.y, vars->path_speed / (birdbot_path_speed_scale_gp * g_frame_time) * DEG(30),
+                               &vars->pitch_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180),
+                               g_frame_time * DEG(270));
             }
             qcopy(&vec1, &walk->path->points[walk->point]);
             vec1.f[2] += above;
@@ -1055,6 +1077,7 @@ void birdbot_update(Moby *moby) {
             spawn_birdbot_movement_particles(moby, (VecQuad *)&old);
             break;
         }
+        /* Slows down, turns to the target and lands. Then it stands. */
         case BIRDBOT_LANDS:
             if (vars->path_speed > 0.0f && vars->stops_at_once == 0) {
                 vars->path_speed -= birdbot_path_speed_scale_gp * 3.0f * g_frame_time_sq;
@@ -1064,19 +1087,19 @@ void birdbot_update(Moby *moby) {
                 FastVecAdd(&moby->pos, &moby->pos, &vec1);
                 /* It leans forward up to 30 degrees at full speed. */
                 moby->rot.y =
-                    SpringTurn(&vars->pitch_velocity, moby->rot.y,
-                               vars->path_speed / (birdbot_path_speed_scale_gp * g_frame_time) * DEG(30),
-                               g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
+                    SpringTurn(moby->rot.y, vars->path_speed / (birdbot_path_speed_scale_gp * g_frame_time) * DEG(30),
+                               &vars->pitch_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180),
+                               g_frame_time * DEG(360));
             } else {
                 float to_target;
                 float full_speed;
 
                 to_target = fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y);
-                MobySpringTurn((char *)moby, &vars->turn_velocity, to_target, 0.02f, 0.3f, 0.1f);
+                MobySpringTurn((char *)moby, to_target, &vars->turn_velocity, 0.02f, 0.3f, 0.1f);
                 full_speed = birdbot_path_speed_scale_gp * g_frame_time;
                 vars->path_speed = 0.0f;
                 moby->rot.y =
-                    SpringTurn(&vars->pitch_velocity, moby->rot.y, vars->path_speed / full_speed * DEG(30),
+                    SpringTurn(moby->rot.y, vars->path_speed / full_speed * DEG(30), &vars->pitch_velocity,
                                g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
             }
             if (moby->next_seq != BIRDBOT_ANIM_LAND && vars->path_speed <= 0.0f &&
@@ -1094,6 +1117,8 @@ void birdbot_update(Moby *moby) {
             }
             spawn_birdbot_movement_particles(moby, (VecQuad *)&old);
             break;
+        /* Thrown by a hit. When that is over it flies back to a point of its path, or stands when it is at one.
+           Outside of the level it blows up. */
         case BIRDBOT_KNOCKED:
             if (step_moby_motion(moby, &vars->knock) & KNOCK_ANIM_ENDED) {
                 if (fast_vec_dist(&moby->pos, &vars->main.path->points[point]) > 0.25f) {
@@ -1124,6 +1149,8 @@ void birdbot_update(Moby *moby) {
                 return;
             }
             break;
+        /* Thrown by the hit that killed it. It blows up into four pieces when it touches something or leaves the
+           level. */
         case BIRDBOT_DIES:
             moby->flags &= ~MOBY_IS_TARGET;
             if ((step_moby_motion(moby, &vars->knock) & (KNOCK_TOUCHES | 4)) || moby->pos.x < 2.0f ||
@@ -1275,7 +1302,7 @@ void peckbot_update(Moby *moby) {
     void *target_moby;
 
     vars = (PeckbotVars *)moby->pvars;
-    apply_big_head_cheat(1.5f, (int)moby, 0, &vars->head);
+    apply_big_head_cheat(moby, 0, &vars->head, 1.5f);
     /* Hidden while a scene plays. */
     if (novalis_game_mode == GAME_MODE_CUTSCENE) {
         moby->collision = 0;
@@ -1284,7 +1311,7 @@ void peckbot_update(Moby *moby) {
     }
     moby->collision = moby->pclass->collision;
     moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
-    FindNearestTargetMoby(moby, &target, vars->sight_range + 4.0f);
+    FindNearestTargetMoby(moby, vars->sight_range + 4.0f, &target);
     target_moby = target.moby;
     qcopy(&old, &moby->pos);
     if (vars->info.taunter != 0) {
@@ -1326,7 +1353,7 @@ void peckbot_update(Moby *moby) {
                 vars->knock.rise_speed = g_frame_time * 11.0f;
                 vec1 = hit->push;
                 split_hit_push(&vec1, &push_yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_v(push_yaw, moby, &vars->knock, PECKBOT_ANIM_DIE, 1, 0);
+                InitKnockback(moby, &vars->knock, push_yaw, PECKBOT_ANIM_DIE, 1, 0);
                 vars->knock.top_anim_time = 11.0f;
                 vars->knock.land_anim_time = 18.0f;
                 moby->state = PECKBOT_DIES;
@@ -1336,7 +1363,7 @@ void peckbot_update(Moby *moby) {
             } else {
                 vec1 = hit->push;
                 split_hit_push(&vec1, &push_yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_v(push_yaw, moby, &vars->knock, PECKBOT_ANIM_THROWN, 1, 0);
+                InitKnockback(moby, &vars->knock, push_yaw, PECKBOT_ANIM_THROWN, 1, 0);
                 vars->knock.top_anim_time = 5.0f;
                 vars->knock.land_anim_time = 10.0f;
                 moby->state = PECKBOT_KNOCKED;
@@ -1348,6 +1375,7 @@ void peckbot_update(Moby *moby) {
     }
     moby->hit_slot = MOBY_NO_HIT;
     switch (moby->state) {
+        /* Once: its home is where the level puts it. It stands there, or hovers 6 above it. */
         case PECKBOT_STARTS:
             qcopy(&vars->home, &moby->pos);
             vars->info.wrench_sound = 0;
@@ -1410,15 +1438,16 @@ void peckbot_update(Moby *moby) {
                 moby->state = PECKBOT_DRIFTS;
             }
             break;
+        /* Flies to hover_goal at up to 4 a second. Hovers again when it is there or meets something. */
         case PECKBOT_DRIFTS: {
             float yaw;
 
             yaw = fast_atan2(vars->hover_goal.f[0] - moby->pos.x, vars->hover_goal.f[1] - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             FastVecSub(&vars->info.velocity, &vars->hover_goal, &moby->pos);
             ClampVectorLength(&vars->info.velocity, g_frame_time * 4.0f);
             FastVecAdd(&vec1, &vars->info.velocity, &moby->pos);
-            if (coll_sphere(0.4f, &vec1, 0, moby) != 0) {
+            if (coll_sphere(&vec1, 0.4f, 0, moby) != 0) {
                 clear_vector(&vars->info.velocity);
                 moby->state = PECKBOT_HOVERS;
             } else {
@@ -1429,6 +1458,7 @@ void peckbot_update(Moby *moby) {
             }
             break;
         }
+        /* Flies down, and starts the chase on the ground. */
         case PECKBOT_COMES_DOWN: {
             float ground;
 
@@ -1455,6 +1485,7 @@ void peckbot_update(Moby *moby) {
             }
             break;
         }
+        /* Flies up to 6 above the ground, then hovers, for at least 180 ticks. */
         case PECKBOT_FLIES_UP: {
             float ground;
 
@@ -1469,6 +1500,8 @@ void peckbot_update(Moby *moby) {
             }
             break;
         }
+        /* On the ground. Notices a target that is near, joins the chase of its group, or flies up again when the
+           target is far away; one that belongs on the ground stays there. */
         case PECKBOT_STANDS:
             FastVecSub(&vec1, &target, &moby->pos);
             if (FastVecLength(&vec1) < vars->sight_range + 4.0f &&
@@ -1495,6 +1528,7 @@ void peckbot_update(Moby *moby) {
                 }
             }
             break;
+        /* Waits until a target is near. That has to come closer than in PECKBOT_STANDS. */
         case PECKBOT_WAITS_LOW:
             FastVecSub(&vec1, &target, &moby->pos);
             if (FastVecLength(&vec1) < vars->sight_range - 4.0f &&
@@ -1506,11 +1540,12 @@ void peckbot_update(Moby *moby) {
                 }
             }
             break;
+        /* Turns to its home, and jumps there when the target is near that home or the group jumps. */
         case PECKBOT_WAITS_TO_JUMP: {
             float yaw;
 
             yaw = fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             FastVecSub(&vec1, &target, &vars->home);
             if ((FastVecLength(&vec1) < vars->sight_range &&
                  absolute_float(vars->home.f[2] - target.pos.f[2]) < 8.0f) ||
@@ -1528,13 +1563,14 @@ void peckbot_update(Moby *moby) {
                     &moby->pos, &vars->home, &time, peckbot_home_jump_speed * g_frame_time, -peckbot_home_jump_gravity);
                 vars->knock.flags = KNOCK_NO_TURN | 8 | 1; /* what 8 and 1 do is not known */
                 vars->knock.unk_3D = 0;
-                InitKnockback_v(moby->rot.z, moby, &vars->knock, PECKBOT_ANIM_THROWN, 1, 0);
+                InitKnockback(moby, &vars->knock, moby->rot.z, PECKBOT_ANIM_THROWN, 1, 0);
                 vars->knock.top_anim_time = 5.0f;
                 vars->knock.land_anim_time = 10.0f;
                 moby->state = PECKBOT_JUMPS;
             }
             break;
         }
+        /* In the air. It chases when it lands, and is removed when it falls below 5. */
         case PECKBOT_JUMPS:
             if (step_moby_motion(moby, &vars->knock) & KNOCK_HIT_GROUND) {
                 moby->state = PECKBOT_CHASES;
@@ -1553,11 +1589,13 @@ void peckbot_update(Moby *moby) {
                 return;
             }
             break;
+        /* After a short time by chance it tells its group and chases. The yaw it turns to is the one away from the
+           target. */
         case PECKBOT_NOTICES: {
             float yaw;
 
             yaw = fast_atan2(moby->pos.x - target.pos.f[0], moby->pos.y - target.pos.f[1]);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.02f, 0.3f, 0.1f);
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.02f, 0.3f, 0.1f);
             FastVecSub(&vec1, &target, &moby->pos);
             if (FastVecLength(&vec1) < vars->sight_range && absolute_float(moby->pos.z - target.pos.f[2]) < 8.0f &&
                 random_integer_below(19) == 0) {
@@ -1596,6 +1634,8 @@ void peckbot_update(Moby *moby) {
             }
             break;
         }
+        /* Runs at the target, or along its path to it. Pecks within 1.5; goes home when the target is far from the
+           home and the group does not chase. */
         case PECKBOT_CHASES: {
             /* zigzag_yaw changes its sign every 30 to 90 ticks. `slope` is how steep the way to the target is. */
             float slope;
@@ -1610,7 +1650,7 @@ void peckbot_update(Moby *moby) {
                 qcopy(&vec2, &target);
             }
             yaw = fast_atan2(vec2.f[0] - moby->pos.x, vec2.f[1] - moby->pos.y) + vars->zigzag_yaw;
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             vec1.f[0] = FastCos(moby->rot.z) * 2.0f;
             vec1.f[1] = FastSin(moby->rot.z) * 2.0f;
             vec1.f[2] = 0.0f;
@@ -1650,12 +1690,13 @@ void peckbot_update(Moby *moby) {
             moby->command = 0;
             break;
         }
+        /* Pecks until the target is more than 1.5 away, then chases again. */
         case PECKBOT_PECKS: {
             float yaw;
             float ground;
 
             yaw = fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             /* The peck hits at frame 13, for 1. */
             if (moby->seq == moby->next_seq && get_moby_anim_frame(moby) == 13.0f &&
                 absolute_float(moby->pos.z - target.pos.f[2]) < 0.5f && vec_distance_xy(&moby->pos, &target) < 2.0f &&
@@ -1685,6 +1726,7 @@ void peckbot_update(Moby *moby) {
             }
             break;
         }
+        /* Runs home and stands there. Chases again when the target comes near the home, or when the group does. */
         case PECKBOT_GOES_HOME: {
             int walked;
             float yaw;
@@ -1695,7 +1737,7 @@ void peckbot_update(Moby *moby) {
                 qcopy(&vec2, &vars->home);
             }
             yaw = fast_atan2(vec2.f[0] - moby->pos.x, vec2.f[1] - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.02f, 0.3f, 0.1f);
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.02f, 0.3f, 0.1f);
             vec1.f[0] = FastCos(moby->rot.z) * 2.0f;
             vec1.f[1] = FastSin(moby->rot.z) * 2.0f;
             vec1.f[2] = 0.0f;
@@ -1738,6 +1780,7 @@ void peckbot_update(Moby *moby) {
             moby->command = 0;
             break;
         }
+        /* Thrown by a hit that did not kill. Chases when it lands. */
         case PECKBOT_KNOCKED:
             if (step_moby_motion(moby, &vars->knock) & KNOCK_HIT_GROUND) {
                 moby->state = PECKBOT_CHASES;
@@ -1751,6 +1794,7 @@ void peckbot_update(Moby *moby) {
                 return;
             }
             break;
+        /* The Suck Cannon has it. When that is over it hovers. */
         case PECKBOT_CARRIED:
             if (CarriedMobyUpdate(moby, &vars->knock) != 0) {
                 moby->state = PECKBOT_HOVERS;
@@ -1761,6 +1805,7 @@ void peckbot_update(Moby *moby) {
                 vars->suck.state = SUCK_FREE;
             }
             break;
+        /* Thrown by the hit that killed it, then it blows up into three pieces. */
         case PECKBOT_DIES: {
             int ticks;
 
@@ -1805,7 +1850,7 @@ void peckbot_update(Moby *moby) {
                 qcopy(&vec2, &vars->home);
             }
             yaw = fast_atan2(vec2.f[0] - moby->pos.x, vec2.f[1] - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             vec1.f[0] = FastCos(moby->rot.z) * 2.0f;
             vec1.f[1] = FastSin(moby->rot.z) * 2.0f;
             vec1.f[2] = 0.0f;
@@ -2152,11 +2197,12 @@ void fighter_jet_update(Moby *moby) {
     if (175.0f <= moby->pos.z) {
         moby->alpha = 0;
     } else if (125.0f < moby->pos.z && moby->pos.z < 175.0f) {
-        moby->alpha = truncate_float_to_s32_r((175.0f - moby->pos.z) * 128.0f / 50.0f);
+        moby->alpha = truncate_float_to_s32((175.0f - moby->pos.z) * 128.0f / 50.0f);
     } else if (moby->pos.z <= 125.0f) {
         moby->alpha = 128;
     }
 }
+/* KEPT: as another type here. */
 extern Moby *novalis_mobys_r __asm__("D_L01_00160058") MACRO_ADDR;
 
 /* ---- Door half (665) ---- */
@@ -2282,9 +2328,8 @@ typedef struct StationaryShipVars {
 typedef struct RiderOffsets {
     Vec4 v[8];
 } RiderOffsets;
-extern CameraSystem l01_camera_r __asm__("D_L01_00167180");
+extern CameraSystem l01_camera;
 extern RiderOffsets l01_carrier_rider_local_offsets;
-extern s32 truncate_float_to_s32(f32);
 
 /* Waits hidden until the hero is in its cuboid, then flies along its path with up to eight robots on it. A camera
    follows it for some seconds. It turns from the yaw of its cuboid to one side only, by max_camera_turn at most. At the
@@ -2347,7 +2392,7 @@ void stationary_ship_update(Moby *moby) {
             follow_smooth_path(moby);
             if (vars->camera != -1) {
                 camera = (CameraTriggerVars *)novalis_mobys_r[vars->camera].pvars;
-                yaw = fast_atan2(moby->pos.x - l01_camera_r.pos.f[0], moby->pos.y - l01_camera_r.pos.f[1]);
+                yaw = fast_atan2(moby->pos.x - l01_camera.pos.f[0], moby->pos.y - l01_camera.pos.f[1]);
                 turn = FastSubRots(((LevelCuboid *)novalis_cuboids)[camera->camera_cuboid].rot.f[2], yaw);
                 if (turn < 0.0f) {
                     yaw = ((LevelCuboid *)novalis_cuboids)[camera->camera_cuboid].rot.f[2];
@@ -2358,7 +2403,7 @@ void stationary_ship_update(Moby *moby) {
                 camera->camera_rot.f[0] = ((LevelCuboid *)novalis_cuboids)[camera->camera_cuboid].rot.f[0];
                 camera->camera_rot.f[1] = ((LevelCuboid *)novalis_cuboids)[camera->camera_cuboid].rot.f[1];
                 camera->camera_rot.f[2] =
-                    SpringTurn(&vars->camera_turn_velocity, l01_camera_r.rot.f[2], yaw, g_frame_time_sq * DEG(720),
+                    SpringTurn(l01_camera.rot.f[2], yaw, &vars->camera_turn_velocity, g_frame_time_sq * DEG(720),
                                g_frame_time_sq * DEG(7200), g_frame_time * DEG(180));
             }
             if (vars->path.walk.path_number != -1) {
@@ -2525,9 +2570,9 @@ Moby *spawn_explosive_shot(void *owner, VecQuad *pos, VecQuad *velocity, VecQuad
         qcopy(&vars->target, goal_ptr);
         vars->near_hero = near_hero;
         vars->speed = FastVecLength(move_ptr);
-        spawn_glow_on_moby_particle(shot, 0x2F4F7F7F, scale_ticks(120), -1, 420000.0f);
-        spawn_glow_on_moby_particle(shot, 0x4F6F7F7F, scale_ticks(120), -1, 210000.0f);
-        Moby_PlaySound(0, 0, (int)shot);
+        spawn_glow_on_moby_particle(420000.0f, shot, 0x2F4F7F7F, scale_ticks(120), -1);
+        spawn_glow_on_moby_particle(210000.0f, shot, 0x4F6F7F7F, scale_ticks(120), -1);
+        Moby_PlaySound(0, 0, shot);
         moby_build_matrix(shot);
     }
     return shot;
@@ -2657,7 +2702,7 @@ void bomber_jet_update(Moby *moby) {
                 vars->base_speed = vars->path.speed;
             } else {
                 STUB_printf(novalis_bomber_jet_no_path_msg, moby->oclass,
-                            truncate_float_to_s32_r((float)(moby - novalis_mobys_r)));
+                            truncate_float_to_s32((float)(moby - novalis_mobys_r)));
             }
             moby->update_dist = 255;
             moby->draw_dist = 255;
@@ -2673,7 +2718,7 @@ void bomber_jet_update(Moby *moby) {
         if (175.0f <= moby->pos.z) {
             moby->alpha = 0;
         } else if (125.0f < moby->pos.z && moby->pos.z < 175.0f) {
-            moby->alpha = truncate_float_to_s32_r((175.0f - moby->pos.z) * 128.0f / 50.0f);
+            moby->alpha = truncate_float_to_s32((175.0f - moby->pos.z) * 128.0f / 50.0f);
         } else if (moby->pos.z <= 125.0f) {
             moby->alpha = 128;
         }
@@ -2872,6 +2917,7 @@ extern float water_lily_spring_damping SDATA(water_lily_spring_damping);
 extern float water_lily_hero_separation_radius SDATA(water_lily_hero_separation_radius);
 extern float water_lily_max_horizontal_speed SDATA(water_lily_max_horizontal_speed);
 extern float water_lily_collision_radius SDATA(water_lily_collision_radius);
+/* KEPT: the arguments in another order. */
 extern f32 SpringStepToward_r(f32 *, f32, f32 *, f32, f32, f32) __asm__("func_L01_002F95A0");
 
 /* The lily floats back to its home by a spring, is pushed away by a hero who is within hero_separation_radius of it,
@@ -2915,8 +2961,8 @@ void water_lily_update(Moby *moby) {
                     moby->pos.y += g_hero.motion.pos.f[1];
                 }
             }
-            move_moby_xy_with_collision_constraints(moby, &place, &moby->pos, 3, 0.1f, water_lily_collision_radius,
-                                                    600.0f, DEG(90));
+            move_moby_xy_with_collision_constraints(moby, &place, &moby->pos, 0.1f, water_lily_collision_radius, 600.0f,
+                                                    DEG(90), 3);
             moby->pos.x = place.f[0];
             moby->pos.y = place.f[1];
             moby->pos.z = old.f[2];
@@ -2948,8 +2994,6 @@ extern ThreeNumbers novalis_falling_emitter_debris_classes; /* classes 696 to 69
 extern ThreeNumbers novalis_rising_debris_kinds;
 
 extern void spawn_debris_moby(void *, void *, unsigned int, int, float, float, float, float, int);
-extern char *spawn_debris_particle_v(float f, char *a, char *b, int c, int d, int e,
-                                     int g) __asm__("func_L00_0026CD70");
 
 /* While its timer runs, dust and now and then a piece of rock (696 to 698) fall from the ceiling above it. After that
    it rests for 120 ticks.
@@ -3011,8 +3055,8 @@ void falling_debris_emitter_update(Moby *moby) {
         velocity.f[2] += radius;
         size = random_float_between(70000.0f, 140000.0f);
         life = scale_ticks(180);
-        particle = (Particle *)spawn_debris_particle_v(size, (char *)&dust, (char *)&velocity, 0x0F081020, 0x00081020,
-                                                       life, numbers.c[random_integer_below(3)]);
+        particle = (Particle *)spawn_debris_particle((char *)&dust, (char *)&velocity, 0x0F081020, 0x00081020, size,
+                                                     life, numbers.c[random_integer_below(3)]);
         if (particle != 0) {
             /* DebrisData.vel: its w is the height where the piece lands. */
             ((Vec4f *)particle->data)->w = moby->pos.z - 0.5f;
@@ -3056,7 +3100,6 @@ void apply_falling_rock_camera_overrides(Moby *moby) {
     follow_camera_set_look_height(0, novalis_falling_rock_cam_look_height, novalis_falling_rock_cam_stiffness);
 }
 extern ThreeNumbers novalis_falling_rock_debris_classes; /* classes 696 to 698 */
-extern CameraSystem l01_camera;
 extern float g_frame_time_sq MACRO_ADDR;
 
 /* When the hero walks near its cuboid, the camera shakes, and after shake_ticks the rock falls by 20 and stays there;
@@ -3190,7 +3233,6 @@ typedef struct PistonPlatformVars {
     f32 seconds; /* 0xB0 for the way */
     s32 unk_B4; /* 0xB4 only set to -1 */
 } PistonPlatformVars;
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 /* Goes up and down between two heights without an end, and tells what stands on it how it moved.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l01/unclassified_002b96e0.c, FUN_L01_002f95c0. */
@@ -3220,17 +3262,17 @@ void piston_platform_update(Moby *moby) {
         case PISTON_AT_TOP:
             if (vars->timer == 0) {
                 moby->command = PISTON_MOVES;
-                vars->speed = vars->travel / IntToFloat(scale_ticks(truncate_float_to_s32_r(vars->seconds * 60.0f)));
-                vars->timer = scale_ticks(truncate_float_to_s32_r(vars->seconds * 60.0f));
-                Moby_PlaySound(0, 0, (int)moby);
+                vars->speed = vars->travel / IntToFloat(scale_ticks(truncate_float_to_s32(vars->seconds * 60.0f)));
+                vars->timer = scale_ticks(truncate_float_to_s32(vars->seconds * 60.0f));
+                Moby_PlaySound(0, 0, moby);
             }
             break;
         case PISTON_AT_BOTTOM:
             if (vars->timer == 0) {
                 moby->command = PISTON_MOVES;
-                vars->speed = -(vars->travel / IntToFloat(scale_ticks(truncate_float_to_s32_r(vars->seconds * 60.0f))));
-                vars->timer = scale_ticks(truncate_float_to_s32_r(vars->seconds * 60.0f));
-                Moby_PlaySound(1, 0, (int)moby);
+                vars->speed = -(vars->travel / IntToFloat(scale_ticks(truncate_float_to_s32(vars->seconds * 60.0f))));
+                vars->timer = scale_ticks(truncate_float_to_s32(vars->seconds * 60.0f));
+                Moby_PlaySound(1, 0, moby);
             }
             break;
         case PISTON_MOVES:

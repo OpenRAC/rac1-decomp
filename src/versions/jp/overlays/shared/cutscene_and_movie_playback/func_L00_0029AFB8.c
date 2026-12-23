@@ -1,4 +1,5 @@
-extern int D_J_00173AF0[]; /* slideshow_slide_end_times */
+#include "versions/jp.h"
+extern int slideshow_slide_end_times_jp[]; /* slideshow_slide_end_times */
 /* The JP version. The shared one, in src/overlays/shared/cutscene_and_movie_playback.c, says what it does. */
 void update_slideshow(void) {
     int column, i, file;
@@ -11,7 +12,7 @@ void update_slideshow(void) {
         gFadeLvl = 0.0f;
     }
     if (slideshow.state == SLIDESHOW_SHOWS) {
-        if (slideshow.time >= D_J_00173AF0[slideshow.slide] - SLIDE_CHANGE_FRAMES) {
+        if (slideshow.time >= slideshow_slide_end_times_jp[slideshow.slide] - SLIDE_CHANGE_FRAMES) {
             if (*(short *)cd_read_active != 0) {
                 update_audio_stream_until_idle(1);
             }

@@ -151,7 +151,6 @@ extern char level_profile_mark_after_parts[];
 extern char level_profile_mark_after_camera[];
 extern char level_profile_mark_after_sound[];
 
-
 /* Does this part of the game run in this frame? The debug menu can stop it, or let it go on step by step. */
 #define RUNS(part) RUNS_IN(gDebugFreeCamLvl, part, g_controller_state.pressed)
 
@@ -595,8 +594,6 @@ extern s32 g_current_level_index MACRO_ADDR;
 extern s32 pal_mode MACRO_ADDR;
 void update_game_frame_and_idle_counters(void);
 extern s32 challenge_mode_count MACRO_ADDR;
-/* KEPT: the names that end in _r, with the symbol given apart: the compiler sorts the addresses by the spelling. */
-extern int apply_cutscene_camera_key_s(void) __asm__("func_L00_0029A158"); /* KEPT: called as if it gave an int */
 extern s32 challenge_mode SDATA(challenge_mode);
 extern s32 decode_mode MACRO_ADDR; /* enum MovieSkip */
 
@@ -679,7 +676,7 @@ void update_cutscene_playback(void) {
             update_world_object_animation();
             start_cutscene_chunk_read(cutscene_state.chunk + 1);
         }
-        cut = apply_cutscene_camera_key_s();
+        cut = (int)apply_cutscene_camera_key();
         for (i = 0; i < cutscene_state.moby_count; i++) {
             actor = cutscene_state.mobys[i];
             frame = cutscene_state.camera_frame >> 1;
@@ -722,7 +719,7 @@ void update_cutscene_playback(void) {
 extern int pal_mode MACRO_ADDR;
 extern int g_game_language MACRO_ADDR;
 
-extern DiscTable disc_table_g __asm__("D_00137C80");
+extern DiscTable disc_table;
 
 extern void prepare_movie_playback(int, int, int);
 
@@ -733,11 +730,11 @@ void PlayMovieEntryIfIdle(int movie) {
     if (movie < 0)
         return;
     if (pal_mode != 0) {
-        sector = disc_table_g.story_movies_50hz[movie].sector;
-        size = disc_table_g.story_movies_50hz[movie].size;
+        sector = disc_table.story_movies_50hz[movie].sector;
+        size = disc_table.story_movies_50hz[movie].size;
     } else {
-        sector = disc_table_g.story_movies[movie].sector;
-        size = disc_table_g.story_movies[movie].size;
+        sector = disc_table.story_movies[movie].sector;
+        size = disc_table.story_movies[movie].size;
     }
     hero = &g_hero;
     if (hero->health.hp == 0) {
@@ -747,8 +744,6 @@ void PlayMovieEntryIfIdle(int movie) {
     }
 }
 
-extern DiscTable disc_table_q __asm__("D_00137C80");
-
 /* Plays movie `movie` of the few that are the same in every language.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_00295100.c, FUN_L00_002994f8. */
 void queue_language_zero_movie(int movie) {
@@ -756,16 +751,14 @@ void queue_language_zero_movie(int movie) {
     if (movie < 0)
         return;
     if (pal_mode) {
-        sector = disc_table_q.movies_one_language_50hz[movie].sector;
-        size = disc_table_q.movies_one_language_50hz[movie].size;
+        sector = disc_table.movies_one_language_50hz[movie].sector;
+        size = disc_table.movies_one_language_50hz[movie].size;
     } else {
-        sector = disc_table_q.movies_one_language[movie].sector;
-        size = disc_table_q.movies_one_language[movie].size;
+        sector = disc_table.movies_one_language[movie].sector;
+        size = disc_table.movies_one_language[movie].size;
     }
     prepare_movie_playback(sector, size, 0);
 }
-
-extern DiscTable disc_table_r __asm__("D_00137C80");
 
 /* Plays movie `movie` of a flight to another planet, with the language of the game.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_00295100.c, FUN_L00_00299560. */
@@ -774,11 +767,11 @@ void queue_movie_with_game_language(int movie) {
     if (movie < 0)
         return;
     if (pal_mode) {
-        sector = disc_table_r.movies_alt[movie].sector;
-        size = disc_table_r.movies_alt[movie].size;
+        sector = disc_table.movies_alt[movie].sector;
+        size = disc_table.movies_alt[movie].size;
     } else {
-        sector = disc_table_r.movies[movie].sector;
-        size = disc_table_r.movies[movie].size;
+        sector = disc_table.movies[movie].sector;
+        size = disc_table.movies[movie].size;
     }
     prepare_movie_playback(sector, size, g_game_language);
 }
@@ -792,7 +785,7 @@ typedef struct MovieRequest {
     int decoder_memory; /* 0x10: the textures of the level are here; they wait in GS memory */
 } MovieRequest;
 
-extern MovieRequest queued_movie_request_m __asm__("D_L00_00161108") MACRO_ADDR;
+extern MovieRequest queued_movie_request MACRO_ADDR;
 extern int g_gs_texture_allocation_start[6] MACRO_ADDR;
 extern int level_texture_data_base MACRO_ADDR;
 extern int movie_work_buffer;
@@ -820,18 +813,18 @@ void prepare_movie_playback(int sector, int size, int language) {
     flush_cache(0);
     sound_StopAllSounds();
     music_Stop();
-    queued_movie_request_m.sector = sector;
-    queued_movie_request_m.size = size;
-    queued_movie_request_m.language = language;
+    queued_movie_request.sector = sector;
+    queued_movie_request.size = size;
+    queued_movie_request.language = language;
     skip_frame = 1;
     FadeToBlack(4);
     clear_active_help_record();
     level_game_mode = GAME_MODE_MOVIE;
-    queued_movie_request_m.decoder_buffer = movie_work_buffer;
-    queued_movie_request_m.decoder_memory = level_texture_data_base;
+    queued_movie_request.decoder_buffer = movie_work_buffer;
+    queued_movie_request.decoder_memory = level_texture_data_base;
     big = BIG_PIECES;
     small = SMALL_PIECES;
-    source = queued_movie_request_m.decoder_memory;
+    source = queued_movie_request.decoder_memory;
     gs_address = g_gs_texture_allocation_start[4];
     i = 0;
     while (i < big) {
@@ -861,7 +854,6 @@ void prepare_movie_playback(int sector, int size, int language) {
 }
 
 /* The fields of queued_movie_request, each with a symbol of its own. */
-extern int queued_movie_request MACRO_ADDR; /* sector */
 extern int movie_request_size MACRO_ADDR; /* size */
 extern int movie_request_language MACRO_ADDR; /* language */
 extern int movie_request_decoder_buffer SDATA(movie_request_decoder_buffer);
@@ -939,7 +931,7 @@ void play_queued_movie(void) {
         }
         memcard_update_state();
     }
-    play_mpeg_movie(queued_movie_request, movie_request_size, (movie_request_decoder_buffer + 63) & ~63,
+    play_mpeg_movie(queued_movie_request.sector, movie_request_size, (movie_request_decoder_buffer + 63) & ~63,
                     (movie_request_decoder_memory + 63) & ~63, movie_request_language);
     sce_cd_sync(0);
     movie_exit_to_gameplay();
@@ -947,7 +939,6 @@ void play_queued_movie(void) {
 
 extern int start_audio_stream_read(int, int, int);
 extern Slideshow slideshow MACRO_ADDR;
-extern DiscTable disc_table;
 
 #define SLIDE_MEMORY 0xE0000 /* of one picture */
 

@@ -1,6 +1,14 @@
 /* Objects of level 3 (Kerwan), first part: the train to the Robo Shack and its carriages, the moving platforms, the
    ships and blimps in the air with their trails, and two enemies: the robot dogs, and the robots with a rocket gun
-   that walk on paths. See docs/game/kerwan.md. Starts at 0x00293720 (was vendor_00293720.c). */
+   that walk on paths. See docs/game/kerwan.md. Starts at 0x00293720 (was vendor_00293720.c).
+
+   In this file, in order:
+     Train: place_train
+     Moving platforms: moving_platform_update
+     Carriages of the train: train_carriage_update
+     Ships and blimps: add_ship_offsets
+     Robot dogs: is_robot_dog_coming_in
+     Robots with a rocket gun: does_robot_let_dogs_go */
 #include "common.h"
 #include "enums/text_id.h"
 #include "structs/hit_message.h"
@@ -84,7 +92,6 @@ typedef int Quad __attribute__((mode(TI)));
         }                                                               \
     }                                                                   \
     voice = -1;
-
 
 /* ---- Train ---- */
 
@@ -211,7 +218,7 @@ extern char l03_train_engine_no_cars_warning_format[];
 #define TRAIN_TURNS(velocity, angle, goal)                                                        \
     {                                                                                             \
         float rate = vars->speed * 60.0f / vars->top_speed;                                       \
-        angle = SpringTurn(&(velocity), angle, goal, rate * 0.25f * DEG_TO_RAD * g_frame_time_sq, \
+        angle = SpringTurn(angle, goal, &(velocity), rate * 0.25f * DEG_TO_RAD * g_frame_time_sq, \
                            rate * 0.5f * DEG_TO_RAD * g_frame_time_sq, rate * g_frame_time);      \
     }
 
@@ -379,10 +386,10 @@ extern char train_end_path_missing_stop_node_warning[];
 /* The sound of the engine, and its horn every 400 to 900 ticks. */
 #define TRAIN_SOUNDS()                                                             \
     if (voice_is_playing(moby, vars->voice) == 0) {                                \
-        vars->voice = Moby_PlaySound(1, 4, (int)moby);                             \
+        vars->voice = Moby_PlaySound(1, 4, moby);                                  \
     }                                                                              \
     if (fast_dec_timer(&vars->horn_timer) != 0) {                                  \
-        Moby_PlaySound(0, 0, (int)moby);                                           \
+        Moby_PlaySound(0, 0, moby);                                                \
         vars->horn_timer = random_int_between(scale_ticks(900), scale_ticks(400)); \
     }
 
@@ -918,17 +925,19 @@ void keep_ship_engine_sound(Moby *moby) {
     switch (m->oclass) {
         case MOBY_CLASS_YELLOW_SHIP:
         case MOBY_CLASS_BEIGE_SHIP:
-            vars->voice = Moby_PlaySound(0, 4, (int)moby);
+            vars->voice = Moby_PlaySound(0, 4, moby);
             break;
         case MOBY_CLASS_RED_SHIP_75:
         case MOBY_CLASS_WHITE_SHIP:
         case MOBY_CLASS_RED_SHIP_116:
         case MOBY_CLASS_TRUCK_SHIP:
         case MOBY_CLASS_GREEN_SHIP:
-            vars->voice = Moby_PlaySound(1, 4, (int)moby);
+            vars->voice = Moby_PlaySound(1, 4, moby);
             break;
     }
 }
+
+extern Moby *spawn_ship_trail_ring(Moby *, int, int, int, int, float, float);
 
 /* What comes out of the engine of a ship, by its kind: two small puffs every frame; ten or fifteen puffs now and then;
    or a trail of rings (235). Nothing when the ship is out of sight; the puffs now and then and the trail also
@@ -1040,7 +1049,7 @@ void update_ship_engine_effects(Moby *moby, float *moved, int out_of_sight) {
                 }
                 from = (unsigned char *)&vars->trail_pos;
                 frames = scale_ticks(50);
-                spawn_ship_trail_ring(moby, from, color, end_color, g_frame_time * 2.5f, 0.15f, frames);
+                spawn_ship_trail_ring(moby, (int)from, color, end_color, frames, g_frame_time * 2.5f, 0.15f);
                 vars->trail_timer = scale_ticks(50);
             }
             vars->puff_timer = scale_ticks(13);
@@ -1066,13 +1075,13 @@ void turn_ship(Moby *m) {
     FastVecSub(moved, &vars->next_pos, &vars->pos);
     pitch = fast_atan2(vector_length_xy(moved), moved[2]);
     moby->rot.y = SpringTurn(
-        &vars->pitch_velocity, moby->rot.y, -pitch, vars->pitch_rate * 10.0f * DEG_TO_RAD * g_frame_time_sq,
+        moby->rot.y, -pitch, &vars->pitch_velocity, vars->pitch_rate * 10.0f * DEG_TO_RAD * g_frame_time_sq,
         vars->pitch_rate * 5.0f * DEG_TO_RAD * g_frame_time_sq, vars->pitch_rate * DEG_TO_RAD * g_frame_time);
     roll = normalize_angle(turn * vars->bank);
     roll = FastSubRots(moby->rot.x, roll);
     roll = normalize_angle(roll * vars->roll_back);
     moby->rot.x =
-        SpringTurn(&vars->roll_velocity, moby->rot.x, roll, vars->roll_rate * 10.0f * DEG_TO_RAD * g_frame_time_sq,
+        SpringTurn(moby->rot.x, roll, &vars->roll_velocity, vars->roll_rate * 10.0f * DEG_TO_RAD * g_frame_time_sq,
                    vars->roll_rate * 5.0f * DEG_TO_RAD * g_frame_time_sq, vars->roll_rate * DEG_TO_RAD * g_frame_time);
 }
 
@@ -1102,7 +1111,7 @@ void update_ship_horn(Moby *moby) {
                 }
                 distance = fast_vec_dist((char *)&m->pos, kerwan_camera_pos);
                 if (distance > 15.0f && distance < 90.0f) {
-                    Moby_PlaySound(0, 0, (int)m);
+                    Moby_PlaySound(0, 0, m);
                 }
                 least = scale_ticks(2200);
                 most = scale_ticks(2200);
@@ -1111,15 +1120,10 @@ void update_ship_horn(Moby *moby) {
             break;
     }
 }
-extern char voice_pool_r2[] __asm__("D_0013E650");
-extern unsigned char gSkillPoints_r[] __asm__("D_0013D510");
+extern unsigned char gSkillPoints[];
 extern float kerwan_zero_vec[] MACRO_ADDR;
 extern void *kerwan_bomb_hit_skip_update_fn MACRO_ADDR; /* a bomb flies through the mobys with this update */
 
-extern void Moby_PlayLevelSound_r(int, int, void *) __asm__("func_0022EEB8");
-
-extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
-                              float, int, int, int, int) __asm__("func_L00_0025F4A8");
 void kerwan_ship_update(Moby *moby);
 
 #define HIT_HURTS_SHIPS \
@@ -1168,8 +1172,7 @@ void update_ship_hit(Moby *moby, void *moved, int out_of_sight) {
             spawn_randomized_bolt_drop(moby, 3, 5, 2, -1);
         }
         vars->gone_timer = scale_ticks(600);
-        spawn_explosion_v(moby, velocity, pos, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, -1, 3.0f, 15.0f, 1, 1, -1,
-                          0);
+        spawn_explosion(moby, velocity, pos, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, 3.0f, -1, 15.0f, 1, 1, -1, 0);
         FastVecScale(push, &moby->rot_row0, frame_scale * 0.075f);
         push[2] += frame_scale * 0.08f;
         switch (moby->oclass) {
@@ -1195,12 +1198,12 @@ void update_ship_hit(Moby *moby, void *moved, int out_of_sight) {
                 SHIP_BREAKS(1724, 1726, 1727)
                 break;
         }
-        if (moby->oclass == MOBY_CLASS_BLIMP && gSkillPoints_r[SKILL_POINT_BLIMP] == 0) {
-            gSkillPoints_r[SKILL_POINT_BLIMP] = 1;
+        if (moby->oclass == MOBY_CLASS_BLIMP && gSkillPoints[SKILL_POINT_BLIMP] == 0) {
+            gSkillPoints[SKILL_POINT_BLIMP] = 1;
             Moby_PlayCommonSound(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
-        Moby_PlayLevelSound_r(0, 0, moby);
+        Moby_PlayLevelSound(0, 0, moby);
     }
     kerwan_bomb_hit_skip_update_fn = (void *)kerwan_ship_update;
     moby->hit_slot = MOBY_NO_HIT;
@@ -1213,7 +1216,7 @@ void update_ship_hit(Moby *moby, void *moved, int out_of_sight) {
             moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
             voice = vars->voice;
             if (voice != -1) {
-                row = (VoicePoolRow *)(voice_pool_r2 + voice * sizeof(SoundVoice));
+                row = (VoicePoolRow *)(voice_pool + voice * sizeof(SoundVoice));
                 if (row->owner == moby && row->state) {
                     Sound_StopSlot(voice);
                 }
@@ -1227,8 +1230,6 @@ void update_ship_hit(Moby *moby, void *moved, int out_of_sight) {
 extern char spline_moby_missing_path_warning_format[];
 
 extern int truncate_float_to_s32(float);
-
-extern void compute_sampled_spline_path_lengths_v(void *, int, void *, float, float) __asm__("func_L01_0028C958");
 
 /* Update of all ships and blimps of Kerwan. A group flies on only while the camera sees at least one of it; else all of
    it wait. The states are those of follow_smooth_path (enum PathFollowerState).
@@ -1272,7 +1273,7 @@ void kerwan_ship_update(Moby *moby) {
         if (other == moby) {
             goto test;
             for (;;) {
-                get_next_moby_in_group((int *)&other, (int)other, 0, 0);
+                get_next_moby_in_group((int *)&other, other, 0, 0);
             test:
                 if (other == 0) {
                     break;
@@ -1288,7 +1289,7 @@ void kerwan_ship_update(Moby *moby) {
                     other_vars = (ShipVars *)other->pvars;
                     other->state = PATH_FOLLOWER_WAITS;
                     other_vars->start_timer = scale_ticks(5);
-                    get_next_moby_in_group((int *)&other, (int)other, 0, 0);
+                    get_next_moby_in_group((int *)&other, other, 0, 0);
                 }
             }
         }
@@ -1359,7 +1360,7 @@ void kerwan_ship_update(Moby *moby) {
                 vars->speed_wave_angle = random_angle_radians();
             }
             vars->next_pos.q = vars->to.q;
-            compute_sampled_spline_path_lengths_v(walk, 0, moby, vars->tension, vars->bias);
+            compute_sampled_spline_path_lengths(vars->tension, vars->bias, walk, 0, moby);
             if (vars->start_timer > 0) {
                 moby->state = PATH_FOLLOWER_WAITS;
             } else {
@@ -1427,14 +1428,10 @@ typedef struct TrailRingVars {
     f32 speed; /* 0x14 */
 } TrailRingVars;
 
-
-extern Moby *func_L03_002BC038_r(Moby *ship, int unused, int color, int end_color, int frames, float speed,
-                                 float scale) __asm__("func_L03_002BC038");
-
 /* Makes one ring of the trail of a ship.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l03/gameplay/entities/00292578.c, FUN_L03_002bad40. */
-Moby *func_L03_002BC038_r(Moby *ship, int unused, int color, int end_color, int frames, float speed, float scale) {
+Moby *spawn_ship_trail_ring(Moby *ship, int unused, int color, int end_color, int frames, float speed, float scale) {
     Moby *m = CreateMoby(MOBY_CLASS_SHIP_TRAIL_RING);
     if (m) {
         TrailRingVars *vars = (TrailRingVars *)m->pvars;
@@ -1535,7 +1532,7 @@ int is_robot_dog_coming_in(unsigned char *moby) {
 extern u8 robot_dog_suck_anims; /* its animations for the Suck Cannon */
 extern int is_group_coming_in(int id);
 extern int does_robot_let_dogs_go(Moby *);
-extern void apply_big_head_cheat_v(void *, int, void *, float) __asm__("func_L00_00264B40");
+/* KEPT: called with 2 arguments here. */
 extern void MoveCtl_Init_r(char *, void *) __asm__("func_L01_0026E8E0");
 extern void update_robot_dog_hit_reaction(Moby *moby);
 
@@ -1585,8 +1582,8 @@ void robot_dog_573_update(Moby *moby) {
     float number;
 
     vars = (RobotDogVars *)moby->pvars;
-    FindNearestTargetMoby(moby, &target, vars->sight_now);
-    apply_big_head_cheat_v(moby, 0, &vars->big_head, 2.1f);
+    FindNearestTargetMoby(moby, vars->sight_now, &target);
+    apply_big_head_cheat(moby, 0, &vars->big_head, 2.1f);
     update_robot_dog_hit_reaction(moby);
     fast_dec_timer(&vars->rest_timer);
     switch (moby->state) {
@@ -1655,14 +1652,14 @@ void robot_dog_573_update(Moby *moby) {
             break;
         case DOG_WAKES:
             number = YAW_TO_TARGET(moby, target);
-            MobySpringTurn(moby, &vars->turn_velocity, number, 0.02f, 0.3f, 0.1f);
+            MobySpringTurn(moby, number, &vars->turn_velocity, 0.02f, 0.3f, 0.1f);
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 DOG_STARTS_CHASE(moby, vars)
             }
             break;
         case DOG_CHASES:
             number = YAW_TO_TARGET(moby, target);
-            MobySpringTurn(moby, &vars->turn_velocity, number, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(moby, number, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             DOG_RUNS_ON(moby, vars, ahead, push)
             if (fast_dec_timer(&vars->chase_timer)) {
                 vars->chase_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
@@ -1706,7 +1703,7 @@ void robot_dog_573_update(Moby *moby) {
             break;
         case DOG_BITES:
             number = YAW_TO_TARGET(moby, target);
-            MobySpringTurn(moby, &vars->turn_velocity, number, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(moby, number, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             DOG_RUNS_ON(moby, vars, ahead, &vars->info.velocity)
             if (moby->seq == DOG_ANIM_BITES) {
                 ApproachValue(&vars->walk.max_speed, 0.0f, vars->speed * g_frame_time / scale_frames(40.0f));
@@ -1729,7 +1726,7 @@ void robot_dog_573_update(Moby *moby) {
             break;
         case DOG_GOES_HOME:
             number = YAW_TO(moby, vars->home.f[0], vars->home.f[1]);
-            MobySpringTurn(moby, &vars->turn_velocity, number, 0.02f, 0.3f, 0.1f);
+            MobySpringTurn(moby, number, &vars->turn_velocity, 0.02f, 0.3f, 0.1f);
             DOG_RUNS_ON(moby, vars, ahead, push)
             if (vec_distance_xy(&moby->pos, &vars->home) < 1.0f) {
                 moby->state = DOG_WAITS;
@@ -1785,8 +1782,6 @@ void robot_dog_573_update(Moby *moby) {
     moby->command = 0;
 }
 
-extern void InitKnockback_v(float, void *, void *, int, int, int) __asm__("func_L00_0025D5B0");
-
 /* A hit on a robot dog: it always dies of it, and flies away from where it came. Also keeps its sight: twice as far
    while a Taunter calls it or its owner has let it go, and for 240 ticks after that. */
 void update_robot_dog_hit_reaction(Moby *moby) {
@@ -1834,7 +1829,7 @@ void update_robot_dog_hit_reaction(Moby *moby) {
         vars->knock.land_anim_time = 12.0f;
         *(Quad *)push = hit->push.q;
         split_hit_push(push, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
-        InitKnockback_v(yaw, moby, &vars->knock, 4, 1, 0);
+        InitKnockback(moby, &vars->knock, yaw, 4, 1, 0);
         moby->state = DOG_DIES;
         vars->fade.color[0] = 240;
         StartColorFade(moby, &vars->fade);
@@ -1970,7 +1965,7 @@ int is_group_coming_in(int group) {
         if (is_robot_dog_coming_in(moby)) {
             return 1;
         }
-        get_next_moby_in_group((int *)&moby, (int)moby, 0, 0);
+        get_next_moby_in_group((int *)&moby, moby, 0, 0);
     }
 none:
     return 0;
@@ -2036,6 +2031,8 @@ extern int rocket_robot_counter_i __asm__("D_L03_00161974") MACRO_ADDR;
     m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM; \
     m->collision = 0;
 
+extern void PickNextPathNode(Moby *);
+
 #define ROBOT_TURNS_TO_TARGET() try_start_rocket_robot_turn(YAW_TO_TARGET(m, target), m, &target)
 
 #define ROBOT_STANDS_STILL() \
@@ -2089,17 +2086,17 @@ extern int rocket_robot_counter_i __asm__("D_L03_00161974") MACRO_ADDR;
                        kerwan_zero_vec);
 
 /* It explodes and breaks into three pieces, and is gone. */
-#define ROBOT_BURSTS(death_bits, first_point, leaves)                                                                \
-    {                                                                                                                \
-        float middle[4];                                                                                             \
-        qcopy(middle, &m->pos);                                                                                      \
-        middle[2] += 1.0f;                                                                                           \
-        spawn_explosion_v(m, &vars->info.velocity, middle, 0.0f, 0.0f, 5, 2, 4, 2.0f, 1.0f, 9.0f, 6, 1.0f, 15.0f, 1, \
-                          1, -1, 0);                                                                                 \
-        ROBOT_PIECE(1744)                                                                                            \
-        ROBOT_PIECE(1745)                                                                                            \
-        ROBOT_PIECE(1746)                                                                                            \
-        ROBOT_IS_GONE(death_bits, first_point, leaves)                                                               \
+#define ROBOT_BURSTS(death_bits, first_point, leaves)                                                                 \
+    {                                                                                                                 \
+        float middle[4];                                                                                              \
+        qcopy(middle, &m->pos);                                                                                       \
+        middle[2] += 1.0f;                                                                                            \
+        spawn_explosion(m, &vars->info.velocity, middle, 0.0f, 0.0f, 5, 2, 4, 2.0f, 1.0f, 9.0f, 1.0f, 6, 15.0f, 1, 1, \
+                        -1, 0);                                                                                       \
+        ROBOT_PIECE(1744)                                                                                             \
+        ROBOT_PIECE(1745)                                                                                             \
+        ROBOT_PIECE(1746)                                                                                             \
+        ROBOT_IS_GONE(death_bits, first_point, leaves)                                                                \
     }
 
 #define ROBOT_IS_NEAR(distance_now, distance_max, height) \
@@ -2138,9 +2135,12 @@ void rocket_robot_update(Moby *m) {
     RobotVars *vars = (RobotVars *)m->pvars;
     float distance;
 
-    FindNearestTargetMoby(m, &target, vars->sight_now);
+    extern void update_rocket_robot_hit_reaction(Moby *);
+
+    FindNearestTargetMoby(m, vars->sight_now, &target);
     distance = vec_distance_xy(&m->pos, &target);
     set_joint_turn_cheat_scale(&vars->head, 2.5f);
+    /* A statue does nothing, and is hidden after the mission. */
     if (vars->is_statue == 1) {
         if (MISSION_OF_ROBOT(m) == MISSION_DONE) {
             HIDE_ROBOT(m)
@@ -2160,6 +2160,7 @@ void rocket_robot_update(Moby *m) {
     update_rocket_robot_hit_reaction(m);
     fast_dec_byte_timer(&vars->turn_timer);
     if (m->visible != 0 || distance < 24.0f) {
+        /* The waist and the head turn first. */
         if (m->state == ROBOT_TURNS) {
             vars->head.yaw = FastSubRots(vars->goal_yaw, m->rot.z) * 0.25f;
             vars->waist.yaw = FastSubRots(vars->goal_yaw, m->rot.z) * 0.75f;
@@ -2226,6 +2227,8 @@ void rocket_robot_update(Moby *m) {
                 m->state = ROBOT_HOLDS_DOG;
             }
             break;
+        /* Turns to a near target, strikes or aims at it, or runs along its path. With an entry path it waits at the
+           start of that until its group comes in, the target is near or the mission is done. */
         case ROBOT_STANDS:
             if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq != ROBOT_ANIM_STANDS) {
                 MobyBlendAnimation(m, ROBOT_ANIM_STANDS, 0, scale_ticks(10));
@@ -2267,6 +2270,8 @@ void rocket_robot_update(Moby *m) {
                 }
             }
             break;
+        /* Holds its dog until a target is near, then lets it go. It stands when that animation ends or the dog is
+           gone. */
         case ROBOT_HOLDS_DOG:
             if (ROBOT_IS_NEAR(distance, vars->sight_now, 4.0f) && m->next_seq != ROBOT_ANIM_LETS_GO) {
                 MobyBlendAnimation(m, ROBOT_ANIM_LETS_GO, 0, scale_ticks(10));
@@ -2285,6 +2290,7 @@ void rocket_robot_update(Moby *m) {
                 }
             }
             break;
+        /* Raises the gun, then shoots. A target that comes near makes it strike or walk away. */
         case ROBOT_AIMS:
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 m->state = ROBOT_SHOOTS;
@@ -2358,6 +2364,7 @@ void rocket_robot_update(Moby *m) {
             }
             break;
         }
+        /* Hits in the frames 25 to 31. Then it walks to another point. */
         case ROBOT_STRIKES: {
             {
                 float hand[4];
@@ -2366,7 +2373,7 @@ void rocket_robot_update(Moby *m) {
                 float yaw;
                 frame = get_moby_anim_frame(m);
                 yaw = YAW_TO_TARGET(m, target);
-                MobySpringTurn(m, &vars->turn_velocity, yaw, 0.03f, 0.3f, 0.3f);
+                MobySpringTurn(m, yaw, &vars->turn_velocity, 0.03f, 0.3f, 0.3f);
                 moby_point_position(m, 0, hand);
                 if (25.0f <= frame && frame <= 31.0f && absolute_float(m->pos.z - target.pos.f[2]) < 2.0f &&
                     vec_distance_xy(&m->pos, &target) < 3.5f &&
@@ -2392,6 +2399,7 @@ void rocket_robot_update(Moby *m) {
             }
             break;
         }
+        /* Walks to its point. There it walks on when the target is near, else it stands. */
         case ROBOT_WALKS: {
             PathWalk *path = &vars->path;
             if (vars->runs_path != 0) {
@@ -2414,6 +2422,7 @@ void rocket_robot_update(Moby *m) {
             }
             break;
         }
+        /* Walks from point to point, and stands at the end. */
         case ROBOT_RUNS_PATH: {
             {
                 PathWalk *path = &vars->path;
@@ -2437,6 +2446,7 @@ void rocket_robot_update(Moby *m) {
             }
             break;
         }
+        /* Comes in along its entry path. At the end it holds its dog, or stands. */
         case ROBOT_COMES_IN: {
             {
                 LevelPath *path = kerwan_paths[vars->entry_path];
@@ -2466,6 +2476,8 @@ void rocket_robot_update(Moby *m) {
             }
             break;
         }
+        /* Thrown by a hit that did not kill. When that is over it walks to another point. It falls when it is more
+           than 5 above the ground, and bursts when it is lost. */
         case ROBOT_IS_THROWN: {
             int flags;
             float ground;
@@ -2485,12 +2497,13 @@ void rocket_robot_update(Moby *m) {
             ground = probe_ground_height_under_water(&m->pos);
             m->pos.z = m->pos.z - 2.0f;
             if (ground + 5.0f < m->pos.z) {
-                Moby_PlaySound(10, 33, (int)m);
+                Moby_PlaySound(10, 33, m);
                 MobyBlendAnimation(m, ROBOT_ANIM_FALLS, 0, scale_ticks(10));
                 m->state = ROBOT_FALLS;
             }
             break;
         }
+        /* Falls without an end, and bursts below 5. */
         case ROBOT_FALLS: {
             {
                 Knockback *knock = &vars->knock;
@@ -2516,7 +2529,7 @@ void rocket_robot_update(Moby *m) {
                     coll_line(from, to, COLL_SOLID, m, 0);
                     qcopy(to, kerwan_coll_hit_point);
                 }
-                if (coll_sphere(IntToFloat(knock->radius) * 0.0009765625f, to, COLL_SOLID, m)) {
+                if (coll_sphere(to, IntToFloat(knock->radius) * 0.0009765625f, COLL_SOLID, m)) {
                     qcopy(&m->pos, kerwan_coll_resolved_pos);
                     m->pos.z = from[2] + knock->velocity.f[2] - knock->height;
                 }
@@ -2529,15 +2542,16 @@ void rocket_robot_update(Moby *m) {
         case ROBOT_TURNS:
             switch (m->next_seq) {
                 case ROBOT_ANIM_WALKS:
-                    MobySpringTurn(m, &vars->turn_velocity, vars->goal_yaw, 0.09f, 0.27f, 0.15f);
+                    MobySpringTurn(m, vars->goal_yaw, &vars->turn_velocity, 0.09f, 0.27f, 0.15f);
                     ROBOT_ENDS_TURN(m->anim_speed = 1.0f;)
                     break;
                 case ROBOT_ANIM_TURNS:
-                    MobySpringTurn(m, &vars->turn_velocity, vars->goal_yaw, 0.01f, 0.3f, 0.2f);
+                    MobySpringTurn(m, vars->goal_yaw, &vars->turn_velocity, 0.01f, 0.3f, 0.2f);
                     ROBOT_ENDS_TURN(;)
                     break;
             }
             break;
+        /* Thrown by the last hit. It bursts when that is over. */
         case ROBOT_DIES: {
             int flags = step_moby_motion(m, &vars->knock);
             float ground;
@@ -2545,7 +2559,7 @@ void rocket_robot_update(Moby *m) {
             ground = probe_ground_height_under_water(&m->pos);
             /* Still high up: it calls out once. */
             if ((flags & KNOCK_IS_OVER) && ground + 5.0f < m->pos.z && m->command != ROBOT_HAS_CALLED) {
-                Moby_PlaySound(10, 0, (int)m);
+                Moby_PlaySound(10, 0, m);
                 m->command = ROBOT_HAS_CALLED;
             }
             m->flags &= ~MOBY_IS_TARGET;
@@ -2560,6 +2574,7 @@ void rocket_robot_update(Moby *m) {
             }
             break;
         }
+        /* Out of sight at the start of its path. */
         case ROBOT_IS_HIDDEN: {
             PathWalk *path = &vars->path;
             PLAYS(m, ROBOT_ANIM_STANDS, scale_ticks(10))
@@ -2568,6 +2583,7 @@ void rocket_robot_update(Moby *m) {
             HIDE_ROBOT(m)
             break;
         }
+        /* Back at the start of its path with full health, but not after the mission. */
         case ROBOT_COMES_BACK:
             if (MISSION_OF_ROBOT(m) == MISSION_DONE) {
                 DeleteMoby(m);
@@ -2672,7 +2688,6 @@ void rocket_robot_update(Moby *m) {
     }
 }
 
-extern void InitKnockback_r(float, void *, void *, int, int, int) __asm__("func_L00_0025D5B0");
 extern f32 rocket_robot_hit_height SDATA(rocket_robot_hit_height);
 extern f32 rocket_robot_hit_distance SDATA(rocket_robot_hit_distance);
 extern f32 rocket_robot_hit_drag SDATA(rocket_robot_hit_drag);
@@ -2690,9 +2705,9 @@ extern f32 rocket_robot_hit_drag SDATA(rocket_robot_hit_drag);
      THROW_DRAG * g_frame_time_sq * 0.5f * (2.0f * THROW_RISE_SPEED(high, fall) / (g_frame_time_sq * fall)))
 
 /* Throws it with one animation, which is at `top` at the highest point and at `land` when it lands. */
-#define THROW_ROBOT(anim, flags, top, land)                \
-    InitKnockback_r(yaw, m, &vars->knock, anim, 5, flags); \
-    vars->knock.top_anim_time = top;                       \
+#define THROW_ROBOT(anim, flags, top, land)              \
+    InitKnockback(m, &vars->knock, yaw, anim, 5, flags); \
+    vars->knock.top_anim_time = top;                     \
     vars->knock.land_anim_time = land;
 #define THROW_ROBOT_GETS_PUSH(high, fall)                  \
     vars->knock.rise_speed = THROW_RISE_SPEED(high, fall); \
@@ -2701,13 +2716,11 @@ extern f32 rocket_robot_hit_drag SDATA(rocket_robot_hit_drag);
     *(Quad *)push = hit->push.q;                           \
     split_hit_push(push, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
 
-void func_L03_002CA970_r(Moby *m) __asm__("func_L03_002CA970");
-
 /* A hit on a robot: it loses health and flies away from where the hit came from, or from the hero when that is what
    they have in the hand. Also keeps its sight: 5 further for 240 ticks after a Taunter called it.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l03/gameplay/entities/00292578.c, FUN_L03_002c95a8. */
-void func_L03_002CA970_r(Moby *m) {
+void update_rocket_robot_hit_reaction(Moby *m) {
     float push[4];
     int result;
     float damage;
@@ -2759,12 +2772,12 @@ void func_L03_002CA970_r(Moby *m) {
                 if (FastDiffRots(m->rot.z, yaw) < DEG(60)) {
                     m->rot.z = FastAddRots(yaw, DEG(180));
                 }
-                InitKnockback_r(yaw, m, &vars->knock, ROBOT_ANIM_DROPS, 5, 0);
+                InitKnockback(m, &vars->knock, yaw, ROBOT_ANIM_DROPS, 5, 0);
                 MobySetAnimation(m, ROBOT_ANIM_DROPS, 5);
                 vars->knock.top_anim_time = 14.0f;
                 vars->knock.land_anim_time = 28.0f;
                 m->state = ROBOT_IS_THROWN;
-                Moby_PlaySound(1, 0, (int)m);
+                Moby_PlaySound(1, 0, m);
                 break;
             case HIT_THROWS:
             case HIT_SHAKES:
@@ -2776,7 +2789,7 @@ void func_L03_002CA970_r(Moby *m) {
                 THROW_ROBOT_GETS_PUSH(THROW_HEIGHT, 80.0f)
                 THROW_ROBOT(ROBOT_ANIM_DROPS, 0, 6.0f, 13.0f)
                 m->state = ROBOT_IS_THROWN;
-                Moby_PlaySound(1, 0, (int)m);
+                Moby_PlaySound(1, 0, m);
                 break;
             case HIT_THROWS_UP:
             case HIT_THROWS_FAR:
@@ -2787,7 +2800,7 @@ void func_L03_002CA970_r(Moby *m) {
                 THROW_ROBOT_GETS_PUSH(THROW_HEIGHT, 80.0f)
                 THROW_ROBOT(ROBOT_ANIM_THROWN_UP, KNOCK_BLEND_SLOTS, 5.0f, 10.0f)
                 m->state = ROBOT_IS_THROWN;
-                Moby_PlaySound(1, 0, (int)m);
+                Moby_PlaySound(1, 0, m);
                 break;
             case HIT_KILLS:
                 vars->knock.gravity = g_frame_time_sq * 40.0f;
@@ -2800,7 +2813,7 @@ void func_L03_002CA970_r(Moby *m) {
                 m->flags &= ~MOBY_IS_TARGET;
                 vars->fade.color[0] = 250;
                 m->state = ROBOT_DIES;
-                Moby_PlaySound(3, 0, (int)m);
+                Moby_PlaySound(3, 0, m);
                 PLAYS(m, ROBOT_ANIM_DIES, scale_ticks(6))
                 break;
         }
@@ -2810,14 +2823,12 @@ void func_L03_002CA970_r(Moby *m) {
     StepColorFade(m, &vars->fade);
 }
 
-void func_L03_002CB068_r(Moby *m) __asm__("func_L03_002CB068");
-
 /* Chooses the point of its path that a robot flees to: of the points less than 90 degrees from the way to the target,
    the one furthest to the side; of the others, one that is at least 16 from the target, the nearer the better, or else
    the furthest one. It looks at them in the order of the path, and takes what is better than the last choice.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l03/gameplay/entities/00292578.c, FUN_L03_002c9ca0. */
-void func_L03_002CB068_r(Moby *m) {
+void PickNextPathNode(Moby *m) {
     TargetLock target;
     float near[4];
     float point[4];
@@ -2835,7 +2846,7 @@ void func_L03_002CB068_r(Moby *m) {
     best_angle = 0.0f;
     path = &vars->path;
     best_distance = best_angle;
-    FindNearestTargetMoby(m, &target, vars->sight_now);
+    FindNearestTargetMoby(m, vars->sight_now, &target);
     nearest = path->point;
     find_nearest_path_point(path->path, &m->pos, near, &nearest, &distance, 0, 999.0f, 5.0f, 0.0f);
     path->point = 0;

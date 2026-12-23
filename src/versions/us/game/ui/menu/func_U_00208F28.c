@@ -1,6 +1,7 @@
+#include "versions/us.h"
 extern void mode_freeze_init(int, int);
-/* Only in the US and PAL v1.00 versions, with the code of src/game/ui/menu.c. */
-void func_U_00208F28(void) {
+/* card_menu_auto_saving as the US and PAL v1.00 versions have it. */
+void card_menu_auto_saving_v1(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
 
     if (b->state < 3 && b->job < 0) {

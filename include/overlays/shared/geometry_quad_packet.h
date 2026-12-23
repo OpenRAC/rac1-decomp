@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void draw_screen_quad(void *, void *, void *, int, int);
+extern void draw_screen_quad(void *, void *, void *, long, int);
 
 #endif /* OVERLAYS_SHARED_GEOMETRY_QUAD_PACKET_H */

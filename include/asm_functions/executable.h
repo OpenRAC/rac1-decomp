@@ -5,10 +5,13 @@
 
 #include "common.h"
 
+struct Glyph;
+struct SifRpcClient;
+
 extern int BuildShrubTextureDma(int);
 extern int BuildTieTextureDma(int);
 extern void ComputeTfragTextureUsage(void);
-extern void Deci2Call(int, void *);
+extern int Deci2Call(int, void *);
 extern void DmaToSpr(int, int, int);
 extern void DmaToSprSync(void);
 extern float FastAddRots(float, float);
@@ -33,9 +36,12 @@ extern void FastVecScale(void *, void *, float);
 extern void FastVecSub(void *, void *, void *);
 extern void FastVectorFromPackedChars(void *, int);
 extern int FastVectorToPackedChars(void *);
-extern void FontPrint(void *, void *, void *, void *, void *, int, void *);
+extern void FontPrint(s32, s32, u64, u8 *, s32, s64, struct Glyph *);
 extern int GetEffectTex(int);
-extern long GetFrameTex(int);
+/* KEPT: GetEffectTex with its whole result of 64 bits (a TEX0 value). The code of some callers needs this one, and that
+   of others the int above. */
+extern long GetEffectTex64(int) __asm__("func_001F4868");
+extern u64 GetFrameTex(s32);
 extern int GetOsdConfigParam2(void *, int, int);
 extern void InitDma(void);
 extern void LightShrubs(void *);
@@ -44,8 +50,6 @@ extern void LightTies(void *);
 extern void PartProc(void);
 extern void SetVSyncFlag(void *, void *);
 extern void ShrubProc(void);
-extern void SkyDrawShellGouraud(void *);
-extern void SkyDrawShellTextured(void *);
 extern void SkySpriteProc(void);
 extern int SuspendThread(int);
 extern void TfragProc(void);
@@ -53,7 +57,6 @@ extern void TieProc(void);
 extern void UpdateParts(void);
 extern int WakeupThread(int);
 extern void _GetGsDxDyOffset(int, void *, void *, void *, void *);
-extern int _doMC(void *, int);
 extern int add_dmac_handler(int, void *, int);
 extern void *add_dmac_handler2(int, void *, int, void *);
 extern int add_intc_handler(int, void *, int);
@@ -135,8 +138,6 @@ extern float multiply_global_scale(float);
 extern void multiply_vector_components(void *, void *, void *);
 extern int poll_semaphore(int);
 extern void prepare_fading_pieces(void);
-extern void prepare_resident_class_render_data(void *, int, int, int);
-extern void process_pad_input(void *, void *, int);
 extern void project_shadow_lines_to_screen(unsigned int, int, int);
 extern void qcopy(void *, void *);
 extern void quaternion_to_matrix(void *, void *);
@@ -157,10 +158,10 @@ extern void sce_sif_stop_dma(void);
 extern void set_gs_crt(int, int, int);
 extern void set_identity_matrix(void *);
 extern void set_scale_matrix(void *, float);
-extern int set_syscall(int, int);
+extern void set_syscall(int, int);
 extern void set_vector_length_xy(void *, void *, float);
 extern void set_vector_unit_z(void *);
-extern int sif_call_rpc(void *, int, int, void *, int, void *, int, void *, void *);
+extern s32 sif_call_rpc(struct SifRpcClient *, s32, s32, s32, s32, s32, s32, s32, s32);
 extern void sif_cmd_intr_handler(void);
 extern int signal_semaphore(int);
 extern void sky_bsphere_check(void *, int, void *);

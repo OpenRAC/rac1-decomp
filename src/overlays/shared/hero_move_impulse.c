@@ -49,8 +49,6 @@ extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern HeroSpeedStep hoven_hero_speed_steps[];
 
-extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
-
 extern int g_current_level_index MACRO_ADDR;
 
 /* The speed over the ground and the turning, for each kind of jump and fall that has its own.

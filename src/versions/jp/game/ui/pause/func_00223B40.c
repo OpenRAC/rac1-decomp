@@ -1,4 +1,5 @@
-extern void func_J_001F6EE8(s32, s32, u64, char *, s32, s64, u8 *);
+#include "versions/jp.h"
+extern void FontPrint_jp(s32, s32, u64, char *, s32, s64, u8 *);
 
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 draw_completion_counts(MenuScreen *menu) {
@@ -22,15 +23,15 @@ s32 draw_completion_counts(MenuScreen *menu) {
     draw_y += line_spacing;
     draw_menu_selection_marker(11, draw_y + 9, count_gold_bolts() == 40);
     sprintf(text_buffer, msg_string(TEXT_COUNT_GOLD_BOLTS), count_gold_bolts(), 40);
-    func_J_001F6EE8(20, draw_y, MENU_TEXT_COLOUR, text_buffer, -1, GetEffectTex_r(1), glyphs);
+    FontPrint_jp(20, draw_y, MENU_TEXT_COLOUR, text_buffer, -1, GetEffectTex64(1), glyphs);
     draw_y += line_spacing;
     draw_menu_selection_marker(11, draw_y + 9, count_gold_weapons() == 10);
     sprintf(text_buffer, msg_string(TEXT_COUNT_GOLD_WEAPONS), count_gold_weapons(), 10);
-    func_J_001F6EE8(20, draw_y, MENU_TEXT_COLOUR, text_buffer, -1, GetEffectTex_r(1), glyphs);
+    FontPrint_jp(20, draw_y, MENU_TEXT_COLOUR, text_buffer, -1, GetEffectTex64(1), glyphs);
     draw_y += line_spacing;
     draw_menu_selection_marker(11, draw_y + 9, count_skill_points() == 30);
     sprintf(text_buffer, msg_string(TEXT_COUNT_SKILL_POINTS), count_skill_points(), 30);
-    func_J_001F6EE8(20, draw_y, MENU_TEXT_COLOUR, text_buffer, -1, GetEffectTex_r(1), glyphs);
+    FontPrint_jp(20, draw_y, MENU_TEXT_COLOUR, text_buffer, -1, GetEffectTex64(1), glyphs);
     enable_font_color_codes();
     DoGifPaging();
     return MENU_DRAW_CORNER;

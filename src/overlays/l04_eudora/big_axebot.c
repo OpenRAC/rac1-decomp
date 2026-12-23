@@ -1,7 +1,15 @@
 /* The robots and the machines of Eudora (level 4), and its butterflies: butterfly swarms, a moby that plays an
    animation now and then, the Big Axebot with its axe, the circular saw robots, the Blarg trooper, the bridge that
    comes out when its bolt crank is turned, and the platform booster. The robots of the second half of the level are
-   in snow_plow_and_woodcut_bot.c. See docs/game/eudora.md. Starts at 0x0029FCF0 (was vendor_0029FCF0.c). */
+   in snow_plow_and_woodcut_bot.c. See docs/game/eudora.md. Starts at 0x0029FCF0 (was vendor_0029FCF0.c).
+
+   In this file, in order:
+     Butterflies: next_path_point
+     Big Axebot: blend_big_axebot_and_axe_animation
+     Circular saw robot: update_circular_saw_engine_sound
+     Blarg trooper: destroy_blarg_trooper
+     Bridge: eudora_bridge_update
+     Platform booster: platform_booster_update */
 #include "common.h"
 #include "structs/hit_message.h"
 #include "structs/hit_response.h"
@@ -55,11 +63,6 @@
 
 extern void *libc_memset(void *, int, unsigned int);
 extern int truncate_float_to_s32(float);
-/* The same functions with their arguments in another order: the order in which GCC 2.95 loads them depends on it. */
-extern float SpringTurn_v(float angle, float goal, float *velocity, float accel, float damping,
-                          float max) __asm__("func_L00_00259148");
-extern void PostHitMessage_v(Moby *target, float damage, Moby *source, int kind, void *pos,
-                             void *push) __asm__("func_L00_0025AC00");
 
 extern Hero g_hero;
 extern LevelPath *eudora_paths[];
@@ -409,14 +412,14 @@ void big_axebot_update(Moby *moby) {
     if (vars->info.taunter != 0 || vars->alert_timer != 0) {
         alert = 1;
     }
-    apply_big_head_cheat(2.5f, (int)moby, 0, &vars->head);
+    apply_big_head_cheat(moby, 0, &vars->head, 2.5f);
     if (moby->visible != 0) {
         if (fast_vec_dist(&moby->pos, &eudora_camera_pos) < 27.0f) {
             set_ground_height_band(moby);
             moby->shadow_range = 21;
         }
     }
-    FindNearestTargetMoby(moby, &lock, alert ? vars->range * 2.0f : vars->range);
+    FindNearestTargetMoby(moby, alert ? vars->range * 2.0f : vars->range, &lock);
     target = lock.moby;
     old_yaw = moby->rot.z;
     dist = vec_distance_xy(&moby->pos, &lock);
@@ -578,6 +581,7 @@ void big_axebot_update(Moby *moby) {
     }
     FastDecTimer(&vars->wait);
     switch (moby->state) {
+        /* Once: its values, the joints it turns, and how it starts. */
         case AXEBOT_STARTS:
             vars->info.health = 3.0f;
             vars->info.max_health = 3;
@@ -604,6 +608,8 @@ void big_axebot_update(Moby *moby) {
                 moby->state = AXEBOT_STANDS;
             }
             break;
+        /* Breathes and fidgets. Follows its path once when the hero comes into start_cuboid or it is alert. Else it
+           swings at a near target, or notices one that it sees for the first time. */
         case AXEBOT_STANDS: {
             if (moby->next_seq == AXEBOT_ANIM_KNOCKED_DOWN && vars->wait == scale_ticks(37)) {
                 Moby_PlaySound(2, 0, moby);
@@ -646,6 +652,7 @@ void big_axebot_update(Moby *moby) {
             }
             break;
         }
+        /* After the animation it stands again. */
         case AXEBOT_NOTICES:
             if (moby->seq == AXEBOT_ANIM_NOTICE && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 blend_big_axebot_and_axe_animation(
@@ -653,6 +660,7 @@ void big_axebot_update(Moby *moby) {
                 moby->state = AXEBOT_STANDS;
             }
             break;
+        /* As AXEBOT_STANDS, without the path. */
         case AXEBOT_WAITS:
             if (moby->seq != AXEBOT_ANIM_STAND && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 blend_big_axebot_and_axe_animation(moby, AXEBOT_ANIM_WAIT, 0, scale_ticks(12));
@@ -671,6 +679,7 @@ void big_axebot_update(Moby *moby) {
                 }
             }
             break;
+        /* Walks from point to point at 6 a second. Swings when the target is near; at the end of the path it stands. */
         case AXEBOT_FOLLOWS_PATH: {
             LevelPath *path = eudora_paths[vars->path];
             float yaw;
@@ -696,22 +705,23 @@ void big_axebot_update(Moby *moby) {
             }
             yaw = fast_atan2(path->points[vars->path_point].x - moby->pos.x,
                              path->points[vars->path_point].y - moby->pos.y);
-            moby->rot.z = SpringTurn_v(moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(720),
-                                       g_frame_time_sq * DEG(360), g_frame_time * DEG(180));
+            moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(720),
+                                     g_frame_time_sq * DEG(360), g_frame_time * DEG(180));
             v.f[0] = FastCos(moby->rot.z) * (g_frame_time * 6.0f);
             v.f[1] = FastSin(moby->rot.z) * (g_frame_time * 6.0f);
             v.f[2] = 0.0f;
             FastVecAdd(&v, &v, &moby->pos);
-            move_moby_xy_with_collision_constraints(moby, &moby->pos, &v, 1, 0.25f, 1.5f, 0.75f, DEG(50));
+            move_moby_xy_with_collision_constraints(moby, &moby->pos, &v, 0.25f, 1.5f, 0.75f, DEG(50), 1);
             break;
         }
+        /* Walks to the target on its leg rig, and swings when it is near. */
         case AXEBOT_CHASES:
             if (moby->command & AXEBOT_RESET_LEGS) {
                 moby->command &= ~AXEBOT_RESET_LEGS;
                 reset_leg_rig_from_animation(moby, &vars->legs);
             }
-            vars->walk_yaw = SpringTurn_v(moby->rot.z, target_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(360),
-                                          g_frame_time_sq * DEG(7200), g_frame_time * DEG(720));
+            vars->walk_yaw = SpringTurn(moby->rot.z, target_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(360),
+                                        g_frame_time_sq * DEG(7200), g_frame_time * DEG(720));
             leg_walker_update(moby, &vars->legs, g_frame_time * 4.0f, vars->walk_yaw, g_frame_time_sq * 20.0f);
             if (dist < AXEBOT_SWING_RANGE) {
                 blend_big_axebot_and_axe_animation(moby, AXEBOT_ANIM_SWING, 4, scale_ticks(12));
@@ -734,6 +744,7 @@ void big_axebot_update(Moby *moby) {
                 }
             }
             break;
+        /* Walks home at 4 a second and stands there, or when the target is in its area. */
         case AXEBOT_GOES_HOME:
             if (dist < AXEBOT_SWING_RANGE) {
                 blend_big_axebot_and_axe_animation(moby, AXEBOT_ANIM_SWING, 4, scale_ticks(12));
@@ -746,8 +757,8 @@ void big_axebot_update(Moby *moby) {
                     reset_leg_rig_from_animation(moby, &vars->legs);
                 }
                 yaw = fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y);
-                vars->walk_yaw = SpringTurn_v(moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(360),
-                                              g_frame_time_sq * DEG(7200), g_frame_time * DEG(720));
+                vars->walk_yaw = SpringTurn(moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(360),
+                                            g_frame_time_sq * DEG(7200), g_frame_time * DEG(720));
                 leg_walker_update(moby, &vars->legs, g_frame_time * 4.0f, vars->walk_yaw, g_frame_time_sq * 20.0f);
                 if (vec_distance_xy(&moby->pos, &vars->home) < 2.0f) {
                     moby->state = AXEBOT_STANDS;
@@ -771,6 +782,7 @@ void big_axebot_update(Moby *moby) {
                 }
             }
             break;
+        /* The axe hits in the frames 17 to 19. After the swing it stands, and does nothing for 1.5 seconds. */
         case AXEBOT_SWINGS:
             if (moby->seq == moby->next_seq && get_moby_anim_frame(moby) >= 17.0f &&
                 get_moby_anim_frame(moby) < 20.0f && absolute_float(moby->pos.z - lock.pos.f[2]) < 2.0f &&
@@ -783,7 +795,7 @@ void big_axebot_update(Moby *moby) {
                 qcopy(pos, &lock.pos);
                 pos[2] += 0.75f;
                 if (target != 0) {
-                    PostHitMessage_v(target, 1.0f, moby, HIT_HURTS_HERO, pos, &v);
+                    PostHitMessage(target, (int)moby, HIT_HURTS_HERO, pos, &v, 1.0f);
                 }
             }
             /* After a stagger the swing began at 1.5 times the speed. */
@@ -804,6 +816,7 @@ void big_axebot_update(Moby *moby) {
                 moby->state = AXEBOT_STANDS;
             }
             break;
+        /* After frame 13 it swings back, a bit faster than usual. */
         case AXEBOT_STAGGERS:
             if (!(moby->next_seq == AXEBOT_ANIM_STAGGER && (moby->seq != moby->next_seq || frame <= 13.0f))) {
                 if (moby->command & AXEBOT_SWINGS_NEXT) {
@@ -822,22 +835,21 @@ void big_axebot_update(Moby *moby) {
                     }
                     BuildSphericalOffset(&v, vars->jump_speed, vars->walk_yaw, moby->rot.y);
                     FastVecAdd(&moby->pos, &moby->pos, &v);
-                    moby->rot.z =
-                        SpringTurn_v(moby->rot.z, target_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(180),
-                                     g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
+                    moby->rot.z = SpringTurn(moby->rot.z, target_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(180),
+                                             g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
                 } else if (vars->jump_speed > 0.0f) {
                     vars->jump_speed -= g_frame_time_sq * 200.0f;
                     BuildSphericalOffset(&v, vars->jump_speed, vars->walk_yaw, moby->rot.y);
                     FastVecAdd(&moby->pos, &moby->pos, &v);
-                    moby->rot.z =
-                        SpringTurn_v(moby->rot.z, target_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(180),
-                                     g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
+                    moby->rot.z = SpringTurn(moby->rot.z, target_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(180),
+                                             g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
                 } else {
                     moby->state = AXEBOT_STANDS;
                     vars->wait = 0;
                 }
             }
             break;
+        /* Turns while it jumps, then chases again. */
         case AXEBOT_TURNS_BACK:
             if (moby->seq == AXEBOT_ANIM_JUMP_BACK && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 moby->state = AXEBOT_CHASES;
@@ -846,13 +858,14 @@ void big_axebot_update(Moby *moby) {
             } else if (moby->command & AXEBOT_TURNS_HOME) {
                 float yaw = fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y);
 
-                moby->rot.z = SpringTurn_v(moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(180),
-                                           g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
+                moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(180),
+                                         g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
             } else {
-                moby->rot.z = SpringTurn_v(moby->rot.z, target_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(180),
-                                           g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
+                moby->rot.z = SpringTurn(moby->rot.z, target_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(180),
+                                         g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
             }
             break;
+        /* Thrown by the last hit. When that is over it explodes into three pieces. */
         case AXEBOT_DIES:
             if ((step_moby_motion(moby, &vars->knockback) & KNOCK_ANIM_ENDED) || moby->pos.z < 1.0f) {
                 big_axebot_explode(moby);
@@ -873,6 +886,7 @@ void big_axebot_update(Moby *moby) {
             break;
     }
     StepColorFade(moby, &vars->color);
+    /* The push of a hit and the lean of its body die away. */
     if (vars->push_speed > 0.0f) {
         Hero *hero = &g_hero;
 
@@ -885,7 +899,7 @@ void big_axebot_update(Moby *moby) {
         if (vars->fall_speed == 0.0f) {
             vars->push_speed += -3.4f / (scale_frames(7.0f) * scale_frames(7.0f));
         }
-        move_moby_xy_with_collision_constraints(moby, &moby->pos, &v, 1, 0.25f, 1.5f, 0.75f, DEG(50));
+        move_moby_xy_with_collision_constraints(moby, &moby->pos, &v, 0.25f, 1.5f, 0.75f, DEG(50), 1);
     }
     vars->lean *= 0.96f;
     fast_dec_timer(&vars->lean_timer);
@@ -1145,7 +1159,7 @@ int check_circular_saw_melee_attack_spacing(Moby *moby) {
     } else {
         range = vars->range;
     }
-    FindNearestTargetMoby(moby, &lock, range);
+    FindNearestTargetMoby(moby, range, &lock);
     dist = vec_distance_xy(&moby->pos, &lock);
     for (other = eudora_updated_mobys; other != 0; other = other->next) {
         if (other != moby && other->oclass == MOBY_CLASS_CIRCULAR_SAW_ENEMY) {
@@ -1179,7 +1193,7 @@ float compute_circular_saw_flock_steering(Moby *moby, float *out, float range) {
     } else {
         range = vars->range;
     }
-    FindNearestTargetMoby(moby, &lock, range);
+    FindNearestTargetMoby(moby, range, &lock);
     dist = vec_distance_xy(&moby->pos, &lock);
     clear_vector(out);
     closest = 1;
@@ -1232,9 +1246,6 @@ typedef struct FourInts {
 extern FourInts eudora_circular_saw_hit_joints; /* the middle of its two saws, and its two shoulders */
 extern FourInts eudora_circular_saw_walk_anims; /* by walk_side */
 extern u8 circular_saw_suck_anims; /* the first of SuckRecord.anims; KEPT: not an array */
-/* The same function with its arguments in another order, as SpringTurn_v. */
-extern void MobySpringTurn_v(Moby *moby, float goal, float *velocity, float accel, float damping,
-                             float max) __asm__("func_L00_002592B0");
 extern CollisionHit eudora_coll_hit;
 extern LevelCuboid *eudora_cuboids MACRO_ADDR;
 
@@ -1256,14 +1267,14 @@ void circular_saw_enemy_update(Moby *moby) {
     if (vars->info.taunter != 0 || vars->alert_timer != 0) {
         alert = 1;
     }
-    apply_big_head_cheat(2.9f, (int)moby, 7, &vars->turn_joint);
+    apply_big_head_cheat(moby, 7, &vars->turn_joint, 2.9f);
     if (moby->visible != 0) {
         if (fast_vec_dist(&moby->pos, &eudora_camera_pos) < 27.0f) {
             set_ground_height_band(moby);
             moby->shadow_range = 21;
         }
     }
-    FindNearestTargetMoby(moby, &lock, alert ? vars->range * 2.0f : vars->range);
+    FindNearestTargetMoby(moby, alert ? vars->range * 2.0f : vars->range, &lock);
     target = lock.moby;
     frame = get_moby_anim_frame(moby);
     dist = vec_distance_xy(&moby->pos, &lock);
@@ -1271,6 +1282,7 @@ void circular_saw_enemy_update(Moby *moby) {
     qcopy(&goal, &moby->pos);
     moby->update_dist = 32;
     update_circular_saw_engine_sound(moby);
+    /* It attacks the hero when they are right in front of it or within 1.5. */
     if (moby->state == SAW_WANDERS || moby->state == SAW_CHASES) {
         Hero *hero = &g_hero;
         if ((Moby *)hero->moby_ahead == moby || fast_vec_dist(&moby->pos, &hero->motion.pos) < 1.5f) {
@@ -1361,6 +1373,7 @@ void circular_saw_enemy_update(Moby *moby) {
     }
     vars->info.taunter = 0;
     FastDecTimer(&vars->alert_timer);
+    /* While it attacks, four balls on its saw hit what they touch. */
     if (moby->state == SAW_ATTACKS && moby->seq == SAW_ANIM_ATTACK && frame > 15.0f && frame < 44.0f) {
         int i;
         for (i = 0; i < 4; i++) {
@@ -1375,7 +1388,7 @@ void circular_saw_enemy_update(Moby *moby) {
                 FastVecSub(&blow.push, &g_hero.motion.pos, &moby->pos);
                 vec_scale_to_length(&blow.push, &blow.push, g_frame_time * 10.0f);
                 blow.has_push = 1;
-                coll_sphere_mobys(0.5f, &pos, COLL_BOTH_SIDES, moby, &blow);
+                coll_sphere_mobys(&pos, 0.5f, COLL_BOTH_SIDES, moby, &blow);
                 if ((Moby *)eudora_coll_hit.moby == target) {
                     vars->timer = vars->timer < scale_ticks(60) ? vars->timer : scale_ticks(60);
                 }
@@ -1398,6 +1411,7 @@ void circular_saw_enemy_update(Moby *moby) {
     }
     FastDecTimer(&vars->timer);
     switch (moby->state) {
+        /* Once: its values, then it wanders, or patrols when it has a path. */
         case SAW_STARTS: {
             float per_second;
             vars->info.health = 1.0f;
@@ -1432,6 +1446,8 @@ void circular_saw_enemy_update(Moby *moby) {
             }
             break;
         }
+        /* Goes around near its home and does not leave its area. The first sight of a target gives the animation of
+           noticing it. A second later it chases, or attacks when the target is near. */
         case SAW_WANDERS: {
             Vec4 before;
             {
@@ -1471,6 +1487,7 @@ void circular_saw_enemy_update(Moby *moby) {
             }
             break;
         }
+        /* Falls. Wanders at the end of the animation. */
         case SAW_IS_DROPPED:
             if (moby->next_seq != SAW_ANIM_5) {
                 MobyBlendAnimation(moby, SAW_ANIM_5, 0, scale_ticks(5));
@@ -1480,6 +1497,8 @@ void circular_saw_enemy_update(Moby *moby) {
                 moby->state = SAW_WANDERS;
             }
             break;
+        /* Goes to its place among the others and attacks when it is near. Without a target it goes home and wanders
+           there. */
         case SAW_CHASES:
             if (SAW_SEES(vars, alert, dist) && (alert || SAW_IN_AREA(vars, &lock))) {
                 yaw = compute_circular_saw_flock_steering(moby, goal.f, alert ? vars->range * 2.0f : vars->range);
@@ -1495,9 +1514,11 @@ void circular_saw_enemy_update(Moby *moby) {
                     moby->state = SAW_WANDERS;
                 }
             }
-            MobySpringTurn_v(moby, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180),
-                             g_frame_time * DEG(180));
+            MobySpringTurn(moby, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180),
+                           g_frame_time * DEG(180));
             break;
+        /* Walks along its path in a circle. It chases and attacks as in SAW_WANDERS. In a cuboid of its work it
+           starts to work. */
         case SAW_PATROLS: {
             LevelPath *path = eudora_paths[vars->patrol_path];
             int i;
@@ -1549,11 +1570,12 @@ void circular_saw_enemy_update(Moby *moby) {
                 int n = vars->patrol_point;
                 qcopy(&goal, &path->points[n]);
                 target_yaw = fast_atan2(path->points[n].x - moby->pos.x, path->points[n].y - moby->pos.y);
-                MobySpringTurn_v(moby, target_yaw, turn_velocity, g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180),
-                                 g_frame_time * DEG(180));
+                MobySpringTurn(moby, target_yaw, turn_velocity, g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180),
+                               g_frame_time * DEG(180));
             }
             break;
         }
+        /* Works at the cuboid in three steps, but goes for a target as in SAW_WANDERS. */
         case SAW_WORKS: {
             LevelPath *path = eudora_paths[vars->patrol_path];
 
@@ -1581,12 +1603,13 @@ void circular_saw_enemy_update(Moby *moby) {
                 }
             }
             switch (vars->work_step) {
+                /* Goes to the middle and turns as the cuboid does. */
                 case SAW_WORK_GOES_THERE: {
                     LevelCuboid *cuboids = eudora_cuboids;
                     int n = vars->work_cuboid;
                     qcopy(&goal, &cuboids[n].pos);
-                    MobySpringTurn_v(moby, cuboids[n].rot.f[2], &vars->turn_velocity, g_frame_time_sq * DEG(60),
-                                     g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
+                    MobySpringTurn(moby, cuboids[n].rot.f[2], &vars->turn_velocity, g_frame_time_sq * DEG(60),
+                                   g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
                     if (moby->next_seq != SAW_ANIM_WALK) {
                         MobyBlendAnimation(moby, SAW_ANIM_WALK, 0, scale_ticks(10));
                     }
@@ -1597,6 +1620,7 @@ void circular_saw_enemy_update(Moby *moby) {
                     }
                     break;
                 }
+                /* Saws for one round of the animation. */
                 case SAW_WORK_SAWS:
                     qcopy(&goal, &eudora_cuboids[vars->work_cuboid].pos);
                     if (moby->next_seq != SAW_ANIM_ATTACK) {
@@ -1607,12 +1631,14 @@ void circular_saw_enemy_update(Moby *moby) {
                         vars->work_step = SAW_WORK_TURNS_AWAY;
                     }
                     break;
+                /* Turns to its next point, then goes on with the patrol. For 4 seconds it does not start to work
+                   again. */
                 case SAW_WORK_TURNS_AWAY: {
                     qcopy(&goal, &eudora_cuboids[vars->work_cuboid].pos);
                     target_yaw = fast_atan2(path->points[vars->patrol_point].x - moby->pos.x,
                                             path->points[vars->patrol_point].y - moby->pos.y);
-                    MobySpringTurn_v(moby, target_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(60),
-                                     g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
+                    MobySpringTurn(moby, target_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(60),
+                                   g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
                     if (FastDiffRots(moby->rot.z, fast_atan2(path->points[vars->patrol_point].x - moby->pos.x,
                                                              path->points[vars->patrol_point].y - moby->pos.y)) <
                         DEG(10)) {
@@ -1624,6 +1650,7 @@ void circular_saw_enemy_update(Moby *moby) {
             }
             break;
         }
+        /* Follows the target with the saw until the timer is over, then wanders. */
         case SAW_ATTACKS:
             yaw = compute_circular_saw_flock_steering(moby, goal.f, alert ? vars->range * 2.0f : vars->range);
             if (vars->timer == 0 && (frame > 44.0f || (moby->anim_flags & MOBY_ANIM_LOOPED))) {
@@ -1632,9 +1659,10 @@ void circular_saw_enemy_update(Moby *moby) {
                 moby->state = SAW_WANDERS;
                 vars->flags |= SAW_ATTACKED;
             }
-            MobySpringTurn_v(moby, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180),
-                             g_frame_time * DEG(180));
+            MobySpringTurn(moby, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180),
+                           g_frame_time * DEG(180));
             break;
+        /* Pushed back by a hit. Then it wanders. */
         case SAW_IS_HIT:
             if ((moby->seq == SAW_ANIM_HIT && get_moby_anim_frame(moby) > 30.0f) ||
                 (moby->anim_flags & MOBY_ANIM_LOOPED)) {
@@ -1643,6 +1671,7 @@ void circular_saw_enemy_update(Moby *moby) {
                 vars->timer = 0;
             }
             break;
+        /* After the animation it breaks. */
         case SAW_DIES:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 spawn_circular_saw_destruction_effects(moby);
@@ -1650,6 +1679,7 @@ void circular_saw_enemy_update(Moby *moby) {
                 return;
             }
             break;
+        /* The Suck Cannon has it. When that is over it starts anew. */
         case SAW_IN_CANNON:
             if (CarriedMobyUpdate(moby, &vars->knockback) != 0) {
                 moby->state = SAW_STARTS;
@@ -1665,12 +1695,13 @@ void circular_saw_enemy_update(Moby *moby) {
             to.f[2] = 0.0f;
             FastVecAdd(&to, &to, &moby->pos);
             vars->push_speed += -10.0f / (scale_frames(15.0f) * scale_frames(15.0f));
-            move_moby_xy_with_collision_constraints(moby, &moby->pos, &to, 1, 0.25f, 0.57f, 0.5f, DEG(30));
+            move_moby_xy_with_collision_constraints(moby, &moby->pos, &to, 0.25f, 0.57f, 0.5f, DEG(30), 1);
         }
     }
     if (moby->state == SAW_IN_CANNON) {
         return;
     }
+    /* From here on the move of this frame, by state. In all of them it does not leave its area. */
     if (moby->state == SAW_PATROLS) {
         Vec4 to;
         Vec4 pos;
@@ -1683,7 +1714,7 @@ void circular_saw_enemy_update(Moby *moby) {
             to.f[2] = 0.0f;
             FastVecAdd(&to, &to, &moby->pos);
             qcopy(&pos, &moby->pos);
-            move_moby_xy_with_collision_constraints(moby, &pos, &to, 0, 0.25f, 0.57f, 0.5f, DEG(30));
+            move_moby_xy_with_collision_constraints(moby, &pos, &to, 0.25f, 0.57f, 0.5f, DEG(30), 0);
             if (SAW_IN_AREA(vars, &pos)) {
                 qcopy(&moby->pos, &pos);
             }
@@ -1719,7 +1750,7 @@ void circular_saw_enemy_update(Moby *moby) {
                 anim = SAW_ANIM_STAND;
             }
             qcopy(&pos, &moby->pos);
-            moved = move_moby_xy_with_collision_constraints(moby, &pos, &to, 0, 0.25f, 0.57f, 0.5f, DEG(30));
+            moved = move_moby_xy_with_collision_constraints(moby, &pos, &to, 0.25f, 0.57f, 0.5f, DEG(30), 0);
             if (SAW_IN_AREA(vars, &pos)) {
                 qcopy(&moby->pos, &pos);
                 if (moved == 0) {
@@ -1744,7 +1775,7 @@ void circular_saw_enemy_update(Moby *moby) {
                 to.f[2] = 0.0f;
                 FastVecAdd(&to, &to, &moby->pos);
                 qcopy(&pos, &moby->pos);
-                move_moby_xy_with_collision_constraints(moby, &pos, &to, 0, 0.25f, 1.25f, 0.5f, DEG(30));
+                move_moby_xy_with_collision_constraints(moby, &pos, &to, 0.25f, 1.25f, 0.5f, DEG(30), 0);
                 if (SAW_IN_AREA(vars, &pos)) {
                     qcopy(&moby->pos, &pos);
                 }
@@ -1754,7 +1785,7 @@ void circular_saw_enemy_update(Moby *moby) {
         Vec4 to;
         {
             qcopy(&to, &moby->pos);
-            move_moby_xy_with_collision_constraints(moby, &moby->pos, &to, 0, 0.25f, 0.57f, 0.5f, DEG(30));
+            move_moby_xy_with_collision_constraints(moby, &moby->pos, &to, 0.25f, 0.57f, 0.5f, DEG(30), 0);
         }
     }
     vars->walk.fall_speed += g_frame_time_sq * 9.8f;
@@ -1990,11 +2021,6 @@ void destroy_blarg_trooper(Moby *moby) {
     DeleteMoby(moby);
 }
 
-/* move_moby_xy_with_collision_constraints with its arguments in another order: the order in which GCC 2.95 loads them
-   depends on it. */
-extern int move_moby_xy_with_collision_constraints_v(Moby *moby, void *pos, void *to, float radius, float height,
-                                                     float step, float slope, int slides) __asm__("func_L00_002594C8");
-
 extern Moby *eudora_mobys MACRO_ADDR;
 extern char blarg_trooper_missing_path_fields_format[];
 extern Moby *eudora_coll_hit_moby;
@@ -2058,7 +2084,7 @@ void BlargTrooperUpdate(Moby *moby) {
     } else {
         range = vars->range;
     }
-    FindNearestTargetMoby(moby, &st.lock, range);
+    FindNearestTargetMoby(moby, range, &st.lock);
     target = st.lock.moby;
     dist = vec_distance_xy(pos, &st.lock);
     damage = 0.0f;
@@ -2192,6 +2218,7 @@ void BlargTrooperUpdate(Moby *moby) {
     fast_dec_byte_timer(&vars->alert_timer);
     fast_dec_timer(&vars->run_timer);
     switch (moby->state) {
+        /* Once: its values. It begins with the gun up, or stands. */
         case TROOPER_STARTS:
             moby->flags |= MOBY_IS_TARGET;
             vars->info.health = 2.0f;
@@ -2220,13 +2247,15 @@ void BlargTrooperUpdate(Moby *moby) {
                 moby->state = TROOPER_STANDS;
             }
             break;
+        /* Turns to the target. Runs when it is alert, walks or runs away when it can get farther, aims when it has a
+           clear view, and strikes when the target is close. */
         case TROOPER_STANDS:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 MobyBlendAnimation(moby, (rand() ^ 1) & 1, 0, scale_ticks(10));
             }
             {
                 float yaw = fast_atan2(st.target_pos[0] - moby->pos.x, st.target_pos[1] - moby->pos.y);
-                MobySpringTurn(moby, &vars->turn_velocity, yaw, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
+                MobySpringTurn(moby, yaw, &vars->turn_velocity, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
                                g_frame_time * DEG(420));
             }
             if (alert) {
@@ -2269,6 +2298,7 @@ void BlargTrooperUpdate(Moby *moby) {
                 }
             }
             break;
+        /* Walks to the farthest point of its path. Stands when it is there or when the target is within 13. */
         case TROOPER_WALKS:
             if (dist < 13.0f || way < 1.0f) {
                 MobyBlendAnimation(moby, TROOPER_ANIM_STAND, 0, scale_ticks(10));
@@ -2277,7 +2307,7 @@ void BlargTrooperUpdate(Moby *moby) {
                 float lean;
                 {
                     float yaw = fast_atan2(st.far_point[0] - moby->pos.x, st.far_point[1] - moby->pos.y);
-                    MobySpringTurn(moby, &vars->turn_velocity, yaw, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f,
+                    MobySpringTurn(moby, yaw, &vars->turn_velocity, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f,
                                    g_frame_time * DEG(270));
                 }
                 /* It looks into the turn. */
@@ -2293,16 +2323,18 @@ void BlargTrooperUpdate(Moby *moby) {
                 st.u.v.a[1] = FastSin(moby->rot.z) * (g_frame_time * 2.5f);
                 st.u.v.a[2] = 0.0f;
                 FastVecAdd(st.u.v.a, st.u.v.a, pos);
-                move_moby_xy_with_collision_constraints_v(moby, pos, st.u.v.a, 0.5f, 1.0f, 0.5f, DEG(30), 0);
+                move_moby_xy_with_collision_constraints(moby, pos, st.u.v.a, 0.5f, 1.0f, 0.5f, DEG(30), 0);
             }
             break;
+        /* Alert, it runs at the target but not out of its path, and strikes or aims. Else it runs to the farthest
+           point, and aims from more than 9 away. */
         case TROOPER_RUNS:
             vars->run_timer = scale_ticks(100);
             if (alert) {
                 int anim;
                 {
                     float yaw = fast_atan2(st.target_pos[0] - moby->pos.x, st.target_pos[1] - moby->pos.y);
-                    MobySpringTurn(moby, &vars->turn_velocity, yaw, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
+                    MobySpringTurn(moby, yaw, &vars->turn_velocity, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
                                    g_frame_time * DEG(280));
                 }
                 st.u.v.a[0] = FastCos(moby->rot.z) * (g_frame_time * 6.0f);
@@ -2310,7 +2342,7 @@ void BlargTrooperUpdate(Moby *moby) {
                 st.u.v.a[2] = 0.0f;
                 FastVecAdd(st.u.v.a, st.u.v.a, pos);
                 qcopy(st.u.v.b, pos);
-                if (move_moby_xy_with_collision_constraints_v(moby, st.u.v.b, st.u.v.a, 0.5f, 1.0f, 0.5f, DEG(30), 0) !=
+                if (move_moby_xy_with_collision_constraints(moby, st.u.v.b, st.u.v.a, 0.5f, 1.0f, 0.5f, DEG(30), 0) !=
                     0) {
                     if (point_in_path_xy(st.u.v.b, path->points, path->count) != 0) {
                         qcopy(pos, st.u.v.b);
@@ -2353,17 +2385,18 @@ void BlargTrooperUpdate(Moby *moby) {
                 } else {
                     {
                         float yaw = fast_atan2(st.far_point[0] - moby->pos.x, st.far_point[1] - moby->pos.y);
-                        MobySpringTurn(moby, &vars->turn_velocity, yaw, g_frame_scale_sq * 0.035f,
+                        MobySpringTurn(moby, yaw, &vars->turn_velocity, g_frame_scale_sq * 0.035f,
                                        g_frame_scale_sq * 0.3f, g_frame_time * DEG(270));
                     }
                     st.u.v.a[0] = FastCos(moby->rot.z) * (g_frame_time * 6.0f);
                     st.u.v.a[1] = FastSin(moby->rot.z) * (g_frame_time * 6.0f);
                     st.u.v.a[2] = 0.0f;
                     FastVecAdd(st.u.v.a, st.u.v.a, pos);
-                    move_moby_xy_with_collision_constraints_v(moby, pos, st.u.v.a, 0.5f, 1.0f, 0.5f, DEG(30), 0);
+                    move_moby_xy_with_collision_constraints(moby, pos, st.u.v.a, 0.5f, 1.0f, 0.5f, DEG(30), 0);
                 }
             }
             break;
+        /* Falls. Stands at the end of the animation. */
         case TROOPER_IS_DROPPED:
             if (moby->next_seq != TROOPER_ANIM_2) {
                 MobyBlendAnimation(moby, TROOPER_ANIM_2, 0, scale_ticks(7));
@@ -2373,9 +2406,10 @@ void BlargTrooperUpdate(Moby *moby) {
                 moby->state = TROOPER_STANDS;
             }
             break;
+        /* Turns to the target with the gun up. Walks, runs or strikes as when it stands, or fires. */
         case TROOPER_AIMS: {
             float yaw = fast_atan2(st.target_pos[0] - moby->pos.x, st.target_pos[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f,
+            MobySpringTurn(moby, yaw, &vars->turn_velocity, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f,
                            g_frame_time * DEG(320));
         }
             if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->seq != TROOPER_ANIM_AIM) {
@@ -2419,12 +2453,13 @@ void BlargTrooperUpdate(Moby *moby) {
                 vars->attack_timer = scale_ticks(30);
             }
             break;
+        /* Three shots, then it aims again for 3 seconds before the next salvo. Strikes when the target comes close. */
         case TROOPER_FIRES: {
             Moby *gun;
             {
                 float yaw =
                     fast_atan2(st.lock.ground_point.f[0] - moby->pos.x, st.lock.ground_point.f[1] - moby->pos.y);
-                MobySpringTurn(moby, &vars->turn_velocity, yaw, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
+                MobySpringTurn(moby, yaw, &vars->turn_velocity, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
                                g_frame_time * DEG(270));
             }
             if (dist < TROOPER_STRIKE_RANGE) {
@@ -2455,9 +2490,10 @@ void BlargTrooperUpdate(Moby *moby) {
             }
             break;
         }
+        /* One blow at frame 12, then it aims. */
         case TROOPER_STRIKES: {
             float yaw = fast_atan2(st.target_pos[0] - moby->pos.x, st.target_pos[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
+            MobySpringTurn(moby, yaw, &vars->turn_velocity, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
                            g_frame_time * DEG(320));
         }
             if (moby->seq == moby->next_seq && frame >= 12.0f && frame < 13.0f &&
@@ -2488,6 +2524,7 @@ void BlargTrooperUpdate(Moby *moby) {
                 MobyBlendAnimation(moby, TROOPER_ANIM_AIM, 0, scale_ticks(7));
             }
             break;
+        /* Pushed back, slower and slower. Then it stands and goes to the other one of its two paths. */
         case TROOPER_IS_HIT:
         case TROOPER_STATE_9:
         case TROOPER_IS_KNOCKED_DOWN:
@@ -2497,7 +2534,7 @@ void BlargTrooperUpdate(Moby *moby) {
                 st.u.v.a[2] = 0.0f;
                 FastVecAdd(st.u.v.a, st.u.v.a, pos);
                 vars->push_speed = vars->push_speed + -2.0f / (scale_frames(15.0f) * scale_frames(15.0f));
-                move_moby_xy_with_collision_constraints_v(moby, pos, st.u.v.a, 0.5f, 1.0f, 0.5f, DEG(30), 1);
+                move_moby_xy_with_collision_constraints(moby, pos, st.u.v.a, 0.5f, 1.0f, 0.5f, DEG(30), 1);
             }
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 vars->on_first_path ^= 1;
@@ -2507,6 +2544,7 @@ void BlargTrooperUpdate(Moby *moby) {
                 vars->run_timer = scale_ticks(120);
             }
             break;
+        /* Thrown by the last hit. When that is over it is gone. */
         case TROOPER_DIES:
             if (step_moby_motion(moby, &vars->knockback) & (KNOCK_ANIM_ENDED | KNOCK_NEVER)) {
                 destroy_blarg_trooper(moby);

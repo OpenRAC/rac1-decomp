@@ -100,6 +100,7 @@ void update_enabled_item_tint_from_hero(void) {
 extern float g_frame_time MACRO_ADDR;
 
 extern char quartu_hero_bob_attach_euler[];
+/* KEPT: bob_moby with the arguments in another order. */
 extern void bob_moby_v(char *, float *, float *, float, float) __asm__("func_L00_00263B78");
 /* Bobs the hero up and down on the hoverboard, while it is on the ground, and the board goes along. As
    apply_hero_vertical_oscillation, but without the part for freezing in ice water. */
@@ -131,8 +132,6 @@ void l15_exit_hero_vehicle_mode(void) {
 extern f32 frame_scale MACRO_ADDR;
 extern f32 g_frame_scale_sq MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
-
-f32 ApproachValue_v(f32, f32, f32 *) __asm__("func_00214D28");
 
 /* Sets how large the hero's collision capsule should be, by body and by what they do, and eases to it: 0.2 lower at
    the bottom while falling, cut off at the top while crouching, without height while swimming. Not while a wall is

@@ -9,6 +9,15 @@
  *     steer the follow camera with its setters.
  * Last are the sound emitters of the level, which retail put behind them. The states are in structs/camera.h.
  * Starts at 0x002EB0D8 (was vendor_002EB0D8.c).
+ *
+ * In this file, in order:
+ *   The update hook of the follow camera: follow_camera_update
+ *   First person (HERO_CAMERA_LOOK): update_first_person_camera_position
+ *   The pose camera: for scripts: set_camera_position
+ *   The orbit camera: initialize_orbit_camera_pose
+ *   The target camera (HERO_CAMERA_SWINGSHOT): initialize_target_tracking_camera
+ *   Cameras that belong to a volume of the level: volume_camera_swing_active
+ *   Sound emitters: update_sound_emitter_playback_by_distance
  */
 #include "common.h"
 #include "structs/vector.h"
@@ -36,7 +45,8 @@
 #include "overlays/shared/fast_vector_math.h"
 #include "game/system/stub.h"
 #include "enums/ground_type.h"
-extern char g_hero[];
+#include "game/gameplay/camera.h"
+extern Hero g_hero;
 extern u8 hero_pos[];
 extern PadState g_controller_state;
 extern char hero_motion_rotation_for_local_pivot[];
@@ -51,6 +61,8 @@ extern int vendor_stock[] MACRO_ADDR;
 extern float follow_camera_yaw_rate_table[3] SDATA(follow_camera_yaw_rate_table); /* 1, 1.3 and 1.6 degrees a frame */
 extern float follow_camera_yaw_speed SDATA(follow_camera_yaw_speed); /* the one in use */
 extern void apply_follow_camera_translation();
+
+/* ---- The update hook of the follow camera ---- */
 
 /* The follow camera's update hook, one frame: moves it with the platform under the hero, asks for what the hero's state
    needs, works out the target, then the view, and last eases the settings and resets the requests. Profile_Mark does
@@ -83,7 +95,7 @@ extern int gCheats_3 MACRO_ADDR; /* gCheats[CHEAT_BIG_HEAD_CLANK], read as a byt
 void update_first_person_camera_position(char *camera) {
     char up[16] __attribute__((aligned(16)));
     char eye[16] __attribute__((aligned(16)));
-    struct Hero *hero = (struct Hero *)g_hero;
+    struct Hero *hero = &g_hero;
     int form;
     vec_scale_to_length(up, &hero->moby->rot_row2, 1.0f);
     form = hero->vehicle_mode;
@@ -110,7 +122,7 @@ extern void *level_previous_camera; /* gCameraLvl.previous */
 void initialize_first_person_camera_pose(char *camera) {
     float up[4];
     float eye[4];
-    struct Hero *hero = (struct Hero *)g_hero;
+    struct Hero *hero = &g_hero;
     Camera *side; /* KEPT: camera + 16 as a camera: its basis[0] is basis[1], the side */
     int form;
     void *previous;
@@ -124,7 +136,7 @@ void initialize_first_person_camera_pose(char *camera) {
     } else {
         FastVecScale(eye, up, EYE_HEIGHT_RATCHET);
     }
-    FastVecAdd(camera + 48, g_hero + 128, eye);
+    FastVecAdd(camera + 48, ((char *)&g_hero) + 128, eye);
     previous = level_previous_camera;
     up_row = camera + 32;
     qcopy(up_row, up);
@@ -152,8 +164,7 @@ void reset_hero_aligned_camera(camera)
     initialize_first_person_camera_pose(camera);
     ((Camera *)camera)->transition_state = CAMERA_TRANSITION_NONE;
 }
-extern Hero g_hero_r __asm__("D_0013F450");
-extern CameraSystem gCameraLvl_r __asm__("D_L00_00166D80");
+extern CameraSystem gCameraLvl;
 extern int aim_is_inverted MACRO_ADDR;
 extern float hero_aligned_camera_rotation_gain_at_zero_input_gp
     SDATA(hero_aligned_camera_rotation_gain_at_zero_input_gp);
@@ -162,11 +173,6 @@ extern float hero_aligned_camera_rotation_gain_at_unit_input_gp
 extern float hero_aligned_camera_input_stiffness_gp SDATA(hero_aligned_camera_input_stiffness_gp);
 extern float hero_aligned_camera_input_damping_gp SDATA(hero_aligned_camera_input_damping_gp);
 extern float hero_aligned_camera_input_step_limit_gp SDATA(hero_aligned_camera_input_step_limit_gp);
-void update_first_person_camera_position_v(void *) __asm__("func_L00_002EB170");
-
-float Cam_InterpValues_v(float, float, float, float, float, float *) __asm__("func_001EC120");
-
-int coll_sphere_v(void *, int, void *, float) __asm__("func_L00_001F10E0");
 
 /* The speed of a turn in radians a frame: it grows with the eased stick. */
 #define TURN_SPEED(stick)                                                                                           \
@@ -174,9 +180,9 @@ int coll_sphere_v(void *, int, void *, float) __asm__("func_L00_001F10E0");
                                                             (hero_aligned_camera_rotation_gain_at_zero_input_gp)) * \
                                                                (stick)
 /* An eased stick, one frame on. */
-#define EASE_STICK(eased, input, speed)                                                                                \
-    Cam_InterpValues_v(eased, input, (hero_aligned_camera_input_stiffness_gp), (hero_aligned_camera_input_damping_gp), \
-                       (hero_aligned_camera_input_step_limit_gp), speed)
+#define EASE_STICK(eased, input, speed)                                             \
+    Cam_InterpValues(eased, input, speed, (hero_aligned_camera_input_stiffness_gp), \
+                     (hero_aligned_camera_input_damping_gp), (hero_aligned_camera_input_step_limit_gp))
 /* 1 while a button is held; bit is its number in PadState.held. */
 #define BUTTON_HELD(bit) IntToFloat((g_controller_state.held >> (bit)) & 1)
 #define BIT_UP 12
@@ -199,10 +205,10 @@ void update_first_person_camera(Camera *camera) {
     FirstPersonCameraState *state;
     float input, eased, speed;
     state = (FirstPersonCameraState *)camera->state_buf;
-    update_first_person_camera_position_v(camera);
-    vec_scale_to_length(&up, &g_hero_r.moby->rot_row2, 1.0f);
-    if (gCameraLvl_r.blend.phase == CAM_BLEND_NONE && g_hero_r.hide_hero == 0)
-        g_hero_r.hide_hero = 1;
+    update_first_person_camera_position(camera);
+    vec_scale_to_length(&up, &g_hero.moby->rot_row2, 1.0f);
+    if (gCameraLvl.blend.phase == CAM_BLEND_NONE && g_hero.hide_hero == 0)
+        g_hero.hide_hero = 1;
     /* Yaw: the left stick, else the right stick, else the left and right buttons. */
     input = -g_controller_state.analog[2];
     if (input == 0.0f)
@@ -217,8 +223,8 @@ void update_first_person_camera(Camera *camera) {
     if (eased != 0.0f)
         rotate_vector_around_axis(camera->basis, camera->basis, &up, speed * eased);
     /* It also turns with the platform the hero stands on. */
-    if (g_hero_r.motion.platform_carry.f[3] != 0.0f && g_hero_r.magnet_mode == 0)
-        rotate_vector_around_axis(camera->basis, camera->basis, &up, g_hero_r.motion.platform_carry.f[3]);
+    if (g_hero.motion.platform_carry.f[3] != 0.0f && g_hero.magnet_mode == 0)
+        rotate_vector_around_axis(camera->basis, camera->basis, &up, g_hero.motion.platform_carry.f[3]);
     /* Pitch, in the same order. A hero who was running has the stick pushed, so it waits for the blend to end. */
     input = -g_controller_state.analog[3];
     if (input == 0.0f)
@@ -227,7 +233,7 @@ void update_first_person_camera(Camera *camera) {
         input = BUTTON_HELD(BIT_UP);
     if (input == 0.0f)
         input = -BUTTON_HELD(BIT_DOWN);
-    if (gCameraLvl_r.blend.phase != CAM_BLEND_NONE && g_hero_r.state.prev == HERO_STATE_RUN)
+    if (gCameraLvl.blend.phase != CAM_BLEND_NONE && g_hero.state.prev == HERO_STATE_RUN)
         input = 0.0f;
     if (aim_is_inverted == 0)
         input = -input;
@@ -244,9 +250,9 @@ void update_first_person_camera(Camera *camera) {
         /* Looking steeply down moves the eye up to 0.5 to the front, not up or down. 1.1152654 is just under 64
            degrees. */
         if (angle >= 1.1152654f && state->pitch > 0.0f)
-            state->push = Cam_InterpValues_v(state->push, 0.5f, 0.005f, 0.2f, 0.0f, &state->push_vel);
+            state->push = Cam_InterpValues(state->push, 0.5f, &state->push_vel, 0.005f, 0.2f, 0.0f);
         else
-            state->push = Cam_InterpValues_v(state->push, 0.0f, 0.005f, 0.2f, 0.0f, &state->push_vel);
+            state->push = Cam_InterpValues(state->push, 0.0f, &state->push_vel, 0.005f, 0.2f, 0.0f);
         zero = 0.0f;
         forward.f[0] = *(float *)&camera->basis[0];
         forward.f[1] = *(float *)((u8 *)camera + 4); /* KEPT: basis is a 128-bit integer, so its y has no field */
@@ -254,8 +260,8 @@ void update_first_person_camera(Camera *camera) {
         forward.f[2] = zero;
         vec_scale_to_length(&forward, &forward, state->push);
         FastVecAdd(&camera->pos, &camera->pos, &forward);
-        if (coll_sphere_v(&camera->pos, COLL_NO_SHAPES | COLL_BOTH_SIDES, (u8 *)g_hero_r.moby, 0.3f))
-            state->push = Cam_InterpValues_v(state->push, zero, 0.005f, 0.2f, zero, &state->push_vel);
+        if (coll_sphere(&camera->pos, 0.3f, COLL_NO_SHAPES | COLL_BOTH_SIDES, (u8 *)g_hero.moby))
+            state->push = Cam_InterpValues(state->push, zero, &state->push_vel, 0.005f, 0.2f, zero);
         angle = FastAddRots(state->pitch, turn);
         if (absolute_float(angle) > MAX_PITCH) {
             float limit = MAX_PITCH;
@@ -283,10 +289,8 @@ typedef struct {
     u8 pad00[28];
     FirstPersonCheckInfo *info; /* 0x1C */
 } FirstPersonCheckDef;
-extern Hero g_hero_r2 __asm__("D_0013F450") NOT_SDA;
-extern QuadInt hero_pos_r __asm__("D_0013F4D0") NOT_SDA;
-extern FirstPersonCheckDef *camera_descriptors_r __asm__("D_L00_0015F050") MACRO_ADDR;
-extern char *g_current_follow_cam_r __asm__("D_L00_00166F00") NOT_SDA;
+extern FirstPersonCheckDef *camera_descriptors MACRO_ADDR;
+extern char *g_current_follow_cam NOT_SDA;
 extern char level_camera_follow[] NOT_SDA;
 
 #define HERO_ASKS_TICKS 7 /* in a row, before the view goes to first person */
@@ -311,18 +315,18 @@ int first_person_camera_check(Camera *camera, Camera *best) {
     Hero *hero;
     char *follow, *system, *up;
 
-    info = camera_descriptors_r[camera->def_index].info;
-    hero = &g_hero_r2;
+    info = camera_descriptors[camera->def_index].info;
+    hero = &g_hero;
     asked = hero->camera_id;
     if (asked == camera->id || asked == HERO_CAMERA_LOOK_WITH_WEAPON) {
-        current = g_current_follow_cam_r;
+        current = g_current_follow_cam;
         best_id = best->id;
         if (!FOLLOWS_HERO(best_id))
             goto off;
         id = current->id;
         if (!FOLLOWS_HERO(id))
             goto off;
-        *(QuadInt *)&v = hero_pos_r;
+        *(QuadInt *)&v = *(QuadInt *)hero_pos;
         volume = find_camera_collision_volume_for_point(&v, 0.25f);
         if (volume && (((CameraVolume *)volume)->flags & 1))
             return CAMERA_CHECK_RULE_DECIDES;
@@ -334,8 +338,8 @@ int first_person_camera_check(Camera *camera, Camera *best) {
                 camera->priority = 5;
             return CAMERA_CHECK_ALWAYS;
         }
-        v.f[0] = FastCos(g_hero_r2.motion.rot.f[2]);
-        v.f[1] = FastSin(g_hero_r2.motion.rot.f[2]);
+        v.f[0] = FastCos(g_hero.motion.rot.f[2]);
+        v.f[1] = FastSin(g_hero.motion.rot.f[2]);
         *(s32 *)&v.f[2] = 0;
         set_follow_camera_angle_blend_from_direction(&v, DEG(4), v.f[2]);
         goto turn;
@@ -373,14 +377,13 @@ int first_person_camera_check(Camera *camera, Camera *best) {
 turn:
     if (info->turn_frames) {
         fast_dec_timer(&info->turn_frames);
-        v.f[0] = FastCos(g_hero_r2.motion.rot.f[2]);
-        v.f[1] = FastSin(g_hero_r2.motion.rot.f[2]);
+        v.f[0] = FastCos(g_hero.motion.rot.f[2]);
+        v.f[1] = FastSin(g_hero.motion.rot.f[2]);
         *(s32 *)&v.f[2] = 0;
         set_follow_camera_angle_blend_from_direction(&v, DEG(8), v.f[2]);
     }
     return CAMERA_CHECK_RULE_DECIDES;
 }
-extern CameraSystem gCameraLvl;
 extern void reset_hero_aligned_camera(char *);
 
 /* Default rate of a blend between two cameras: 56 frames. */
@@ -400,13 +403,13 @@ void activate_first_person_camera(char *camera) {
     cameras2->blend.lerp.rot_rate_cfg = 0.05f;
     reset_hero_aligned_camera(camera);
     if (cameras2->follow.hero_coll_moby != 0)
-        Moby_PlaySound(0, 0, (int)cameras2->follow.hero_coll_moby);
+        Moby_PlaySound(0, 0, cameras2->follow.hero_coll_moby);
 }
 
 /* Lets go of the first-person camera once the hero no longer asks for it: with a cut when it was still blending and
    looks 80 degrees or more away from the hero's forward, with a blend otherwise. */
 void select_camera_mode_by_hero_vector_alignment(Camera *camera) {
-    Hero *hero = (Hero *)g_hero;
+    Hero *hero = &g_hero;
     CameraSystem *cameras;
     CameraSystem *cameras2;
     Vec4A along_up, view_flat, hero_flat;
@@ -447,7 +450,6 @@ void select_camera_mode_by_hero_vector_alignment(Camera *camera) {
     cameras2->blend.lerp.pos_rate_cfg = BLEND_RATE;
     cameras2->blend.lerp.rot_rate_cfg = BLEND_RATE;
 }
-extern char *g_current_follow_cam; /* gCameraLvl.current */
 
 /* ---- The pose camera: for scripts ---- */
 
@@ -472,15 +474,12 @@ void set_camera_rotation(char *rotation) {
     qcopy(&((PoseCameraState *)camera->state_buf)->goal.rot, rotation);
 }
 LINKER_REMNANT("asm/overlays", func_L00_002EBF38);
-extern Vec4 level_camera_pos_v2[2] __asm__("D_L00_00166EC0") NOT_SDA; /* gCameraLvl.pos and .rot */
-u8 *find_camera_record_by_id_v(s32) __asm__("func_L00_001EB578");
-void SwitchCamera_v(u8 *) __asm__("func_L00_001EB890");
-void compute_spherical_offset_from_positions_v(void *, Vec4 *, Vec4 *) __asm__("func_L00_001ED9B0");
+extern Vec4 level_camera_pos[2] NOT_SDA; /* gCameraLvl.pos and .rot */
 /* Switches to the pose camera at a position and rotation. mode is a PoseCameraMode, frames how long the move takes,
    and collide whether walls stop it. In orbit mode it moves there from the present view; else it is there at once.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay_vendor_002e9010.c, FUN_L00_002eaaa0. */
 void pose_camera_start(Vec4 *position, Vec4 *rotation, s32 mode, s32 frames, s32 collide) {
-    Camera *camera = (Camera *)find_camera_record_by_id_v(CAMERA_ID_POSE);
+    Camera *camera = (Camera *)find_camera_record_by_id(CAMERA_ID_POSE);
     Vec4 new_pos, new_rot, old_pos, old_rot;
     PoseCameraState *state;
     PoseCameraMove *move;
@@ -488,16 +487,16 @@ void pose_camera_start(Vec4 *position, Vec4 *rotation, s32 mode, s32 frames, s32
     /* The view as it is now, before the switch moves it. */
     qcopy(&new_pos, position);
     qcopy(&new_rot, rotation);
-    qcopy(&old_pos, &level_camera_pos_v2[0]);
-    qcopy(&old_rot, &level_camera_pos_v2[1]);
-    SwitchCamera_v((u8 *)camera);
+    qcopy(&old_pos, &level_camera_pos[0]);
+    qcopy(&old_rot, &level_camera_pos[1]);
+    SwitchCamera((u8 *)camera);
     state = (PoseCameraState *)camera->state_buf;
     move = &state->move;
     goal = &state->goal;
     camera->priority = 7;
     camera->handoff_state = CAMERA_POSED;
     qcopy(&camera->pos, &new_pos);
-    qcopy(&level_camera_pos_v2[0], &new_pos);
+    qcopy(&level_camera_pos[0], &new_pos);
     qcopy(camera->type_data, &new_rot);
     qcopy(&goal->pos, &new_pos);
     qcopy(&state->goal.rot, &new_rot);
@@ -512,7 +511,7 @@ void pose_camera_start(Vec4 *position, Vec4 *rotation, s32 mode, s32 frames, s32
         qcopy(&camera->pos, &old_pos);
         qcopy(camera->type_data, &old_rot);
         qcopy(&state->move.center, &hero_pos);
-        compute_spherical_offset_from_positions_v(state->move.polar, &old_pos, &hero_pos);
+        compute_spherical_offset_from_positions(state->move.polar, &old_pos, &hero_pos);
     }
     move->frames = frames;
     state->move.frames_left = frames;
@@ -587,8 +586,6 @@ void initialize_camera_pose_springs(Camera *camera) {
     camera->transition_state = CAMERA_TRANSITION_NONE;
 }
 
-extern float Cam_InterpValues(void *, float, float, float, float, float);
-
 extern char hero_globals_base[] __attribute__((section(".data")));
 extern float camera_yaw;
 
@@ -647,11 +644,11 @@ void update_camera_pose_from_targets(void *camera_address) {
         }
     } else {
         if (state->pos_enabled == 1) {
-            camera->pos.x = Cam_InterpValues(&state->pos_vel[0], camera->pos.x, goal->pos.f[0], state->pos_stiffness,
+            camera->pos.x = Cam_InterpValues(camera->pos.x, goal->pos.f[0], &state->pos_vel[0], state->pos_stiffness,
                                              state->pos_damping, state->pos_max_speed);
-            camera->pos.y = Cam_InterpValues(&state->pos_vel[1], camera->pos.y, goal->pos.f[1], state->pos_stiffness,
+            camera->pos.y = Cam_InterpValues(camera->pos.y, goal->pos.f[1], &state->pos_vel[1], state->pos_stiffness,
                                              state->pos_damping, state->pos_max_speed);
-            camera->pos.z = Cam_InterpValues(&state->pos_vel[2], camera->pos.z, goal->pos.f[2], state->pos_stiffness,
+            camera->pos.z = Cam_InterpValues(camera->pos.z, goal->pos.f[2], &state->pos_vel[2], state->pos_stiffness,
                                              state->pos_damping, state->pos_max_speed);
         }
         if (turn->enabled == 1) {
@@ -762,7 +759,7 @@ void update_orbit_camera_pose(OrbitCamObj *camera_object) {
                                                  state->damping[0], state->max_speed[0]);
     obj->values[ORBIT_PITCH] = camera_smooth_angle(state->vel + 1, obj->values[ORBIT_PITCH], state->goal[ORBIT_PITCH],
                                                    state->stiffness[1], state->damping[1], state->max_speed[1]);
-    obj->values[ORBIT_DIST] = Cam_InterpValues(state->vel + 2, obj->values[ORBIT_DIST], state->goal[ORBIT_DIST],
+    obj->values[ORBIT_DIST] = Cam_InterpValues(obj->values[ORBIT_DIST], state->goal[ORBIT_DIST], state->vel + 2,
                                                state->stiffness[2], state->damping[2], state->max_speed[2]);
     obj->values[ORBIT_VIEW_PITCH] =
         camera_smooth_angle(state->vel + 3, obj->values[ORBIT_VIEW_PITCH], state->goal[ORBIT_VIEW_PITCH],
@@ -771,11 +768,11 @@ void update_orbit_camera_pose(OrbitCamObj *camera_object) {
         camera_smooth_angle(state->vel + 4, obj->values[ORBIT_VIEW_YAW], state->goal[ORBIT_VIEW_YAW],
                             state->stiffness[4], state->damping[4], state->max_speed[4]);
     if (state->origin_snap == 0) {
-        origin[0] = Cam_InterpValues(state->origin_vel, origin[0], state->origin_goal[0], state->origin_stiffness,
+        origin[0] = Cam_InterpValues(origin[0], state->origin_goal[0], state->origin_vel, state->origin_stiffness,
                                      state->origin_damping, state->origin_max_speed);
-        origin[1] = Cam_InterpValues(state->origin_vel + 1, origin[1], state->origin_goal[1], state->origin_stiffness,
+        origin[1] = Cam_InterpValues(origin[1], state->origin_goal[1], state->origin_vel + 1, state->origin_stiffness,
                                      state->origin_damping, state->origin_max_speed);
-        origin[2] = Cam_InterpValues(state->origin_vel + 2, origin[2], state->origin_goal[2], state->origin_stiffness,
+        origin[2] = Cam_InterpValues(origin[2], state->origin_goal[2], state->origin_vel + 2, state->origin_stiffness,
                                      state->origin_damping, state->origin_max_speed);
     } else {
         qcopy(origin, state->origin_goal);
@@ -790,7 +787,6 @@ void update_orbit_camera_pose(OrbitCamObj *camera_object) {
     copy_matrix3x4(camera_object, rows);
 }
 extern float orbit_cam_target_offset_x;
-extern char gCameraLvl_c[] __asm__("D_L00_00166D80") NOT_SDA;
 
 /* The pvars of the moby an orbit camera circles, as far as the camera uses them. */
 typedef struct OrbitTargetVars {
@@ -842,8 +838,8 @@ int update_orbit_camera_from_target_moby(OrbitCamObj *camera, Moby *moby) {
         goto moby_steers;
     state->roll = FastAddRots(state->roll, vars->roll_speed);
     vars->roll_speed *= DIES_OUT;
-    hero = (struct Hero *)g_hero;
-    cameras = (CameraSystem *)gCameraLvl_c;
+    hero = &g_hero;
+    cameras = &gCameraLvl;
     hero_place = (char *)&hero->motion.pos;
     eye = (char *)&cameras->pos;
     angle = fast_atan2(cameras->pos.f[0] - hero->motion.pos.f[0], cameras->pos.f[1] - hero->motion.pos.f[1]);
@@ -906,7 +902,7 @@ char *start_orbit_camera(char *moby) {
 
 /* Lets go of a camera: with a blend when the hero is within 8 and 32 degrees of the view, with a cut otherwise. */
 void select_camera_mode_by_hero_alignment_and_distance(Camera *camera) {
-    struct Hero *hero = (struct Hero *)g_hero;
+    struct Hero *hero = &g_hero;
     CameraSystem *cameras = (CameraSystem *)((char *)&gCameraLvl);
     Moby *moby = hero->moby;
     float to_hero = fast_atan2(moby->pos.x - cameras->pos.f[0], moby->pos.y - cameras->pos.f[1]);
@@ -926,7 +922,7 @@ void select_camera_mode_by_hero_alignment_and_distance(Camera *camera) {
 /* Starts an orbit camera around a point 2 above the hero, 4.64 away. */
 void initialize_orbit_camera_from_hero(void *camera_address) {
     OrbitCamObj *camera = camera_address;
-    char *hero_motion = (char *)&((Hero *)g_hero)->motion;
+    char *hero_motion = (char *)&g_hero.motion;
     OrbitCameraState *state = camera->state;
     OrbitCameraOrigin *origin = &state->origin;
     OrbitCameraState *state2;
@@ -964,11 +960,11 @@ void initialize_target_tracking_camera(void *camera_address) {
     follow->use_hero_moby_yaw = 0;
     normal_height = 1.5f; /* not used */
     /* Oltanis looks higher while the hero swings. */
-    if (level == LEVEL_OLTANIS && (swinging = (Hero *)g_hero, HERO_SWINGS(swinging->state.current)))
+    if (level == LEVEL_OLTANIS && (swinging = &g_hero, HERO_SWINGS(swinging->state.current)))
         follow->look_height = 2.0f;
     else
         follow->look_height = 1.5f;
-    hero = (struct Hero *)g_hero;
+    hero = &g_hero;
     follow->unk_48 = DEG(12);
     follow->unk_58 = 0.001745329238474369f;
     follow->unk_5C = -0.004363323096185923f;
@@ -1025,13 +1021,7 @@ void initialize_target_tracking_camera(void *camera_address) {
     ((CameraSystem *)cameras)->blend.phase = CAM_BLEND_START;
     ((CameraSystem *)cameras)->blend.orbit.frames = scale_ticks(60);
 }
-extern Hero g_hero_h __asm__("D_0013F450");
-extern CameraSystem gCameraLvl_h __asm__("D_L00_00166D80");
 extern f32 g_frame_time MACRO_ADDR;
-extern void ApproachValue_v(float, float, float *) __asm__("func_00214D28");
-
-extern void vec_scale_to_length_f(float, void *, void *) __asm__("func_L00_001FF4B0");
-extern void FastVecScale_f(float, void *, void *) __asm__("func_001F9C30");
 
 extern unsigned short *level_moby_groups[];
 extern char *moby_array_start MACRO_ADDR;
@@ -1063,39 +1053,39 @@ void update_target_tracking_camera_position(Camera *cam) {
     int i;
 
     /* The lower the hero hangs below the target, the farther back and higher the camera. */
-    if (g_hero_h.swing_target_moby != 0 && g_hero_h.state.current == HERO_STATE_GRAPPLE_SWING) {
-        fraction = ((Moby *)g_hero_h.swing_target_moby)->pos.z - g_hero_h.motion.pos.f[2];
-        if (fraction > g_hero_h.swing_rest_length)
-            fraction = g_hero_h.swing_rest_length;
+    if (g_hero.swing_target_moby != 0 && g_hero.state.current == HERO_STATE_GRAPPLE_SWING) {
+        fraction = ((Moby *)g_hero.swing_target_moby)->pos.z - g_hero.motion.pos.f[2];
+        if (fraction > g_hero.swing_rest_length)
+            fraction = g_hero.swing_rest_length;
         else if (fraction < 0.0f)
             fraction = 0.0f;
-        fraction /= g_hero_h.swing_rest_length;
+        fraction /= g_hero.swing_rest_length;
         target = fraction + 3.65f;
         rate = fraction + fraction;
     } else {
         target = 4.64f;
         rate = 2.0f;
     }
-    ApproachValue_v(target, g_frame_time * 8.0f, &((TargetCameraState *)gCameraLvl_h.current->state_buf)->distance);
-    ApproachValue_v(rate, g_frame_time * 4.0f, &((TargetCameraState *)gCameraLvl_h.current->state_buf)->height);
-    if (g_current_level_index == LEVEL_OLTANIS && g_hero_h.state.current == HERO_STATE_GRAPPLE_SWING)
-        ApproachValue_v(rate + 0.25f, g_frame_time * 8.0f,
-                        &((TargetCameraState *)gCameraLvl_h.current->state_buf)->follow.look_height);
+    ApproachValue(&((TargetCameraState *)gCameraLvl.current->state_buf)->distance, target, g_frame_time * 8.0f);
+    ApproachValue(&((TargetCameraState *)gCameraLvl.current->state_buf)->height, rate, g_frame_time * 4.0f);
+    if (g_current_level_index == LEVEL_OLTANIS && g_hero.state.current == HERO_STATE_GRAPPLE_SWING)
+        ApproachValue(&((TargetCameraState *)gCameraLvl.current->state_buf)->follow.look_height, rate + 0.25f,
+                      g_frame_time * 8.0f);
     else
-        ApproachValue_v(rate - 0.5f, g_frame_time * 8.0f,
-                        &((TargetCameraState *)gCameraLvl_h.current->state_buf)->follow.look_height);
+        ApproachValue(&((TargetCameraState *)gCameraLvl.current->state_buf)->follow.look_height, rate - 0.5f,
+                      g_frame_time * 8.0f);
 
-    if (g_hero_h.state.current == HERO_STATE_GRAPPLE_SWING) {
+    if (g_hero.state.current == HERO_STATE_GRAPPLE_SWING) {
         if ((g_current_level_index != LEVEL_OLTANIS && g_current_level_index != LEVEL_UMBRIS &&
              g_current_level_index != LEVEL_GASPAR) ||
-            (g_hero_h.swing_target_moby != 0 && ((Moby *)g_hero_h.swing_target_moby)->group == 255)) {
-            *angle = camera_smooth_angle(angle + 1, *angle, g_hero_h.motion.rot.f[2], SWING_TURN_STIFFNESS,
+            (g_hero.swing_target_moby != 0 && ((Moby *)g_hero.swing_target_moby)->group == 255)) {
+            *angle = camera_smooth_angle(angle + 1, *angle, g_hero.motion.rot.f[2], SWING_TURN_STIFFNESS,
                                          SWING_TURN_DAMPING, 0.0f);
         } else {
             chosen = 0;
             turn = angle + 1;
             best = 1000.0f;
-            current_target = (char *)g_hero_h.swing_target_moby;
+            current_target = (char *)g_hero.swing_target_moby;
             /* FAKEMATCH: a dead compare with 10.0f loads that constant early, which fixes the
              * register order of the loop constants and of turn (179 bytes; 28 when turn is set before chosen). */
             if (target == 10.0f) {
@@ -1110,9 +1100,9 @@ void update_target_tracking_camera_position(Camera *cam) {
                         (((Moby *)candidate)->oclass == MOBY_CLASS_SWINGSHOT_SWINGING_VERSATARGET ||
                          ((Moby *)candidate)->oclass == MOBY_CLASS_SWINGSHOT_VERSATARGET)) {
                         FastVecSub(offset, &((Moby *)candidate)->pos, &((Moby *)current_target)->pos);
-                        vec_scale_to_length_f(1.0f, direction, offset);
-                        aim[0] = FastCos(g_hero_h.motion.rot.f[2]);
-                        aim[1] = FastSin(g_hero_h.motion.rot.f[2]);
+                        vec_scale_to_length(direction, offset, 1.0f);
+                        aim[0] = FastCos(g_hero.motion.rot.f[2]);
+                        aim[1] = FastSin(g_hero.motion.rot.f[2]);
                         aim[2] = 0.0f;
                         score = FastVecDot(direction, aim);
                         if (score > 0.0f) {
@@ -1133,41 +1123,41 @@ void update_target_tracking_camera_position(Camera *cam) {
                 *angle = camera_smooth_angle(turn, *angle, follow->hero_moby->rot.z, SWING_TURN_STIFFNESS,
                                              SWING_TURN_DAMPING, 0.0f);
             else
-                *angle = camera_smooth_angle(turn, *angle, g_hero_h.motion.rot.f[2], SWING_TURN_STIFFNESS,
+                *angle = camera_smooth_angle(turn, *angle, g_hero.motion.rot.f[2], SWING_TURN_STIFFNESS,
                                              SWING_TURN_DAMPING, 0.0f);
         }
-    } else if (g_hero_h.state.current == HERO_STATE_GRAPPLE_PULL) {
+    } else if (g_hero.state.current == HERO_STATE_GRAPPLE_PULL) {
         if (follow->use_hero_moby_yaw == 1)
             *angle = camera_smooth_angle(angle + 1, *angle, follow->hero_moby->rot.z, pull_turn_stiffness,
                                          SWING_TURN_DAMPING, 0.0f);
         else
-            *angle = camera_smooth_angle(angle + 1, *angle, g_hero_h.motion.rot.f[2], pull_turn_stiffness,
+            *angle = camera_smooth_angle(angle + 1, *angle, g_hero.motion.rot.f[2], pull_turn_stiffness,
                                          SWING_TURN_DAMPING, 0.0f);
     }
     follow->dir.f[0] = FastCos(*angle);
     follow->dir.f[1] = FastSin(*angle);
     *(int *)&follow->dir.f[2] = 0;
     follow->dir.f[3] = follow->dir.f[2];
-    vec_scale_to_length_f(-*distance, position, &follow->dir);
+    vec_scale_to_length(position, &follow->dir, -*distance);
     position[2] += distance[4]; /* height */
-    FastVecAdd(position, position, &g_hero_h.motion.pos);
+    FastVecAdd(position, position, &g_hero.motion.pos);
     /* Something is in the way: stop 0.5 short of it, then push the eye out of any wall, five times at most. */
     if (coll_line(&cam->pos, position, COLL_NO_SHAPES | COLL_BOTH_SIDES, 0, 0) != 0) {
         FastVecSub(offset, &level_coll_hit_point, &cam->pos);
         collision_position = &level_coll_hit_point;
         length = FastVecLength(offset);
         if (length > 0.5f) {
-            FastVecScale_f((length - 0.5f) / length, offset, offset);
+            FastVecScale(offset, offset, (length - 0.5f) / length);
             FastVecAdd(position, &cam->pos, offset);
             for (i = 0; i < 5; i++) {
-                if (coll_sphere(0.75f, position, 0, 0) != 0)
+                if (coll_sphere(position, 0.75f, 0, 0) != 0)
                     qcopy(position, collision_position + 1);
                 else
                     break;
             }
         }
         qcopy(&cam->pos, position);
-        FastVecSub(offset, &g_hero_h.motion.pos, &cam->pos);
+        FastVecSub(offset, &g_hero.motion.pos, &cam->pos);
         *angle = fast_atan2(offset[0], offset[1]);
         *(int *)(angle + 1) = 0;
     } else
@@ -1212,8 +1202,6 @@ void turn_camera_view_toward_hero(Camera *camera) {
 /* Two stripped store-word slots; InitCamera_7 begins at +0x10 and is
  * an independent placement of the existing return-zero noop_callback_l. */
 LINKER_REMNANT("asm/overlays", func_L00_002EDB58);
-extern char gCameraLvl_c[] __asm__("D_L00_00166D80");
-extern Hero g_hero_v __asm__("D_0013F450");
 
 /* Calls the two functions above. KEPT: its symbol has the name of another small function with the same code. */
 #define place_and_turn_target_camera RefreshPointLight
@@ -1221,7 +1209,7 @@ extern Hero g_hero_v __asm__("D_0013F450");
 /* The target camera's update hook. While the hero swings or is pulled (HERO_STATE_GRAPPLE_SHOOT and the two states
    after it), it starts over when the target is another one. */
 void update_target_tracking_camera(char *camera_address) {
-    Hero *hero_now = &g_hero_v;
+    Hero *hero_now = &g_hero;
     Camera *camera = (Camera *)camera_address;
     float *state_yaw = &((TargetCameraState *)camera->state_buf)->yaw;
     int hero_state = hero_now->state.current;
@@ -1230,17 +1218,17 @@ void update_target_tracking_camera(char *camera_address) {
     if (hero_state == HERO_STATE_GRAPPLE_SWING) {
         camera_position = (char *)&camera->pos;
         old_target = ((int *)state_yaw)[2]; /* target */
-        new_target = (int)((void *)hero_now->swing_target_moby);
+        new_target = (int)hero_now->swing_target_moby;
     } else {
         camera_position = (char *)&camera->pos;
         if ((unsigned)(hero_state - HERO_STATE_GRAPPLE_SHOOT) >= 3)
             goto done;
         old_target = ((int *)state_yaw)[2]; /* target */
-        new_target = (int)((void *)hero_now->grapple_target);
+        new_target = (int)hero_now->grapple_target;
     }
     /* A new target: start over, with this view as the one to blend from. */
     if (old_target != new_target) {
-        CameraSystem *cameras = (CameraSystem *)gCameraLvl_c;
+        CameraSystem *cameras = &gCameraLvl;
         Camera *previous = cameras->previous;
         qcopy(&previous->pos, camera_position);
         qcopy(previous, camera_address);
@@ -1256,7 +1244,7 @@ done:
 }
 /* Hands the view to the next camera once the hero no longer asks for this one. A falling hero keeps it. */
 void hand_off_target_camera(Camera *camera) {
-    struct Hero *hero = (struct Hero *)g_hero;
+    struct Hero *hero = &g_hero;
     if (hero->camera_id != camera->id && hero->state.current != HERO_STATE_FALL) {
         camera->handoff_state = CAMERA_NOT_HANDED_OFF;
         camera->transition_state = CAMERA_TRANSITION_HANDOFF;
@@ -1350,8 +1338,6 @@ typedef struct {
     void *params; /* 0x1C */
 } VolumeCameraDef;
 
-extern u8 *g_current_follow_cam_r2[] __asm__("D_L00_00166F00");
-extern u8 *camera_descriptors_r2 __asm__("D_L00_0015F050") MACRO_ADDR;
 extern u8 *level_paths[];
 extern s32 hero_requested_camera_mode[];
 
@@ -1363,8 +1349,8 @@ s32 volume_camera_swing_active(Camera *cam) {
     s32 always = 0; /* it runs on a zipline or a rail, and lasts until that ends */
     u16 type;
 
-    params = ((VolumeCameraDef *)&camera_descriptors_r2[cam->def_index * sizeof(VolumeCameraDef)])->params;
-    if (((Camera *)g_current_follow_cam_r2[0])->id != CAMERA_ID_BEHIND_HERO) {
+    params = ((VolumeCameraDef *)&((u8 *)camera_descriptors)[cam->def_index * sizeof(VolumeCameraDef)])->params;
+    if (((Camera *)((u8 **)&g_current_follow_cam)[0])->id != CAMERA_ID_BEHIND_HERO) {
         return 0;
     }
     type = params->type.u;
@@ -1392,15 +1378,12 @@ typedef float CameraVec[4] __attribute__((aligned(16)));
 #define CURRENT ((Camera *)g_current_follow_cam)
 #define FOLLOW_CAM_STATE(camera) ((FollowCameraState *)(camera)->state_buf)
 
-extern char *camera_descriptors MACRO_ADDR;
 extern float camera_yaw MACRO_ADDR; /* gCameraLvl.rot.f[2] */
 extern float camera_hero_side_dist; /* gCameraLvl.follow.side_dist: how far the hero moved, across up */
 
 #define pad_held_r ((s32 *)(&pad_held))
 #define THIS_DEF(camera) (((VolumeCameraDef *)camera_descriptors)[(camera)->def_index])
 #define TYPE_IS(number) (params->type.s == (number))
-
-extern void follow_camera_set_distance_v(s32, f32, f32) __asm__("func_L00_002E9900");
 
 /* One frame of a swing camera: while the hero is in its volume, turns the follow camera to the angle, distance and
    height the level gives, and lets go of it after that. */
@@ -1555,10 +1538,10 @@ void volume_camera_swing(char *arg) {
     }
     if (params->distance != 0.0f) {
         if (TYPE_IS(SWING_CAMERA_NOT_NEAR_MOBY) || TYPE_IS(SWING_CAMERA_NEAR_MOBY)) {
-            follow_camera_set_distance_v(0, params->distance, 0.002f);
+            follow_camera_set_distance(params->distance, 0.002f, 0);
             follow_camera_set_pull_back_distance(params->distance + 1.36f);
         } else {
-            follow_camera_set_distance_v(0, params->distance, 0.003f);
+            follow_camera_set_distance(params->distance, 0.003f, 0);
             follow_camera_no_pull_back();
         }
     }
@@ -1624,7 +1607,7 @@ int volume_camera_swing_check(char *camera) {
     if (type == SWING_CAMERA_REPEATS || type == SWING_CAMERA_LOCKED) {
         /* These do not start in the air, except on Oltanis while the hero hangs from a ledge. */
         if (params->timer == 0) {
-            struct Hero *hero_now = (struct Hero *)g_hero;
+            struct Hero *hero_now = &g_hero;
             if (hero_now->frames_off_ground.s != 0) {
                 if (*(int *)&g_current_level_index != LEVEL_OLTANIS)
                     return 0;
@@ -1729,9 +1712,9 @@ run:
             pos[2] = THIS_DEF(cam).pos[2];
         }
         *(s32 *)&pos[3] = 0;
-        FastVecSub(to_pos, pos, &((Hero *)g_hero)->motion.pos);
-        up = FastVecDot(to_pos, ((Hero *)g_hero)->gravity_dir.f);
-        FastVecScale(gravity_offset, ((Hero *)g_hero)->gravity_dir.f, up);
+        FastVecSub(to_pos, pos, &g_hero.motion.pos);
+        up = FastVecDot(to_pos, g_hero.gravity_dir.f);
+        FastVecScale(gravity_offset, g_hero.gravity_dir.f, up);
         FastVecSub(level, to_pos, gravity_offset);
         params->distance = FastVecLength(level);
         params->height = -up;
@@ -1754,14 +1737,14 @@ run:
         orbit->distance = params->distance;
         orbit->height = params->height;
         target->look_height = params->look_height;
-        FastVecScale(gravity_offset, ((Hero *)g_hero)->gravity_dir.f, -orbit->height);
-        FastVecAdd(&state->target.origin, &((Hero *)g_hero)->motion.pos, gravity_offset);
+        FastVecScale(gravity_offset, g_hero.gravity_dir.f, -orbit->height);
+        FastVecAdd(&state->target.origin, &g_hero.motion.pos, gravity_offset);
         FastVecSub(&orbit->offset, pos, &state->target.origin);
         qcopy(&state->orbit.eased_offset, &orbit->offset);
-        FastVecScale(gravity_offset, ((Hero *)g_hero)->gravity_dir.f, -target->look_height);
-        FastVecAdd(&state->target.look, &((Hero *)g_hero)->motion.pos, gravity_offset);
+        FastVecScale(gravity_offset, g_hero.gravity_dir.f, -target->look_height);
+        FastVecAdd(&state->target.look, &g_hero.motion.pos, gravity_offset);
         qcopy(&state->target.eased_look, &state->target.look);
-        qcopy(&target->pos, &((Hero *)g_hero)->motion.pos);
+        qcopy(&target->pos, &g_hero.motion.pos);
         qcopy(&state->target.eased, &target->pos);
         qcopy(&state->eye, follow_pos);
         qcopy(&state->collision.eye, follow_pos);
@@ -1783,7 +1766,7 @@ run:
         params->timer = scale_ticks(SWING_TICKS);
     }
     if (params->distance != 0.0f) {
-        follow_camera_set_distance_v(0, params->distance, 0.003f);
+        follow_camera_set_distance(params->distance, 0.003f, 0);
         follow_camera_no_pull_back();
     }
     if (params->height != 0.0f) {
@@ -1837,11 +1820,8 @@ typedef struct SoundEmitter {
     f32 inv_basis[3][4]; /* 0x50 rows that turn the listener delta into emitter space */
 } SoundEmitter;
 
-extern u8 level_camera_pos_r2[] __asm__("D_L00_00166EC0");
 extern VoicePoolRow voice_pool[];
 extern VoiceDefinition *level_sound_slots MACRO_ADDR;
-
-s32 play_voice_v(s32, s32, void *, s32) __asm__("func_L00_0028F0B0");
 
 #define EMITTER_VOLUME 1024
 /* A sound's row in voice_pool, by its handle. */
@@ -1856,7 +1836,7 @@ void update_sound_emitter_playback_by_distance(SoundEmitter *emitter) {
     f32 distance, range;
     if (playback->snd < 0)
         return;
-    distance = fast_vec_dist(level_camera_pos_r2, emitter->pos);
+    distance = fast_vec_dist(level_camera_pos, emitter->pos);
     range = emitter->range;
     if (distance < range) {
         VoicePoolRow *voice = VOICE_ROW(playback->h);
@@ -1868,7 +1848,7 @@ void update_sound_emitter_playback_by_distance(SoundEmitter *emitter) {
             return; /* it still plays */
         if (!fast_dec_timer(&playback->timer))
             return;
-        playback->h = play_voice_v(playback->snd, flags, emitter, EMITTER_VOLUME);
+        playback->h = play_voice(playback->snd, flags, (int)emitter, EMITTER_VOLUME);
         if (playback->hi > 0) {
             playback->timer = scale_ticks(playback->lo + random_integer_below(playback->hi - playback->lo)) * 60.0f;
         }
@@ -1883,7 +1863,6 @@ void update_sound_emitter_playback_by_distance(SoundEmitter *emitter) {
         playback->h = -1;
     }
 }
-extern float level_camera_pos[]; /* gCameraLvl.pos */
 
 /* A row of voice_pool (VoicePoolRow), seen from 28 bytes before it. */
 typedef struct SoundSlot {

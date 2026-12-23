@@ -1,7 +1,8 @@
-extern s32 D_J_0015F050 MACRO_ADDR;
-extern s32 D_J_0015F054 MACRO_ADDR;
-extern s32 D_J_0015F05C MACRO_ADDR;
-extern s64 D_J_0015F048 SDATA(D_J_0015F048);
+#include "versions/jp.h"
+extern s32 intro_overlay_alpha_jp MACRO_ADDR;
+extern s32 language_intro_overlay_alpha_jp MACRO_ADDR;
+extern s32 intro_lower_pictures_alpha_jp MACRO_ADDR;
+extern s64 intro_overlay_tex0_jp SDATA(D_J_0015F048);
 /* The JP version. The shared one, in src/game/ui/transition.c, says what it does. */
 void Transition_DefaultDraw(void) {
     s32 language;
@@ -45,20 +46,23 @@ void Transition_DefaultDraw(void) {
     }
     AA_BlurPass();
     ResetGsRegisters();
-    if (D_J_0015F050 != 0) {
-        DrawTexturedQuad(236, 16, 256, 128, 0, 0, 256, 128, (long)(D_J_0015F050 << 24 | 0x808080), D_J_0015F048);
+    if (intro_overlay_alpha_jp != 0) {
+        DrawTexturedQuad(236, 16, 256, 128, 0, 0, 256, 128, (long)(intro_overlay_alpha_jp << 24 | 0x808080),
+                         intro_overlay_tex0_jp);
     }
-    if (D_J_0015F054 != 0) {
+    if (language_intro_overlay_alpha_jp != 0) {
         language = g_game_language - 1;
         if (language < 0) {
             language = 0;
         }
-        DrawTexturedQuad(234, 100, 256, 128, 0, 0, 256, 128, (long)(D_J_0015F054 << 24 | 0x808080),
-                         GetEffectTex_v(language + 4));
+        DrawTexturedQuad(234, 100, 256, 128, 0, 0, 256, 128, (long)(language_intro_overlay_alpha_jp << 24 | 0x808080),
+                         GetEffectTex64(language + 4));
     }
-    if (D_J_0015F05C != 0) {
-        DrawTexturedQuad(96, 308, 256, 128, 0, 0, 256, 128, (long)(D_J_0015F05C << 24 | 0x808080), GetEffectTex_v(5));
-        DrawTexturedQuad(352, 308, 256, 128, 0, 0, 256, 128, (long)(D_J_0015F05C << 24 | 0x808080), GetEffectTex_v(6));
+    if (intro_lower_pictures_alpha_jp != 0) {
+        DrawTexturedQuad(96, 308, 256, 128, 0, 0, 256, 128, (long)(intro_lower_pictures_alpha_jp << 24 | 0x808080),
+                         GetEffectTex64(5));
+        DrawTexturedQuad(352, 308, 256, 128, 0, 0, 256, 128, (long)(intro_lower_pictures_alpha_jp << 24 | 0x808080),
+                         GetEffectTex64(6));
     }
     DoGifPaging();
     if (gFade > 0.0f) {

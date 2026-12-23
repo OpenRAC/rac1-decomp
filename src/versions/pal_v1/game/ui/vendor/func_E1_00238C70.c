@@ -1,5 +1,7 @@
-/* Only in the US and PAL v1.00 versions, with the code of src/game/ui/vendor.c. */
-void func_E1_00238C70(void) {
+#include "versions/pal_v1.h"
+/* draw_vendor_exit_label as the US and PAL v1.00 versions have it. During a purchase of an item, not only of ammo, it
+   also shows a text if the player can pay. */
+void draw_vendor_exit_label_v1(void) {
     VendorState *vendor;
     int selected;
     int price;

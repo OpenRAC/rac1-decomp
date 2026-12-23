@@ -90,7 +90,7 @@ void fire_flame(void *shots, void *position, void *direction, float distance) {
     }
     /* the speed with which it can still stop at the end */
     acceleration = g_frame_time_sq;
-    ApproachWithVelocity(&travelled, &speed, reach, 1.0f, acceleration * 48.0f, l02_flame_max_speed * g_frame_time);
+    ApproachWithVelocity(&travelled, reach, &speed, 1.0f, acceleration * 48.0f, l02_flame_max_speed * g_frame_time);
     ((float (*)(void *, void *, float))vec_scale_to_length)(way, way, speed);
     count = l02_flame_count;
     core_count = l02_flame_core_count;
@@ -150,7 +150,7 @@ void hit_with_flame(void *shots, int ignored, int hit) {
             *shot = 0;
         } else {
             /* A ball around the particle, as big as it is now. */
-            coll_sphere_mobys(part->size / PART_SIZE_ONE * 0.25f, &part->pos, 0, ignored, hit);
+            coll_sphere_mobys(&part->pos, part->size / PART_SIZE_ONE * 0.25f, 0, ignored, hit);
             if (part->timer < 5)
                 *shot = 0;
         }

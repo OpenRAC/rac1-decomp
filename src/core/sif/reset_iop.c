@@ -43,8 +43,6 @@ typedef struct {
 
 extern SifResetPacket sif_reset_iop_packet;
 
-extern u32 sce_sif_get_reg_u(u32 reg) __asm__("func_00118E70");
-
 extern void sceSifWriteBackDCache(void *p, s32 size);
 
 /* sceSifResetIop: like sceSifRebootIop (sce_sif_reboot_iop) but with a caller
@@ -56,7 +54,7 @@ s32 sceSifResetIop(const char *arg, s32 mode) {
     s32 arglen;
 
     sce_sif_stop_dma();
-    addr = sce_sif_get_reg_u(SIF_SYSREG_SUBADDR);
+    addr = sce_sif_get_reg(SIF_SYSREG_SUBADDR);
     sif_reset_iop_packet.mode = mode;
     for (arglen = 0; arg[arglen] != 0; arglen++) {
         sif_reset_iop_packet.arg[arglen] = arg[arglen];
@@ -84,7 +82,7 @@ s32 sceSifResetIop(const char *arg, s32 mode) {
 
 /* sceSifSyncIop: 1 when the IOP has finished its reset. */
 int sce_sif_sync_iop(void) {
-    if (sce_sif_get_reg(SIF_REG_SMFLAG) & SIF_STAT_BOOTEND) {
+    if ((int)sce_sif_get_reg(SIF_REG_SMFLAG) & SIF_STAT_BOOTEND) {
         tty_reset_init_flag();
         return 1;
     }
@@ -147,10 +145,6 @@ extern int tlb_syscall_registration_pairs[];
 extern char tlb_init_syscall_payload[];
 extern int saved_syscall_3_handler;
 
-/* InitTLBFunctions: puts the library's TLB code in the kernel, as InitAlarm does for alarms. Copies it to kernel memory
-   (0x80075000), writes back the data cache and clears the instruction cache, and installs the system calls of
-   tlb_syscall_registration_pairs. From the fourth pair on, the new get-entry call gives the function for the number.
-   Keeps the function of system call 3 in saved_syscall_3_handler. */
 typedef struct {
     int number;
     int handler;
@@ -159,9 +153,10 @@ typedef struct {
 #define TLB_CODE_IN_KERNEL 0x80075000
 #define TLB_CODE_SIZE 816
 
-extern void set_syscall_v(int, int) __asm__("func_0011D3B8");
-
-/* set_syscall is reached through its void declaration here: it returns nothing. */
+/* InitTLBFunctions: puts the library's TLB code in the kernel, as InitAlarm does for alarms. Copies it to kernel memory
+   (0x80075000), writes back the data cache and clears the instruction cache, and installs the system calls of
+   tlb_syscall_registration_pairs. From the fourth pair on, the new get-entry call gives the function for the number.
+   Keeps the function of system call 3 in saved_syscall_3_handler. */
 int InitTLBFunctions(void) {
     int *pairs = tlb_syscall_registration_pairs;
     SyscallPair *p;
@@ -169,17 +164,17 @@ int InitTLBFunctions(void) {
     int old;
     int r;
 
-    set_syscall_v(pairs[0], pairs[1]);
+    set_syscall(pairs[0], pairs[1]);
     kcopy((void *)TLB_CODE_IN_KERNEL, tlb_init_syscall_payload, TLB_CODE_SIZE);
     flush_cache(0);
     flush_cache(2);
-    set_syscall_v(pairs[2], pairs[3]);
-    set_syscall_v(pairs[4], pairs[5]);
+    set_syscall(pairs[2], pairs[3]);
+    set_syscall(pairs[4], pairs[5]);
 
     p = (SyscallPair *)(pairs + 6);
     for (i = 3; i < 8; i++) {
         old = get_entry_address(p->number);
-        set_syscall_v(p->number, old);
+        set_syscall(p->number, old);
         p++;
     }
 

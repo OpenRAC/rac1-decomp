@@ -1,6 +1,28 @@
 /* Objects of level 05 (Rilgar): the electric gate, doors, the rising bridge, drain covers, lifts, taxis, the sea, the
    hoverboard race girl, Qwark's bouncer, the RYNO salesman and the Helpdesk hints. See docs/game/rilgar.md.
-   Starts at 0x0030EB68 (was vendor_0030EB68.c). */
+   Starts at 0x0030EB68 (was vendor_0030EB68.c).
+
+   In this file, in order:
+     Water tiles: find_rilgar_water_tile_neighbors
+     Electric gate: electric_gate_update
+     Fog zone: fog_zone_update
+     Sliding door: sliding_door_update
+     Drain cover: drain_cover_update
+     Grating on a pipe: pipe_mounted_grating_update
+     Rising bridge: rising_bridge_update
+     Spray pipe: spray_pipe_update
+     Lift with a button in its floor: elevator_with_button_update
+     Sea: draw_ocean_grid_outside_clip_volumes
+     Latched door: latched_door_update
+     Hoverboard race girl: update_hoverboard_girl_boobs_animation
+     Qwark's bouncer: qwarks_bouncer_update
+     Shady salesman: shady_salesman_update
+     Shark water: shark_water_update
+     Television: television_update
+     Taxi: taxi_update_l05
+     Qwark's trailer: qwarks_trailer_update
+     Helpdesk hints: help_hints_update_l05
+     Sparks of the Infobot: infobot_sparks_update_l05 */
 #include "common.h"
 #include "callees.h"
 #include "enums/game_mode.h"
@@ -130,6 +152,8 @@ struct DrainCoverVars {
 
 extern PoolTile l05_water_grids[];
 
+/* ---- Water tiles ---- */
+
 /* Finds the neighbours of water `tile` among the 48 tiles, which are 16 apart. */
 void find_rilgar_water_tile_neighbors(int tile) {
     int i;
@@ -178,12 +202,14 @@ void find_rilgar_water_tile_neighbors(int tile) {
     }
 }
 
-extern int Moby_PlaySound_i(int, int, void *) __asm__("func_0022ED80");
+/* ---- Electric gate ---- */
+
 extern void draw_electric_gate_beams(Moby *);
 
 extern char hero_globals_base[];
 extern int electric_gate_beam_callback_frame_gp SDATA(electric_gate_beam_callback_frame_gp);
 extern int rilgar_frame_count MACRO_ADDR;
+/* KEPT: as another type here. */
 extern unsigned char *rilgar_mobys_r __asm__("D_L05_00160098") MACRO_ADDR;
 
 enum ElectricGateState { ELECTRIC_GATE_SETS_UP = 0, ELECTRIC_GATE_ON = 1, ELECTRIC_GATE_OFF = 2 };
@@ -237,12 +263,12 @@ void electric_gate_update(Moby *m) {
                         }
                     }
                 }
-                *data->voice_slot = Moby_PlaySound_i(0, 4, m);
+                *data->voice_slot = Moby_PlaySound(0, 4, m);
             }
         after:
             if (data->trigger >= 0) {
                 if (((Moby *)rilgar_mobys_r)[data->trigger].command != 0) {
-                    Moby_PlaySound_i(1, 0, m);
+                    Moby_PlaySound(1, 0, m);
                     m->collision = 0;
                     m->state = ELECTRIC_GATE_OFF;
                 }
@@ -343,6 +369,9 @@ void draw_electric_gate_beams(Moby *gate) {
         p = nxt;
     } while (cur >= 0);
 }
+
+/* ---- Fog zone ---- */
+
 extern unsigned char rilgar_fog_color_red[] MACRO_ADDR;
 extern unsigned char rilgar_fog_color_green[] MACRO_ADDR;
 extern unsigned char rilgar_fog_color_blue[] MACRO_ADDR;
@@ -354,7 +383,7 @@ extern unsigned char rilgar_underwater_screen_tint_r[] MACRO_ADDR;
 extern unsigned char rilgar_underwater_screen_tint_g[] MACRO_ADDR;
 extern unsigned char rilgar_underwater_screen_tint_b[] MACRO_ADDR;
 extern unsigned char rilgar_underwater_screen_tint_a[] MACRO_ADDR;
-extern char *rilgar_cuboids_c __asm__("D_L05_001601AC") MACRO_ADDR;
+extern LevelCuboid *rilgar_cuboids MACRO_ADDR;
 
 enum FogZoneState { FOG_ZONE_SETS_UP = 0, FOG_ZONE_HERO_OUTSIDE = 1, FOG_ZONE_HERO_INSIDE = 2 };
 
@@ -437,9 +466,9 @@ void fog_zone_update(Moby *m) {
     hero_pos = &g_hero.motion.pos;
     if (is_point_in_cuboid(hero_pos, d->tint_volume)) {
         int c;
-        FastVecSub(v, hero_pos, &((LevelCuboid *)rilgar_cuboids_c)[d->tint_volume].pos);
+        FastVecSub(v, hero_pos, &((LevelCuboid *)rilgar_cuboids)[d->tint_volume].pos);
         v[3] = 0.0f;
-        transform_vector_by_basis(w, v, ((LevelCuboid *)rilgar_cuboids_c)[d->tint_volume].inverse);
+        transform_vector_by_basis(w, v, ((LevelCuboid *)rilgar_cuboids)[d->tint_volume].inverse);
         c = FastTweenColor(d->tint_a, d->tint_b, (w[0] + 1.0f) * 0.5f);
         rilgar_underwater_screen_tint_g[0] = c >> 8;
         rilgar_underwater_screen_tint_b[0] = c >> 16;
@@ -447,10 +476,13 @@ void fog_zone_update(Moby *m) {
         rilgar_underwater_screen_tint_a[0] = c >> 24;
     }
 }
-extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
-extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
-extern int rilgar_cuboids_r __asm__("D_L05_001601AC") MACRO_ADDR;
 
+/* ---- Sliding door ---- */
+
+extern float g_frame_time MACRO_ADDR;
+extern float g_frame_time_sq MACRO_ADDR;
+
+/* KEPT: the arguments in another order. */
 extern float ApproachWithVelocity_v(float, float, float, float, float *, float *) __asm__("func_00214D88");
 
 enum SlidingDoorState {
@@ -476,7 +508,7 @@ void sliding_door_update(Moby *moby) {
         case SLIDING_DOOR_SETS_UP: {
             LevelCuboid *middle;
 
-            middle = (LevelCuboid *)(rilgar_cuboids_r + (data->cuboid << 7));
+            middle = (LevelCuboid *)((int)rilgar_cuboids + (data->cuboid << 7));
             qcopy(&moby->pos, &middle->pos);
             moby->rot.z = middle->rot.f[2];
             vec_scale_to_length(v, &middle->axis[1], data->distance);
@@ -490,13 +522,13 @@ void sliding_door_update(Moby *moby) {
         }
         case SLIDING_DOOR_SHUT:
             if (((Moby *)rilgar_mobys_r)[data->trigger].command != 0) {
-                Moby_PlaySound_i(0, 0, moby);
+                Moby_PlaySound(0, 0, moby);
                 moby->state = SLIDING_DOOR_SLIDES;
                 clear_vector(&data->velocity);
             }
             break;
         case SLIDING_DOOR_SLIDES:
-            door = (LevelCuboid *)(rilgar_cuboids_r + (data->cuboid << 7));
+            door = (LevelCuboid *)((int)rilgar_cuboids + (data->cuboid << 7));
             reach = data->distance * 3.0f;
             pos = 0.0f;
             vec_scale_to_length(v, &door->axis[1], reach);
@@ -507,8 +539,8 @@ void sliding_door_update(Moby *moby) {
             FastVecSub(v, v, &moby->pos);
             len = FastVecLength(v);
             speed = FastVecLength(&data->velocity);
-            ApproachWithVelocity_v(len, g_frame_time_sq_r * 20.0f, g_frame_time_sq_r * 30.0f, g_frame_time_r * 10.0f,
-                                   &pos, &speed);
+            ApproachWithVelocity_v(len, g_frame_time_sq * 20.0f, g_frame_time_sq * 30.0f, g_frame_time * 10.0f, &pos,
+                                   &speed);
             vec_scale_to_length(&data->velocity, v, speed);
             FastVecAdd(&moby->pos, &moby->pos, &data->velocity);
             if (FastVecLength(v) < 0.01f) {
@@ -516,10 +548,10 @@ void sliding_door_update(Moby *moby) {
             }
             break;
         case SLIDING_DOOR_SINKS:
-            door = (LevelCuboid *)rilgar_cuboids_r;
+            door = (LevelCuboid *)(int)rilgar_cuboids;
             door += data->cuboid;
-            ApproachWithVelocity_v(door->pos.f[2] - 5.9f, g_frame_time_sq_r * 20.0f, g_frame_time_sq_r * 40.0f,
-                                   g_frame_time_r * 10.0f, &moby->pos.z, &data->velocity.z);
+            ApproachWithVelocity_v(door->pos.f[2] - 5.9f, g_frame_time_sq * 20.0f, g_frame_time_sq * 40.0f,
+                                   g_frame_time * 10.0f, &moby->pos.z, &data->velocity.z);
             if (moby->pos.z < door->pos.f[2] - 5.9f) {
                 moby->state = SLIDING_DOOR_OPEN;
             }
@@ -527,13 +559,13 @@ void sliding_door_update(Moby *moby) {
     }
 }
 
+/* ---- Drain cover ---- */
+
 extern void update_drain_cover_tilt(char *moby, float turn_scale, float speed_scale);
 extern void emit_drain_cover_particles(char *cover, float bottom, float top);
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
-extern float g_frame_time MACRO_ADDR;
-extern float g_frame_time_sq MACRO_ADDR;
 extern int rilgar_game_mode MACRO_ADDR;
 extern float l05_drain_cover_gravity SDATA(l05_drain_cover_gravity);
 extern float l05_drain_cover_hover_acceleration SDATA(l05_drain_cover_hover_acceleration);
@@ -580,7 +612,7 @@ void drain_cover_update(Moby *moby) {
     qcopy(old_rot, &moby->rot);
     if (moby->state >= DRAIN_COVER_RISES) {
         if (voice_is_playing(moby, d->sound) == 0) {
-            d->sound = Moby_PlaySound_i(0, 4, moby);
+            d->sound = Moby_PlaySound(0, 4, moby);
         }
     } else if (voice_is_playing(moby, d->sound) != 0) {
         slot = d->sound;
@@ -622,9 +654,9 @@ void drain_cover_update(Moby *moby) {
                 if ((float)d->timer < (float)scale_ticks(drain_cover_spray_life) * 0.2f) {
                     color_a = drain_cover_burst_start_color;
                     color_b = drain_cover_burst_end_color;
-                    in_ticks = truncate_float_to_s32_r(scale_frames(random_float_between(10.0f, 20.0f)));
-                    mid_ticks = truncate_float_to_s32_r(scale_frames(random_float_between(10.0f, 20.0f)));
-                    out_ticks = truncate_float_to_s32_r(scale_frames(random_float_between(10.0f, 40.0f)));
+                    in_ticks = truncate_float_to_s32(scale_frames(random_float_between(10.0f, 20.0f)));
+                    mid_ticks = truncate_float_to_s32(scale_frames(random_float_between(10.0f, 20.0f)));
+                    out_ticks = truncate_float_to_s32(scale_frames(random_float_between(10.0f, 40.0f)));
                     for (i = 0; i < 20; i++) {
                         angle = random_angle_radians();
                         place[0] = FastCos(angle) * 0.75f;
@@ -660,7 +692,7 @@ void drain_cover_update(Moby *moby) {
             if (d->velocity[2] <= 0.0f) {
                 moby->state = DRAIN_COVER_HOVERS;
                 d->home[3] = d->hover_height - 0.5f;
-                d->timer = truncate_float_to_s32_r(scale_frames(d->hover_frames));
+                d->timer = truncate_float_to_s32(scale_frames(d->hover_frames));
             }
             break;
         case DRAIN_COVER_HOVERS:
@@ -688,7 +720,7 @@ void drain_cover_update(Moby *moby) {
             FastVecAdd(&moby->pos, &moby->pos, d->velocity);
             d->velocity[2] = d->velocity[2] - l05_drain_cover_gravity * g_frame_time_sq;
             if (moby->pos.z < d->home[2]) {
-                Moby_PlaySound_i(1, 0, moby);
+                Moby_PlaySound(1, 0, moby);
                 moby->state = DRAIN_COVER_RESTS;
                 d->timer = scale_ticks(120);
                 qcopy(&moby->pos, d->home);
@@ -708,7 +740,7 @@ void drain_cover_update(Moby *moby) {
         push[2] = 0.0f;
         qcopy(second, hero->motion.pos.f);
         second[2] += 0.75f;
-        PostHitMessage((void *)((int)hero->moby), (int)moby, HIT_HURTS_HERO, second, push, push[2]);
+        PostHitMessage(hero->moby, (int)moby, HIT_HURTS_HERO, second, push, push[2]);
     }
     FastVecSub(step, &moby->pos, old_pos);
     get_moby_ride_from_poses(&d->ride, step, old_rot, &moby->rot);
@@ -763,13 +795,12 @@ void emit_drain_cover_particles(char *cover, float bottom, float top) {
         }
         size = random_float_between(drain_cover_spray_size_min_gp, drain_cover_spray_size_max_gp);
         life = scale_ticks(drain_cover_spray_life);
-        spin = truncate_float_to_s32_r(randf_sym(fi, (float)drain_cover_spray_spin_range_gp));
+        spin = truncate_float_to_s32(randf_sym(fi, (float)drain_cover_spray_spin_range_gp));
         color = drain_cover_particle_color_gp;
         spawn_tumbling_particle(size, place, velocity, life, spin, color);
     }
 }
 
-extern float SteerAngleWithVelocity_r(float *, float, float *, float, float, float) __asm__("func_L00_0025CE58");
 extern float drain_cover_wobble_amount SDATA(drain_cover_wobble_amount);
 extern float drain_cover_tilt_accel SDATA(drain_cover_tilt_accel);
 extern float drain_cover_tilt_decel SDATA(drain_cover_tilt_decel);
@@ -804,18 +835,19 @@ void update_drain_cover_tilt(char *moby, float turn_scale, float speed_scale) {
     target0 = FastAddRots(vertical, FastSin(data->wobble_x) * turn_scale * drain_cover_wobble_amount);
     target1 = FastAddRots(horizontal, FastSin(data->wobble_y) * turn_scale * drain_cover_wobble_amount);
 
-    SteerAngleWithVelocity_r(&m->rot.x, target0, &data->tilt_x_vel,
-                             drain_cover_tilt_accel * speed_scale * deg_to_rad * g_frame_time_sq,
-                             drain_cover_tilt_decel * speed_scale * deg_to_rad * g_frame_time_sq,
-                             drain_cover_tilt_max_speed * deg_to_rad * g_frame_time);
-    SteerAngleWithVelocity_r(&m->rot.y, target1, &data->tilt_y_vel,
-                             drain_cover_tilt_accel * speed_scale * deg_to_rad * g_frame_time_sq,
-                             drain_cover_tilt_decel * speed_scale * deg_to_rad * g_frame_time_sq,
-                             drain_cover_tilt_max_speed * deg_to_rad * g_frame_time);
+    SteerAngleWithVelocity(&m->rot.x, target0, &data->tilt_x_vel,
+                           drain_cover_tilt_accel * speed_scale * deg_to_rad * g_frame_time_sq,
+                           drain_cover_tilt_decel * speed_scale * deg_to_rad * g_frame_time_sq,
+                           drain_cover_tilt_max_speed * deg_to_rad * g_frame_time);
+    SteerAngleWithVelocity(&m->rot.y, target1, &data->tilt_y_vel,
+                           drain_cover_tilt_accel * speed_scale * deg_to_rad * g_frame_time_sq,
+                           drain_cover_tilt_decel * speed_scale * deg_to_rad * g_frame_time_sq,
+                           drain_cover_tilt_max_speed * deg_to_rad * g_frame_time);
 }
-typedef u32 u128_align16 __attribute__((mode(TI), aligned(16)));
 
-extern int truncate_float_to_s32(float);
+/* ---- Grating on a pipe ---- */
+
+typedef u32 u128_align16 __attribute__((mode(TI), aligned(16)));
 
 extern u8 *spawn_flare_particle(void *pos, s32 life, f32 size0, f32 size1, s32 color, s32 mode, s32 spin, void *vel,
                                 f32 f2);
@@ -909,6 +941,8 @@ void pipe_mounted_grating_update(struct Moby *moby) {
     }
 }
 
+/* ---- Rising bridge ---- */
+
 /* Vars of a post or a leaf of the rising bridge. */
 struct RisingBridgeVars {
     s32 trigger; /* 0x00: number of its floor button */
@@ -924,6 +958,7 @@ extern float rising_bridge_rise_max_speed SDATA(rising_bridge_rise_max_speed);
 extern float rising_bridge_swing_accel SDATA(rising_bridge_swing_accel);
 extern float rising_bridge_swing_decel SDATA(rising_bridge_swing_decel);
 extern float rising_bridge_swing_max_speed SDATA(rising_bridge_swing_max_speed);
+/* KEPT: as another type here. */
 extern int moby_pool_4f60_r2 __asm__("D_L05_00160098") MACRO_ADDR;
 
 enum RisingBridgeState {
@@ -970,7 +1005,7 @@ void rising_bridge_update(struct Moby *m) {
                 }
             }
             if (fast_dec_timer(&d->swing_timer)) {
-                SteerAngleWithVelocity(&m->rot.y, &d->swing_speed, 0.0f,
+                SteerAngleWithVelocity(&m->rot.y, 0.0f, &d->swing_speed,
                                        (rising_bridge_swing_accel)*DEG_TO_RAD * g_frame_time_sq,
                                        (rising_bridge_swing_decel)*DEG_TO_RAD * g_frame_time_sq,
                                        (rising_bridge_swing_max_speed)*DEG_TO_RAD * g_frame_time);
@@ -984,9 +1019,11 @@ void rising_bridge_update(struct Moby *m) {
             break;
     }
 }
-extern char voice_pool_r[] __asm__("D_0013E650");
 
-extern int Moby_PlaySound_r() __asm__("func_0022ED80");
+/* ---- Spray pipe ---- */
+
+/* KEPT: as another type here. */
+extern char voice_pool_r[] __asm__("D_0013E650");
 
 /* Vars of a spray pipe. The pipes share one voice. */
 struct SprayPipeVars {
@@ -1062,7 +1099,7 @@ void spray_pipe_update(struct Moby *m) {
                         ((VoicePoolRow *)(voice_pool_r + *d->voice * VOICE_ROW_SIZE))->owner = m;
                     }
                 } else {
-                    *d->voice = Moby_PlaySound_r(0, 13, m);
+                    *d->voice = Moby_PlaySound(0, 13, m);
                     if (*d->voice >= 0) {
                         vec_scale_to_length(v, &m->rot_row0, 2.5f);
                         FastVecAdd(&((VoicePoolRow *)(voice_pool_r + *d->voice * VOICE_ROW_SIZE))->position, v,
@@ -1097,7 +1134,7 @@ void spray_pipe_update(struct Moby *m) {
                 if (a < c) {
                     a = c;
                 }
-                vec_scale_to_length(velocity, &m->rot_row0, a * g_frame_time_r);
+                vec_scale_to_length(velocity, &m->rot_row0, a * g_frame_time);
                 if (big) {
                     scale = (*(float *)&spray_big_particle_base_scale_r);
                     kind = (*(int *)&spray_big_particle_kind_r);
@@ -1107,13 +1144,13 @@ void spray_pipe_update(struct Moby *m) {
                     kind = (*(int *)&spray_small_particle_kind_r);
                     v[2] += (*(float *)&spray_particle_spread_r) - scale + 0.4f;
                 }
-                spawn_chip_particle(scale * random_float_between(0.8f, 1.2f), floor, g_frame_time_sq_r * 10.0f, v,
+                spawn_chip_particle(scale * random_float_between(0.8f, 1.2f), floor, g_frame_time_sq * 10.0f, v,
                                     velocity, kind, big);
                 if (random_integer_below(2)) {
                     /* fall time from the emitter to the floor */
-                    float t = square_root(2.0f * (m->pos.z - floor) / (g_frame_time_sq_r * 10.0f));
+                    float t = square_root(2.0f * (m->pos.z - floor) / (g_frame_time_sq * 10.0f));
                     if (t < (float)d->age) {
-                        float s = t * (g_frame_time_r * 4.0f);
+                        float s = t * (g_frame_time * 4.0f);
                         float ang = random_angle_radians();
                         float r = random_float_between(0.0f, 1.25f);
                         FastVecScale(v, &m->rot_row0, s);
@@ -1129,9 +1166,11 @@ void spray_pipe_update(struct Moby *m) {
             break;
     }
 }
+
+/* ---- Lift with a button in its floor ---- */
+
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
 
-extern s32 truncate_float_to_s32(f32);
 typedef struct {
     u8 pad0[32];
     MobyRide ride; /* 0x20 */
@@ -1151,8 +1190,8 @@ typedef struct {
 extern SoundVoices voice_pool;
 extern u16 hero_path_constrain_pending NOT_SDA;
 extern f32 rilgar_fade_level MACRO_ADDR;
-extern LevelCuboid *l05_cuboids_r2 __asm__("D_L05_001601AC") MACRO_ADDR;
 
+/* KEPT: the arguments in another order. */
 extern f32 ApproachWithVelocity_r(f32 *, f32 *, f32, f32, f32, f32) __asm__("func_00214D88");
 
 extern void lay_lift_barrier_path(Moby *moby);
@@ -1231,7 +1270,7 @@ void elevator_with_button_update(struct Moby *moby) {
             target = moby->state == LIFT_GOES_UP ? 1.0f : 0.0f;
             ApproachWithVelocity_r(&vars->progress, &vars->speed, target, accel, accel, max_speed);
             moby->pos.z = (vars->top - vars->bottom) * vars->progress + vars->bottom;
-            moby->rot.z = FastSubRots(l05_cuboids_r2[vars->top_pose].rot.f[2], vars->base_yaw) * vars->progress;
+            moby->rot.z = FastSubRots(rilgar_cuboids[vars->top_pose].rot.f[2], vars->base_yaw) * vars->progress;
             moby->rot.z = FastAddRots(moby->rot.z, vars->base_yaw);
             if (absolute_float(vars->progress - target) < 0.01f) {
                 vars->timer = scale_ticks(120);
@@ -1379,7 +1418,9 @@ void lay_lift_barrier_path(Moby *moby) {
     }
 }
 
-extern char rilgar_ocean_grid[];
+/* ---- Sea ---- */
+
+extern float rilgar_ocean_grid[];
 
 /* Draws the sea, unless the camera is in one of up to eight volumes where it cannot be seen. */
 void draw_ocean_grid_outside_clip_volumes(Moby *moby) {
@@ -1400,33 +1441,31 @@ void draw_ocean_grid_outside_clip_volumes(Moby *moby) {
     }
 }
 
-extern void draw_ocean_grid_outside_clip_volumes_r(void) __asm__("func_L05_00317538");
-extern float rilgar_ocean_grid_r[] __asm__("D_L05_00211E60");
-
 /* The sea: moves its height up and down in 360 frames (0.017444444 is about one degree).
    It stands 2 higher while the hero is on the hoverboard. */
 void ocean_rilgar_update(Moby *moby) {
     enum { OCEAN_RILGAR_INITIALIZE = 0, OCEAN_RILGAR_UPDATE_BOBBING = 1 };
     switch (moby->state) {
         case OCEAN_RILGAR_INITIALIZE:
-            prepare_scaled_table_with_byte_128(rilgar_ocean_grid_r, 1.0f);
+            prepare_scaled_table_with_byte_128(rilgar_ocean_grid, 1.0f);
             moby->state = OCEAN_RILGAR_UPDATE_BOBBING;
             moby->update_dist = 255;
             break;
         case OCEAN_RILGAR_UPDATE_BOBBING:
             if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
-                rilgar_ocean_grid_r[2] =
+                rilgar_ocean_grid[2] =
                     FastSin((float)(*(int *)&rilgar_frame_count % 360) * 0.017444444f - 3.14f) * 0.25f + 61.5f;
             } else {
-                rilgar_ocean_grid_r[2] =
+                rilgar_ocean_grid[2] =
                     FastSin((float)(*(int *)&rilgar_frame_count % 360) * 0.017444444f - 3.14f) * 0.25f + 59.5f;
             }
-            add_draw_callback_before_shrubs(draw_ocean_grid_outside_clip_volumes_r, moby);
+            add_draw_callback_before_shrubs(draw_ocean_grid_outside_clip_volumes, moby);
             break;
     }
 }
-extern f32 g_frame_time MACRO_ADDR;
-extern f32 g_frame_time_sq MACRO_ADDR;
+
+/* ---- Latched door ---- */
+
 extern short rilgar_mobys MACRO_ADDR;
 
 extern char *g_hero_moby;
@@ -1519,7 +1558,7 @@ void latched_door_update(Moby *moby) {
                 end = 0.0f;
                 approach = -DEG(34);
             }
-            SteerAngleWithVelocity(&data->latch_angle, &data->latch_speed, approach, g_frame_time_sq * DEG(240),
+            SteerAngleWithVelocity(&data->latch_angle, approach, &data->latch_speed, g_frame_time_sq * DEG(240),
                                    g_frame_time_sq * DEG(240), g_frame_time * DEG(720));
             if (data->latch_angle > DEG(34) || data->latch_angle < 0.0f) {
                 if (data->latch_angle > DEG(34)) {
@@ -1567,6 +1606,9 @@ void latched_door_update(Moby *moby) {
             break;
     }
 }
+
+/* ---- Hoverboard race girl ---- */
+
 extern float g_frame_scale_sq MACRO_ADDR;
 extern int g_breast_growth_count SDATA(g_breast_growth_count);
 
@@ -1749,7 +1791,7 @@ void hoverboard_girl_update(Moby *moby) {
                 qcopy(&((Vec4 *)(g_hero.saved_pos_rot))[1], &rilgar_race_places[3]);
             }
             if ((moby->next_seq == RACE_GIRL_ANIM_STANDS || moby->next_seq == 2) && fast_dec_timer(&vars->idle_timer)) {
-                vars->idle_timer = truncate_float_to_s32_r(scale_frames(random_float_between(1200.0f, 2400.0f)));
+                vars->idle_timer = truncate_float_to_s32(scale_frames(random_float_between(1200.0f, 2400.0f)));
                 if (moby->next_seq != RACE_GIRL_ANIM_FIDGETS) {
                     MobyBlendAnimation(moby, RACE_GIRL_ANIM_FIDGETS, 0, scale_ticks(10));
                 }
@@ -1800,7 +1842,7 @@ void hoverboard_girl_update(Moby *moby) {
             qcopy(&vars->look_target, &g_hero.motion.body_center);
         }
         if (fast_dec_timer(&vars->random_look_timer)) {
-            vars->random_look_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 300.0f)));
+            vars->random_look_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
             BuildSphericalOffset(&vars->look_target, 6.0f, heading, pitch);
@@ -1868,6 +1910,8 @@ void hoverboard_girl_update(Moby *moby) {
         }
     }
 }
+
+/* ---- Qwark's bouncer ---- */
 
 extern char qwarks_bouncer_dialogue_name[];
 extern unsigned char level_available[];
@@ -1937,7 +1981,7 @@ void qwarks_bouncer_update(char *m) {
             }
             if (moby->next_seq == SELLER_ANIM_STANDS && fast_dec_timer(&vars->idle_timer)) {
                 int idle_animation;
-                vars->idle_timer = truncate_float_to_s32_r(scale_frames(random_float_between(1200.0f, 2400.0f)));
+                vars->idle_timer = truncate_float_to_s32(scale_frames(random_float_between(1200.0f, 2400.0f)));
                 idle_animation = 2;
                 if (random_integer_below(2)) {
                     idle_animation = 1;
@@ -1971,7 +2015,7 @@ void qwarks_bouncer_update(char *m) {
         }
         if (fast_dec_timer(&vars->target_timer)) {
             float heading;
-            vars->target_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 300.0f)));
+            vars->target_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(vars->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(vars->target, vars->target, &moby->pos);
@@ -2012,6 +2056,8 @@ void qwarks_bouncer_update(char *m) {
     update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
     update_joint_turn(m, &vars->waist, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
+
+/* ---- Shady salesman ---- */
 
 extern char shady_salesman_dialogue_name[];
 
@@ -2075,7 +2121,7 @@ void shady_salesman_update(Moby *m) {
                 return;
             }
             if (moby->next_seq == SELLER_ANIM_STANDS && fast_dec_timer(&vars->idle_timer)) {
-                vars->idle_timer = truncate_float_to_s32_r(scale_frames(random_float_between(1200.0f, 2400.0f)));
+                vars->idle_timer = truncate_float_to_s32(scale_frames(random_float_between(1200.0f, 2400.0f)));
                 if (moby->next_seq != SELLER_ANIM_FIDGETS) {
                     MobyBlendAnimation(m, SELLER_ANIM_FIDGETS, 0, scale_ticks(10));
                 }
@@ -2105,7 +2151,7 @@ void shady_salesman_update(Moby *m) {
         }
         if (fast_dec_timer(&vars->target_timer)) {
             float heading;
-            vars->target_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 300.0f)));
+            vars->target_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(vars->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(vars->target, vars->target, &moby->pos);
@@ -2146,6 +2192,9 @@ void shady_salesman_update(Moby *m) {
     update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
     update_joint_turn(m, &vars->waist, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
+
+/* ---- Shark water ---- */
+
 extern int hero_in_shark_water MACRO_ADDR;
 extern float shark_water_place[4] MACRO_ADDR;
 
@@ -2181,6 +2230,8 @@ void shark_water_update(Moby *m) {
             break;
     }
 }
+
+/* ---- Television ---- */
 
 extern int rilgar_game_mode;
 extern float television_scale_multiplier_gp SDATA(television_scale_multiplier_gp);
@@ -2220,12 +2271,11 @@ void television_update(unsigned char *moby) {
     }
 }
 
+/* ---- Taxi ---- */
+
 extern void initialize_taxi_stop_state_l05(Moby *);
 extern void select_taxi_route(Moby *);
 
-extern void sample_camera_path_r(float, int *, int, void *, float *, int) __asm__("func_00215CA8");
-
-extern LevelCuboid *rilgar_cuboids MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 
 enum TaxiState {
@@ -2297,7 +2347,7 @@ void taxi_update_l05(Moby *moby) {
             qcopy(qa, &tab[s].pos);
             qcopy(from_rot, &tab[s].rot);
             z = 0.0f;
-            sample_camera_path_r(z, (int *)taxi_data->path, 0, to_pos, to_rot, 0);
+            sample_camera_path(z, (int *)taxi_data->path, 0, to_pos, to_rot, 0);
             lerp_vector(&taxi_data->base_pos, from_pos, to_pos, taxi_data->blend);
             taxi_data->base_rot.y = FastAddRots(FastSubRots(to_rot[1], from_rot[1]) * taxi_data->blend, from_rot[1]);
             taxi_data->base_rot.z = FastAddRots(FastSubRots(to_rot[2], from_rot[2]) * taxi_data->blend, from_rot[2]);
@@ -2322,7 +2372,7 @@ void taxi_update_l05(Moby *moby) {
             tab = rilgar_cuboids;
             qcopy(qa, &tab[s].pos);
             qcopy(to_rot, &tab[s].rot);
-            sample_camera_path((int *)taxi_data->path, 0, from_pos, from_rot, 0, (float)taxi_data->path->count);
+            sample_camera_path((float)taxi_data->path->count, (int *)taxi_data->path, 0, from_pos, from_rot, 0);
             lerp_vector(&taxi_data->base_pos, from_pos, to_pos, taxi_data->blend);
             taxi_data->base_rot.y = FastAddRots(FastSubRots(to_rot[1], from_rot[1]) * taxi_data->blend, from_rot[1]);
             taxi_data->base_rot.z = FastAddRots(FastSubRots(to_rot[2], from_rot[2]) * taxi_data->blend, from_rot[2]);
@@ -2354,7 +2404,7 @@ void taxi_update_l05(Moby *moby) {
         travel_hero->carried_timer = 2;
         lay_taxi_barrier_path(moby);
         if (voice_is_playing(moby, taxi_data->voice) == 0) {
-            taxi_data->voice = Moby_PlaySound_i(0, 4, moby);
+            taxi_data->voice = Moby_PlaySound(0, 4, moby);
         }
     } else if (voice_is_playing(moby, taxi_data->voice) != 0) {
         voice_slot_index = taxi_data->voice;
@@ -2381,7 +2431,7 @@ void initialize_taxi_stop_state_l05(Moby *moby) {
     char *g;
     data->start_stop = -1;
     for (i = 0; i < 5; i++) {
-        if (fast_vec_dist(&moby->pos, &((LevelCuboid *)rilgar_cuboids_c)[list[i]].pos) < 1.0f) {
+        if (fast_vec_dist(&moby->pos, &((LevelCuboid *)rilgar_cuboids)[list[i]].pos) < 1.0f) {
             data->start_stop = i;
         }
     }
@@ -2417,7 +2467,7 @@ void initialize_taxi_stop_state_l05(Moby *moby) {
         selected += data->start_stop;
         idx = *selected << 7;
     }
-    g = rilgar_cuboids_c;
+    g = (char *)rilgar_cuboids;
     qcopy(&data->base_pos, &((LevelCuboid *)(idx + (int)g))->pos);
     qcopy(&data->base_rot, &((LevelCuboid *)(idx + (int)g))->rot);
 }
@@ -2466,6 +2516,9 @@ void select_taxi_route(Moby *moby) {
     d->path_speed = a * inv;
     d->path_accel = b * inv;
 }
+
+/* ---- Qwark's trailer ---- */
+
 /* Qwark's trailer: hidden in scenes. */
 void qwarks_trailer_update(Moby *moby) {
     if (rilgar_game_mode == GAME_MODE_CUTSCENE) {
@@ -2479,6 +2532,8 @@ void qwarks_trailer_update(Moby *moby) {
 /* The else branch of qwarks_trailer_update: that jumps here in the game, so the split took it for a function. */
 INCLUDE_ASM("asm/overlays", func_L05_0031B15C);
 
+/* ---- Helpdesk hints ---- */
+
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern char hero_pos[];
 extern int hero_control_mode[];
@@ -2489,7 +2544,6 @@ extern MoveUsage usage_stats[];
 extern MoveUsage item_usage_entry20_base[]; /* 20 rows into item_usage */
 extern unsigned char gSpecialItems[];
 extern unsigned char item_available[];
-
 
 /* Vars of the Helpdesk hints. The volumes are cuboids of the level. */
 typedef struct HelpHintsVars {
@@ -2707,6 +2761,8 @@ void help_hints_update_l05(Moby *moby) {
         qcopy(data->last_ground_pos, hero_pos);
     }
 }
+
+/* ---- Sparks of the Infobot ---- */
 
 enum InfobotSparksState { INFOBOT_SPARKS_SETS_UP = 0, INFOBOT_SPARKS_WAITS = 1 };
 

@@ -67,10 +67,6 @@ extern char voice_pool[];
 
 extern int truncate_float_to_s32(float);
 
-/* update_joint_turn. KEPT: with the arguments in this order. */
-extern void update_joint_turn_r(float accel, float damping, Moby *moby, JointTurn *turn,
-                                int joint) __asm__("func_L00_00263950");
-
 extern char hero_globals_base[];
 extern unsigned char help_stats_base[];
 extern unsigned char item_available[]; /* has it now */
@@ -255,7 +251,7 @@ void skids_agent_update(Moby *moby) {
             memcard_Save(0, -1);
             goto gone;
         case AGENT_CAMERA_LEAVES:
-            ApproachWithVelocity(&vars->camera_t, &vars->camera_speed, 1.0f, g_frame_time_sq * 0.1f,
+            ApproachWithVelocity(&vars->camera_t, 1.0f, &vars->camera_speed, g_frame_time_sq * 0.1f,
                                  g_frame_time_sq * 0.25f, g_frame_time * 0.5f);
             lerp_vector(v0, &aridia_cuboids[vars->camera_from].pos, &aridia_cuboids[vars->camera_to].pos,
                         vars->camera_t);
@@ -356,8 +352,8 @@ void skids_agent_update(Moby *moby) {
     }
     if (gCheats[CHEAT_BIG_HEAD_NPCS])
         vars->head.scale = 2.75f;
-    update_joint_turn_r(rate * g_frame_scale_sq, damping * g_frame_scale_sq, moby, &vars->head, 0);
-    update_joint_turn_r(rate * g_frame_scale_sq, damping * g_frame_scale_sq, moby, &vars->body, 1);
+    update_joint_turn(moby, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+    update_joint_turn(moby, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
 /* ---- Skid ---- */
@@ -582,7 +578,6 @@ void update_skid_mcmarx_relocation_sequence(Moby *moby) {
 
 /* ---- Lift car ---- */
 
-extern Moby *aridia_mobys_r __asm__("D_L02_00160058") MACRO_ADDR;
 extern unsigned char saved_mission_state[][16];
 
 /* Moby.state of the lift car */
@@ -614,7 +609,7 @@ typedef struct LiftCarVars {
    src/overlays/l02/gameplay/entities/002e0dc0.c, FUN_L02_002e2228. */
 void lift_car_update(Moby *moby) {
     LiftCarVars *vars = (LiftCarVars *)moby->pvars;
-    Moby *pole = &aridia_mobys_r[vars->pole];
+    Moby *pole = &aridia_mobys[vars->pole];
     Vec4 step;
     Vec4 old_rot;
     float joint_matrix[16];
@@ -654,11 +649,11 @@ void lift_car_update(Moby *moby) {
                 if (moby->state == CAR_IS_UP || moby->state == CAR_WAITS_FOR_MISSION) {
                     moby->state = CAR_GOES_DOWN;
                     MobySetAnimation(pole, POLE_GOES_DOWN, 0);
-                    vars->voice = Moby_PlaySound(2, VOICE_LOOPS, (int)pole);
+                    vars->voice = Moby_PlaySound(2, VOICE_LOOPS, pole);
                 } else {
                     moby->state = CAR_GOES_UP;
                     MobySetAnimation(pole, POLE_GOES_UP, 0);
-                    vars->voice = Moby_PlaySound(0, VOICE_LOOPS, (int)pole);
+                    vars->voice = Moby_PlaySound(0, VOICE_LOOPS, pole);
                 }
             } else if (g_hero.ground_moby != moby) {
                 moby->command = 0;
@@ -683,9 +678,9 @@ void lift_car_update(Moby *moby) {
                                              moby->pos.z - 1.25f < g_hero.motion.pos.f[2])) {
                 pole->anim_speed = 1.0f;
                 if (moby->state == CAR_GOES_DOWN) {
-                    vars->voice = Moby_PlaySound(2, VOICE_LOOPS, (int)pole);
+                    vars->voice = Moby_PlaySound(2, VOICE_LOOPS, pole);
                 } else {
-                    vars->voice = Moby_PlaySound(0, VOICE_LOOPS, (int)pole);
+                    vars->voice = Moby_PlaySound(0, VOICE_LOOPS, pole);
                 }
             }
             if (pole->anim_flags & MOBY_ANIM_LOOPED) {
@@ -700,11 +695,11 @@ void lift_car_update(Moby *moby) {
                 if (moby->state == CAR_GOES_DOWN) {
                     moby->state = CAR_IS_DOWN;
                     MobyBlendAnimation(pole, POLE_IS_DOWN, 0, 0);
-                    Moby_PlaySound(3, 0, (int)pole);
+                    Moby_PlaySound(3, 0, pole);
                 } else {
                     moby->state = CAR_IS_UP;
                     MobyBlendAnimation(pole, POLE_IS_UP, 0, 0);
-                    Moby_PlaySound(1, 0, (int)pole);
+                    Moby_PlaySound(1, 0, pole);
                 }
                 moby->command = 1;
             }
@@ -732,8 +727,6 @@ extern void restore_view_after_ocean(void) __asm__("func_L02_002A59D8");
 /* Draws one piece: textured_grid_transform_cells and textured_grid_build_gif_packet. In this level this function is at
    the address; the name RefreshPointLight, which it has in the list of functions, belongs to another one of the same
    shape. */
-extern void draw_ocean_piece(void *grid) __asm__("func_00202790");
-void func_L02_002EB480_r(Moby *moby) __asm__("func_L02_002EB480");
 
 /* Moby.state of the sea */
 enum OceanState { OCEAN_STARTS = 0, OCEAN_IS_DRAWN = 1 };
@@ -746,7 +739,7 @@ typedef struct OceanVars {
 /* Draws the pieces of the sea that can be seen from where the camera is.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l02/gameplay/entities/002e0dc0.c, FUN_L02_002ea048. */
-void func_L02_002EB480_r(Moby *moby) {
+void draw_aridia_ocean_parts(Moby *moby) {
     OceanVars *vars = (OceanVars *)moby->pvars;
 
     /* KEPT: the floats come first here, after the fourth int in the definition (sand_shark.c). Both use the same
@@ -756,19 +749,19 @@ void func_L02_002EB480_r(Moby *moby) {
                                    aridia_ocean_animated_frame_packet);
     if (aridia_occl_fallback_mode != 0 ||
         (vars->cuboids[0] != -1 && is_point_in_cuboid(aridia_camera_pos, vars->cuboids[0]))) {
-        draw_ocean_piece(aridia_ocean_first_clip_draw_data);
+        RefreshPointLight((int)aridia_ocean_first_clip_draw_data);
     }
     if (aridia_occl_fallback_mode != 0 ||
         (vars->cuboids[1] != -1 && is_point_in_cuboid(aridia_camera_pos, vars->cuboids[1]))) {
-        draw_ocean_piece(aridia_ocean_middle_clip_first_draw_data);
-        draw_ocean_piece(aridia_ocean_zone1_part1);
-        draw_ocean_piece(aridia_ocean_zone1_part2);
-        draw_ocean_piece(aridia_ocean_zone1_part3);
-        draw_ocean_piece(aridia_ocean_middle_clip_last_draw_data);
+        RefreshPointLight((int)aridia_ocean_middle_clip_first_draw_data);
+        RefreshPointLight((int)aridia_ocean_zone1_part1);
+        RefreshPointLight((int)aridia_ocean_zone1_part2);
+        RefreshPointLight((int)aridia_ocean_zone1_part3);
+        RefreshPointLight((int)aridia_ocean_middle_clip_last_draw_data);
     }
     if (aridia_occl_fallback_mode != 0 ||
         (vars->cuboids[2] != -1 && is_point_in_cuboid(aridia_camera_pos, vars->cuboids[2]))) {
-        draw_ocean_piece(aridia_ocean_last_clip_draw_data);
+        RefreshPointLight((int)aridia_ocean_last_clip_draw_data);
     }
     restore_view_after_ocean();
 }
@@ -902,7 +895,6 @@ extern unsigned short item_usage_entry36_last_time NOT_SDA; /* item_usage[36].la
 extern unsigned short usage_stats_entry8_count NOT_SDA; /* usage_stats[USAGE_TURN_CAMERA].count */
 extern unsigned char aim_is_inverted[4] MACRO_ADDR; /* option: up and down on the camera stick is reversed */
 extern unsigned char opt_cam_invert[4] MACRO_ADDR; /* option: left and right is reversed */
-
 
 /* The vars of the hints. The numbers are cuboids of the level. */
 typedef struct TutorialHintVars {

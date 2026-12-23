@@ -29,7 +29,7 @@ extern MapState level_map_selection;
 extern int check_mission_condition(short type, int arg);
 extern Mission *mission_lists_by_level[];
 extern unsigned char level_visit_state[];
-extern char mission_list_state[];
+extern MissionList mission_list_state;
 
 /* Looks at all missions of the level on the map screen: which are known, which are done, and which step they are at.
    Returns 1 when none is open, but 0 when the level has no missions. KEPT: `list` is a variable of each block. */
@@ -37,7 +37,7 @@ int update_mission_list(void) {
     Mission *mission;
 
     {
-        MissionList *list = (MissionList *)mission_list_state;
+        MissionList *list = &mission_list_state;
         list->missions = mission_lists_by_level[level_map_selection.level];
         if (list->missions == 0) {
             return 0;
@@ -57,7 +57,7 @@ int update_mission_list(void) {
         mission++;
     }
     {
-        MissionList *list = (MissionList *)mission_list_state;
+        MissionList *list = &mission_list_state;
         for (mission = list->missions; mission->id != 0; mission++) {
             if (mission->get_step != 0) {
                 mission->step = mission->get_step(mission->step_arg);
@@ -65,7 +65,7 @@ int update_mission_list(void) {
         }
     }
     {
-        MissionList *list = (MissionList *)mission_list_state;
+        MissionList *list = &mission_list_state;
         list->open_count = 0;
         for (mission = list->missions; mission->id != 0; mission++) {
             if (mission->status == MISSION_IS_OPEN && !(mission->flags & MISSION_HIDDEN)) {
@@ -74,15 +74,15 @@ int update_mission_list(void) {
         }
     }
     {
-        MissionList *list = (MissionList *)mission_list_state;
+        MissionList *list = &mission_list_state;
         return list->open_count == 0;
     }
 }
 
 extern unsigned char level_available[];
-extern unsigned char item_available_b[] __asm__("D_0013D5C8");
+extern unsigned char item_available[];
 extern unsigned char items_acquired[];
-extern MapPoint global_map_points_b[] __asm__("D_0013D6B8"); /* KEPT: global_map_points is an int here too */
+extern MapPoint global_map_points[];
 extern unsigned char gSpecialItems[];
 extern unsigned char gold_bolts_collected[][4];
 
@@ -94,16 +94,16 @@ int check_mission_condition(short type, int arg) {
         case MISSION_IF_LEVEL_OPEN:
             return level_available[arg] != 0;
         case MISSION_IF_HAS_ITEM:
-            return item_available_b[arg] != 0;
+            return item_available[arg] != 0;
         case MISSION_IF_GOT_ITEM:
             return items_acquired[arg] != 0;
         case MISSION_IF_POINT_CHANGED:
             if (arg < MAP_POINTS)
-                return global_map_points_b[arg].state != 0;
+                return global_map_points[arg].state != 0;
             break;
         case MISSION_IF_POINT_DONE:
             if (arg < MAP_POINTS)
-                return global_map_points_b[arg].state >= MAP_POINT_DONE;
+                return global_map_points[arg].state >= MAP_POINT_DONE;
             break;
         case MISSION_IF_SPECIAL_ITEM:
             return gSpecialItems[arg] != 0;
@@ -189,11 +189,10 @@ int MissionCond_BlargEscape(void) {
 }
 
 extern unsigned char gHaveHeliPack NOT_SDA;
-extern int global_map_points NOT_SDA;
 
 /* Whether points 63 and 64 were reached. */
 int MissionCond_Points63And64(void) {
-    MapPoint *points = (MapPoint *)&global_map_points;
+    MapPoint *points = (MapPoint *)global_map_points;
     if (points[64].state != 0 && points[63].state != 0)
         return 1;
     return 0;
@@ -229,11 +228,9 @@ int MissionCond_Point87AndMorphORay(void) {
     return 0;
 }
 
-extern int item_available NOT_SDA;
-
 /* Whether the hero has the Hologuise and the Map-O-Matic. */
 int MissionCond_HologuiseAndMapOMatic(void) {
-    unsigned char *items = (unsigned char *)&item_available;
+    unsigned char *items = (unsigned char *)item_available;
     if (items[ITEM_MAP_O_MATIC] != 0 && items[ITEM_HOLOGUISE] != 0)
         return 1;
     return 0;
@@ -241,16 +238,16 @@ int MissionCond_HologuiseAndMapOMatic(void) {
 
 /* Whether the hero has an item. */
 int is_item_available(int item) {
-    unsigned char *items = (unsigned char *)&item_available;
+    unsigned char *items = (unsigned char *)item_available;
     return items[item] != 0;
 }
 
 /* The step of a mission with points 20, 24 and 22, and the Heli-Pack between the last two. */
 int get_map_point_mission_status(void) {
-    if (global_map_points_b[20].state != 0 && global_map_points_b[24].state == 0) {
+    if (global_map_points[20].state != 0 && global_map_points[24].state == 0) {
         return 1;
     }
-    if (global_map_points_b[24].state != 0 && gHaveHeliPack != 0 && global_map_points_b[22].state == 0) {
+    if (global_map_points[24].state != 0 && gHaveHeliPack != 0 && global_map_points[22].state == 0) {
         return 2;
     }
     return 0;
@@ -293,7 +290,7 @@ int has_hologuise(void) {
 
 /* The step of the mission for the Hologuise: 2 with it, else 1 with the Map-O-Matic. */
 int Mission_GetHologuiseOrMapStatus(void) {
-    unsigned char *items = (unsigned char *)&item_available;
+    unsigned char *items = (unsigned char *)item_available;
     if (items[ITEM_HOLOGUISE] != 0)
         return 2;
     return items[ITEM_MAP_O_MATIC] != 0;
@@ -306,7 +303,6 @@ extern s32 map_pan_x[] __asm__("D_001A02F4"); /* level_map_selection.pan_x */
 extern s32 map_use_alt_level_layout MACRO_ADDR;
 extern Moby *map_point_mobys[];
 extern s32 map_icon_flags_table[];
-extern MissionList mission_list __asm__("D_001A2F90");
 
 #define LABEL_COLOR 0x80FFA888L
 #define LABEL_BORDER 4
@@ -329,8 +325,8 @@ void update_map_icons(s32 level, s32 center_on_hero) {
     }
 
     if (g_hero.motion.pos.f[2] != 0.0f && level == g_current_level_index && center_on_hero) {
-        world_to_map_coords(&map_x, &map_y, map_use_alt_level_layout ? level + OTHER_MAP : level,
-                            g_hero.motion.pos.f[0], g_hero.motion.pos.f[1]);
+        world_to_map_coords(g_hero.motion.pos.f[0], g_hero.motion.pos.f[1], &map_x, &map_y,
+                            map_use_alt_level_layout ? level + OTHER_MAP : level);
         level_map_selection.pan_x[level] = (s32)(map_x * 4096.0f) << 16;
         level_map_selection.pan_y[level] = (s32)(map_y * 4096.0f) << 16;
     } else {
@@ -377,14 +373,14 @@ void update_map_icons(s32 level, s32 center_on_hero) {
             } else {
                 if (level == g_current_level_index) {
                     if (map_point_mobys[icon->id] != 0) {
-                        world_to_map_coords(&icon->x, &icon->y, level, map_point_mobys[icon->id]->pos.x,
-                                            map_point_mobys[icon->id]->pos.y);
+                        world_to_map_coords(map_point_mobys[icon->id]->pos.x, map_point_mobys[icon->id]->pos.y,
+                                            &icon->x, &icon->y, level);
                         level_map_selection.icons[i].angle = map_point_mobys[icon->id]->rot.z;
                     }
                 } else {
-                    world_to_map_coords(&icon->x, &icon->y, level, global_map_points_b[icon->id].x,
-                                        global_map_points_b[icon->id].y);
-                    level_map_selection.icons[i].angle = global_map_points_b[icon->id].angle;
+                    world_to_map_coords(global_map_points[icon->id].x, global_map_points[icon->id].y, &icon->x,
+                                        &icon->y, level);
+                    level_map_selection.icons[i].angle = global_map_points[icon->id].angle;
                 }
             }
             i++;
@@ -398,7 +394,7 @@ void update_map_icons(s32 level, s32 center_on_hero) {
         if (icon->link == -1) {
             icon->active = 1;
         } else {
-            icon->active = mission_list.missions[icon->link].status == MISSION_IS_OPEN;
+            icon->active = mission_list_state.missions[icon->link].status == MISSION_IS_OPEN;
         }
         if ((icon->flags & MAP_ICON_SHAPE_C) && (map_icon_flags_table[icon->id * 4] ^ 1) & 1) {
             icon->active = 0;

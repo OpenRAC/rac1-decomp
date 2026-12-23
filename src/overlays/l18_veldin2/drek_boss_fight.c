@@ -8,7 +8,13 @@
    1402 a pool of the Hydrodisplacer                      water_pool_update_l18
    1422 the robot (MOBY_CLASS_DREK_FINAL_BOSS_ROBOT)      drek_final_boss_robot_update
    1432 hidden mobys that go up and down with a pool      inert_moby_update
-   Two mobys have no update of their own and go with the robot: 1423, the seat on it, and 1249, Drek in that seat. */
+   Two mobys have no update of their own and go with the robot: 1423, the seat on it, and 1249, Drek in that seat.
+
+   In this file, in order:
+     The pieces of the first two arenas (moby 1381): arena_piece_update
+     The barrier of a Trespasser pad (moby 1392): trespasser_barrier_update
+     The pools of the Hydrodisplacer (moby 1402): water_pool_update_l18
+     The robot (moby 1422): apply_big_head_cheat_to_drek */
 #include "common.h"
 #include "enums/cheat.h"
 #include "enums/game_mode.h"
@@ -389,7 +395,7 @@ void trespasser_barrier_update(Moby *moby) {
         case BARRIER_IS_CLOSED:
             AddDrawCallback(draw_trespasser_barrier_quads, moby);
             if (voice_is_playing(moby, vars->voice) == 0) {
-                vars->voice = Moby_PlaySound(0, VOICE_LOOPS, (int)moby);
+                vars->voice = Moby_PlaySound(0, VOICE_LOOPS, moby);
             }
             if (vars->pad != -1) {
                 Moby *pad = &veldin2_mobys[vars->pad];
@@ -905,7 +911,6 @@ enum BossScene {
 
 #define DAMAGE_RING_RADIUS 5.8f
 
-
 /* Every group and place it needs comes from the data of the level (0x200 to 0x2B0). */
 typedef struct BossVars {
     MobyBlocks blocks; /* 0x00 */
@@ -999,7 +1004,7 @@ typedef char boss_vars_last_ground_at[(0x3E8 == (unsigned long)&((BossVars *)0)-
 #define TURN_TO(x_, y_)                                                                                         \
     rot_z = &moby->rot.z;                                                                                       \
     yaw = fast_atan2((x_) - moby->pos.x, (y_) - moby->pos.y);                                                   \
-    SteerAngleWithVelocity(rot_z, &vars->turn_speed, yaw, g_frame_time_sq *DEG(360), g_frame_time_sq *DEG(360), \
+    SteerAngleWithVelocity(rot_z, yaw, &vars->turn_speed, g_frame_time_sq *DEG(360), g_frame_time_sq *DEG(360), \
                            g_frame_time *DEG(360));
 
 extern CameraDef *veldin2_camera_descriptors MACRO_ADDR; /* the cameras of the level */
@@ -1027,6 +1032,8 @@ extern void render_drek_boss_joint_glows(Moby *boss);
 union PosBits;
 extern void aim_drek_boss_joint(Moby *boss, JointTurn *joint, union PosBits *from, union PosBits *to);
 
+extern void update_drek_boss_arena_circling_movement(Moby *);
+
 /* A frame of the robot: what its state does, then its bobbing, its trail and its lights. Each arena is a phase or
    more; update_drek_boss_damage_and_phase, which runs first, starts a new one. */
 void drek_final_boss_robot_update(Moby *moby) {
@@ -1049,7 +1056,7 @@ void drek_final_boss_robot_update(Moby *moby) {
     {
         Moby *drek = vars->drek;
         if (drek != 0 && (s8)drek->state >= 0) {
-            apply_big_head_cheat(drek_boss_big_head_manipulator_scale_gp, (int)drek, 0, &vars->big_head);
+            apply_big_head_cheat(drek, 0, &vars->big_head, drek_boss_big_head_manipulator_scale_gp);
         }
     }
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, veldin2_camera_pos) < 32.0f) {
@@ -2341,13 +2348,12 @@ extern f32 circling_near_distance SDATA(D_L18_001623EC); /* 8 */
 extern f32 circling_giant_clank_radius SDATA(D_L18_00162400); /* 15 */
 extern f32 circling_radius SDATA(D_L18_00162404); /* 26 */
 
-void func_L18_002F7F00_r(Moby *moby) __asm__("func_L18_002F7F00");
 /* Flies round the middle of its arena to keep away from the hero: its place is 135 degrees further round than the
  * hero, on the side where it is already, and it goes there in steps of 10 degrees at most, so that it stays on the
  * circle. The nearer the hero is, the faster it goes; 20 m/s while the hero is on the rail. Outside of the
  * circle it goes 10 m/s, whatever the hero does.
  * Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l18/gameplay/vendor/002efb88.c, FUN_L18_002f6aa0. */
-void func_L18_002F7F00_r(Moby *moby) {
+void update_drek_boss_arena_circling_movement(Moby *moby) {
     BossVars *vars = (BossVars *)moby->pvars;
     Vec4 goal;
     f32 yaw;

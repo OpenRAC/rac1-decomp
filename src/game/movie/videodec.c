@@ -21,7 +21,7 @@ extern int mpegNodata(void *, void *, void *);
 extern int mpeg_stop_dma(void);
 extern int mpeg_restart_video_dma(void);
 extern int get_mpeg_timestamp(int, char *);
-extern void videoDecReset_r(void *) __asm__("func_0023E000");
+extern void videoDecReset(VideoDec *);
 
 /* What sce_mpeg_add_callback asks for (the numbers are those of the library). */
 enum MpegCallback { MPEG_ERROR = 0, MPEG_NO_DATA = 1, MPEG_STOP_DMA = 2, MPEG_RESTART_DMA = 3, MPEG_TIME_STAMP = 5 };
@@ -35,7 +35,7 @@ int videoDecCreate(char *dec, unsigned char *data, int size, void *input, void *
     sce_mpeg_add_callback(dec, MPEG_STOP_DMA, (int)mpeg_stop_dma, 0);
     sce_mpeg_add_callback(dec, MPEG_RESTART_DMA, (int)mpeg_restart_video_dma, 0);
     sce_mpeg_add_callback(dec, MPEG_TIME_STAMP, (int)get_mpeg_timestamp, 0);
-    videoDecReset_r(dec);
+    videoDecReset(dec);
     viBufCreate(&((VideoDec *)dec)->input, input, tags, count, stamps, stamp_count);
     return 1;
 }
@@ -122,8 +122,6 @@ typedef struct PutSpans {
 } PutSpans;
 extern EndCode video_dec_flush_code;
 
-extern void videoDecEndPut_r(void *, int) __asm__("func_0023DFE0");
-
 /* Nothing comes from the disc any more: adds the code for the end of a movie. Returns 0 when there is no room yet. */
 int videoDecFlush(VideoDec *dec) {
     EndCode marker = video_dec_flush_code;
@@ -135,7 +133,7 @@ int videoDecFlush(VideoDec *dec) {
         unsigned char *first = (unsigned char *)UNCACHED(spans.first);
         unsigned char *second = (unsigned char *)UNCACHED(spans.second);
         int copied = cpy2area(first, spans.firstSize, second, spans.secondSize, &marker, 4, 0, 0);
-        videoDecEndPut_r(&decoder_state->video, copied);
+        videoDecEndPut(&decoder_state->video, copied);
     }
     viBufFlush(&dec->input);
     if (dec->state == VIDEO_RUNS)

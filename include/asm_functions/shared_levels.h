@@ -4,29 +4,29 @@
 /* Functions with no C definition: shared_levels. */
 
 #include "common.h"
+#include "structs/moby.h"
+#include "structs/vector.h"
 
 extern int CollType(void);
 extern int FastBSphereCheck(void *, float);
 extern void KillPart(void *);
 extern void MobyAnimAdvance(void *);
-extern void Moby_BuildFramePacket(void *, int, int, int);
 extern void Profile_MarkL00_b(void *, int);
 extern void Profile_MarkL00_c(void *, int);
 extern void UpdatePadL00(void);
 extern void add_vectors(void *unused, void *vector, void *add); /* vector += add */
-extern int adjust_follow_camera_orbit_probe_for_collisions(void *, void *, int, float, float);
 extern void apply_env_zone_lighting(void *);
 extern void build_axis_rotation_quaternion(void *, int, float);
 extern void clamp_vec_length(void *, void *, float);
 extern int clamp_vec_length_xy(float, void *, void *);
-extern int coll_line(void *, void *, int, int, int);
+extern int coll_line(void *, void *, int, void *, void *);
 extern int coll_point_query_stub(void *, int, int, void *, int);
 extern int coll_sound_class(void);
-extern int coll_sphere(float, void *, int, void *);
+extern int coll_sphere(void *, float, int, void *);
 extern int coll_sphere_hero_groups(float, void *);
-extern int coll_sphere_mobys(float, void *, int, void *, void *);
-extern void press_floor_button(void *);
-extern void copy_memory_by_alignment(int, void *, unsigned short);
+extern int coll_sphere_mobys(void *, float, int, void *, void *);
+extern void press_floor_button(Moby *);
+extern void copy_memory_by_alignment(void *, void *, int);
 extern void crate_drop_bolts(void *);
 extern void *create_part2(int, int);
 extern void divide_vector_xyz(void *, void *, float);
@@ -36,13 +36,12 @@ extern float fast_atan2(float, float);
 extern void fast_euler_to_matrix(void *, void *);
 extern float fast_fmod(float, float);
 extern int fast_dec_byte_timer(void *);
-extern void follow_camera_read_stick(int, void *, void *);
 extern void get_moby_light_direction_level(void *, void *);
 extern void decode_moby_local_pose(int);
 extern void get_moby_color(void *, void *, void *, void *);
 extern void get_moby_light_color(void *, void *);
-extern int get_next_moby_in_group(void *, int, int, int);
-extern int get_random_points_in_moby(void *, int, void *, void *, float);
+extern int get_next_moby_in_group(int *, unsigned char *, int, int);
+extern int get_random_points_in_moby(float, Moby *, int, Vec4 *, int);
 extern void initialize_suck_cannon_hud_counter(void);
 extern void interpolate_vector(void *, void *, void *, float);
 extern float moby_bounds_distance(void *, void *);
@@ -56,7 +55,6 @@ extern void moby_joints_to_scratchpad(void *, int, int);
 extern void moby_set_coll_cell_range(void *, unsigned int);
 extern unsigned long pack_vector_s16(int, float);
 extern void reflect_vector(void *, void *, void *);
-extern void reset_smoke_fire_spawner_particle(void *, int);
 extern int rig_probe(float, float, void *, int, void *);
 extern void scale_vector_xyz_in_place(void *unused, void *vector, float scale); /* vector *= scale */
 extern void set_moby_color(void *, int, int, int);

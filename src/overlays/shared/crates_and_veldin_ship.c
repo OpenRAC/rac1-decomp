@@ -2,7 +2,21 @@
    Infobot, smoke and fire that fill a box; and three of Veldin: the crashed ship, the Horny Toads and how they take a
    hit. crate_update itself is in morphoray_chicken_and_drones.c. docs/game/shared_objects.md describes the objects.
    Starts at 0x002D1168 (was vendor_002D1168.c).
-   KEPT marks a form that is not the plainest one: the plain one gives other machine code than the game has. */
+   KEPT marks a form that is not the plainest one: the plain one gives other machine code than the game has.
+
+   In this file, in order:
+     Crates: settle_crate_on_ground
+     The crashed ship of Veldin: veldin_ship_draw
+     The Decoy Glove: decoy_glove_aim_throw
+     The Metal Detector: draw_metal_detector_trail
+     The Heli-Pack: helipack_update
+     Lights that flare up: spawn_flash_light
+     The Horny Toads of Veldin: horny_toad_update
+     How the Suck Cannon takes a Horny Toad (SuckHooks): process_suck_cannon_suction_and_update_moby_state
+     What a floor button does when something else than the hero presses it: press_floor_button
+     The Infobot: fly_infobot_to_stop
+     Places that smoke and burn: particle_spawner_smoke_fire_update
+     A burst that grows and fades: spawn_burst_moby */
 #include "common.h"
 #include "structs/hit_message.h"
 #include "structs/vector.h"
@@ -222,7 +236,7 @@ void settle_crate_on_ground(Moby *moby) {
                 }
             }
         }
-        get_next_moby_in_group(&moby, moby, 0, 0);
+        get_next_moby_in_group(&moby, (void *)moby, 0, 0);
     }
 
     /* Each crate that stands on no other one, and then the stack on top of it. */
@@ -292,22 +306,22 @@ void settle_crate_on_ground(Moby *moby) {
                 }
             }
         }
-        get_next_moby_in_group(&member, member, 0, 0);
+        get_next_moby_in_group(&member, (void *)member, 0, 0);
     }
 
     /* Works out how far the crates are from each other, and does nothing with it. */
     get_first_moby_in_group(&moby, group, 0, 0);
     while (moby != 0) {
         if (is_crate_moby(moby) != 0) {
-            get_next_moby_in_group(&other, moby, 0, 0);
+            get_next_moby_in_group(&other, (void *)moby, 0, 0);
             while (other != 0) {
                 if (is_crate_moby(other) != 0) {
                     fast_vec_dist(&moby->pos, &other->pos);
                 }
-                get_next_moby_in_group(&other, other, 0, 0);
+                get_next_moby_in_group(&other, (void *)other, 0, 0);
             }
         }
-        get_next_moby_in_group(&moby, moby, 0, 0);
+        get_next_moby_in_group(&moby, (void *)moby, 0, 0);
     }
 }
 /* seven words that crate_drop_bolts copies to the stack and never reads */
@@ -328,13 +342,11 @@ extern f32 frame_time_sq_gp SDATA(g_frame_time_sq);
 
 #define DROP_GRAVITY 10.8f /* of what falls out of a crate: a second, in each second */
 
-void func_L00_002D19E8_r(void *) __asm__("func_L00_002D19E8");
-
 /* A crate is broken: lets out what is in it, and counts it as gone. Bolts for most; ammo for an ammo crate, thrown so
    that it lands inside of vars->path. A nanotech crate has its ball already (create_linked_nanotech_ball).
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/002cfcb8.c, FUN_L00_002d0538. */
-void func_L00_002D19E8_r(void *crate) {
+void crate_drop_bolts(void *crate) {
     Moby *moby = crate;
     UnusedWords unused;
     Vec4f v20, place, turn;
@@ -889,7 +901,6 @@ extern Vec4A ship_world_vertices[];
 extern f32 ship_reflection_uvs[][2];
 extern f32 ship_previous_uvs[][2];
 /* KEPT: here the name of a texture comes back as 64 bits. */
-extern u64 GetEffectTex_v(s32) __asm__("func_001F4868");
 
 /* Draws the shine of the ship: a picture that is mirrored in it, so it moves with the camera. That is worked out only
    when the camera is within 16 to each side; the first second after that it goes over from the old shine to the new. */
@@ -900,7 +911,7 @@ void veldin_ship_draw(Moby *m) {
     s32 i, j, index, near = 0;
     f32 blend, len, x, y;
 
-    quad.tex0 = GetEffectTex_v(veldin_ship_glow_texture);
+    quad.tex0 = GetEffectTex64(veldin_ship_glow_texture);
     quad.tex1 = GS_TEX1_SMOOTH;
     quad.alpha = (u64)(s64)veldin_ship_glow_alpha_a | ((u64)(s64)veldin_ship_glow_alpha_b << 2) |
                  ((u64)(s64)veldin_ship_glow_alpha_c << 4) | ((u64)(s64)veldin_ship_glow_alpha_d << 6) |
@@ -968,7 +979,6 @@ void veldin_ship_draw(Moby *m) {
 }
 extern s32 level_game_mode MACRO_ADDR;
 extern s32 level_cutscene_scene[]; /* cutscene_state.scene */
-
 
 /* The crashed ship of Ratchet. It is not there in the scenes 0, 1, 2 and 4 of the level.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_002cfcb8.c, FUN_L00_002d1e80. */
@@ -1634,9 +1644,6 @@ extern Moby *moby_array_start MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 extern PointLight level_point_lights[];
 
-/* KEPT: the short result here; the other functions of the file take an int. */
-extern s16 scale_ticks_r(int) __asm__("func_001F9850");
-
 /* A state that waits at the top without FLASH_WAITS goes on at once. KEPT: life and flags are read together, as 64
    bits. */
 #define FLASH_GO_ON(vars, part)                                                   \
@@ -1652,7 +1659,7 @@ extern s16 scale_ticks_r(int) __asm__("func_001F9850");
 #define FLASH_COLOR_STEP(vars, i, part, random_flag, jumped)                                                      \
     if ((vars)->color_period[i] != 0) {                                                                           \
         if (FastDecTimer(&(vars)->color_timer[i])) {                                                              \
-            (vars)->color_timer[i] = scale_ticks_r((vars)->color_period[i]);                                      \
+            (vars)->color_timer[i] = scale_ticks((vars)->color_period[i]);                                        \
             (vars)->flags &= ~(u32)(FLASH_FALLS << (part));                                                       \
             (vars)->color_now[i] = (float)(vars)->color[i].min;                                                   \
         }                                                                                                         \
@@ -1682,7 +1689,7 @@ extern s16 scale_ticks_r(int) __asm__("func_001F9850");
                     if (!((vars)->flags & (FLASH_WAITS << (part)))) {                                             \
                         (vars)->flags ^= FLASH_FALLS << (part);                                                   \
                     } else {                                                                                      \
-                        (vars)->color_hold_timer[i] = scale_ticks_r((vars)->color_hold[i]);                       \
+                        (vars)->color_hold_timer[i] = scale_ticks((vars)->color_hold[i]);                         \
                         (vars)->flags = ((vars)->flags | (FLASH_IS_WAITING << (part))) ^ (FLASH_FALLS << (part)); \
                     }                                                                                             \
                 }                                                                                                 \
@@ -1813,7 +1820,7 @@ void flash_light_update(Moby *m) {
         }
         if (vars->radius_period != 0) {
             if (FastDecTimer(&vars->radius_timer)) {
-                vars->radius_timer = scale_ticks_r(vars->radius_period);
+                vars->radius_timer = scale_ticks(vars->radius_period);
                 if (vars->flags & FLASH_REPEATS) {
                     radius_jumped = 1;
                     vars->radius = vars->radius_min;
@@ -1830,7 +1837,7 @@ void flash_light_update(Moby *m) {
                     if (now <= vars->radius_min) {
                         vars->radius = vars->radius_min;
                         if (vars->flags & FLASH_REPEATS) {
-                            if (scale_ticks_r(vars->radius_period) == 0)
+                            if (scale_ticks(vars->radius_period) == 0)
                                 vars->flags ^= FLASH_FALLS;
                         }
                     }
@@ -1842,7 +1849,7 @@ void flash_light_update(Moby *m) {
                         if (!(vars->flags & FLASH_WAITS)) {
                             vars->flags ^= FLASH_FALLS;
                         } else {
-                            vars->radius_hold_timer = scale_ticks_r(vars->radius_hold);
+                            vars->radius_hold_timer = scale_ticks(vars->radius_hold);
                             vars->flags = (vars->flags | FLASH_IS_WAITING) ^ FLASH_FALLS;
                         }
                     }
@@ -1948,10 +1955,8 @@ extern void process_horny_toad_hit_reaction(void *);
 extern float move_horny_toad_toward_position(Moby *, float *, float);
 
 /* KEPT: here the number of the path comes first. */
-extern void push_point_out_of_path_v(int, float, void *, void *) __asm__("func_L00_00262DF0");
 /* KEPT: the steps of these two are read back as a float result that nothing uses. */
 extern float ApproachValue_r(float, float, float *) __asm__("func_00214D28");
-extern float SteerAngleWithVelocity_r(void *, float, void *, float, float, float) __asm__("func_L00_0025CE58");
 
 #define TOAD_STOPS_AT 0.5f /* so far before the place it goes to */
 #define TOAD_WALKS                         \
@@ -1962,10 +1967,10 @@ extern float SteerAngleWithVelocity_r(void *, float, void *, float, float, float
         MobyBlendAnimation(moby, TOAD_ANIM_WAITS, 0, scale_ticks(10));
 
 /* Turns the toad to a place, two turns a second at most. */
-#define TOAD_LOOKS_TO(goal)                                                                                      \
-    SteerAngleWithVelocity_r(&moby->rot.z, fast_atan2((goal)->pos.x - moby->pos.x, (goal)->pos.y - moby->pos.y), \
-                             &vars->turn_velocity, g_frame_time_sq *DEG(720), g_frame_time_sq *DEG(720),         \
-                             g_frame_time *DEG(720));
+#define TOAD_LOOKS_TO(goal)                                                                                    \
+    SteerAngleWithVelocity(&moby->rot.z, fast_atan2((goal)->pos.x - moby->pos.x, (goal)->pos.y - moby->pos.y), \
+                           &vars->turn_velocity, g_frame_time_sq *DEG(720), g_frame_time_sq *DEG(720),         \
+                           g_frame_time *DEG(720));
 
 /* Horny Toad of Veldin: it wanders about its place, chases the hero or a Decoy that comes into its area, bites from
    near, and goes home when there is nobody left. */
@@ -1980,7 +1985,7 @@ void horny_toad_update(Moby *moby) {
         set_ground_height_band(moby);
         moby->shadow_range = 21;
     }
-    apply_big_head_cheat(2.1f, (int)moby, 1, &vars->head);
+    apply_big_head_cheat(moby, 1, &vars->head, 2.1f);
     switch (moby->state) {
         case TOAD_STARTS: {
             float k;
@@ -2157,7 +2162,7 @@ void horny_toad_update(Moby *moby) {
             break;
         case TOAD_DIES:
             if (step_moby_motion(moby, &vars->knock) & (KNOCK_LOST | KNOCK_ANIM_ENDED)) {
-                Moby_PlaySound(7, 0, (int)moby);
+                Moby_PlaySound(7, 0, moby);
                 spawn_small_gold_explosion(moby, &moby->pos, -1, 0.75f, 10.0f);
                 DeleteMoby(moby);
                 return;
@@ -2168,7 +2173,7 @@ void horny_toad_update(Moby *moby) {
         ApproachValue_r(probe_ground_height(&moby->pos, 0, 0.5f), g_frame_time * 7.0f, &moby->pos.z);
         if (moby->state != TOAD_FOLLOWS_PATH) {
             /* It stays off the edge of its area. */
-            push_point_out_of_path_v(vars->area, 0.25f, &moby->pos, &moby->pos);
+            push_point_out_of_path(vars->area, 0.25f, &moby->pos, &moby->pos);
         }
     }
     if (vars->button != -1) {
@@ -2293,9 +2298,6 @@ void process_horny_toad_hit_reaction(void *object) {
     }
 }
 
-/* KEPT: the result as a float, which nothing uses. */
-extern float ApproachWithVelocity_v(float *, float, float, float, float, float *) __asm__("func_00214D88");
-
 /* Walks a Horny Toad to a place for one frame: it turns to it, and gets slower so that it stops `stop_distance`
    before it. Returns how far away it is; 37 while its steps are not over, so that the caller waits for the end of
    one.
@@ -2312,10 +2314,10 @@ float move_horny_toad_toward_position(Moby *moby, float *place, float stop_dista
         yaw = FastAddRots(yaw, vars->yaw_offset);
     if (moby->seq != moby->next_seq)
         return distance;
-    SteerAngleWithVelocity(&moby->rot.z, &vars->turn_velocity, yaw, g_frame_time_sq * DEG(720),
+    SteerAngleWithVelocity(&moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(720),
                            g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
-    ApproachWithVelocity_v(&stop_distance, distance, g_frame_time_sq * 8.0f, g_frame_time_sq * 12.0f,
-                           g_frame_time * 4.0f, &vars->speed);
+    ApproachWithVelocity(&stop_distance, distance, &vars->speed, g_frame_time_sq * 8.0f, g_frame_time_sq * 12.0f,
+                         g_frame_time * 4.0f);
     if (vars->speed < 0.0f)
         vars->speed = 0.0f;
     now = moby->rot.z;
@@ -2373,13 +2375,12 @@ extern CheckpointState current_level_state;
 extern CheckpointState checkpoint_level_state;
 extern u8 mission_state[] MACRO_ADDR;
 extern u8 saved_mission_state[][16];
-void func_L00_002D6CE0_r(Moby *) __asm__("func_L00_002D6CE0");
 
 /* Presses a floor button that waits: it stays pressed for this visit, and after the hero died too if its
    mission was done in the saved game but not in this visit, or it has none; and the walls that it holds open up.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/002cfcb8.c, FUN_L00_002d5830. */
-void func_L00_002D6CE0_r(Moby *button) {
+void press_floor_button(Moby *button) {
     FloorButtonVars *vars = (FloorButtonVars *)button->pvars;
     s32 i;
     if (button->state != FLOOR_BUTTON_WAITS) {
@@ -2394,7 +2395,7 @@ void func_L00_002D6CE0_r(Moby *button) {
     button->state = FLOOR_BUTTON_IS_PRESSED;
     button->command = BUTTON_PRESSED;
     button->glow_color = 0x80208020;
-    Moby_PlaySound(0, 0, (int)button);
+    Moby_PlaySound(0, 0, button);
     if (vars->wall_path == -1) {
         return;
     }
@@ -2499,11 +2500,11 @@ void fly_infobot_to_stop(Moby *moby, LevelPath *path, s32 end_state) {
     }
     if (piece + 1 < path->count - 8) {
         yaw = fast_atan2(path->points[piece + 1].x - moby->pos.x, path->points[piece + 1].y - moby->pos.y);
-        moby->rot.z = SpringTurn(&vars->turn_velocity[2], moby->rot.z, yaw, 0.01f, 0.3f, 0.1f);
+        moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->turn_velocity[2], 0.01f, 0.3f, 0.1f);
     } else {
         Hero *hero = &g_hero;
         yaw = fast_atan2(hero->motion.pos.f[0] - moby->pos.x, hero->motion.pos.f[1] - moby->pos.y);
-        moby->rot.z = SpringTurn(&vars->turn_velocity[2], moby->rot.z, yaw, 0.01f, 0.3f, 0.1f);
+        moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->turn_velocity[2], 0.01f, 0.3f, 0.1f);
     }
     FastVecSub(&step, &goal, &moby->pos);
     distance = FastVecLength(&step);
@@ -2518,11 +2519,11 @@ void fly_infobot_to_stop(Moby *moby, LevelPath *path, s32 end_state) {
         roll = vars->speed * -DEG(20) * FastSin(yaw) / (g_frame_time * INFOBOT_SPEED);
         {
             f32 new_pitch, frame_sq;
-            new_pitch = SpringTurn(&vars->turn_velocity[1], moby->rot.y, pitch, g_frame_time_sq * DEG(30),
+            new_pitch = SpringTurn(moby->rot.y, pitch, &vars->turn_velocity[1], g_frame_time_sq * DEG(30),
                                    g_frame_time_sq * DEG(60), g_frame_time * DEG(45));
             frame_sq = g_frame_time_sq;
             moby->rot.y = new_pitch;
-            moby->rot.x = SpringTurn(&vars->turn_velocity[0], moby->rot.x, roll, frame_sq * DEG(60),
+            moby->rot.x = SpringTurn(moby->rot.x, roll, &vars->turn_velocity[0], frame_sq * DEG(60),
                                      frame_sq * DEG(120), g_frame_time * DEG(90));
         }
     }
@@ -2542,10 +2543,8 @@ extern u8 level_available[];
 #define DELETE_INFOBOT(moby) ((void (*)(struct Moby *))DeleteMoby_v)(moby)
 #define INFOBOT_MOVES_TO(moby, place) (*(VecQuad *)&(moby)->pos = *(VecQuad *)(place))
 /* Turns one of its angles to a goal as a spring. */
-/* KEPT: here the velocity comes last. */
-extern f32 SpringTurn_v(f32, f32, f32, f32, f32, f32 *) __asm__("func_L00_00259148");
 #define INFOBOT_TURNS(axis, i, goal, accel, damping, max) \
-    moby->rot.axis = SpringTurn_v(moby->rot.axis, goal, accel, damping, max, &infobot->turn_velocity[i]);
+    moby->rot.axis = SpringTurn(moby->rot.axis, goal, &infobot->turn_velocity[i], accel, damping, max);
 /* Pitch and roll. */
 #define INFOBOT_LEANS(pitch, roll)                                                                        \
     INFOBOT_TURNS(y, 1, pitch, g_frame_time_sq *DEG(30), g_frame_time_sq *DEG(60), g_frame_time *DEG(45)) \
@@ -2962,11 +2961,10 @@ typedef char smoke_fire_vars_size[(sizeof(SmokeFireVars) == 96) ? 1 : -1];
 #define SMOKE_IS_SEEN_FROM 128.0f /* its sparks */
 
 extern void initialize_smoke_fire_spawner_mesh_particle(Moby *, int);
-/* KEPT: here the size comes after the colour. */
-extern Particle *spawn_drifting_glow_particle_v(Vec4f *, int, float, float, Vec4f *, float, int,
-                                                float) __asm__("func_L00_0026DEA0");
 
 void draw_smoke_fire_spawner(Moby *);
+
+extern void reset_smoke_fire_spawner_particle(Moby *, int);
 
 /* A place that smokes and burns: it makes its rows of smoke once, and gives sparks if it has them.
    smoke_fire_controller (class 809) has to be in the same level.
@@ -3041,11 +3039,11 @@ void particle_spawner_smoke_fire_update(Moby *moby) {
                     color = random_int_between(vars->spark_alpha_min, vars->spark_alpha_max) << 24 |
                             smoke_fire_emitted_particle_base_color_gp;
                     value = random_int_between(smoke_spark_spin_min, smoke_spark_spin_max);
-                    part = spawn_drifting_glow_particle_v(&start, value, smoke_spark_spread, 1.0f, &place,
-                                                          smoke_spark_growth, color, size);
+                    part = spawn_drifting_glow_particle(&start, smoke_spark_spread, 1.0f, smoke_spark_growth, value,
+                                                        &place, size, color);
                     if (part) {
                         glow = (DriftingGlowData *)part->data;
-                        part->timer = scale_ticks_r(random_int_between(vars->spark_life_min, vars->spark_life_max));
+                        part->timer = scale_ticks(random_int_between(vars->spark_life_min, vars->spark_life_max));
                         glow->state = GLOW_FADES_IN_TO_MAX;
                         glow->max_alpha = color >> 24;
                         glow->max_timer = part->timer;
@@ -3210,13 +3208,11 @@ void draw_smoke_fire_spawner(Moby *spawner) {
     }
 }
 
-void func_L00_002D90A0_r(Moby *, int) __asm__("func_L00_002D90A0");
-
 /* Starts picture i of a spawner again: somewhere else in the box, with another size and speed. Each picture stays a
    while longer than the one before it.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/002cfcb8.c, FUN_L00_002d7bf0. */
-void func_L00_002D90A0_r(Moby *moby, int i) {
+void reset_smoke_fire_spawner_particle(Moby *moby, int i) {
     SmokeFireVars *vars = (SmokeFireVars *)moby->pvars;
     Vec4f *place;
     int number;
@@ -3258,7 +3254,6 @@ void initialize_smoke_fire_spawner_mesh_particle(Moby *moby, int i) {
 }
 
 /* ---- A burst that grows and fades ---- */
-
 
 /* Makes one at `place`, `size` times as big as normal. Returns 0 if no moby is free. */
 void *spawn_burst_moby(void *place, float size) {

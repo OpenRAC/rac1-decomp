@@ -9,6 +9,7 @@
 #include "core/mpeg/ipu.h"
 #include "core/mpeg/ipu_dma_restart.h"
 #include "structs/dma_regs.h"
+#include "core/libc/sprintf.h"
 
 /*
  * core_text object 0x12AC80-0x12CC70. Boundaries are retail's linker fill
@@ -24,15 +25,13 @@
  * movie/videodec.c (docs/game/movie.md).
  */
 
-extern void _Error_a(void *, void *) __asm__("func_0012C468");
-
 /* {base id, field mask} per type; the mask selects the shift of value. */
 struct TypeEntry {
     u64 id;
     u64 mask;
 };
 
-extern struct TypeEntry mpeg_stream_type_keys_r[] __asm__("D_00132FD8");
+extern struct TypeEntry mpeg_stream_type_keys[];
 
 /* _type2id (libmpeg): for a type below 10, the 64-bit stream key
    mpeg_stream_type_keys[type].id with value shifted into the field its mask selects
@@ -43,7 +42,7 @@ long mpeg_type2id(int id, int value) {
     s32 shift = 0;
 
     if ((u32)id < 10) {
-        switch (mpeg_stream_type_keys_r[id].mask) {
+        switch (mpeg_stream_type_keys[id].mask) {
             case 0xFFFFFFFFFF:
                 shift = 0;
                 break;
@@ -54,7 +53,7 @@ long mpeg_type2id(int id, int value) {
                 shift = 32;
                 break;
         }
-        result = mpeg_stream_type_keys_r[id].id | ((u64)value << shift);
+        result = mpeg_stream_type_keys[id].id | ((u64)value << shift);
     }
     return result;
 }
@@ -85,10 +84,8 @@ typedef struct {
     PesHdr pes;
 } PssHdr;
 
-extern s32 sysbit_show_r(BitStream *bs, s32 n) __asm__("func_0012AAA8");
-
-extern s32 mpeg_pack_header_r(BitStream *bs, PackHdr *pack) __asm__("func_0012B100");
-extern s32 mpeg_pes_packet_r(struct MpegDecoder *sys, BitStream *bs, PesHdr *pes) __asm__("func_0012B2C0");
+extern int mpeg_pack_header(void *, void *);
+extern int mpeg_pes_packet(int, BitStream *, PesHdr *);
 
 /* sceMpegDemuxPssRing: takes a stream apart that is in a ring buffer. Each packet goes to the callback of its
    stream, or to the one for all private streams 1. Returns how many bytes are done; a callback that returns 0 stops
@@ -131,12 +128,12 @@ int sce_mpeg_demux_pss_ring_buffer(struct sceMpeg *mpeg, u8 *start, int size, u8
         } while (i < sys->str_callback_count);
     }
     for (;;) {
-        if (sysbit_show_r(b, 32) == MPEG_PACK_START_CODE) {
-            mpeg_pack_header_r(b, &h->pack);
+        if (sysbit_show(b, 32) == MPEG_PACK_START_CODE) {
+            mpeg_pack_header(b, &h->pack);
         }
-        while (sysbit_show_r(b, 24) == 1 && sysbit_show_r(b, 32) != MPEG_PACK_START_CODE &&
-               sysbit_show_r(b, 32) != MPEG_END_CODE && b->total < size * 8 && cont) {
-            mpeg_pes_packet_r(sys, b, &h->pes);
+        while (sysbit_show(b, 24) == 1 && sysbit_show(b, 32) != MPEG_PACK_START_CODE &&
+               sysbit_show(b, 32) != MPEG_END_CODE && b->total < size * 8 && cont) {
+            mpeg_pes_packet((int)sys, b, &h->pes);
             if (b->total > size * 8) {
                 continue;
             }
@@ -167,7 +164,7 @@ int sce_mpeg_demux_pss_ring_buffer(struct sceMpeg *mpeg, u8 *start, int size, u8
                 ret = b->total >> 3;
             }
         }
-        if (b->total > size * 8 || sysbit_show_r(b, 32) != MPEG_PACK_START_CODE) {
+        if (b->total > size * 8 || sysbit_show(b, 32) != MPEG_PACK_START_CODE) {
             break;
         }
     }
@@ -175,8 +172,6 @@ int sce_mpeg_demux_pss_ring_buffer(struct sceMpeg *mpeg, u8 *start, int size, u8
 }
 
 extern long mpeg_type2id(int, int);
-
-extern struct TypeEntry mpeg_stream_type_keys[];
 
 /* sceMpegAddStrCallback (libmpeg.a:pack.o): set FUNC as the callback for the packets of the stream TYPE/VALUE (key:
    mpeg_type2id). An old callback of the stream is replaced in its row; a new one takes the next row while there is
@@ -356,7 +351,7 @@ int mpeg_pes_packet(int context, BitStream *bs, PesHdr *hdr) {
                 sysbit_get(bs, 32);
             }
             if (has_pack_header == extension_flag) {
-                _Error_a(ctx, invalid_pack_header_field_message);
+                _Error(ctx, invalid_pack_header_field_message);
                 return 0;
             }
             if (has_packet_counter == extension_flag) {
@@ -630,7 +625,6 @@ int sce_mpeg_clear_ref_buff(void *mpeg) {
         image->status = 0;
     return 1;
 }
-
 
 /* sceMpegAddCallback: sets the callback for event TYPE (an MPEG_CB_ number) and returns the old one. */
 int sce_mpeg_add_callback(void *mpeg, int type, int callback, int callback_data) {
@@ -920,9 +914,9 @@ void mpeg_set_mpeg1_mode(struct MpegDecoder *decoder) {
     ipu_set_mpeg1(1);
 }
 
+/* KEPT: called with 3 arguments here, its result is used here. */
 extern s32 _Error_lf(struct MpegDecoder *, u8 *, s32) __asm__("func_0012C468");
 extern s32 _dispRefImage(struct MpegDecoder *, void *, s32);
-extern s32 _dispRefImageField_lf(struct MpegDecoder *, void *, void *, s32) __asm__("func_00129F40");
 extern u8 missing_second_field_message[];
 
 /* _lastFrame (libmpeg): at the end of the stream, shows the newer reference picture, as a frame or as two fields, with
@@ -937,7 +931,7 @@ void mpeg_last_frame(struct MpegDecoder *decoder) {
         if (decoder->picture_structure == MPEG_FRAME_PICTURE) {
             _dispRefImage(decoder, decoder->ref_images[1], count - 1);
         } else {
-            _dispRefImageField_lf(decoder, decoder->ref_images[5], decoder->ref_images[9], count - 1);
+            _dispRefImageField(decoder, decoder->ref_images[5], decoder->ref_images[9], count - 1);
         }
     }
     decoder->second_field = 0;
@@ -998,12 +992,10 @@ void mpeg_print_error(void *message) {
     scePrintf(mpeg_error_format, message);
 }
 
-extern int sprintf_f(char *, char *, int) __asm__("func_00116248");
-
 /* _Error with a message made from FMT and CODE. */
 void _errMessage(void *decoder, char *fmt, int code) {
     char buf[256];
-    sprintf_f(buf, fmt, code);
+    sprintf(buf, fmt, code);
     _Error(decoder, buf);
 }
 

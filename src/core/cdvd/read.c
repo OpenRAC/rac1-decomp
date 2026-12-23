@@ -27,7 +27,6 @@
 
 extern void scePrintf();
 
-
 extern int cd_read_mode_flags NOT_SDA;
 /* The request of a read, as the IOP takes it. */
 typedef struct {
@@ -99,8 +98,8 @@ int sce_cd_read(int lba, int sectors, void *buf, unsigned char *mode) {
 
     cd_callback_num = CDVD_RUNS_READ;
     *(volatile int *)&cd_read_pending = 1;
-    r = sif_call_rpc(cd_ncmd_client, CDVD_N_READ, 1, req, sizeof(CdReadRequest), 0, 0, (void *)cd_read_end_callback,
-                     native_cd_read_completion_buffer);
+    r = sif_call_rpc(cd_ncmd_client, CDVD_N_READ, 1, (int)req, sizeof(CdReadRequest), 0, 0, (int)cd_read_end_callback,
+                     (int)native_cd_read_completion_buffer);
     if (r < 0) {
         cd_callback_num = CDVD_RUNS_NOTHING;
         *(volatile int *)&cd_read_pending = 0;
@@ -121,7 +120,7 @@ int sce_cd_get_error(void) {
     if (cd_scmd_prechk(CDVD_CHECK_GET_ERROR) == 0) {
         return -1;
     }
-    if (sif_call_rpc(cd_scmd_client, CDVD_S_GET_ERROR, 0, 0, 0, &cd_scmd_result, 4, 0, 0) < 0) {
+    if (sif_call_rpc(cd_scmd_client, CDVD_S_GET_ERROR, 0, 0, 0, (int)&cd_scmd_result, 4, 0, 0) < 0) {
         signal_semaphore(cd_scmd_sema);
         return -1;
     }
@@ -141,7 +140,7 @@ int sce_cd_break(void) {
         return 0;
     }
     cd_callback_num = CDVD_RUNS_BREAK;
-    if (sif_call_rpc(cd_scmd_client, CDVD_S_BREAK, 0, 0, 0, &cd_scmd_result, 4, 0, 0) < 0) {
+    if (sif_call_rpc(cd_scmd_client, CDVD_S_BREAK, 0, 0, 0, (int)&cd_scmd_result, 4, 0, 0) < 0) {
         signal_semaphore(*(volatile int *)&cd_scmd_sema);
         cd_callback_num = CDVD_RUNS_NOTHING;
         return 0;
@@ -169,7 +168,7 @@ int sce_cd_read_clock(CdClock *out) {
     if (cd_debug > 0) {
         scePrintf(cd_read_clock_before_rpc_debug_message);
     }
-    if (sif_call_rpc(cd_scmd_client, CDVD_S_READ_CLOCK, 0, 0, 0, &cd_scmd_result, 0x10, 0, 0) < 0) {
+    if (sif_call_rpc(cd_scmd_client, CDVD_S_READ_CLOCK, 0, 0, 0, (int)&cd_scmd_result, 0x10, 0, 0) < 0) {
         signal_semaphore(cd_scmd_sema);
         return 0;
     }
@@ -181,7 +180,6 @@ int sce_cd_read_clock(CdClock *out) {
     signal_semaphore(cd_scmd_sema);
     return r;
 }
-
 
 extern void *sceGsGetGParam(void); /* sceGsGetGParam */
 

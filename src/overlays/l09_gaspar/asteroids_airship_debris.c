@@ -2,7 +2,14 @@
    them (classes 1172, 1181-1189), the asteroids (263-267), displays and barriers that break in steps (276, 1285), the
    turret the hero can use (1201), the lifts (1150, 1151), floating platforms (664, 1293, 1320), the shuttle (1766)
    and the Helpdesk hint (1000). The page docs/game/gaspar.md tells how they work together.
-   Starts at 0x002C2B08 (was vendor_002C2B08.c). */
+   Starts at 0x002C2B08 (was vendor_002C2B08.c).
+
+   In this file, in order:
+     The liquid: build_packet_and_draw_scaled_entries
+     The airships: spawn_airship_part
+     The asteroids: spawn_fading_asteroid_debris
+     The displays, the prop and debris: spawn_damaged_display
+     The refueling stations and the chains that hold the airships: handle_refueling_station_damage */
 #include "common.h"
 #include "enums/text_id.h"
 #include "structs/hit_message.h"
@@ -71,6 +78,7 @@
 #include "structs/hit_response.h"
 #include "enums/help_record.h"
 #include "overlays/shared/frame_counts.h"
+#include "overlays/shared/collision_queries.h"
 extern u8 gSpecialItems[];
 extern Hero g_hero;
 extern u8 saved_mission_state[];
@@ -115,7 +123,7 @@ struct FloatingPlatformVars {
     f32 bob_height; /* 0x9C what is in pos.z from the bobbing */
 };
 
-/* ---- The liquid */
+/* ---- The liquid ---- */
 
 extern int *l09_packet MACRO_ADDR;
 /* KEPT: some of the code reads the cursor again where the compiler would keep it. */
@@ -296,7 +304,7 @@ void build_packet_and_draw_scaled_entries(void *grid_ptr, void *surfaces, int co
     restore_view_after_textured_grid(grid);
 }
 
-/* ---- The airships */
+/* ---- The airships ---- */
 
 #define AIRSHIP_FIRST_PART MOBY_CLASS_AIRSHIP_PART_1182
 #define AIRSHIP_LAST_PART MOBY_CLASS_AIRSHIP_PART_1189
@@ -401,10 +409,6 @@ typedef union AirshipScratch {
     Vec4 v[4];
     ColorPair smoke;
 } AirshipScratch;
-
-/* KEPT: the header has other types for it, and those give other code. */
-extern void spawn_fire_particle_v(void *, void *, int, int, int, int, int, int, float,
-                                  float) __asm__("func_L00_0026B890");
 
 extern int truncate_float_to_s32(float);
 extern float g_frame_time MACRO_ADDR;
@@ -551,7 +555,7 @@ void airship_part_update(Moby *moby) {
             SetDeathBits(moby, 512, -1);
             spawn_small_explosion(moby, &moby->pos, -1, 4.0f, 13.0f);
             if (moby->oclass == MOBY_CLASS_AIRSHIP_PART_1184) {
-                Moby_PlaySound(2, 0, (int)moby);
+                Moby_PlaySound(2, 0, moby);
             }
             /* It flies away from the middle of the airship and from the hero, but level. */
             moby_point_position(moby, 0, &vec);
@@ -596,10 +600,10 @@ void airship_part_update(Moby *moby) {
             if (random_integer_below(3) == 0) {
                 clear_vector(&vec);
                 scratch.smoke = airship_part_smoke_colors;
-                spawn_fire_particle_v(&moby->pos, &vec, 0x2F3F3F7F, scratch.smoke.color[random_integer_below(2)],
-                                      random_int_between(scale_ticks(15), scale_ticks(20)),
-                                      random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, 400000.0f,
-                                      random_float_between(8.0f, 16.0f) * g_frame_time);
+                spawn_fire_particle(&moby->pos, &vec, 0x2F3F3F7F, scratch.smoke.color[random_integer_below(2)],
+                                    400000.0f, random_int_between(scale_ticks(15), scale_ticks(20)),
+                                    random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0,
+                                    random_float_between(8.0f, 16.0f) * g_frame_time);
             }
             if (moby->pos.z < LIQUID_HEIGHT) {
                 int i;
@@ -628,7 +632,7 @@ void airship_part_update(Moby *moby) {
                 FastVecScale(&vars->velocity, &vars->velocity, 0.45f);
                 vars->spin_x *= 0.9f;
                 vars->spin_y *= 0.9f;
-                Moby_PlaySound(0, 0, (int)moby);
+                Moby_PlaySound(0, 0, moby);
                 moby->state = AIRSHIP_SINKS;
             }
             break;
@@ -644,7 +648,7 @@ void airship_part_update(Moby *moby) {
             break;
     }
 }
-/* ---- The asteroids */
+/* ---- The asteroids ---- */
 
 /* AsteroidVars.mode: what an asteroid (classes 263 to 267) is */
 enum AsteroidMode {
@@ -946,7 +950,7 @@ void update_falling_asteroid(Moby *m) {
             from.f[2] = random_float_between(-5.0f, 5.0f);
             FastVecAdd(&from, &from, &vars->place);
             FastVecAdd(&to, &from, &ahead);
-            if (coll_line(&from, &to, COLL_MOVES, (int)m, 0) != 0 && gaspar_coll_hit_point_z > LIQUID_HEIGHT + 1.5f) {
+            if (coll_line(&from, &to, COLL_MOVES, m, 0) != 0 && gaspar_coll_hit_point_z > LIQUID_HEIGHT + 1.5f) {
                 Vec4 way;
                 ImpactColors start_colors;
                 ImpactColors end_colors;
@@ -973,13 +977,13 @@ void update_falling_asteroid(Moby *m) {
                     end_color = &end_colors.color[random_integer_below(6)];
                     start_time = random_int_between(scale_ticks(15), scale_ticks(20));
                     end_time = random_int_between(scale_ticks(25), scale_ticks(30));
-                    spawn_fire_particle_v(&vars->place, &way, *start_color, *end_color, start_time, end_time, 0, 0,
-                                          400000.0f, size_per_frame);
+                    spawn_fire_particle(&vars->place, &way, *start_color, *end_color, 400000.0f, start_time, end_time,
+                                        0, 0, size_per_frame);
                 }
                 for (i = 9; i >= 0; i--) {
                     spawn_fading_asteroid_debris(m, velocity.f);
                 }
-                vars->voice = voice = Sound_PlayClassSound(6, 0, (int)m, IMPACT_SOUND_CLASS);
+                vars->voice = voice = Sound_PlayClassSound(6, 0, m, IMPACT_SOUND_CLASS);
                 if (voice != 0) {
                     Sound_SetVolume(voice, 2 * VOICE_MAX_VOLUME);
                 }
@@ -1006,7 +1010,7 @@ void update_falling_asteroid(Moby *m) {
                 }
                 vars->speed = vars->speed * (frame_scale * (0.9f - 1.0f) + 1.0f);
                 if (vars->voice <= 0) {
-                    vars->voice = Sound_PlayClassSound(0, 0, (int)m, FIRST_ASTEROID_CLASS);
+                    vars->voice = Sound_PlayClassSound(0, 0, m, FIRST_ASTEROID_CLASS);
                 }
             }
         }
@@ -1042,13 +1046,13 @@ void update_falling_asteroid(Moby *m) {
                     end_color = &end_colors.color[random_integer_below(6)];
                     start_time = random_int_between(scale_ticks(15), scale_ticks(20));
                     end_time = random_int_between(scale_ticks(25), scale_ticks(30));
-                    spawn_fire_particle_v(&to, &from, *start_color, *end_color, start_time, end_time, 0, 0, 1200000.0f,
-                                          size_per_frame);
+                    spawn_fire_particle(&to, &from, *start_color, *end_color, 1200000.0f, start_time, end_time, 0, 0,
+                                        size_per_frame);
                 }
                 for (i = 9; i >= 0; i--) {
                     spawn_fading_asteroid_debris(m, velocity.f);
                 }
-                vars->voice = voice = Sound_PlayClassSound(6, 0, (int)m, IMPACT_SOUND_CLASS);
+                vars->voice = voice = Sound_PlayClassSound(6, 0, m, IMPACT_SOUND_CLASS);
                 if (voice != 0) {
                     Sound_SetVolume(voice, 2 * VOICE_MAX_VOLUME);
                 }
@@ -1108,8 +1112,8 @@ void update_falling_asteroid(Moby *m) {
                 end_color = &end_colors.color[random_integer_below(6)];
                 start_time = random_int_between(scale_ticks(15), scale_ticks(20));
                 end_time = random_int_between(scale_ticks(25), scale_ticks(30));
-                spawn_fire_particle_v(&to, &from, *start_color, *end_color, start_time, end_time, 0, 0, 1200000.0f,
-                                      size_per_frame);
+                spawn_fire_particle(&to, &from, *start_color, *end_color, 1200000.0f, start_time, end_time, 0, 0,
+                                    size_per_frame);
             }
             if (m->state >= 3) {
                 DeleteMoby(m);
@@ -1243,7 +1247,7 @@ void AsteroidBeltUpdate(Moby *m) {
 }
 extern Moby *spawn_tumbling_debris(Moby *owner, Vec4 *pos, Vec4 *velocity, int model, float size);
 
-/* ---- The displays, the prop and debris */
+/* ---- The displays, the prop and debris ---- */
 
 /* Classes with no name in enums/moby_class.h: the level places none of them. */
 enum GasparClass {
@@ -1334,9 +1338,9 @@ void display_update(Moby *moby) {
     add_random_offset_to_vector_xyz(&center, 0.4f);
     /* KEPT: both sounds are the same in the game too. */
     if (moby->oclass < MOBY_CLASS_DISPLAY_DAMAGED_1299) {
-        Moby_PlaySound(0, 0, (int)moby);
+        Moby_PlaySound(0, 0, moby);
     } else {
-        Moby_PlaySound(0, 0, (int)moby);
+        Moby_PlaySound(0, 0, moby);
     }
     moby->hit_slot = MOBY_NO_HIT;
     FastVecSub(&to_camera, gaspar_camera_pos, &center);
@@ -1495,7 +1499,7 @@ void tumbling_debris_update(Moby *moby) {
         DeleteMoby(moby);
         return;
     }
-    if (coll_line(&old, pos, COLL_NO_SHAPES, (int)moby, 0)) {
+    if (coll_line(&old, pos, COLL_NO_SHAPES, moby, 0)) {
         reflect_vector(&vars->velocity, &vars->velocity, &gaspar_coll_hit.normal);
         FastVecScale(&vars->velocity, &vars->velocity, random_float_between(0.45f, 0.75f));
         if (FastVecLength(&vars->velocity) < g_frame_time_sq * 10.0f) {
@@ -1599,7 +1603,7 @@ void shrinking_tumbling_debris_update(Moby *moby) {
         DeleteMoby(moby);
         return;
     }
-    if (coll_line(&old, pos, COLL_NO_SHAPES, (int)moby, 0)) {
+    if (coll_line(&old, pos, COLL_NO_SHAPES, moby, 0)) {
         if (CollType() == GROUND_BURNING) {
             FastVecScale(&vars->velocity, &vars->velocity, 0.4f);
             vars->spin *= 0.25f;
@@ -1812,7 +1816,6 @@ extern int airship_parts_alive_count MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 
-
 /* Vars of the moby with the hint */
 typedef struct GasparHintVars {
     s32 cuboid; /* 0x00 the hint is for a hero in here */
@@ -1941,7 +1944,7 @@ void PathPlatformL09_Update(Moby *moby) {
                     if (vars->hero_can_jump == 0 && is_hero_on_moby(moby)) {
                         HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
                     }
-                    Moby_PlaySound(1, 0, (int)moby);
+                    Moby_PlaySound(1, 0, moby);
                     m->command = ELEVATOR_MOVES;
                     vars->max_step = 1.0f / scale_frames(vars->travel_time * 60.0f);
                     vars->hero_left = 0;
@@ -1970,7 +1973,7 @@ void PathPlatformL09_Update(Moby *moby) {
                 float along, whole;
                 Vec4A *from;
                 if (!voice_is_playing(moby, vars->sound)) {
-                    vars->sound = Moby_PlaySound(0, 4, (int)moby);
+                    vars->sound = Moby_PlaySound(0, 4, moby);
                 }
                 vars->step.f += vars->max_step * g_frame_time;
                 if (absolute_float(vars->step.f) > absolute_float(vars->max_step)) {
@@ -1990,7 +1993,7 @@ void PathPlatformL09_Update(Moby *moby) {
                         m->command = ELEVATOR_AT_START;
                         vars->progress = 0.0f;
                     }
-                    Moby_PlaySound(2, 0, (int)moby);
+                    Moby_PlaySound(2, 0, moby);
                     vars->step.i = 0;
                     vars->wait_timer = scale_ticks(15);
                     voice = vars->sound;
@@ -2030,7 +2033,7 @@ void PathPlatformL09_Update(Moby *moby) {
         }
     }
 }
-/* ---- The refueling stations and the chains that hold the airships */
+/* ---- The refueling stations and the chains that hold the airships ---- */
 
 #define IS_PRESENT(moby) ((moby) != 0 && (moby)->state != MOBY_FREE && (moby)->state != MOBY_DELETED)
 /* A station, a link of a chain, or the part that leads an airship: the mobys that a chain can hang on. */
@@ -2119,7 +2122,7 @@ void refueling_station_update(Moby *m) {
             if ((gaspar_frame_count & 7) == (((int)m >> 8) & 7)) {
                 /* BUG: a sound that has stopped starts again only if the slot is -1 too. */
                 if (vars->voice == -1 || (voice_is_playing(m, vars->voice) == 0 && vars->voice == -1)) {
-                    vars->voice = Moby_PlaySound(1, 4, (int)m);
+                    vars->voice = Moby_PlaySound(1, 4, m);
                 }
             }
             if (m->command == BLOW_UP) {
@@ -2492,9 +2495,6 @@ typedef struct TurretVars {
 
 extern PointLight gaspar_point_lights[]; /* the point lights of the level */
 
-/* KEPT: the arguments in another order than in the definition; that gives other code. */
-extern void queue_sprite_v(void *, int, int, int, int, int, float, float, float) __asm__("func_L00_001EE2E0");
-
 /* A turret the hero can use (MOBY_CLASS_TURRET). When they come near, it lowers itself, turns its seat to them and
    lights a lamp. Standing at the seat puts them in; Triangle lets them out. The left stick turns it all the way
    round and tilts it by up to 30 degrees, Circle fires the two barrels in turn, and the camera goes with it. */
@@ -2743,7 +2743,7 @@ void turret_update(Moby *moby) {
                 dir.f[2] = FastAddRots(DEG(90), moby->rot.z);
                 set_camera_rotation(&dir);
             }
-            queue_sprite_v(moby, 0xFF0F0FFF, 0, RETICLE_TURRET, -1, 4, 1.0f, 0.0f, 90.0f);
+            queue_sprite((int)moby, 0xFF0F0FFF, 1.0f, 0.0f, 0, RETICLE_TURRET, -1, 90.0f, 4);
             break;
     }
 }
@@ -2778,7 +2778,7 @@ void damage_causer_update(Moby *moby) {
     if ((gaspar_frame_count & 7) == (((int)moby >> 8) & 7)) {
         /* BUG: a sound that has stopped starts again only if the slot is -1 too. */
         if (vars->voice == -1 || (voice_is_playing(moby, vars->voice) == 0 && vars->voice == -1)) {
-            vars->voice = Moby_PlaySound(0, 4, (int)moby);
+            vars->voice = Moby_PlaySound(0, 4, moby);
         }
     }
     spacing = (vars->length - (vars->radius + vars->radius)) / IntToFloat(vars->count);
@@ -2790,7 +2790,7 @@ void damage_causer_update(Moby *moby) {
     FastVecAdd(&pos, &pos, &to_middle);
     initialize_hit_descriptor_v(&hit, moby, vars->hit_flags, vars->damage);
     for (i = 0; i < vars->count; i++) {
-        if (coll_sphere_mobys(vars->radius, &pos, COLL_NO_LEVEL, moby, &hit) != 0) {
+        if (coll_sphere_mobys(&pos, vars->radius, COLL_NO_LEVEL, moby, &hit) != 0) {
             Moby *victim = (Moby *)gaspar_coll_hit.moby;
             int victim_class = victim->oclass;
             int victim_id = (short)victim->save_id;

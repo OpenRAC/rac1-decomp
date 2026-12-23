@@ -1,7 +1,9 @@
-extern void func_J_001F6EE8(void *, void *, void *, void *, void *, long, unsigned char *);
+#include "versions/jp.h"
+extern void draw_text_scaled_jp(u64 color, u8 *str, f32 x, s32 count, s64 tex0, struct Glyph *glyphs, f32 y, f32 scale);
+extern void FontPrint_jp(void *, void *, void *, void *, void *, long, unsigned char *);
 
 /* Draws a text in a box, with as many lines as it needs. */
-void func_J_001F81F8(void *window_data, long color, void *text_data, int count, long tex0, unsigned char *glyphs) {
+void FontPrintWindow_jp(void *window_data, long color, void *text_data, int count, long tex0, unsigned char *glyphs) {
     FontWindow *window = (FontWindow *)window_data;
     unsigned char *text = (unsigned char *)text_data;
     short line_start[FONT_WINDOW_LINES];
@@ -87,15 +89,14 @@ void func_J_001F81F8(void *window_data, long color, void *text_data, int count, 
                     x = (win->x - (width >> 1)) + win->x_part * (1.0f / 16.0f);
                 else
                     x = win->x + win->x_part * (1.0f / 16.0f);
-                func_J_001F75A8(font_palette_colors[line_color[line]], text + line_start[line], x, length, tex0,
-                                (struct Glyph *)glyphs, y + win->y_part * (1.0f / 16.0f), 1.0f);
+                draw_text_scaled_jp(font_palette_colors[line_color[line]], text + line_start[line], x, length, tex0,
+                                    (struct Glyph *)glyphs, y + win->y_part * (1.0f / 16.0f), 1.0f);
             } else if (win->flags & FONT_WINDOW_CENTER_X) {
-                func_J_001F6EE8((void *)(win->x - (width >> 1)), (void *)y,
-                                (void *)font_palette_colors[line_color[line]], text + line_start[line], (void *)length,
-                                tex0, glyphs);
+                FontPrint_jp((void *)(win->x - (width >> 1)), (void *)y, (void *)font_palette_colors[line_color[line]],
+                             text + line_start[line], (void *)length, tex0, glyphs);
             } else {
-                func_J_001F6EE8((void *)(int)win->x, (void *)y, (void *)font_palette_colors[line_color[line]],
-                                text + line_start[line], (void *)length, tex0, glyphs);
+                FontPrint_jp((void *)(int)win->x, (void *)y, (void *)font_palette_colors[line_color[line]],
+                             text + line_start[line], (void *)length, tex0, glyphs);
             }
         }
     }

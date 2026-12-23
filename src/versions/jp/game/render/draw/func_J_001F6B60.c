@@ -1,6 +1,7 @@
+#include "versions/jp.h"
 /* How wide a text is, for at most `count` characters. A mark that changes the sound of a letter (characters 189 and
    190) stands at the end of the letter before it. */
-int func_J_001F6B60(unsigned char *str, int count, signed char *table) {
+int measure_text_width_jp(unsigned char *str, int count, signed char *table) {
     int width = 0;
     int i = 0;
     unsigned char *p;

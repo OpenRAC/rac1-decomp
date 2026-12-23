@@ -1,8 +1,9 @@
+#include "versions/us.h"
 extern int get_hero_target_pose_status(void);
 extern int level_game_mode MACRO_ADDR;
-/* Only in the US and PAL v1.00 versions, with the code of src/overlays/shared/hero_animation_slots.c: Hero_CanUseGadget, which there takes
-   any jump. */
-int func_U_L00_0020FE30(void) {
+/* Hero_CanUseGadget as the US and PAL v1.00 versions have it. The later one takes any jump, this one only
+   HERO_MODE_JUMP. */
+int Hero_CanUseGadget_v1(void) {
     struct Hero *hero;
     int busy;
     int mode;

@@ -187,6 +187,7 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
     float ahead[4];
 
     switch (d->gait) {
+        /* Runs or walks when the speed asks for it. It also walks to turn, after 4 frames. */
         case WALKER_STANDS:
             d->ground_ahead = 0.0f;
             if (accel > 0.0008f && speed > d->anims[WALKER_ANIM_WALK]->speed * 1.35f) {
@@ -217,6 +218,7 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                 }
             }
             break;
+        /* All kinds of walking, with and without steps. */
         case WALKER_WALKS:
         case WALKER_STEP_UP_1:
         case WALKER_STEP_UP_0:
@@ -233,11 +235,14 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
         case WALKER_LAST_DOWN_1:
         case WALKER_LAST_DOWN_0: {
             int anim = walker_gait_animation_index_by_state[d->gait];
+            /* So slow that it stands. */
             if (m->anim_speed < 0.25f && FastDiffRots(m->rot.z, yaw) < 0.09239978f && speed < g_frame_time * 0.19f) {
                 MobyBlendAnimation(m, d->stand_seq, 0, 10);
                 reset_walker_leg_turns((char *)d);
                 d->gait = WALKER_STANDS;
             } else if (m->seq == d->anims[anim]->id) {
+                /* Fast enough to run. Else, when a foot comes down, it jumps or looks at the height of the next step.
+                   */
                 float t = (d->anims[WALKER_ANIM_RUN]->speed + d->anims[WALKER_ANIM_WALK]->speed) * RUN_WHEN;
                 if (speed > t && d->speed > t &&
                     !(d->touches &
@@ -289,6 +294,8 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                         }
                         ground = probe_ground_height(ahead, 0, 0.5f);
                         d->ground_ahead = ground;
+                        /* The ground of the next step is higher, lower or level: this decides which step it takes. A
+                           step down after a step up needs no walk in between. */
                         switch (d->gait) {
                             case WALKER_WALKS:
                                 if (STEP_AHEAD > d->step_height * STEP_PART) {
@@ -441,6 +448,7 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
             }
             break;
         }
+        /* Walks again when it is slow. When a foot comes down it jumps, or looks at the height of the ground ahead. */
         case WALKER_RUNS: {
             float t = (d->anims[WALKER_ANIM_RUN]->speed + d->anims[WALKER_ANIM_WALK]->speed) * WALK_WHEN;
             if (m->seq == d->anims[WALKER_ANIM_RUN]->id &&
@@ -494,11 +502,14 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
             }
             break;
         }
+        /* One frame, then it stands. */
         case WALKER_STOPS:
             MobyBlendAnimation(m, d->stand_seq, 0, 10);
             reset_walker_leg_turns((char *)d);
             d->gait = WALKER_STANDS;
             break;
+        /* Leaves the ground with the speed that brings it to jump_target. Flies at the end of the animation, or gets
+           ready to land when it falls already. */
         case WALKER_JUMPS_OFF_0:
             if (landed_now & (WALKER_LEFT_GROUND_0 | WALKER_LEFT_GROUND_1)) {
                 float dist = vec_distance_xy(&m->pos, &d->jump_target);
@@ -530,6 +541,7 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                 }
             }
             break;
+        /* As WALKER_JUMPS_OFF_0, for the other leg. */
         case WALKER_JUMPS_OFF_1:
             if (landed_now & (WALKER_LEFT_GROUND_0 | WALKER_LEFT_GROUND_1)) {
                 float dist = fast_vec_dist(&m->pos, &d->jump_target);
@@ -561,6 +573,7 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                 }
             }
             break;
+        /* Until it is time for the animation of landing. */
         case WALKER_FLIES:
             if (m->seq == d->air_seq) {
                 float t = compute_walker_time_to_landing((char *)m, (char *)d);
@@ -575,6 +588,7 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                 }
             }
             break;
+        /* The speed of the animation is set so that the foot is down when it lands. */
         case WALKER_LANDS_0:
             if (m->seq == d->anims[WALKER_ANIM_LAND_0]->id) {
                 float t = compute_walker_time_to_landing((char *)m, (char *)d);
@@ -603,6 +617,7 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                 }
             }
             break;
+        /* As WALKER_LANDS_0, for the other leg. */
         case WALKER_LANDS_1:
             if (m->seq == d->anims[WALKER_ANIM_LAND_1]->id) {
                 float t = compute_walker_time_to_landing((char *)m, (char *)d);
@@ -631,6 +646,7 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                 }
             }
             break;
+        /* Runs on when the foot comes down. */
         case WALKER_LANDED_0:
             if (landed_now & WALKER_LEG_0) {
                 int blend = truncate_float_to_s32((d->anims[WALKER_ANIM_RUN]->back.span[0] * 0.25f + 2.0f) /

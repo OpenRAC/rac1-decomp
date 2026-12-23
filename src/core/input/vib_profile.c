@@ -20,6 +20,7 @@ typedef struct {
     unsigned long d : 8;
 } Mode125218;
 
+/* KEPT: other argument types. */
 extern int sceDbcReceiveData_v(int, Mode125218, int *, int) __asm__("func_00124A70");
 
 /* sceVibGetProfile: which vibration motors the controller of SOCKET has; PROFILE gets the answer from libdbc. The

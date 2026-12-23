@@ -1,7 +1,7 @@
 /* The speed the stick asks for: a walk when it is pushed a little, else a run. In magnet boots it is 3.5 a second
    times the stick but at least 2, and wading 0.8 times the normal one but at least 2.5. The body of
    update_hero_target_speed_from_stick, for every level: see hero_features.h. */
-    stick_target_v(0, 1.0f);
+    stick_target(1.0f, 0);
 #if HERO_HAS_MAGNEBOOTS
     /* 3.5 a second times the stick, but at least 2. */
     if (g_hero.state.current == HERO_STATE_MAGNET_RUN) {

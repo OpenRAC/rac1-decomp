@@ -1,6 +1,17 @@
 /* Drek's Fleet (level 17): the second half of the robot dogs (their update is in fighter_jet_and_turrets.c), the
    shuttle between the launch bay and the observation deck, the hints and skill points of the level, two beams of light
-   far away behind the ships, the Blarg ships and two sorts of scenery that breaks. */
+   far away behind the ships, the Blarg ships and two sorts of scenery that breaks.
+
+   In this file, in order:
+     Robot dogs: update_robot_dog_hit_reaction_and_target_detection
+     Waving surfaces: draw_moby_radial_ripple_mesh_pair
+     Shuttle: shuttle_1448_update
+     Hints and skill points: fleet_watcher_update
+     Sparks of the Infobot: infobot_sparks_update_l17
+     Beams far away: draw_far_beam
+     Blarg ships: blarg_ship_1843_update
+     Scenery that breaks: shattering_prop_update_l17
+     Meshes that mirror: compute_reflection_sphere_map_uvs */
 #include "common.h"
 #include "enums/text_id.h"
 #include "structs/hit_message.h"
@@ -73,8 +84,7 @@ extern float g_frame_time MACRO_ADDR;
 
 extern int truncate_float_to_s32(float);
 
-extern void InitKnockback_v(float, void *, void *, int, int, int) __asm__("func_L00_0025D5B0");
-
+/* ---- Robot dogs ---- */
 
 /* Looks for hits and for the hero, for one frame of a robot dog. Any hit kills it: it is thrown away, or towards
    its home if a beam did it. RobotDogVars.sight stays as it was while there is nothing to aim at or the target is
@@ -118,7 +128,7 @@ void update_robot_dog_hit_reaction_and_target_detection(Moby *moby, int hidden) 
         if (hit != 0 && hit->source != 0 && ((Moby *)hit->source)->oclass == MOBY_CLASS_FLEET_BEAM) {
             yaw = fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y);
         }
-        InitKnockback_v(yaw, moby, &vars->knockback, 11, 1, 0);
+        InitKnockback(moby, &vars->knockback, yaw, 11, 1, 0);
         moby->state = DOG_THROWN;
         vars->fade.color[0] = 240;
         StartColorFade(moby, &vars->fade);
@@ -153,7 +163,7 @@ int move_robot_dog_toward_position(Moby *moby, float *target, float speed) {
     vars = (RobotDogVars *)moby->pvars;
     target_yaw = fast_atan2(target[0] - moby->pos.x, target[1] - moby->pos.y);
     accel = g_frame_time_sq * DEG(720);
-    SteerAngleWithVelocity(yaw, &vars->turn_velocity, target_yaw, accel, accel, g_frame_time * DEG(420));
+    SteerAngleWithVelocity(yaw, target_yaw, &vars->turn_velocity, accel, accel, g_frame_time * DEG(420));
     ApproachValue(&vars->speed, speed, g_frame_time_sq * 13.0f);
     step[0] = FastCos(moby->rot.z) * vars->speed;
     step[1] = FastSin(moby->rot.z) * vars->speed;
@@ -316,6 +326,8 @@ void draw_robot_dog_lights(Moby *moby) {
         pos += 16;
     }
 }
+
+/* ---- Waving surfaces ---- */
 
 extern short ripple_pair_vertex_counts;
 extern short ripple_pair_world_vertex_tables;
@@ -542,8 +554,10 @@ void DrawLightRing(Moby *moby) {
     }
 }
 
+/* ---- Shuttle ---- */
+
 extern unsigned char help_stats_base[] NOT_SDA;
-extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
+extern int g_current_level_index MACRO_ADDR;
 extern LevelState fleet_checkpoint_level_state;
 extern int fleet_moby_killed[];
 extern char *fleet_cuboids MACRO_ADDR;
@@ -605,7 +619,7 @@ typedef struct ShuttleVars {
 /* Whether the shuttle has been used, now or in an earlier visit: the level keeps its number with those of the mobys
    that are gone. */
 #define SHUTTLE_KILLED_WORD(moby) \
-    (*(int *)(level_moby_killed + (((short)(moby)->save_id >> 5) * 4 + (g_current_level_index_m << 8))))
+    (*(int *)(level_moby_killed + (((short)(moby)->save_id >> 5) * 4 + (g_current_level_index << 8))))
 #define SHUTTLE_WAS_USED(moby)                                              \
     (fleet_checkpoint_level_state.collected[(short)(moby)->save_id] != 0 || \
      (SHUTTLE_KILLED_WORD(moby) >> ((moby)->save_id & 0x1F)) & 1)
@@ -663,7 +677,7 @@ void shuttle_1448_update(Moby *moby) {
         case SHUTTLE_WAITS:
             if (moby->next_seq == SHUTTLE_ANIM_WAIT && (moby->anim_flags & MOBY_ANIM_LOOPED) &&
                 vars->sound_played == 0) {
-                Moby_PlaySound(1, 0, (int)moby);
+                Moby_PlaySound(1, 0, moby);
                 vars->sound_played = 0;
             }
             hero = &g_hero;
@@ -704,7 +718,7 @@ void shuttle_1448_update(Moby *moby) {
                 vars->go = 0;
                 remove_help_message_for_selector(HELP_SLOT_SHUTTLE);
                 moby->state = SHUTTLE_FLIES;
-                Moby_PlaySound(2, 0, (int)moby);
+                Moby_PlaySound(2, 0, moby);
                 if (moby->next_seq != SHUTTLE_ANIM_FLY) {
                     MobyBlendAnimation(moby, SHUTTLE_ANIM_FLY, 0, 0);
                 }
@@ -771,7 +785,7 @@ void shuttle_1448_update(Moby *moby) {
             if (moby->next_seq != SHUTTLE_ANIM_WAIT) {
                 MobyBlendAnimation(moby, SHUTTLE_ANIM_WAIT, 0, scale_ticks(30));
             }
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             vars->sound_played = 1;
             break;
     }
@@ -887,12 +901,14 @@ int update_shuttle_travel_and_camera(Moby *moby, int flight) {
     moby->scale = moby->pclass->scale * (vars->start_scale - (vars->start_scale - vars->end_scale) * vars->progress);
     if (vars->progress > 0.8f) {
         accel = g_frame_time_sq * DEG(720);
-        SteerAngleWithVelocity(&vars->turn, &vars->turn_velocity, DEG(180), accel, accel, g_frame_time * DEG(360));
+        SteerAngleWithVelocity(&vars->turn, DEG(180), &vars->turn_velocity, accel, accel, g_frame_time * DEG(360));
     }
     return vars->progress == 1.0f;
 }
 /* The end of a function that is gone. */
 LINKER_REMNANT("asm/overlays", func_L17_002F4208);
+
+/* ---- Hints and skill points ---- */
 
 /* Moby.state of the watcher */
 enum FleetWatcherState {
@@ -950,7 +966,6 @@ extern char *fleet_mobys_end MACRO_ADDR;
 extern char fleet_camera_box_missing_ids_msg[];
 extern HelpState fleet_help_popup_state;
 extern unsigned char gHaveHologuise NOT_SDA;
-extern int g_current_level_index MACRO_ADDR;
 extern CameraSystem l17_camera;
 extern unsigned char gSkillPoints[];
 extern unsigned char gHaveHeliPack[] NOT_SDA;
@@ -1168,6 +1183,9 @@ void fleet_watcher_update(Moby *moby) {
             break;
     }
 }
+
+/* ---- Sparks of the Infobot ---- */
+
 extern int fleet_game_mode MACRO_ADDR;
 /* What the scenes of the level work with */
 extern struct {
@@ -1198,6 +1216,9 @@ void infobot_sparks_update_l17(Moby *moby) {
             break;
     }
 }
+
+/* ---- Beams far away ---- */
+
 /* Two beams of light and a glow, very far away behind the ships */
 #define GLOWS 5
 #define BEAM_LAYERS 2
@@ -1422,6 +1443,8 @@ height_is_set:
     }
 }
 
+/* ---- Blarg ships ---- */
+
 extern char blarg_ship_positive_y_launch_offset[];
 extern char blarg_ship_negative_y_launch_offset[];
 extern float fleet_blarg_ship_shot_speed SDATA(fleet_blarg_ship_shot_speed);
@@ -1489,7 +1512,7 @@ void blarg_ship_1843_update(Moby *moby) {
                 } else {
                     spawn_ship_pickup(&moby->pos, MOBY_CLASS_SHIP_HEALTH_PICKUP);
                 }
-                Moby_PlaySound(1, 0, (int)moby);
+                Moby_PlaySound(1, 0, moby);
                 moby->state = BLARG_SHIP_AWAY;
                 moby->collision = 0;
                 moby->flags |= MOBY_HIDDEN;
@@ -1548,13 +1571,13 @@ void blarg_ship_1843_update(Moby *moby) {
             FastVecSub(offset, goal, &moby->pos);
             distance = FastVecLength(offset);
             if (HERO->ship_flags & SHIP_IS_STEERED) {
-                ApproachWithVelocity(&moved, &vars->speed, distance, g_frame_time_sq + g_frame_time_sq,
+                ApproachWithVelocity(&moved, distance, &vars->speed, g_frame_time_sq + g_frame_time_sq,
                                      g_frame_time_sq * 20.0f, g_frame_time);
             } else if (moby->command) {
-                ApproachWithVelocity(&moved, &vars->speed, distance, g_frame_time_sq + g_frame_time_sq,
+                ApproachWithVelocity(&moved, distance, &vars->speed, g_frame_time_sq + g_frame_time_sq,
                                      g_frame_time_sq * 20.0f, g_frame_time * 15.0f);
             } else {
-                ApproachWithVelocity(&moved, &vars->speed, distance, g_frame_time_sq + g_frame_time_sq,
+                ApproachWithVelocity(&moved, distance, &vars->speed, g_frame_time_sq + g_frame_time_sq,
                                      g_frame_time_sq * 20.0f, g_frame_time * 5.0f);
             }
             ClampVectorLength(offset, vars->speed);
@@ -1575,13 +1598,13 @@ void blarg_ship_1843_update(Moby *moby) {
                 float goal_angle;
                 FastVecSub(to_hero, hero_pos, &moby->pos);
                 goal_angle = fast_atan2(to_hero[0], to_hero[1]);
-                SteerAngleWithVelocity(yaw, &vars->yaw_speed, goal_angle, g_frame_time_sq * DEG(720),
+                SteerAngleWithVelocity(yaw, goal_angle, &vars->yaw_speed, g_frame_time_sq * DEG(720),
                                        g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
                 goal_angle = -fast_atan2(vector_length_xy(to_hero), to_hero[2]);
-                SteerAngleWithVelocity(pitch, &vars->pitch_speed, goal_angle, g_frame_time_sq * DEG(720),
+                SteerAngleWithVelocity(pitch, goal_angle, &vars->pitch_speed, g_frame_time_sq * DEG(720),
                                        g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
                 if (fleet_frame_count % HUNTER_FIRE_FRAMES == 0) {
-                    Moby_PlaySound(2, 0, (int)moby);
+                    Moby_PlaySound(2, 0, moby);
                     ApproachValue(&vars->lead, 0.0f, 0.25f);
                     vec_scale_to_length(aim, hero_step, vars->lead);
                     FastVecAdd(aim, aim, hero_pos);
@@ -1618,7 +1641,7 @@ void blarg_ship_1843_update(Moby *moby) {
             } else {
                 spawn_ship_pickup(&moby->pos, MOBY_CLASS_SHIP_HEALTH_PICKUP);
             }
-            Moby_PlaySound(1, 0, (int)moby);
+            Moby_PlaySound(1, 0, moby);
             moby->state = BLARG_SHIP_WAITS;
             moby->collision = 0;
             moby->flags |= MOBY_HIDDEN;
@@ -1680,6 +1703,8 @@ char *try_activate_blarg_ship_from_list(int group) {
     return 0;
 }
 
+/* ---- Scenery that breaks ---- */
+
 /* Moby.state of a prop that breaks */
 enum PropState { PROP_STARTS = 0, PROP_STANDS = 1, PROP_BREAKS = 2 };
 
@@ -1703,7 +1728,7 @@ void shattering_prop_update_l17(Moby *moby) {
                 moby->state = PROP_BREAKS;
             break;
         case PROP_BREAKS:
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             SetDeathBits(moby, 0, -1);
             spawn_proximity_gated_bolts(moby);
             spawn_moby_break_fragments(moby, CLASS_PROP_PIECE, 1, CLASS_PROP_PIECE, 1, 11, 2);
@@ -1713,8 +1738,6 @@ void shattering_prop_update_l17(Moby *moby) {
             break;
     }
 }
-extern void *SpawnBreakFragment_v(char *src, int cls, float *pos, void *mat, int a8, int a9, float *v10, float *v11,
-                                  float scale, float *v12) __asm__("func_L00_00265050");
 extern float fleet_zero_vec[] MACRO_ADDR;
 
 /* As shattering_prop_update_l17, for another part, which leaves one large piece in place of eleven. */
@@ -1734,17 +1757,19 @@ void breakaway_prop_update(Moby *moby) {
                 moby->state = PROP_BREAKS;
             break;
         case PROP_BREAKS:
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             SetDeathBits(moby, 0, -1);
             spawn_proximity_gated_bolts(moby);
-            SpawnBreakFragment_v((char *)moby, CLASS_PROP_PIECE, &moby->pos.x, &moby->rot, 0, 0, fleet_zero_vec,
-                                 fleet_zero_vec, 0.0f, fleet_zero_vec);
+            SpawnBreakFragment((char *)moby, CLASS_PROP_PIECE, &moby->pos.x, &moby->rot, 0, 0, 0.0f, fleet_zero_vec,
+                               fleet_zero_vec, fleet_zero_vec);
             spawn_moby_break_fragments(moby, CLASS_PROP_SMALL_PIECE, 1, CLASS_PROP_SMALL_PIECE, 1, 1, 2);
             spawn_moby_from_placement(moby, CLASS_PROP_2_BROKEN);
             DeleteMoby(moby);
             break;
     }
 }
+
+/* ---- Meshes that mirror ---- */
 
 /* Meshes that mirror their surroundings: each point takes the part of a round picture (a sphere map) that the eye would
    see in it. Nothing in the level was found that draws them. */

@@ -20,7 +20,23 @@
    and lets the rail robots shoot.
 
    Times are in ticks of 1/60 second; scale_ticks makes frames of them. The numbers after the declarations are the
-   values in the PAL game. */
+   values in the PAL game.
+
+   In this file, in order:
+     The engine flames of the rocket (moby 922) of the fighter 921: spawn_statue_rocket_exhaust
+     MineBot (moby 923): minebot_update_l14
+     Sam (moby 924): sam_update
+     Bomb of a hovertank (moby 1193): tank_bomb_update
+     The textured grid far below the city (moby 1260): textured_grid_update_l14
+     Swingshot targets that come up (moby 1352): swing_targets_lift_update
+     The Morph-o-Ray that lies there (moby 1354): morphoray_pickup_update
+     The column that unfolds (mobys 1395 to 1397): unfolding_column_update
+     Button on the floor (moby 1416): floor_button_update_l14
+     Flying car (moby 1417): flying_car_update
+     The rest of the scenery (mobys 1418 and 1559): draw_level14_textured_effect_list
+     The camera while the hero hangs under a flying car: follow_car_with_swing_camera
+     Camera 20: the flight along the rails before the race: start_race_intro_camera
+     Camera 21: the race itself: start_race_camera */
 #include "common.h"
 #include "enums/item_id.h"
 #include "enums/text_id.h"
@@ -100,10 +116,6 @@ extern s32 level_moby_killed[][64]; /* in the saved game: a bit for each save id
 extern u8 saved_mission_state[]; /* in the saved game: 16 for each level */
 extern float g_frame_time MACRO_ADDR;
 extern int truncate_float_to_s32(float);
-
-/* KEPT: with the arguments in the order of the header the code of the call has another order */
-extern void MobySpringTurn_r(struct Moby *moby, float goal, float *velocity, float stiffness, float damping,
-                             float limit) __asm__("func_L00_002592B0");
 
 /* ---- The engine flames of the rocket (moby 922) of the fighter 921 ---- */
 
@@ -337,8 +349,8 @@ void minebot_update_l14(Moby *m) {
             vars->mine = 0;
             break;
         case MINEBOT_LOOKS_AT_HERO: {
-            MobySpringTurn_r(m, fast_atan2(g_hero.motion.pos.f[0] - m->pos.x, g_hero.motion.pos.f[1] - m->pos.y),
-                             &vars->turn_vel, 0.005f, 0.2f, 0.0f);
+            MobySpringTurn(m, fast_atan2(g_hero.motion.pos.f[0] - m->pos.x, g_hero.motion.pos.f[1] - m->pos.y),
+                           &vars->turn_vel, 0.005f, 0.2f, 0.0f);
             spawn_minebot_jet(m);
             break;
         }
@@ -377,9 +389,9 @@ void minebot_update_l14(Moby *m) {
             }
             qcopy(goal, &path->points[path->count - 1]);
             zero = 0.0f;
-            Spring(&m->pos.x, &vars->velocity.x, goal[0], minebot_spring_stiffness, minebot_spring_damping, zero);
-            Spring(&m->pos.y, &vars->velocity.y, goal[1], minebot_spring_stiffness, minebot_spring_damping, zero);
-            Spring(&m->pos.z, &vars->velocity.z, goal[2], minebot_spring_stiffness, minebot_spring_damping, zero);
+            Spring(&m->pos.x, goal[0], &vars->velocity.x, minebot_spring_stiffness, minebot_spring_damping, zero);
+            Spring(&m->pos.y, goal[1], &vars->velocity.y, minebot_spring_stiffness, minebot_spring_damping, zero);
+            Spring(&m->pos.z, goal[2], &vars->velocity.z, minebot_spring_stiffness, minebot_spring_damping, zero);
             if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == m->next_seq) {
                 if (vars->mode == MINEBOT_COMES_WITHOUT_MINE) {
                     m->state = MINEBOT_LOOKS_AT_HERO;
@@ -452,15 +464,15 @@ int move_minebot(struct Moby *moby) {
         path = oltanis_paths[vars->fly_path];
     }
     at_end = sample_path(path, goal, &vars->seg, &vars->along, 0, step);
-    Spring(&moby->pos.x, &vars->velocity.x, goal[0], minebot_spring_stiffness, minebot_spring_damping, 0.0f);
-    Spring(&moby->pos.y, &vars->velocity.y, goal[1], minebot_spring_stiffness, minebot_spring_damping, 0.0f);
-    Spring(&moby->pos.z, &vars->velocity.z, goal[2], minebot_spring_stiffness, minebot_spring_damping, 0.0f);
+    Spring(&moby->pos.x, goal[0], &vars->velocity.x, minebot_spring_stiffness, minebot_spring_damping, 0.0f);
+    Spring(&moby->pos.y, goal[1], &vars->velocity.y, minebot_spring_stiffness, minebot_spring_damping, 0.0f);
+    Spring(&moby->pos.z, goal[2], &vars->velocity.z, minebot_spring_stiffness, minebot_spring_damping, 0.0f);
     FastVecSub(to_goal, goal, &moby->pos);
     /* BUG (assumed): it does not turn when it goes straight along x or y */
     if (absolute_float(to_goal[0]) > 0.01f) {
         if (absolute_float(to_goal[1]) > 0.01f) {
-            MobySpringTurn_r(moby, fast_atan2(to_goal[0], to_goal[1]), &vars->turn_vel, minebot_spring_stiffness,
-                             minebot_spring_damping, 0.0f);
+            MobySpringTurn(moby, fast_atan2(to_goal[0], to_goal[1]), &vars->turn_vel, minebot_spring_stiffness,
+                           minebot_spring_damping, 0.0f);
         }
     }
     return at_end;
@@ -695,7 +707,7 @@ void tank_bomb_update(Moby *m) {
     float slowest;
     float fastest;
 
-    if (((coll_sphere(0.65f, &m->pos, 0, m) != 0) && (oltanis_coll_hit_moby != 0)) &&
+    if (((coll_sphere(&m->pos, 0.65f, 0, m) != 0) && (oltanis_coll_hit_moby != 0)) &&
         (oltanis_coll_hit_moby != vars->owner)) {
         m->state = BOMB_EXPLODES;
     }
@@ -746,7 +758,7 @@ void tank_bomb_update(Moby *m) {
             } else {
                 qcopy(&m->pos, &next.place);
             }
-            if (((coll_sphere(tank_bomb_contact_radius, &m->pos, 0, m) != 0) &&
+            if (((coll_sphere(&m->pos, tank_bomb_contact_radius, 0, m) != 0) &&
                  ((m->state == BOMB_FALLS) || ((m->pos.z - oltanis_coll_hit.point.f[2]) < 0.0f))) &&
                 ((oltanis_coll_hit.moby == 0) || (oltanis_coll_hit.moby != vars->owner))) {
                 vec_scale_to_length(&offset, &oltanis_coll_hit.normal, tank_bomb_contact_radius);
@@ -917,9 +929,8 @@ enum TargetLiftState { TARGETS_START = 0, TARGETS_ARE_DOWN = 1, TARGETS_COME_UP 
 extern unsigned short *oltanis_moby_groups[]; /* a list of moby numbers each; the last one has 0x8000 */
 extern float swing_target_heights[];
 
-/* KEPT: with the readable names the calls come out in another order (they are defined below) */
 extern void lower_swing_targets(Moby *moby);
-extern void raise_swing_targets_r(struct Moby *) __asm__("func_L14_00306B08");
+extern void raise_swing_targets(struct Moby *);
 
 /* Keeps the Swingshot targets 20 metres too low and hidden until the hero presses the button, then shows them with a
    camera while they come up in two seconds. That is kept in the saved game.
@@ -960,7 +971,7 @@ void swing_targets_lift_update(Moby *moby) {
             break;
         case TARGETS_COME_UP:
             fast_dec_timer(&vars->timer);
-            raise_swing_targets_r(moby);
+            raise_swing_targets(moby);
             if (vars->timer == 0) {
                 moby->state = TARGETS_ARE_UP;
             }
@@ -1500,8 +1511,7 @@ extern float flying_car_swing_c SDATA(D_L14_00162368); /* 0.025 */
 
 /* KEPT: with the arguments in the order of the header the code of the call has another order */
 extern void spawn_small_explosion_r(void *, void *, float, float, int) __asm__("func_L00_00260108");
-/* KEPT: with the readable names the calls come out in another order (they are defined below) */
-extern void initialize_flying_car_path_r(void *) __asm__("func_L14_00308998");
+extern void initialize_flying_car_path(Moby *);
 extern int move_flying_car(struct Moby *moby);
 extern void follow_car_with_swing_camera(Moby *car);
 
@@ -1541,7 +1551,7 @@ void flying_car_update(Moby *m) {
                 DeleteMoby(m);
                 return;
             }
-            initialize_flying_car_path_r(m);
+            initialize_flying_car_path(m);
             m->state = CAR_FLIES;
             m->update_dist = 255;
             m->draw_dist = 255;
@@ -1741,20 +1751,20 @@ int move_flying_car(struct Moby *moby) {
     if (goal[2] < 10.0f) {
         goal[2] = 10.0f;
     }
-    Spring(&moby->pos.x, &vars->velocity.x, goal[0], flying_car_tracking_spring_gain_gp,
+    Spring(&moby->pos.x, goal[0], &vars->velocity.x, flying_car_tracking_spring_gain_gp,
            flying_car_motion_spring_damping_gp, 0.0f);
-    Spring(&moby->pos.y, &vars->velocity.y, goal[1], flying_car_tracking_spring_gain_gp,
+    Spring(&moby->pos.y, goal[1], &vars->velocity.y, flying_car_tracking_spring_gain_gp,
            flying_car_motion_spring_damping_gp, 0.0f);
-    Spring(&moby->pos.z, &vars->velocity.z, goal[2], flying_car_tracking_spring_gain_gp,
+    Spring(&moby->pos.z, goal[2], &vars->velocity.z, flying_car_tracking_spring_gain_gp,
            flying_car_motion_spring_damping_gp, 0.0f);
     FastVecSub(to_goal, goal, &moby->pos);
     if (0.01f < absolute_float(to_goal[0]) && 0.01f < absolute_float(to_goal[1])) {
         yaw = fast_atan2(to_goal[0], to_goal[1]);
         bank = FastSubRots(moby->rot.z, yaw);
-        MobySpringTurn_r(moby, yaw, &vars->yaw_vel, flying_car_tracking_spring_gain_gp,
-                         flying_car_motion_spring_damping_gp, 0.0f);
+        MobySpringTurn(moby, yaw, &vars->yaw_vel, flying_car_tracking_spring_gain_gp,
+                       flying_car_motion_spring_damping_gp, 0.0f);
         pitch = -fast_atan2(vector_length_xy(to_goal), to_goal[2]);
-        Spring(&moby->rot.y, &vars->pitch_vel, pitch, flying_car_tracking_spring_gain_gp,
+        Spring(&moby->rot.y, pitch, &vars->pitch_vel, flying_car_tracking_spring_gain_gp,
                flying_car_motion_spring_damping_gp, 0.0f);
         bank /= flying_car_full_bank_yaw_error_gp;
         if (1.0f < bank) {
@@ -1763,7 +1773,7 @@ int move_flying_car(struct Moby *moby) {
         if (bank < -1.0f) {
             bank = -1.0f;
         }
-        Spring(&moby->rot.x, &vars->bank_vel, bank * oltanis_flying_car_max_bank, 0.003f,
+        Spring(&moby->rot.x, bank * oltanis_flying_car_max_bank, &vars->bank_vel, 0.003f,
                flying_car_motion_spring_damping_gp, 0.0f);
     }
     return 1;

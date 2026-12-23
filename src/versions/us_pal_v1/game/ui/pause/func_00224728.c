@@ -43,7 +43,7 @@ s32 update_menu_save_at_end(MenuScreen *screen) {
         memory_card_state.card[0].slots[memory_card_state.card[0].save_index].bolts = gBolts;
         memory_card_state.card[0].slots[memory_card_state.card[0].save_index].level = g_current_level_index;
         memory_card_state.card[0].slots[memory_card_state.card[0].save_index].time = game_clock_ticks;
-        *(SaveDate *)&memory_card_state.card[0].slots[memory_card_state.card[0].save_index].name = save_clock_time_s;
+        *(SaveDate *)&memory_card_state.card[0].slots[memory_card_state.card[0].save_index].name = save_clock_time;
         memory_card_state.card[0].slots[memory_card_state.card[0].save_index].challenge_mode_count =
             challenge_mode_count;
         request_space_load(0);

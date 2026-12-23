@@ -168,7 +168,7 @@ void malloc_extend_top(void *reent_ptr, unsigned int nb) {
 struct _reent;
 extern void __malloc_lock(struct _reent *);
 extern void __malloc_unlock(struct _reent *);
-extern void malloc_extend_top_r(struct _reent *ptr, u32 nb) __asm__("func_001146C8");
+/* KEPT: as another type here. */
 extern u32 __malloc_av__r[] __asm__("D_0012F888");
 struct malloc_chunk;
 struct malloc_chunk {
@@ -408,7 +408,7 @@ void *_malloc_r(struct _reent *ptr, u32 bytes) {
             : ((((mbinptr)(((u8 *)(&__malloc_av__r[(2 * 0) + 2])) - (2 * 4)))->fd->size & (~(1 | 0x2))) - nb);
     if (((((mbinptr)(((u8 *)(&__malloc_av__r[(2 * 0) + 2])) - (2 * 4)))->fd->size & (~(1 | 0x2))) < nb) ||
         (remainder_size < ((long)16))) {
-        malloc_extend_top_r(ptr, nb);
+        malloc_extend_top(ptr, nb);
         remainder_size =
             ((((mbinptr)(((u8 *)(&__malloc_av__r[(2 * 0) + 2])) - (2 * 4)))->fd->size & (~(1 | 0x2))) < nb)
                 ? (-((long)(nb -

@@ -242,7 +242,7 @@
                 if (g_controller_state.held & mask) {
                     if (!get_ammo(-1)) {
                         if (!voice_is_playing(g_hero.items[0].moby, pv->empty_voice)) {
-                            pv->empty_voice = Moby_PlaySound(0, 0, (int)g_hero.items[0].moby);
+                            pv->empty_voice = Moby_PlaySound(0, 0, g_hero.items[0].moby);
                         }
                     }
                 }
@@ -279,7 +279,7 @@
                         break;
                     }
                     if (g_hero.items[0].moby != 0) {
-                        Moby_PlaySound(0, 0, (int)g_hero.items[0].moby);
+                        Moby_PlaySound(0, 0, g_hero.items[0].moby);
                     }
                 }
             }
@@ -295,7 +295,7 @@
                         if (g_hero.items[0].moby != 0) {
                             HeroEnterMoveState(HERO_STATE_WALLOPER_ATTACK, 1);
                             if (g_hero.items[0].moby != 0) {
-                                Moby_PlaySound(0, 0, (int)g_hero.items[0].moby);
+                                Moby_PlaySound(0, 0, g_hero.items[0].moby);
                             }
                         }
                     }
@@ -382,7 +382,7 @@
             launcher->command = scale_ticks(7);
             g_hero.shot_cooldown = scale_ticks(50);
             COUNT_USE(stats[USAGE_RACE_ROCKET])
-            Moby_PlaySound(0, 0, (int)launcher);
+            Moby_PlaySound(0, 0, launcher);
             moby_point_position(launcher, 0, muzzle);
             create_rocket_1475_moby(launcher, muzzle, best, g_hero.motion.rot.f[2], g_hero.motion.rot.f[1]);
         } break;

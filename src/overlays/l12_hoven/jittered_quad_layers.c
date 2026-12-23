@@ -14,8 +14,6 @@
 #define ARC_TEXTURE 14
 #define BARRIER_LAYERS 5
 
-extern long GetEffectTex_v(int) __asm__("func_001F4868");
-
 extern float electric_barrier_base_uvs[][2];
 extern QuadCorner electric_barrier_back_corners[];
 extern QuadCorner electric_barrier_front_corners[];
@@ -49,7 +47,7 @@ void draw_electric_barrier(Moby *moby) {
     copy_matrix_rotation(matrix, &moby->rot_row0);
     qcopy(&matrix[12], &moby->pos);
     matrix[15] = 1.0f;
-    texture = GetEffectTex_v(ARC_TEXTURE);
+    texture = GetEffectTex64(ARC_TEXTURE);
     quad[0].tex0 = quad[1].tex0 = texture;
     front_color = electric_barrier_color;
     back_color = electric_barrier_back_color;

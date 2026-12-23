@@ -112,7 +112,7 @@ void WaterSurfaceUpdate(Moby *moby) {
             }
             if (vars->moves != 0) {
                 ApproachWithVelocity(
-                    &moby->pos.z, &vars->z_velocity, vars->low_z, rilgar_pool_water_accel * g_frame_time_sq,
+                    &moby->pos.z, vars->low_z, &vars->z_velocity, rilgar_pool_water_accel * g_frame_time_sq,
                     rilgar_pool_water_accel * g_frame_time_sq, rilgar_pool_water_max_speed * g_frame_time);
                 synchronize_group_water_heights(moby);
             }
@@ -130,7 +130,7 @@ void WaterSurfaceUpdate(Moby *moby) {
             }
             if (vars->moves != 0) {
                 ApproachWithVelocity(
-                    &moby->pos.z, &vars->z_velocity, vars->high_z, rilgar_pool_water_accel * g_frame_time_sq,
+                    &moby->pos.z, vars->high_z, &vars->z_velocity, rilgar_pool_water_accel * g_frame_time_sq,
                     rilgar_pool_water_accel * g_frame_time_sq, rilgar_pool_water_max_speed * g_frame_time);
                 synchronize_group_water_heights(moby);
             }

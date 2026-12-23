@@ -1,6 +1,23 @@
 /* The HUD of a level: what each element shows and how it fades and slides (counters, the meters of air, Suck Cannon and
    Morph-o-Ray, health, bolts, ammo, the line of text), the weapon ring and the ring of Gadgebot commands, and the
-   start-up of a level with the stock of the vendor. The structs are in structs/hud.h. Starts at 0x00235960. */
+   start-up of a level with the stock of the vendor. The structs are in structs/hud.h. Starts at 0x00235960.
+
+   In this file, in order:
+     Pictures of the HUD in memory, and which mobys are in use: unpack_hud_banks
+     Where an element is: empty_hud
+     Counters: init_hud_counter_value_and_size
+     Meters of air and Morph-o-Ray: init_hud_bubbles
+     Short counter, and the line of text: init_hud_counter_short
+     Suck Cannon gauge: update_suck_cannon_hud_gauge
+     Weapon ring: init_quick_select
+     Ring of Gadgebot commands: init_gadgebot_selector
+     Health: init_health_hud
+     Bolts: init_bolt_hud
+     The "!" panel: update_notice_hud
+     Health of a vehicle, and ammo: draw_vehicle_health_hud
+     All elements, one frame: update_hud_animation_frame
+     Drawing pictures of the HUD: hud_frame
+     Start-up of a level, and the stock of the vendor: init_level_runtime_state */
 #include "common.h"
 #include "enums/item_id.h"
 #include "enums/text_id.h"
@@ -56,6 +73,8 @@ extern int hud_bank_1_packed_size __attribute__((section(".data")));
 extern int hud_bank_3_packed_size __attribute__((section(".data")));
 extern int hud_bank_4_packed_size __attribute__((section(".data")));
 extern int hud_bank_5_packed_size __attribute__((section(".data")));
+
+/* ---- Pictures of the HUD in memory, and which mobys are in use ---- */
 
 /* Unpacks HUD banks into the memory of the menus: banks 0 and 2 always, 3 in modes 0 and 2, and 4 in modes 1 and 2.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_hud_00234fd0.c, FUN_L00_00234fd0. */
@@ -167,6 +186,9 @@ void select_moby_context(int context) {
         l00_inactive_moby_array_start.memory_end = old_memory_end;
     }
 }
+
+/* ---- Where an element is ---- */
+
 extern HudElement hud_elements[];
 
 /* Empties all HUD elements at once: init_hud (src/game/ui/hud.c) for a level. */
@@ -242,6 +264,9 @@ void apply_hud_slide_offset(HudElement *e, int *x, int *y, int t, int d) {
     *x += dx;
     *y += dy;
 }
+
+/* ---- Counters ---- */
+
 /* The first number of a counter, at once, and its size: the icon with room for as many digits as max has, under it when
    the element is at the left or the right in the middle, else next to it. */
 void init_hud_counter_value_and_size(HudElement *e) {
@@ -427,6 +452,8 @@ void update_hud_counter_at_once(HudElement *e) {
     }
     update_hud_animation_frame(&e->anim);
 }
+
+/* ---- Meters of air and Morph-o-Ray ---- */
 
 /* A bubble in the meters of air and of the Morph-o-Ray: its place from the middle of the tube, and how it moves. */
 typedef struct HudBubble {
@@ -738,6 +765,9 @@ int draw_morphoray_hud_meter(HudElement *e) {
     }
     return e->w;
 }
+
+/* ---- Short counter, and the line of text ---- */
+
 /* init_hud_counter_32x32 that stays for only 10 ticks and 30 frames. */
 void init_hud_counter_short(HudElement *e) {
     e->timer = scale_ticks(10) + 30;
@@ -870,6 +900,9 @@ int draw_text_hud(HudElement *e) {
     }
     return e->w;
 }
+
+/* ---- Suck Cannon gauge ---- */
+
 extern unsigned char gGoldSuckCannon NOT_SDA;
 
 /* update function of the Suck Cannon gauge: Hud_UpdateCounter with room for 5, or 10 for the gold one. It stays up
@@ -948,6 +981,9 @@ int draw_suck_cannon_hud_gauge(HudElement *e) {
                             128);
     return e->w;
 }
+
+/* ---- Weapon ring ---- */
+
 /* Both rings use these. */
 extern int quick_select_slot_count MACRO_ADDR;
 extern HudRingSlot **hud_selector_slot_tables MACRO_ADDR; /* one table for each page */
@@ -1310,6 +1346,9 @@ int draw_quick_select(HudElement *e) {
     }
     return e->w;
 }
+
+/* ---- Ring of Gadgebot commands ---- */
+
 /* Really HudRingSlot *[1]. KEPT: only as a short is its address taken through $gp. */
 extern HudRingSlot *gadgebot_selector_slot_tables SDATA(gadgebot_selector_slot_tables);
 
@@ -1527,6 +1566,9 @@ int draw_gadgebot_selector(HudElement *e) {
     }
     return e->w;
 }
+
+/* ---- Health ---- */
+
 /* HudElement.data of the health element: the bubbles turn, and the light on them comes and goes. */
 typedef struct {
     short frame; /* 0 to 59; the picture is half of it */
@@ -1751,6 +1793,9 @@ int draw_health_hud(HudElement *e) {
     }
     return e->w;
 }
+
+/* ---- Bolts ---- */
+
 /* HudElement.data of the bolt counter. */
 typedef struct {
     short frame; /* 0 to 59; the picture is half of it */
@@ -1862,8 +1907,8 @@ int draw_bolt_hud(HudElement *e) {
     color = FastTweenColor(bolt_text_color_clear, bolt_text_color_opaque, text_open);
     shadow = FastTweenColor(0, 0x80000000, text_open);
     sprintf(text, bolt_count_format, gBolts);
-    font_print_right(x + bolt_count_text_x + 1, y + bolt_count_text_y + 1, shadow, text, -1);
-    font_print_right(x + bolt_count_text_x, y + bolt_count_text_y, color, text, -1);
+    font_print_right(x + bolt_count_text_x + 1, y + bolt_count_text_y + 1, (int)shadow, text, -1);
+    font_print_right(x + bolt_count_text_x, y + bolt_count_text_y, (int)color, text, -1);
 
     if (g_game_language != 3)
         apostrophe = g_game_language != 5;
@@ -1873,12 +1918,15 @@ int draw_bolt_hud(HudElement *e) {
     for (i = 3; i < digits; i += 3) {
         separator_x = x + dx;
         separator_y = y + dy;
-        font_print_right(separator_x - bolt_count_digit_width * i + 2, separator_y + 2, shadow, text, -1);
-        font_print_right(separator_x - bolt_count_digit_width * i, separator_y, color, text, -1);
+        font_print_right(separator_x - bolt_count_digit_width * i + 2, separator_y + 2, (int)shadow, text, -1);
+        font_print_right(separator_x - bolt_count_digit_width * i, separator_y, (int)color, text, -1);
     }
     return e->w;
 }
 LINKER_REMNANT("asm/overlays", func_L00_0023AB88);
+
+/* ---- The "!" panel ---- */
+
 /* update function of the "!" panel: fades the panel and then its text in while the Metal Detector is near something
    hidden (Hero.metal_detector_near), and out when not. */
 void update_notice_hud(HudElement *e) {
@@ -1973,6 +2021,9 @@ int draw_notice_hud(HudElement *e) {
     print_text_with_texture_3(text_x, text_y, color, text, -1);
     return e->w;
 }
+
+/* ---- Health of a vehicle, and ammo ---- */
+
 extern short g_hero_vehicle_triangle_cooldown NOT_SDA;
 
 extern void draw_cropped_hud_sprite(int, int, int, int, int, int);
@@ -2013,7 +2064,6 @@ extern int ammo_hud_zero_text_color_blend_start SDATA(ammo_hud_zero_text_color_b
 extern int ammo_hud_zero_text_color_blend_end SDATA(ammo_hud_zero_text_color_blend_end);
 extern int ammo_hud_text_right_x_offset SDATA(ammo_hud_text_right_x_offset);
 extern int ammo_hud_text_y_offset SDATA(ammo_hud_text_y_offset);
-
 
 /* draw function of the ammo element: a panel that opens with its fade, the icon of the weapon, and "shown/max", in
    another colour when there is none left. */
@@ -2063,11 +2113,13 @@ int draw_weapon_ammo_hud(HudElement *e) {
     else
         color = FastTweenColor(ammo_hud_zero_text_color_blend_start, ammo_hud_zero_text_color_blend_end, text_open);
     shadow = FastTweenColor(0, 0x80000000, text_open);
-    font_print_right(x + ammo_hud_text_right_x_offset + w + 1, y + ammo_hud_text_y_offset + 1, shadow, text, -1);
-    font_print_right(x + ammo_hud_text_right_x_offset + w, y + ammo_hud_text_y_offset, color, text, -1);
+    font_print_right(x + ammo_hud_text_right_x_offset + w + 1, y + ammo_hud_text_y_offset + 1, (int)shadow, text, -1);
+    font_print_right(x + ammo_hud_text_right_x_offset + w, y + ammo_hud_text_y_offset, (int)color, text, -1);
     return e->w;
 }
 LINKER_REMNANT("asm/overlays", func_L00_0023B430);
+
+/* ---- All elements, one frame ---- */
 
 extern HudIcon *hud_icons_lvl;
 
@@ -2163,6 +2215,7 @@ extern int weapon_hud_suspended SDATA(weapon_hud_suspended);
 extern struct {
     int item;
     int element;
+    /* KEPT: as another type here. */
 } weapon_hud_item_v __asm__("D_L00_0015FA44") MACRO_ADDR;
 extern void update_weapon_ammo_hud(HudElement *);
 
@@ -2218,6 +2271,8 @@ void reset_hud_and_suspend_weapon_updates(void) {
     weapon_hud_item = 0;
 }
 
+/* ---- Drawing pictures of the HUD ---- */
+
 /* Draws picture id of an element at x, y. flags: 1 x, y is the middle, 2 half as big around the middle, 4 twice. */
 void hud_frame(HudElement *e, int id, int x, int y, int flags, int alpha) {
     if (id >= 0) {
@@ -2270,7 +2325,7 @@ void draw_cropped_hud_sprite(int tex, int x, int y, int w, int h, int alpha) {
     p = (long *)dma_packet_cursor;
     p[0] = GIF_REGLIST_END(7);
     p[1] = GS_REGS_SPRITE;
-    p[2] = GetFrameTex(tex);
+    p[2] = (long)GetFrameTex(tex);
     hud = &hud_state_lvl;
     p[3] = GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     p[4] = GS_GREY_WITH_ALPHA(alpha);
@@ -2300,7 +2355,7 @@ void draw_rotated_hud_sprite(int id, int x, int y, int draw_width, int draw_heig
     packet_words = (u64 *)dma_packet_cursor;
     packet_words[0] = GIF_REGLIST_END(11);
     packet_words[1] = GS_REGS_QUAD;
-    packet_words[2] = GetFrameTex(id);
+    packet_words[2] = (long)GetFrameTex(id);
     packet_words[3] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     packet_words[4] = GS_GREY_WITH_ALPHA(alpha);
     packet_words[5] = ww * 16;
@@ -2342,6 +2397,9 @@ void update_weapon_ammo_hud(HudElement *e) {
     }
 }
 LINKER_REMNANT("asm/overlays", func_L00_0023D838);
+
+/* ---- Start-up of a level, and the stock of the vendor ---- */
+
 extern int g_gs_texture_allocation_base MACRO_ADDR;
 extern int g_gs_texture_allocation_start MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;

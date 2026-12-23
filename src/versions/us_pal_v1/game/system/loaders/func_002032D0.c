@@ -17,7 +17,7 @@ void LoadHudBanks(void) {
     char *file_name;
     LevelMemory *buffers;
 
-    archive = level_root_src;
+    archive = (CommonArchive *)level_root;
     size = hud_bank_sizes;
     packed_size = &archive->hud_banks[0].size;
     for (bank = 0; bank < 5; bank++) {

@@ -91,7 +91,7 @@ int pick_idle_fidget(int *index) {
             qcopy(body_p, &g_hero.motion.body_center);
             qcopy(sky_p, body_p);
             sky.f[2] += 8.0f;
-            if (coll_line(body_p, sky_p, COLL_NO_SHAPES, (int)g_hero.moby, 0))
+            if (coll_line(body_p, sky_p, COLL_NO_SHAPES, g_hero.moby, 0))
                 continue;
         }
         if (i == FIDGET_HURT) {
@@ -129,8 +129,6 @@ int pick_idle_fidget(int *index) {
     return 0;
 }
 
-extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
-
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_s SDATA(g_frame_time); /* KEPT: read through the gp here */
 extern int hero_run_step_start_frames_1 MACRO_ADDR;
@@ -148,6 +146,7 @@ void update_hero_locomotion_state(void){
 
 extern unsigned char gHaveHeliPack NOT_SDA;
 
+/* KEPT: other argument types. */
 extern int HeroEnterMoveState_b(int, int) __asm__("func_L00_00222B80");
 
 /* Cross while crouched. With R1 or R2 still held and the stick just pushed: the high jump. Else what the pack on the

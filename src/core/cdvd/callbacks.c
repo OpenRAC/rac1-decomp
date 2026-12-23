@@ -67,12 +67,9 @@ void *sce_cd_callback(void *func) {
     return old;
 }
 
-/*
- * The globals below are read and written as `volatile`, through
- * `__asm__` aliases (the file's plain `extern int` declarations
- * stay as they are): the handler runs in an interrupt.
- */
-extern volatile int cd_callback_num_v __asm__("D_00131414");
+/* The handler runs in an interrupt, so it reads and writes these as `volatile`. KEPT: the _v names, as the rest of the
+   file has the same variables without it. */
+extern volatile int cd_callback_num;
 extern volatile int native_cd_last_command_state;
 extern volatile int cd_callback_thread_id_v __asm__("D_001313D4");
 extern volatile int cd_callback_sema_v __asm__("D_001313E0");
@@ -83,10 +80,10 @@ extern void *volatile cd_user_callback_v __asm__("D_00159840");
 /* _sceCd_cd_callback: ends the N command whose number is in *RESULT; cd_read_end_callback calls it. Lets the next
    command in and, when the game has set a callback, wakes the thread that runs it. */
 void cd_ncmd_callback(int *result) {
-    cd_callback_num_v = *result;
-    native_cd_last_command_state = cd_callback_num_v;
-    if (cd_callback_num_v == 11) {
-        cd_callback_num_v = 0;
+    cd_callback_num = *result;
+    native_cd_last_command_state = cd_callback_num;
+    if (cd_callback_num == 11) {
+        cd_callback_num = 0;
         cd_read_pending_v = 0;
         return;
     }
@@ -96,15 +93,13 @@ void cd_ncmd_callback(int *result) {
     } else {
         cd_read_pending_v = 0;
     }
-    cd_callback_num_v = 0;
+    cd_callback_num = 0;
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_00120A78);
 
 /* The block that the IOP fills at the end of a read: two short pieces of the data and where they go. It is read
    through its uncached address. */
-extern int cd_callback_num;
-
 
 /* Called at the end of a sceCdRead (an N command): copies the pieces at the start and the end of the data that are not
    64-byte aligned, which the IOP sent apart, into place. Then ends the command as cd_ncmd_callback does. */
@@ -129,11 +124,10 @@ void cd_read_end_callback(int result) {
 
 extern int cd_callback_sema;
 
-extern volatile s32 cd_callback_sema_r[] __asm__("D_001313E0");
+/* KEPT: as another type here. */
 extern s32 cd_ncmd_sema_r[] __asm__("D_001313E8");
 extern s32 cd_scmd_sema_r[] __asm__("D_001313EC");
 extern volatile s32 cd_read_pending_r[] __asm__("D_001313F0");
-extern s32 create_semaphore_r(SemaParam *) __asm__("func_00118C70");
 
 /* cmd_sem_init: unless both command semaphores already exist, create them
    (count 1, max 1) and the completion semaphore (count 0) through
@@ -151,15 +145,15 @@ void cd_sema_init(void) {
     /* Both results use the same record; storing the first handle inside
        the second call's argument puts the store in that jal's delay slot,
        as retail has it. */
-    cd_scmd_sema_r[0] = create_semaphore_r((cd_ncmd_sema_r[0] = create_semaphore_r(&sema)) ? &sema : &sema);
+    cd_scmd_sema_r[0] = create_semaphore((cd_ncmd_sema_r[0] = create_semaphore(&sema)) ? &sema : &sema);
     sema.init_count = 0;
-    cd_callback_sema_r[0] = create_semaphore_r(&sema);
+    *(volatile s32 *)&cd_callback_sema = create_semaphore(&sema);
     cd_read_pending_r[0] = 0;
 }
 
 extern int cd_callback_thread_id;
 /* DeleteSema returns an int here. */
-extern int delete_semaphore_i(int) __asm__("func_00118C80");
+extern int delete_semaphore_result(int) __asm__("func_00118C80");
 
 extern void sceSifRemoveCmdHandler(int);
 
@@ -173,13 +167,13 @@ void cdvd_exit(void) {
     int di;
     if (cd_callback_thread_id != 0) {
         do {
-            cd_callback_num_v = -1;
+            cd_callback_num = -1;
         } while (0);
         signal_semaphore(cd_callback_sema);
     }
-    delete_semaphore_i(cd_ncmd_sema);
-    delete_semaphore_i(cd_scmd_sema);
-    delete_semaphore_i(cd_callback_sema);
+    delete_semaphore_result(cd_ncmd_sema);
+    delete_semaphore_result(cd_scmd_sema);
+    delete_semaphore_result(cd_callback_sema);
     di = disable_interrupts();
     sceSifRemoveCmdHandler(CDVD_CMD_POWER_OFF);
     if (di != 0) {
@@ -288,7 +282,7 @@ int cd_ncmd_disk_ready(void) {
     if (cd_ncmd_prechk(CDVD_CHECK_DISK_READY) == 0) {
         return 0;
     }
-    if (sif_call_rpc(cd_ncmd_client, CDVD_N_DISK_READY, 0, 0, 0, &cd_ncmd_recv_buffer, 4, 0, 0) < 0) {
+    if (sif_call_rpc(cd_ncmd_client, CDVD_N_DISK_READY, 0, 0, 0, (int)&cd_ncmd_recv_buffer, 4, 0, 0) < 0) {
         signal_semaphore(cd_ncmd_sema);
         return 0;
     }
@@ -386,7 +380,6 @@ extern s32 cd_disk_ready_rpc_bound[];
 extern int cd_read_mode_flags;
 extern int cd_poweroff_installing;
 extern int cd_poweroff_installed;
-extern int cd_callback_sema;
 
 extern char cd_init_rpc_client[];
 extern int cd_init_mode_request[];
@@ -443,7 +436,7 @@ int sce_cd_init(int mode) {
             cd_init_mode_request[0] = mode;
             cd_init_rpc_bind_state = 0;
             sceSifWriteBackDCache(cd_init_mode_request, 4);
-            if (sif_call_rpc(cd_init_rpc_client, 0, 0, cd_init_mode_request, 4, rd, 0x10, 0, 0) < 0) {
+            if (sif_call_rpc(cd_init_rpc_client, 0, 0, (int)cd_init_mode_request, 4, (int)rd, 0x10, 0, 0) < 0) {
                 *(volatile int *)&cd_poweroff_installing = 0;
                 return 0;
             }
@@ -499,17 +492,18 @@ struct sceSifClientData {
     void *para; /* 0x20 */
     void *serve; /* 0x24: server bound by sceSifBindRpc; 0 until bound */
 };
+/* KEPT: as another type here. */
 extern s32 cd_debug_r[] __asm__("D_001313D0");
 extern volatile s32 cd_scmd_sema_r2[] __asm__("D_001313EC");
 extern s32 cd_disk_ready_rpc_bound[];
 extern struct sceSifClientData cd_disk_ready_rpc_client;
 extern s32 cd_disk_ready_send_buffer[];
+/* KEPT: as another type here. */
 extern u8 cd_scmd_result_r[] __asm__("D_001325C0");
 extern u8 cd_disk_ready_entry_message[];
 extern u8 cd_disk_ready_bind_error_message[];
 extern u8 cd_disk_ready_completion_message[];
 
-extern void cd_sema_init_r() __asm__("func_00120B28");
 extern s32 sce_cd_sync_s();
 extern s32 sceSifBindRpc();
 extern void sceSifInitRpc();
@@ -527,7 +521,7 @@ s32 sce_cd_disk_ready(s32 mode) {
     if (cd_debug_r[0] > 0) {
         scePrintf(cd_disk_ready_entry_message);
     }
-    cd_sema_init_r();
+    cd_sema_init();
     if (cd_scmd_sema_r2[0] != poll_semaphore(cd_scmd_sema_r2[0])) {
         return CDVD_NOT_READY;
     }
@@ -559,7 +553,8 @@ s32 sce_cd_disk_ready(s32 mode) {
     }
     cd_disk_ready_send_buffer[0] = mode;
     sceSifWriteBackDCache(cd_disk_ready_send_buffer, 4);
-    if (sif_call_rpc(&cd_disk_ready_rpc_client, 0, 0, cd_disk_ready_send_buffer, 4, cd_scmd_result_r, 4, 0, 0) < 0) {
+    if (sif_call_rpc(&cd_disk_ready_rpc_client, 0, 0, (int)cd_disk_ready_send_buffer, 4, (int)cd_scmd_result_r, 4, 0,
+                     0) < 0) {
         signal_semaphore(cd_scmd_sema_r2[0]);
         if (mode == 8) {
             return -1;
@@ -588,7 +583,7 @@ int sce_cd_mmode(int media) {
     }
     cd_media_mode_request = media;
     sceSifWriteBackDCache(p, 4);
-    if (sif_call_rpc(cd_scmd_client, CDVD_S_MEDIA_MODE, 0, p, 4, &cd_scmd_result, 4, 0, 0) < 0) {
+    if (sif_call_rpc(cd_scmd_client, CDVD_S_MEDIA_MODE, 0, (int)p, 4, (int)&cd_scmd_result, 4, 0, 0) < 0) {
         signal_semaphore(cd_scmd_sema);
         return 0;
     }

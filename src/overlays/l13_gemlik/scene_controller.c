@@ -453,7 +453,6 @@ void tracked_group_watcher_update(Moby *moby) {
 
 /* ---- Hit proxy ---- */
 
-
 /* pvars */
 typedef struct HitProxyVars {
     MobyBlocks blocks; /* 0x00 */
@@ -681,7 +680,7 @@ void poison_vessel_fragment_update(Moby *moby) {
     if (FastDecTimer(&vars->timer) != 0) {
         DeleteMoby(moby);
     } else if (moby->command == FRAGMENT_LEAVES_TRAIL) {
-        if (coll_line(&old_pos, &moby->pos, COLL_NO_SHAPES, (int)g_hero.moby, 0)) {
+        if (coll_line(&old_pos, &moby->pos, COLL_NO_SHAPES, g_hero.moby, 0)) {
             spawn_ground_puff_near_moby(moby);
             DeleteMoby(moby);
         }
@@ -702,12 +701,6 @@ typedef struct BlargShipVars {
     MobyTargetInfo info; /* 0x20 */
     ColorFade color; /* 0x60 */
 } BlargShipVars;
-
-/* The same functions with their arguments in another order: the order in which GCC 2.95 loads them depends on it. */
-extern void *SpawnBreakFragment_v(Moby *moby, int piece, float *pos, void *rot, int life, int flags, float *velocity,
-                                  float *spin, float gravity, float *unk) __asm__("func_L00_00265050");
-extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
-                              float, int, int, int, int) __asm__("func_L00_0025F4A8");
 
 extern int level_moby_killed[][64] NOT_SDA; /* a bit for each save id, for each level */
 extern int gemlik_moby_killed[];
@@ -761,7 +754,7 @@ void blarg_ship_1805_update(Moby *moby) {
                     }
                 }
             }
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             spawn_proximity_gated_bolts(moby);
             level_moby_killed[g_current_level_index][(s16)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
             gemlik_moby_killed[(s16)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
@@ -771,12 +764,11 @@ void blarg_ship_1805_update(Moby *moby) {
                     add_random_offset_to_vector_xyz(place, 1.5f);
                     place[2] += 1.7f;
                     FastVecAdd(place, place, &moby->pos);
-                    SpawnBreakFragment_v(moby, piece, place, &moby->rot, 0, 0, gemlik_zero_vec, gemlik_zero_vec, 0.0f,
-                                         gemlik_zero_vec);
+                    SpawnBreakFragment(moby, piece, place, &moby->rot, 0, 0, 0.0f, gemlik_zero_vec, gemlik_zero_vec,
+                                       gemlik_zero_vec);
                 }
             }
-            spawn_explosion_v(moby, &moby->pos, 0, 0.0f, 0.0f, 10, 3, 16, 6.0f, 3.0f, 9.0f, 0, 1.1f, 15.0f, 1, 3, -1,
-                              0);
+            spawn_explosion(moby, &moby->pos, 0, 0.0f, 0.0f, 10, 3, 16, 6.0f, 3.0f, 9.0f, 1.1f, 0, 15.0f, 1, 3, -1, 0);
             DeleteMoby(moby);
             break;
         }

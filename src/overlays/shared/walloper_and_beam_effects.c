@@ -3,7 +3,15 @@
 
    The Tesla Claw itself is in visibomb_and_pyrocitor.c, the chickens in
    morphoray_chicken_and_drones.c, and the update of the Doom Bots in trespasser_and_throwing_gloves.c. All beams are
-   lists of points that light_ribbon.inc draws. docs/game/weapons.md tells it all together. Starts at 0x002BA7C8. */
+   lists of points that light_ribbon.inc draws. docs/game/weapons.md tells it all together. Starts at 0x002BA7C8.
+
+   In this file, in order:
+     Beam of the Tesla Claw: update_tesla_beam
+     A flame on another moby: spawn_trailing_flame
+     Walloper: walloper_update
+     Morph-o-Ray: select_morphoray_target_and_adjust_aim
+     Beam of the Morph-o-Ray: reset_morphoray_beam
+     Doom Bots: the way they go: probe_moby_raised_sphere_collision */
 #include "common.h"
 #include "enums/hero_anim.h"
 #include "enums/hud_icon.h"
@@ -80,8 +88,6 @@ extern int g_current_level_index MACRO_ADDR;
 extern char veldin1_zero_vec[] MACRO_ADDR;
 
 extern int truncate_float_to_s32(float);
-extern void spawn_flare_particle_v(void *, int, int, int, int, void *, float, float,
-                                   float) __asm__("func_L00_00272F00");
 
 #define HIT_MOBY ((Moby *)coll_hit_result.moby)
 
@@ -318,7 +324,7 @@ void update_tesla_beam(Moby *m) {
     hit.source_class = m->oclass;
     vars->point_count = 20;
     player = &g_hero;
-    coll_sphere_mobys(0.3f, vars, COLL_BOTH_SIDES, player->moby, &hit);
+    coll_sphere_mobys(vars, 0.3f, COLL_BOTH_SIDES, player->moby, &hit);
     FastVecSub(&direction, &vars->end, vars);
     vec_scale_to_length(&direction, &direction, 1.0f);
     /* It starts 10 degrees up, and bends down to the target. */
@@ -1145,7 +1151,6 @@ typedef struct SkillPoints {
     u8 done[32];
 } SkillPoints;
 
-
 #define METER_FULL 10000
 #define SKILL_POINT_CHICKEN_TANK 8 /* turn an Extermitank of Rilgar into a chicken */
 
@@ -1424,13 +1429,13 @@ extern Vec4A morphoray_ring_vertices[RAY_NODES][RING_POINTS];
 extern void draw_morphoray_beam(Moby *);
 
 /* A spark at the end of one of the rails, half of the time: in its colour, and a smaller white one on top. */
-#define RAIL_SPARK(rail, color)                                                                                     \
-    if (random_integer_below(2) == 0) {                                                                             \
-        qcopy(&tmp, &(rail)[RAY_NODES - 1]);                                                                        \
-        spawn_flare_particle_v(&tmp, scale_ticks(30), color, 0, sign, veldin1_zero_vec, size * 0.1f, size, 0.003f); \
-        sign = -sign;                                                                                               \
-        spawn_flare_particle_v(&tmp, scale_ticks(30), 0x7F7F7F7F, 1, sign, veldin1_zero_vec, size * 0.07f,          \
-                               size * 0.7f, 0.003f);                                                                \
+#define RAIL_SPARK(rail, color)                                                                                       \
+    if (random_integer_below(2) == 0) {                                                                               \
+        qcopy(&tmp, &(rail)[RAY_NODES - 1]);                                                                          \
+        spawn_flare_particle(&tmp, scale_ticks(30), size * 0.1f, size, color, 0, sign, veldin1_zero_vec, 0.003f);     \
+        sign = -sign;                                                                                                 \
+        spawn_flare_particle(&tmp, scale_ticks(30), size * 0.07f, size * 0.7f, 0x7F7F7F7F, 1, sign, veldin1_zero_vec, \
+                             0.003f);                                                                                 \
     }
 
 /* A frame of the beam of the Morph-o-Ray. Its nodes lag behind, the more the further they are from the weapon, and bend
@@ -1668,7 +1673,7 @@ extern int morphoray_rail_b_color SDATA(morphoray_rail_b_color);
 extern float morphoray_rail_scroll SDATA(morphoray_rail_scroll);
 extern float morphoray_rail_scroll_speed SDATA(morphoray_rail_scroll_speed);
 extern VecQuad morphoray_previous_ring_vertices[][RING_POINTS]; /* KEPT: morphoray_ring_vertices[-1] */
-void draw_morphoray_rail_v(void *, int, int, int, float, float, float, int) __asm__("func_L00_002BF380");
+extern void draw_morphoray_rail(Vec4 *, int, int, float, float, float, int, int);
 void draw_morphoray_pulses(void *);
 void draw_morphoray_glow(Moby *);
 
@@ -1690,12 +1695,12 @@ void draw_morphoray_beam(Moby *m) {
     morphoray_rail_scroll = morphoray_rail_scroll - morphoray_rail_scroll_speed * frame_scale;
     if (morphoray_rail_scroll <= -8.0f)
         morphoray_rail_scroll += 8.0f;
-    draw_morphoray_rail_v(morphoray_rail_a_points, morphoray_rail_outer_alpha, morphoray_rail_inner_alpha, RAY_NODES,
-                          morphoray_rail_outer_half_width, morphoray_rail_inner_half_width,
-                          morphoray_rail_inner_overlap, morphoray_rail_a_color);
-    draw_morphoray_rail_v(morphoray_rail_b_points, morphoray_rail_outer_alpha, morphoray_rail_inner_alpha, RAY_NODES,
-                          morphoray_rail_outer_half_width, morphoray_rail_inner_half_width,
-                          morphoray_rail_inner_overlap, morphoray_rail_b_color);
+    draw_morphoray_rail(morphoray_rail_a_points, morphoray_rail_outer_alpha, morphoray_rail_inner_alpha,
+                        morphoray_rail_outer_half_width, morphoray_rail_inner_half_width, morphoray_rail_inner_overlap,
+                        RAY_NODES, morphoray_rail_a_color);
+    draw_morphoray_rail(morphoray_rail_b_points, morphoray_rail_outer_alpha, morphoray_rail_inner_alpha,
+                        morphoray_rail_outer_half_width, morphoray_rail_inner_half_width, morphoray_rail_inner_overlap,
+                        RAY_NODES, morphoray_rail_b_color);
     draw_morphoray_pulses(m);
     draw_morphoray_glow(m);
     gold = gGoldMorphORay;
@@ -1915,7 +1920,7 @@ int probe_moby_raised_sphere_collision(Moby *m, int flags, Vec4 *pos) {
     }
     up = scale * 0.2f;
     center.z = center.z + up;
-    hit = coll_sphere(scale * 0.1999f, &center, flags, m);
+    hit = coll_sphere(&center, scale * 0.1999f, flags, m);
     if (hit != 0) {
         CollisionHit *result = &coll_hit_result;
         result->pushed.f[2] -= up;
@@ -2240,7 +2245,6 @@ void accumulate_local_vector_steps(void *from, void *to, int count) {
     }
 }
 
-
 /* Starts a hop to `goal`. The further away and the less high the goal, the faster it goes, up to max_speed; it goes up
    by at most 7 metres per second. When it would have to go up faster than that, it goes faster over the ground instead,
    by the same factor, and then also faster than max_speed.
@@ -2266,6 +2270,7 @@ void initialize_moby_hop_trajectory(Moby *m, MobyHop *hop, void *goal) {
     hop->speed = hop->speed * (rise / hop->rise_speed);
 }
 
+/* KEPT: called with 8 arguments here. */
 extern void accumulate_local_vector_steps_v(void *, void *, int, int, int, int, float,
                                             int) __asm__("func_L00_002C0B18");
 

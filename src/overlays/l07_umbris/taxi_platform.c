@@ -1,7 +1,25 @@
 /* The taxi platforms, scenes, projectiles, water and enemies of Umbris (level 7), with the attacks and the bridges of
    the fight against the Snagglebeast, whose own code is in snagglebeast.c. docs/game/umbris.md describes them.
    Starts at 0x002CE470 (was vendor_002CE470.c).
-   KEPT marks a form that looks odd but stays, because the plain one compiles to other code than the retail game. */
+   KEPT marks a form that looks odd but stays, because the plain one compiles to other code than the retail game.
+
+   In this file, in order:
+     Taxi platforms: taxi_platform_update
+     Scenes: umbris_scene_progression_update
+     Small helpers: InitEnvMappedMoby
+     Mine group: mine_group_update
+     Shots of the machine-gun turret: spawn_machinegun_turret_projectile
+     Bombs of the Bombomatic: spawn_bombomatic_projectile
+     Water: WaterPlateUpdate
+     Sliding doors: sliding_door_wing_update
+     Ocean: ocean_umbris_update
+     Bombomatic: bombomatic_update
+     Shock wave: spawn_shock_wave
+     Glow balls of the Snagglebeast: spawn_glow_ball
+     Sharkigator: start_sharkigator_death_knockback
+     Bridges over the pits: bridge_plate_update
+     Falling boards: falling_board_update
+     Attacks of the Snagglebeast: configure_timed_point_light */
 #include "common.h"
 #include "structs/hit_message.h"
 #include "structs/records.h"
@@ -201,7 +219,7 @@ void taxi_platform_update(Moby *moby) {
                 float part, whole;
                 Vec4A *from;
                 if (!voice_is_playing(moby, vars->voice)) {
-                    vars->voice = Moby_PlaySound(TAXI_SOUND, VOICE_LOOPS, (int)moby);
+                    vars->voice = Moby_PlaySound(TAXI_SOUND, VOICE_LOOPS, moby);
                 }
                 /* it needs a second to get to its full speed */
                 vars->speed += vars->max_speed * g_frame_time;
@@ -356,7 +374,7 @@ void mission_gated_taxi_platform_update(Moby *moby) {
                 float part, whole;
                 Vec4A *from;
                 if (!voice_is_playing(moby, vars->voice)) {
-                    vars->voice = Moby_PlaySound(TAXI_SOUND, VOICE_LOOPS, (int)moby);
+                    vars->voice = Moby_PlaySound(TAXI_SOUND, VOICE_LOOPS, moby);
                 }
                 /* it needs a second to get to its full speed */
                 vars->speed += vars->max_speed * g_frame_time;
@@ -780,7 +798,7 @@ void mine_group_update(Moby *moby) {
                     qcopy(&mine_vars->home, &place);
                     mine_vars->path_point = point;
                     mine_vars->next_path_point = point + 1;
-                    if (get_next_moby_in_group(&mine, mine, 1, 0)) {
+                    if (get_next_moby_in_group(&mine, (void *)mine, 1, 0)) {
                         int count = vars->mine_count;
                         if (placed < count - 1) {
                             STUB_printf(mine_group_too_few_mines_message, placed + 1, vars->mines, count);
@@ -824,7 +842,7 @@ void mine_group_update(Moby *moby) {
                             reset_moby_from_class_defaults(mine);
                     }
                 }
-                get_next_moby_in_group(&mine, mine, 1, 0);
+                get_next_moby_in_group(&mine, (void *)mine, 1, 0);
             }
             break;
         }
@@ -843,7 +861,6 @@ typedef struct TurretShotVars {
     Moby *turret; /* 0x50 it goes through this moby */
     s32 shot_kind; /* 0x54 as in the turret, TURRET_SHOT_PASSES_LEVEL or another */
 } TurretShotVars;
-
 
 #define TURRET_SHOT_PASSES_LEVEL 0 /* it goes through the level and only hits mobys */
 /* Fires a shot from a place, with a velocity per frame. */
@@ -1001,7 +1018,7 @@ void bombomatic_bomb_update(Moby *moby) {
     vars->velocity.f[2] -= g_frame_time_sq * 9.8f;
     moby->rot.y = FastAddRots(moby->rot.y, vars->spin_y);
     moby->rot.z = FastAddRots(moby->rot.z, vars->spin_z);
-    if (coll_line(&old_pos, pos, 0, vars->bombomatic, 0) != 0 || coll_sphere(0.5f, pos, 0, vars->bombomatic) != 0) {
+    if (coll_line(&old_pos, pos, 0, vars->bombomatic, 0) != 0 || coll_sphere(pos, 0.5f, 0, vars->bombomatic) != 0) {
         if (umbris_coll_hit_moby == 0 ||
             (umbris_coll_hit_moby->oclass != CLASS_881 && umbris_coll_hit_moby->oclass != MOBY_CLASS_BOMB_882)) {
             if (moby->visible != 0 || vec_distance_xy(pos, hero_pos) < 5.0f) {
@@ -1662,7 +1679,7 @@ void bombomatic_update(Moby *moby) {
 not_hurt:
     moby->hit_slot = MOBY_NO_HIT;
     StepColorFade(moby, &vars->color_fade);
-    FindNearestTargetMoby(moby, &target, BOMBOMATIC_RANGE);
+    FindNearestTargetMoby(moby, BOMBOMATIC_RANGE, &target);
     switch (moby->state) {
         case BOMBOMATIC_STARTS: {
             int wait = scale_ticks(vars->first_wait);
@@ -1977,7 +1994,7 @@ void *spawn_glow_ball(void *pos, void *velocity, int thrower) {
         ball->alpha = 48;
         ball->flags |= MOBY_BLENDS_ADD;
         moby_build_matrix(ball);
-        spawn_glow_on_moby_particle(ball, 0x800040FF, 128, -1, 500000.0f);
+        spawn_glow_on_moby_particle(500000.0f, ball, 0x800040FF, 128, -1);
     }
     return ball;
 }
@@ -2002,7 +2019,7 @@ void glow_ball_update(Moby *moby) {
         spawn_animated_glow_on_joint_particle(moby, 0, 400000.0f, 5.0f);
     }
     if (coll_line(&old_pos, &moby->pos, 0, vars->thrower, 0) != 0 ||
-        coll_sphere(0.1f, &moby->pos, 0, vars->thrower) != 0) {
+        coll_sphere(&moby->pos, 0.1f, 0, vars->thrower) != 0) {
         Moby *target = umbris_coll_hit_moby;
         if (target == 0 || (target->oclass != CLASS_1045 && target->oclass != GLOW_BALL_CLASS &&
                             target->oclass != MOBY_CLASS_SNAGGLEBEAST)) {
@@ -2333,7 +2350,7 @@ void select_sharkigator_navigation_heading(Moby *moby, SharkigatorVars *vars) {
         *(s32 *)&probe.z = 0;
         FastVecAdd(&probe, &probe, &moby->pos);
         if (point_in_path_xy(&probe, vars->bounds->points, vars->bounds->count) &&
-            !coll_line(&moby->pos, &probe, COLL_SOLID, moby, 0) && !coll_sphere(1.5f, &probe, COLL_SOLID, moby))
+            !coll_line(&moby->pos, &probe, COLL_SOLID, moby, 0) && !coll_sphere(&probe, 1.5f, COLL_SOLID, moby))
             return;
         step = absolute_float(vars->search_step);
         angle = moby->rot.z;
@@ -2344,7 +2361,7 @@ void select_sharkigator_navigation_heading(Moby *moby, SharkigatorVars *vars) {
             *(s32 *)&probe.z = 0;
             FastVecAdd(&probe, &probe, &moby->pos);
             if (point_in_path_xy(&probe, vars->bounds->points, vars->bounds->count) &&
-                !coll_line(&moby->pos, &probe, COLL_SOLID, moby, 0) && !coll_sphere(1.5f, &probe, COLL_SOLID, moby)) {
+                !coll_line(&moby->pos, &probe, COLL_SOLID, moby, 0) && !coll_sphere(&probe, 1.5f, COLL_SOLID, moby)) {
                 vars->heading = angle;
                 return;
             }
@@ -2362,7 +2379,7 @@ void advance_sharkigator_swim_movement(Moby *moby, SharkigatorVars *vars, float 
         vars->velocity.f[2] -= g_frame_time * 9.8f;
     }
     qcopy(&pos, &moby->pos);
-    ApproachWithVelocity(&pos.z, &vars->velocity.f[2], vars->swim_z, accel, damping, max_speed);
+    ApproachWithVelocity(&pos.z, vars->swim_z, &vars->velocity.f[2], accel, damping, max_speed);
     velocity = &vars->velocity;
     if (move_moby_with_collision_integer_radius(moby, velocity, 1.0f, 1024, 0.0f, 16)) {
         FastVecScale(velocity, velocity, 0.5f);
@@ -2392,9 +2409,6 @@ int update_sharkigator_horizontal_velocity_by_heading(Moby *moby, SharkigatorVar
     vars->velocity.f[1] = FastSin(moby->rot.z) * speed;
     return faces;
 }
-
-/* KEPT: coll_sphere_mobys with its arguments in another order, for the same code */
-extern int coll_sphere_mobys_v(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
 
 /* While its bite animation is between two frames, hits what its head touches. When that is the target, the
    Sharkigator itself bounces back, plays an animation and changes its state.
@@ -2427,7 +2441,7 @@ void handle_sharkigator_contact_attack(Moby *moby, SharkigatorVars *vars, int st
     push.z = 1.0f;
     make_hit_descriptor(&hit, moby, HIT_HURTS_HERO, damage, &push);
     moby_point_position(moby, 0, &head);
-    if (coll_sphere_mobys_v(&head, radius, COLL_NO_LEVEL | COLL_SKIPS_GROUND, moby, &hit) == 0) {
+    if (coll_sphere_mobys(&head, radius, COLL_NO_LEVEL | COLL_SKIPS_GROUND, moby, &hit) == 0) {
         return;
     }
     if (umbris_coll_hit_moby != target) {
@@ -2446,7 +2460,7 @@ void handle_sharkigator_contact_attack(Moby *moby, SharkigatorVars *vars, int st
 int test_sharkigator_target_sphere_collision(Moby *moby, Moby *target, float radius) {
     Vec4A head;
     moby_point_position(moby, 0, &head);
-    if (coll_sphere(radius, &head, COLL_NO_LEVEL | COLL_SKIPS_GROUND, moby) && umbris_coll_hit_moby == target) {
+    if (coll_sphere(&head, radius, COLL_NO_LEVEL | COLL_SKIPS_GROUND, moby) && umbris_coll_hit_moby == target) {
         return 1;
     }
     return 0;
@@ -2466,7 +2480,7 @@ int test_other_group_moby_state_range(Moby *moby, int first_state, int last_stat
                         }
                     }
                 }
-                if (get_next_moby_in_group(&other, other, 0, 0))
+                if (get_next_moby_in_group(&other, (void *)other, 0, 0))
                     break;
             } while (other);
         }
@@ -2493,10 +2507,6 @@ typedef struct WaterChangeTable {
 #define WATER_TABLE(symbol) ((WaterChangeTable *)&(symbol))->to
 #define NO_CHANGE 255
 
-/* KEPT: MobySpringTurn and handle_sharkigator_contact_attack with their arguments in another order, for the same
-   code */
-extern void MobySpringTurn_f(void *moby, float goal, float *velocity, float accel, float damping,
-                             float max) __asm__("func_L00_002592B0");
 #define BITE                                                                                          \
     ((void (*)(Moby *, float, SharkigatorVars *, float, int, float, int, float, float, int, int, int, \
                Moby *))handle_sharkigator_contact_attack)
@@ -2526,7 +2536,7 @@ void SharkigatorUpdate(Moby *moby) {
     if (vars == 0) {
         return;
     }
-    apply_big_head_cheat(2.2f, moby, 0, &vars->scale);
+    apply_big_head_cheat((void *)moby, 0, &vars->scale, 2.2f);
     if (moby->state == SHARK_STARTS) {
         if (initialize_sharkigator(moby, vars)) {
             STUB_printf(umbris_sharkigator_init_failed_msg, MOBY_NUMBER(moby));
@@ -2535,7 +2545,7 @@ void SharkigatorUpdate(Moby *moby) {
         }
         goto end;
     }
-    FindNearestTargetMoby(moby, &target, 30.0f);
+    FindNearestTargetMoby(moby, 30.0f, &target);
     handle_sharkigator_hit(moby, vars, &vars->info);
     StepColorFade(moby, &vars->color_fade);
     wander_over = fast_dec_timer(&vars->wander_timer) != 0;
@@ -2579,7 +2589,7 @@ void SharkigatorUpdate(Moby *moby) {
     }
     moby_point_position(moby, 0, &head);
     /* its head is in the water: splashes and ripples, larger when it is thrown */
-    if (coll_sphere(0.8f, &head, COLL_NO_LEVEL, moby) != 0 && CollType() == GROUND_WATER) {
+    if (coll_sphere(&head, 0.8f, COLL_NO_LEVEL, moby) != 0 && CollType() == GROUND_WATER) {
         float height;
         float radius;
         height = *vars->water_z;
@@ -2623,6 +2633,8 @@ void SharkigatorUpdate(Moby *moby) {
         case SHARK_STARTS:
             STUB_printf(sharkigator_unexpected_init_message);
             goto end;
+        /* Floats until the hero swims in its path and no other one of its group is after them. From time to time it
+           swims about. */
         case SHARK_FLOATS:
             if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq != SHARK_ANIM_FLOATS) {
                 MobyBlendAnimation(moby, SHARK_ANIM_FLOATS, 0, 10);
@@ -2660,6 +2672,7 @@ void SharkigatorUpdate(Moby *moby) {
                 moby->state = water_state;
             }
             goto end;
+        /* Swims about. Floats again when the time is over; chases and lunges as when it floats. */
         case SHARK_SWIMS:
             if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq != SHARK_ANIM_SWIMS) {
                 MobyBlendAnimation(moby, SHARK_ANIM_SWIMS, 0, 10);
@@ -2674,9 +2687,9 @@ void SharkigatorUpdate(Moby *moby) {
             } else {
                 float turn = DEG(100);
                 float damping = DEG(260);
-                MobySpringTurn(moby, &vars->turn_speed, vars->heading, g_frame_time_sq * turn,
+                MobySpringTurn(moby, vars->heading, &vars->turn_speed, g_frame_time_sq * turn,
                                g_frame_time_sq * damping, g_frame_time * turn);
-                moby->rot.y = SpringTurn(&vars->pitch_speed, moby->rot.y, 0.0f, g_frame_time_sq * turn,
+                moby->rot.y = SpringTurn(moby->rot.y, 0.0f, &vars->pitch_speed, g_frame_time_sq * turn,
                                          g_frame_time_sq * damping, g_frame_time * turn);
                 if (wander_over && is_point_in_cuboid(&moby->pos, vars->guard_cuboid)) {
                     if (moby->next_seq != SHARK_ANIM_FLOATS) {
@@ -2713,6 +2726,7 @@ void SharkigatorUpdate(Moby *moby) {
                 moby->state = water_state;
             }
             goto end;
+        /* Swims at the hero, slower near them, and lunges within 3. */
         case SHARK_CHASES: {
             float yaw;
             float pitch;
@@ -2721,11 +2735,11 @@ void SharkigatorUpdate(Moby *moby) {
             float three = 3.0f;
             float zero = 0.0f;
             yaw = fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_speed, yaw, g_frame_time_sq * turn, g_frame_time_sq * zero,
+            MobySpringTurn(moby, yaw, &vars->turn_speed, g_frame_time_sq * turn, g_frame_time_sq * zero,
                            g_frame_time * turn);
             pitch = vec_distance_xy(&moby->pos, &target.pos);
             pitch = fast_atan2(pitch, target.pos.f[2] - moby->pos.z);
-            moby->rot.y = SpringTurn(&vars->pitch_speed, moby->rot.y, -pitch, g_frame_time_sq * turn,
+            moby->rot.y = SpringTurn(moby->rot.y, -pitch, &vars->pitch_speed, g_frame_time_sq * turn,
                                      g_frame_time_sq * zero, g_frame_time * turn);
             if (!(vec_distance_xy(&moby->pos, &g_hero.motion.pos) < three)) {
                 close = 0;
@@ -2764,6 +2778,7 @@ void SharkigatorUpdate(Moby *moby) {
             }
             goto end;
         }
+        /* Its head goes to the hero in about 36 frames. When it is there they die. */
         case SHARK_LUNGES: {
             float yaw;
             Vec4f *pos;
@@ -2773,8 +2788,8 @@ void SharkigatorUpdate(Moby *moby) {
             pos = &moby->pos;
             FastVecSub(&head_offset, &head, pos);
             yaw = fast_atan2(target.pos.f[0] - head.x, target.pos.f[1] - head.y);
-            MobySpringTurn_f(moby, yaw, &vars->turn_speed, g_frame_time_sq * DEG(720), g_frame_time_sq * 0.0f,
-                             g_frame_time * DEG(720));
+            MobySpringTurn(moby, yaw, &vars->turn_speed, g_frame_time_sq * DEG(720), g_frame_time_sq * 0.0f,
+                           g_frame_time * DEG(720));
             moby->rot.y *= frame_scale * 0.7f;
             vars->lunge += 0.028f;
             qcopy(&old_pos, pos);
@@ -2808,6 +2823,7 @@ void SharkigatorUpdate(Moby *moby) {
             moby->state = SHARK_SWIMS;
             goto end;
         }
+        /* Swims about with the hero, whose place is that of the Sharkigator (see above the switch). */
         case SHARK_SWIMS_OFF: {
             float max_speed = 7.0f;
             float half_turn = DEG(180);
@@ -2818,9 +2834,9 @@ void SharkigatorUpdate(Moby *moby) {
                                                               g_frame_time * max_speed, g_frame_time * 3.0f);
             advance_sharkigator_swim_movement(moby, vars, g_frame_time_sq * 12.0f, g_frame_time_sq * 50.0f,
                                               g_frame_time * max_speed);
-            MobySpringTurn(moby, &vars->turn_speed, vars->heading, g_frame_time_sq * quarter_turn,
+            MobySpringTurn(moby, vars->heading, &vars->turn_speed, g_frame_time_sq * quarter_turn,
                            g_frame_time_sq * half_turn, g_frame_time * half_turn);
-            moby->rot.y = SpringTurn(&vars->pitch_speed, moby->rot.y, 0.0f, g_frame_time_sq * quarter_turn,
+            moby->rot.y = SpringTurn(moby->rot.y, 0.0f, &vars->pitch_speed, g_frame_time_sq * quarter_turn,
                                      g_frame_time_sq * half_turn, g_frame_time * half_turn);
             if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq != SHARK_ANIM_SWIMS) {
                 MobyBlendAnimation(moby, SHARK_ANIM_SWIMS, 0, 10);
@@ -2833,6 +2849,7 @@ void SharkigatorUpdate(Moby *moby) {
             }
             goto end;
         }
+        /* Stands in low water. Walks to a target in its path, or walks about from time to time. */
         case SHARK_STANDS:
             if (inside) {
                 if (moby->next_seq != SHARK_ANIM_WALKS) {
@@ -2859,6 +2876,7 @@ void SharkigatorUpdate(Moby *moby) {
                 moby->state = water_state;
             }
             goto end;
+        /* Walks about, and stands when the time is over. */
         case SHARK_WALKS:
             if (inside) {
                 if (moby->next_seq != SHARK_ANIM_WALKS) {
@@ -2868,9 +2886,9 @@ void SharkigatorUpdate(Moby *moby) {
             } else {
                 float turn = DEG(45);
                 float damping = DEG(90);
-                MobySpringTurn(moby, &vars->turn_speed, vars->heading, g_frame_time_sq * turn,
+                MobySpringTurn(moby, vars->heading, &vars->turn_speed, g_frame_time_sq * turn,
                                g_frame_time_sq * damping, g_frame_time * turn);
-                moby->rot.y = SpringTurn(&vars->pitch_speed, moby->rot.y, 0.0f, g_frame_time_sq * turn,
+                moby->rot.y = SpringTurn(moby->rot.y, 0.0f, &vars->pitch_speed, g_frame_time_sq * turn,
                                          g_frame_time_sq * damping, g_frame_time * turn);
                 if (wander_over && is_point_in_cuboid(&moby->pos, vars->guard_cuboid)) {
                     if (moby->next_seq != SHARK_ANIM_STANDS) {
@@ -2902,13 +2920,15 @@ void SharkigatorUpdate(Moby *moby) {
                 moby->state = water_state;
             }
             goto end;
+        /* Walks to the target and bites within 1.9. Walks about when the target leaves its path or the animation is
+           over. */
         case SHARK_WALKS_TO_HERO:
         case SHARK_BITES: {
             float yaw;
             float quarter_turn = DEG(90);
             yaw = fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y);
-            MobySpringTurn_f(moby, yaw, &vars->turn_speed, g_frame_time_sq * DEG(45), g_frame_time_sq * quarter_turn,
-                             g_frame_time * DEG(45));
+            MobySpringTurn(moby, yaw, &vars->turn_speed, g_frame_time_sq * DEG(45), g_frame_time_sq * quarter_turn,
+                           g_frame_time * DEG(45));
             if (update_sharkigator_horizontal_velocity_by_heading(moby, vars, yaw, DEG(30), g_frame_time_sq * 4.0f,
                                                                   quarter_turn, g_frame_time_sq * 9.0f,
                                                                   g_frame_time * 1.5f, g_frame_time) &&
@@ -2949,16 +2969,19 @@ void SharkigatorUpdate(Moby *moby) {
             }
             goto end;
         }
+        /* After the animation it stands. */
         case SHARK_AFTER_BITE:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = SHARK_STANDS;
             }
             goto end;
+        /* When it lands, the water decides what it does next. */
         case SHARK_IS_THROWN:
             if (step_moby_motion(moby, &vars->knockback) & KNOCK_HIT_GROUND) {
                 set_sharkigator_idle_state_from_water_height_gap(moby, vars);
             }
             goto end;
+        /* After the animation the water decides what it does next. */
         case SHARK_IS_HURT:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 set_sharkigator_idle_state_from_water_height_gap(moby, vars);
@@ -2974,6 +2997,7 @@ void SharkigatorUpdate(Moby *moby) {
                 return;
             }
             goto end;
+        /* The water went away: it falls to the ground. */
         case SHARK_LIES_DOWN:
             FastVecScale(&vars->velocity, &vars->velocity, frame_scale * (0.95f - 1.0f) + 1.0f);
             vars->velocity.f[2] -= g_frame_time * 9.8f;
@@ -2982,6 +3006,7 @@ void SharkigatorUpdate(Moby *moby) {
                 set_sharkigator_idle_state_from_water_height_gap(moby, vars);
             }
             goto end;
+        /* Lies there until the water comes back. */
         case SHARK_LIES:
             FastVecScale(&vars->velocity, &vars->velocity, frame_scale * (0.95f - 1.0f) + 1.0f);
             vars->velocity.f[2] -= g_frame_time * 9.8f;
@@ -2993,6 +3018,7 @@ void SharkigatorUpdate(Moby *moby) {
                 moby->state = water_state;
             }
             goto end;
+        /* After the animation the water decides what it does next. */
         case SHARK_GETS_UP:
             FastVecScale(&vars->velocity, &vars->velocity, frame_scale * (0.95f - 1.0f) + 1.0f);
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
@@ -3310,8 +3336,8 @@ extern PointLight umbris_point_lights[];
 
 /* Gives the Snagglebeast its light, or changes it. There is one, for all its attacks: another attack (`owner`) takes it
    over at once, and the same one only makes it stay a little shorter than new. Colours are alpha, blue, green, red. */
-void configure_timed_point_light(float radius, void *moby_, void *vars_, short owner, void *pos, short duration,
-                                 unsigned int color, int end_color) {
+void configure_timed_point_light(void *moby_, void *vars_, short owner, void *pos, short duration, unsigned int color,
+                                 int end_color, float radius) {
     Moby *moby = (Moby *)moby_;
     SnagglebeastVars *vars = (SnagglebeastVars *)vars_;
     Vec4A place;
@@ -3442,7 +3468,7 @@ int throw_snagglebeast_glow_balls(void *moby_, SnagglebeastVars *vars, float *ta
         vec_scale_to_length(&velocity, &velocity, g_frame_time * 9.0f);
         spawn_glow_ball(&hand, &velocity, (int)moby);
         Moby_PlaySound(0, 0, moby);
-        configure_timed_point_light(10.0f, moby, vars, LIGHT_OF_BALLS, &hand, scale_ticks(30), 0x800060FF, 0);
+        configure_timed_point_light(moby, vars, LIGHT_OF_BALLS, &hand, scale_ticks(30), 0x800060FF, 0, 10.0f);
         vars->phase_timer = scale_ticks(9);
         if (++vars->phase >= BALLS_THROWN) {
             vars->throw_cooldown = scale_ticks(35);
@@ -3458,7 +3484,6 @@ int throw_snagglebeast_glow_balls(void *moby_, SnagglebeastVars *vars, float *ta
 #define FIRE_ONLY_GLOWS 1
 
 extern char umbris_camera_matrix[]; /* the beam is a flat strip, at a right angle to this */
-extern char umbris_coll_hit_point_r[] __asm__("D_L07_00173F60"); /* KEPT: umbris_coll_hit_point as bytes */
 
 /* SNAGGLEBEAST_SWEEPS: draws the beam from its head (joint 2) to the ground, and sets the ground on fire
    there. From the last place towards this one it makes four more fires, always 0.2 apart: they can end before this
@@ -3482,7 +3507,7 @@ void draw_snagglebeast_sweep_beam(Moby *moby) {
     vec_scale_to_length(&offset, &offset, 30.0f);
     FastVecAdd(&end, &aim, &offset);
     if (coll_line(&start, &end, COLL_NO_SHAPES, moby, 0)) {
-        qcopy(&end, umbris_coll_hit_point_r);
+        qcopy(&end, &umbris_coll_hit_point);
     } else {
         hits = 0;
     }
@@ -3505,7 +3530,7 @@ void draw_snagglebeast_sweep_beam(Moby *moby) {
                 FastVecSub(&above, &fire, &reach);
                 FastVecAdd(&below, &fire, &reach);
                 if (coll_line(&above, &below, COLL_NO_SHAPES, moby, 0)) {
-                    qcopy(&fire, umbris_coll_hit_point_r);
+                    qcopy(&fire, &umbris_coll_hit_point);
                 }
                 if (i == 2) {
                     spawn_ground_fire_particle(&fire, FIRE_BURNS, scale_ticks((rand() & 1) + 45),

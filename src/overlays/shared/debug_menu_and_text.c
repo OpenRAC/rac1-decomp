@@ -1,5 +1,13 @@
 /* Shared code following draw: the debug menu and its camera, the queue of debug texts, what is drawn in each game mode,
-   and the texts of the slideshow. Starts at 0x001F3A78 (was draw_001F3A78.c). */
+   and the texts of the slideshow. Starts at 0x001F3A78 (was draw_001F3A78.c).
+
+   In this file, in order:
+     Debug texts: flush_debug_text_queue
+     Debug camera: update_debug_camera
+     Debug menu: update_debug_menu
+     Counters, the occlusion grid, and the reset for a new level: frame_roll_counter
+     What each game mode draws: draw_play_frame
+     Texts of the slideshow: print_text_with_texture_3 */
 #include "common.h"
 #include "structs/records.h"
 #include "include_asm.h"
@@ -51,6 +59,8 @@ extern void *debug_text_queue_cursor SDATA(debug_text_queue_cursor);
 extern DebugText l00_debug_text_queue_entries[];
 extern u8 debug_text_queue_buffer[];
 void draw_debug_text(s32, s32, s32, s32);
+
+/* ---- Debug texts ---- */
 
 /* Draws the texts that print_debug_text queued, and empties the queue.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -137,8 +147,11 @@ void draw_debug_text(int x, int y, int colour, int text_address) {
     *glyph_tag = (s64)(glyph_count | GIF_LAST) | GIF_REGLIST_NO_TIMES(4);
 }
 LINKER_REMNANT("asm/overlays", func_L00_001F3DF0);
-extern CameraSystem gCameraLvl_r __asm__("D_L00_00166D80");
-/* gCameraLvl_r.matrix and rot: the bytes need the names of their own. */
+
+/* ---- Debug camera ---- */
+
+extern CameraSystem gCameraLvl;
+/* gCameraLvl.matrix and rot: the bytes need the names of their own. */
 extern char level_camera_matrix[];
 extern char camera_lateral_axis[];
 extern char player_camera_up_axis[];
@@ -184,8 +197,8 @@ void update_debug_camera(void) {
                 vec_scale_to_length(m, level_camera_matrix, gDebugFreeCamLvl.move_speed);
                 FastVecAdd(level_camera_matrix - POS_BEFORE_FORWARD, level_camera_matrix - POS_BEFORE_FORWARD, m);
             } else {
-                gCameraLvl_r.pos.f[0] += FastCos(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
-                gCameraLvl_r.pos.f[1] += FastSin(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl.pos.f[0] += FastCos(gCameraLvl.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl.pos.f[1] += FastSin(gCameraLvl.rot.f[2]) * gDebugFreeCamLvl.move_speed;
             }
             moved = 1;
         }
@@ -194,8 +207,8 @@ void update_debug_camera(void) {
                 vec_scale_to_length(m, level_camera_matrix, gDebugFreeCamLvl.move_speed);
                 FastVecSub(level_camera_matrix - POS_BEFORE_FORWARD, level_camera_matrix - POS_BEFORE_FORWARD, m);
             } else {
-                gCameraLvl_r.pos.f[0] -= FastCos(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
-                gCameraLvl_r.pos.f[1] -= FastSin(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl.pos.f[0] -= FastCos(gCameraLvl.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl.pos.f[1] -= FastSin(gCameraLvl.rot.f[2]) * gDebugFreeCamLvl.move_speed;
             }
             moved = 1;
         }
@@ -204,8 +217,8 @@ void update_debug_camera(void) {
                 vec_scale_to_length(m, camera_lateral_axis, gDebugFreeCamLvl.move_speed);
                 FastVecAdd(camera_lateral_axis - POS_BEFORE_SIDE, camera_lateral_axis - POS_BEFORE_SIDE, m);
             } else {
-                gCameraLvl_r.pos.f[0] -= FastSin(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
-                gCameraLvl_r.pos.f[1] += FastCos(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl.pos.f[0] -= FastSin(gCameraLvl.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl.pos.f[1] += FastCos(gCameraLvl.rot.f[2]) * gDebugFreeCamLvl.move_speed;
             }
             moved = 1;
         }
@@ -214,8 +227,8 @@ void update_debug_camera(void) {
                 vec_scale_to_length(m, camera_lateral_axis, gDebugFreeCamLvl.move_speed);
                 FastVecSub(camera_lateral_axis - POS_BEFORE_SIDE, camera_lateral_axis - POS_BEFORE_SIDE, m);
             } else {
-                gCameraLvl_r.pos.f[0] += FastSin(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
-                gCameraLvl_r.pos.f[1] -= FastCos(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl.pos.f[0] += FastSin(gCameraLvl.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl.pos.f[1] -= FastCos(gCameraLvl.rot.f[2]) * gDebugFreeCamLvl.move_speed;
             }
             moved = 1;
         }
@@ -260,7 +273,7 @@ void update_debug_camera(void) {
             multiply_matrix(m + 20, m + 20, m + 4);
             copy_matrix3x4(level_camera_matrix, m + 20);
         } else {
-            gCameraLvl_r.rot.f[2] = FastSubRots(gCameraLvl_r.rot.f[2], gDebugFreeCamLvl.yaw_speed);
+            gCameraLvl.rot.f[2] = FastSubRots(gCameraLvl.rot.f[2], gDebugFreeCamLvl.yaw_speed);
         }
     } else {
         float speed = gDebugFreeCamLvl.yaw_speed / 1.5f;
@@ -294,7 +307,7 @@ void update_debug_camera(void) {
             multiply_matrix(m + 16, m + 16, m);
             copy_matrix3x4(level_camera_matrix, m + 16);
         } else {
-            gCameraLvl_r.rot.f[1] = FastSubRots(gCameraLvl_r.rot.f[1], gDebugFreeCamLvl.pitch_speed);
+            gCameraLvl.rot.f[1] = FastSubRots(gCameraLvl.rot.f[1], gDebugFreeCamLvl.pitch_speed);
         }
     } else {
         float speed = gDebugFreeCamLvl.pitch_speed / 1.5f;
@@ -363,36 +376,34 @@ void update_debug_camera(void) {
         vec_scale_to_length(m, player_camera_up_axis, gDebugFreeCamLvl.lift_speed);
         FastVecAdd(player_camera_up_axis - POS_BEFORE_UP, player_camera_up_axis - POS_BEFORE_UP, m);
     } else {
-        gCameraLvl_r.pos.f[2] += gDebugFreeCamLvl.lift_speed;
+        gCameraLvl.pos.f[2] += gDebugFreeCamLvl.lift_speed;
     }
     if (!free_axes) {
         euler_to_matrix(m, level_camera_rot);
         vec_scale_to_length(m, m, 1.0f);
         vec_scale_to_length(m + 4, m + 4, 1.0f);
         vec_scale_to_length(m + 8, m + 8, 1.0f);
-        copy_matrix3x4(level_camera_rot + 512, m); /* gCameraLvl_r.matrix */
+        copy_matrix3x4(level_camera_rot + 512, m); /* gCameraLvl.matrix */
     }
     if (gDebugFreeCamLvl.control == DEBUG_CONTROL_CAMERA_WITH_HERO) {
-        if (gCameraLvl_r.current != 0) {
-            Camera *cam = gCameraLvl_r.current;
-            float *eye = &gCameraLvl_r.pos.f[0];
+        if (gCameraLvl.current != 0) {
+            Camera *cam = gCameraLvl.current;
+            float *eye = &gCameraLvl.pos.f[0];
             float *prev_pos;
 
             qcopy(&cam->pos, eye);
-            qcopy(&cam->basis[0], &gCameraLvl_r.matrix[0]);
-            qcopy(&cam->basis[1], &gCameraLvl_r.matrix[1]);
-            qcopy(&cam->basis[2], &gCameraLvl_r.matrix[2]);
-            qcopy(cam->type_data, &gCameraLvl_r.matrix[0]);
+            qcopy(&cam->basis[0], &gCameraLvl.matrix[0]);
+            qcopy(&cam->basis[1], &gCameraLvl.matrix[1]);
+            qcopy(&cam->basis[2], &gCameraLvl.matrix[2]);
+            qcopy(cam->type_data, &gCameraLvl.matrix[0]);
             prev_pos = (float *)&cam->prev_pos;
             prev_pos[0] = eye[0];
             prev_pos[1] = eye[1];
             prev_pos[2] = eye[2];
-            reset_follow_camera_state_from_position(gCameraLvl_r.current);
+            reset_follow_camera_state_from_position(gCameraLvl.current);
         }
     }
 }
-
-extern CameraSystem gCameraLvl;
 
 /* Puts the hero where they are seen from the debug camera (DEBUG_CONTROL_CAMERA_WITH_HERO). */
 void update_hero_from_debug_camera(void) {
@@ -411,9 +422,11 @@ void update_hero_from_debug_camera(void) {
     moby = hero->moby;
     qcopy(&moby->pos, &hero->motion.pos);
     qcopy(&moby->rot, &hero->motion.rot);
-    copy_memory_by_alignment((int)&moby->rot_row0, hero, 48);
+    copy_memory_by_alignment(&moby->rot_row0, hero, 48);
     moby_build_matrix(hero->moby);
 }
+
+/* ---- Debug menu ---- */
 
 /* How many rows each column has. */
 typedef struct {
@@ -537,6 +550,8 @@ void update_debug_menu(void) {
     if (gDebugFreeCamLvl.row >= counts.rows[gDebugFreeCamLvl.column])
         gDebugFreeCamLvl.row = counts.rows[gDebugFreeCamLvl.column] - 1;
     switch (gDebugFreeCamLvl.column) {
+        /* Cross turns one part of the update on or off. The row that runs single steps turns all others off, and on
+           again. */
         case DEBUG_COLUMN_UPDATE:
             if (g_controller_state.pressed & PAD_CROSS) {
                 s32 bit = 1 << gDebugFreeCamLvl.row;
@@ -549,6 +564,7 @@ void update_debug_menu(void) {
                 }
             }
             break;
+        /* Cross and Triangle go through the values of the row. */
         case DEBUG_COLUMN_MODE:
             switch (gDebugFreeCamLvl.row) {
                 case DEBUG_MODE_CONTROL:
@@ -561,6 +577,7 @@ void update_debug_menu(void) {
                             if (--gDebugFreeCamLvl.control < 0)
                                 gDebugFreeCamLvl.control = DEBUG_CONTROL_COUNT - 1;
                         }
+                        /* Who the controller moves decides what else goes on. */
                         switch (gDebugFreeCamLvl.control) {
                             case DEBUG_CONTROL_HERO:
                                 gDebugFreeCamLvl.run_flags = DEBUG_RUN_ALL;
@@ -615,6 +632,7 @@ void update_debug_menu(void) {
                     if (g_controller_state.pressed & (PAD_CROSS | PAD_TRIANGLE))
                         gDebugFreeCamLvl.invincible = !gDebugFreeCamLvl.invincible;
                     break;
+                /* Draws only what is near, or as far as usual. */
                 case DEBUG_MODE_DRAW_DISTANCE:
                     if (g_controller_state.pressed & (PAD_CROSS | PAD_TRIANGLE)) {
                         gDebugFreeCamLvl.draw_near = !gDebugFreeCamLvl.draw_near;
@@ -647,6 +665,7 @@ void update_debug_menu(void) {
                     if (g_controller_state.pressed & (PAD_CROSS | PAD_TRIANGLE))
                         gDebugFreeCamLvl.television_mode = !gDebugFreeCamLvl.television_mode;
                     break;
+                /* A picture of a quarter of the width and the height, or the whole one. */
                 case DEBUG_MODE_SCREEN:
                     if (g_controller_state.pressed & (PAD_CROSS | PAD_TRIANGLE)) {
                         gDebugFreeCamLvl.small_screen = !gDebugFreeCamLvl.small_screen;
@@ -666,6 +685,7 @@ void update_debug_menu(void) {
                         UpdateViewContext();
                     }
                     break;
+                /* The scene that starts when the menu closes, or none. */
                 case DEBUG_MODE_SCENE:
                     if (g_controller_state.pressed & (PAD_CROSS | PAD_TRIANGLE)) {
                         if (g_controller_state.pressed & PAD_CROSS) {
@@ -683,6 +703,7 @@ void update_debug_menu(void) {
                     else
                         gDebugFreeCamLvl.next_mode = GAME_MODE_PLAY;
                     break;
+                /* Chooses a mission. Circle marks it as done, or as not done. */
                 case DEBUG_MODE_SEGMENT:
                     if (g_controller_state.pressed & (PAD_CROSS | PAD_TRIANGLE)) {
                         if (g_controller_state.pressed & PAD_CROSS) {
@@ -704,10 +725,13 @@ void update_debug_menu(void) {
                     break;
             }
             break;
+        /* Cross turns one part of the picture on or off. */
         case DEBUG_COLUMN_DRAW:
             if (g_controller_state.pressed & PAD_CROSS)
                 gDebugFreeCamLvl.draw_flags ^= 1 << gDebugFreeCamLvl.row;
             break;
+        /* The ammo of the weapon in this row, or the bolts below them. Cross adds and Circle takes away: 1, 60 with
+           R1, 600 with R2. */
         case DEBUG_COLUMN_AMMO: {
             s32 *value;
             s32 limit = DEBUG_BOLTS_MAX;
@@ -825,6 +849,8 @@ void update_debug_menu(void) {
             }
             UpdateFog();
             break;
+        /* Two switches, and two rows that write where the camera is to files on the host: a new occlusion sample, or
+           a start point. */
         case DEBUG_COLUMN_MISC:
             if (gDebugFreeCamLvl.row == DEBUG_MISC_BATTLE_CAMERA &&
                 (g_controller_state.pressed & (PAD_CROSS | PAD_TRIANGLE)))
@@ -1224,6 +1250,9 @@ void draw_debug_menu(void) {
         }
     }
 }
+
+/* ---- Counters, the occlusion grid, and the reset for a new level ---- */
+
 /* Two counters of the frame, far apart in the data (frame_roll_counters_base). */
 typedef struct FrameCounters {
     u8 pad0[0x1B0];
@@ -1244,7 +1273,6 @@ void frame_roll_counter(void) {
     counters->cleared = 0;
     counters->last_count = last;
 }
-
 
 /* A list of the occlusion grid: the first cell it has, how many, and one entry for each: in the first list the place of
    the list for that z, in the second of the list for that y, both in words from the start of the grid (0 none), in the
@@ -1327,6 +1355,9 @@ void Level_ResetGameplayGlobals(void) {
     level_pool_draw_count = 0;
     water_patches_field_c = 0;
 }
+
+/* ---- What each game mode draws ---- */
+
 extern int skip_frame MACRO_ADDR;
 extern int level_game_mode MACRO_ADDR;
 extern int level_draw_enable_mask MACRO_ADDR;
@@ -1441,15 +1472,16 @@ void capture_draw_buffer(void *dst) {
     save_screen_picture(dst, draw_buffer_address, frame_size << 11);
 }
 
+/* ---- Texts of the slideshow ---- */
+
 extern unsigned char effect3_font_metrics[];
 
 /* Draws a text in the font of effect texture 3, which only the levels have. */
 void print_text_with_texture_3(void *x, void *y, void *colour, void *text, void *length) {
     int texture = GetEffectTex(3);
 
-    FontPrint(x, y, colour, text, length, texture, effect3_font_metrics);
+    FontPrint((int)x, (int)y, (long)colour, text, (int)length, (int)texture, effect3_font_metrics);
 }
-
 
 /* Draws one line of a slideshow text: a box that opens with `opened` (0 to 1), and the text with a shadow. */
 void draw_timed_text_line(int x, int y, int align, unsigned char *text, float opened, float alpha) {

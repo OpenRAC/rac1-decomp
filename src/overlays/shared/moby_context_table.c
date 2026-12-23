@@ -5,7 +5,7 @@
 #include "structs/checkpoint.h"
 #include "structs/moby.h"
 
-extern void copy_memory_by_alignment(int, void *, int); /* to, from, count */
+extern void copy_memory_by_alignment(int, void *, int);
 
 /* MobyStateEntry.in_moby. */
 #define IN_MOBY 1

@@ -8,7 +8,7 @@
 #include "pvars/snagglebeast.h"
 
 extern void camera_shake_by_distance(Moby *);
-extern void configure_timed_point_light(float, void *, void *, short, void *, short, unsigned int, int);
+extern void configure_timed_point_light(void *, void *, int, void *, short, unsigned int, int, float);
 extern void draw_snagglebeast_sweep_beam(Moby *);
 extern void *spawn_shock_wave(int, void *, int, float, float, float, float, float);
 extern void *spawn_machinegun_turret_projectile(void *, void *, void *, int);

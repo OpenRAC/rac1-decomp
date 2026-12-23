@@ -168,7 +168,6 @@ extern float blarg_clank_ledge_shimmy_speeds[];
 extern int truncate_float_to_s32(float);
 
 extern void l06_hero_move_state_velocity(void);
-extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 /* Moves the hero this frame, in the way of the state they are in. */
 void l06_hero_update_movement(void) {

@@ -1,11 +1,12 @@
+#include "versions/us.h"
 /* Only in the US version. The other versions use FontPrintWindow for this.
    Adapted from Lombyte's project (GPL-3.0): src/ui/text/font/font_print_wrapped.c, font_print_wrapped. */
 extern s32 font_color_codes_u SDATA(D_0015F59C);
 
 /* Draws a text in a box, in lines of 16 with no more than width in each. It goes to the next line in front of a word
    that does not fit. Returns the height of the text. */
-int func_U_001F6CB8(int x, int y, int width, int height, unsigned long color, unsigned char *text, int count, long tex0,
-                    struct Glyph *glyphs) {
+int font_print_wrapped(int x, int y, int width, int height, unsigned long color, unsigned char *text, int count,
+                       long tex0, struct Glyph *glyphs) {
     int i;
     int j;
     int cx;

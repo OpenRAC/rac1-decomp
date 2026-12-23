@@ -9,7 +9,7 @@ extern void load_misc_animations_into_stash(void);
 extern void *spawn_cloud_particle(void *, void *, int, int, int, int, float, float, float, float, float);
 extern void *spawn_dot_particle(void *, int, int);
 extern int spawn_ember_particle(void *, void *, int, float, float, float, int, int, int);
-extern void spawn_fading_glow_particle(void *, void *, int, int, int, int, float);
+extern void *spawn_fading_glow_particle(void *, void *, int, unsigned char, unsigned char, int, float);
 extern void *spawn_flare_particle(void *, int, float, float, int, int, int, void *, float);
 extern char *spawn_flicker_particle(void *, void *, int, void *);
 extern void spawn_footprint_particle(void *, float, int);

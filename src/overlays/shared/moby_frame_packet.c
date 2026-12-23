@@ -137,7 +137,49 @@ void release_moby_animation_slot(Moby *moby, MobyAnimSlot **slot) {
     FastMemSet(*slot, 0, sizeof(MobyAnimSlot));
     *slot = 0;
 }
-extern void Moby_BuildFramePacket(void *, int, int, int);
+
+/* A frame of an animation as it is stored. */
+typedef struct FrameData {
+    f32 rate; /* 0x00 */
+    short number;
+    short quadwords; /* 0x06 its size, from `turns` on */
+    char pad08[2];
+    short scales; /* 0x0A how many joints also change their size */
+    char pad0C[2];
+    short moves; /* 0x0E how many change their place */
+    u64 turns[1]; /* 0x10 a quaternion for each joint, of four shorts; then the scales, then the places */
+} FrameData;
+
+/* The same as get_moby_joint_matrices and others read it, with offsets. */
+typedef struct FramePacket {
+    char pad00[6];
+    short quadwords; /* 0x06 */
+    short scales_offset; /* 0x08 bytes from `turns` on */
+    short scales; /* 0x0A */
+    short moves_offset; /* 0x0C */
+    short moves; /* 0x0E */
+    u64 turns[1]; /* 0x10 */
+} FramePacket;
+
+/* What this reads of a MobyClass. */
+typedef struct FrameSeq {
+    char pad00[28];
+    FrameData *frames[1];
+} FrameSeq;
+typedef struct FrameClass {
+    char pad00[8];
+    unsigned char joints; /* 0x08 how many */
+    char pad09[19];
+    unsigned char *joint_map; /* 0x1C after 4 bytes: for each joint its number in the other class */
+    char pad20[40];
+    FrameSeq *seqs[1]; /* 0x48 */
+} FrameClass;
+typedef struct FrameSlot {
+    char pad00[20];
+    FrameClass *pclass, *seq_class; /* 0x14, 0x18 as in MobyAnimSlot */
+} FrameSlot;
+
+extern void Moby_BuildFramePacket(FrameSlot *, int, int, FramePacket *);
 extern void moby_blend_anim_frames_to_spr(void *);
 
 /* One frame of an animation slot: moves `blend` on, goes to the next frame of the sequence when that is over (and from
@@ -181,12 +223,13 @@ void MobyAnim_StepBlend(void *unused_moby, MobyAnimSlot *slot) {
         }
     }
     if (slot->has_pose[0]) {
-        Moby_BuildFramePacket(slot, slot->seq, slot->frame, (int)slot->pose_buffers[0]);
+        Moby_BuildFramePacket((FrameSlot *)slot, slot->seq, slot->frame, (FramePacket *)slot->pose_buffers[0]);
     } else {
         slot->pose_buffers[0] = (char *)slot->pclass->seqs[slot->seq]->frames[slot->frame];
     }
     if (slot->has_pose[1]) {
-        Moby_BuildFramePacket(slot, slot->next_seq, slot->next_frame, (int)slot->pose_buffers[1]);
+        Moby_BuildFramePacket((FrameSlot *)slot, slot->next_seq, slot->next_frame,
+                              (FramePacket *)slot->pose_buffers[1]);
     } else {
         slot->pose_buffers[1] = (char *)slot->pclass->seqs[slot->next_seq]->frames[slot->next_frame];
     }
@@ -209,56 +252,12 @@ void initialize_moby_animation_blend(Moby *moby, MobyAnimSlot *slot, s32 seq, s3
         MobyAnim_StepBlend(moby, slot);
 }
 
-/* A frame of an animation as it is stored. */
-typedef struct FrameData {
-    f32 rate; /* 0x00 */
-    short number;
-    short quadwords; /* 0x06 its size, from `turns` on */
-    char pad08[2];
-    short scales; /* 0x0A how many joints also change their size */
-    char pad0C[2];
-    short moves; /* 0x0E how many change their place */
-    u64 turns[1]; /* 0x10 a quaternion for each joint, of four shorts; then the scales, then the places */
-} FrameData;
-
-/* The same as get_moby_joint_matrices and others read it, with offsets. */
-typedef struct FramePacket {
-    char pad00[6];
-    short quadwords; /* 0x06 */
-    short scales_offset; /* 0x08 bytes from `turns` on */
-    short scales; /* 0x0A */
-    short moves_offset; /* 0x0C */
-    short moves; /* 0x0E */
-    u64 turns[1]; /* 0x10 */
-} FramePacket;
-
-/* What this reads of a MobyClass. */
-typedef struct FrameSeq {
-    char pad00[28];
-    FrameData *frames[1];
-} FrameSeq;
-typedef struct FrameClass {
-    char pad00[8];
-    unsigned char joints; /* 0x08 how many */
-    char pad09[19];
-    unsigned char *joint_map; /* 0x1C after 4 bytes: for each joint its number in the other class */
-    char pad20[40];
-    FrameSeq *seqs[1]; /* 0x48 */
-} FrameClass;
-typedef struct FrameSlot {
-    char pad00[20];
-    FrameClass *pclass, *seq_class; /* 0x14, 0x18 as in MobyAnimSlot */
-} FrameSlot;
-
 extern void copy_memory_by_alignment(void *, void *, int);
-
-/* KEPT: a second name, as the declaration above has other types. */
-void func_L00_00250478_r(FrameSlot *slot, int seq, int frame, FramePacket *out) __asm__("func_L00_00250478");
 
 /* Moby_BuildFramePacket: writes a frame of a sequence of another class (the slot's class_header) in the form that the
    class of the moby needs: the turn of each joint goes to the joint that it is for.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay/state/0024eec0.c, FUN_L00_0024f440. */
-void func_L00_00250478_r(FrameSlot *slot, int seq, int frame, FramePacket *out) {
+void Moby_BuildFramePacket(FrameSlot *slot, int seq, int frame, FramePacket *out) {
     FrameClass *from = slot->seq_class;
     FrameClass *to = slot->pclass;
     int from_joints = from->joints;
@@ -434,7 +433,6 @@ void apply_nearest_environment_sample(Moby *moby) {
 
 extern int g_current_level_index MACRO_ADDR;
 extern unsigned char saved_mission_state[]; /* 16 for each level */
-
 
 /* Marks a mission of this level as done. */
 void mission_set_done(int mission) {

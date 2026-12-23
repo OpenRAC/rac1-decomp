@@ -30,6 +30,9 @@ extern float robosquawker_jump_speed SDATA(robosquawker_jump_speed);
 extern float robosquawker_jump_gravity SDATA(robosquawker_jump_gravity);
 extern short robosquawker_suck_anims;
 extern int robosquawker_explosion_slots[] MACRO_ADDR;
+/* Update of a Robosquawker. It waits in the air or on the ground, drops down or starts to run when a target comes
+   within its range, and pecks it for 1 damage. A hit, or one that attacks, alerts its whole group. One hit kills.
+   When it dies it flies away and blows up. */
 void robosquawker_update(Moby *moby) {
     RobosquawkerVars *vars;
     PlainVec old_pos;
@@ -46,7 +49,7 @@ void robosquawker_update(Moby *moby) {
     Moby *target_moby;
 
     vars = (RobosquawkerVars *)moby->pvars;
-    apply_big_head_cheat(2.5f, (int)moby, 0, &vars->size);
+    apply_big_head_cheat(moby, 0, &vars->size, 2.5f);
     if (moby->visible != 0) {
         if (fast_vec_dist(&moby->pos, gemlik_camera_pos) < 28.0f) {
             set_ground_height_band(moby);
@@ -60,7 +63,7 @@ void robosquawker_update(Moby *moby) {
     }
     moby->collision = moby->pclass->collision;
     moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
-    FindNearestTargetMoby(moby, &target, vars->range + 4.0f);
+    FindNearestTargetMoby(moby, vars->range + 4.0f, &target);
     target_moby = target.moby;
     if (target_moby == 0 ||
         (vars->alert_timer == 0 && vars->target_area != -1 && is_point_in_cuboid(&target, vars->target_area) == 0)) {
@@ -134,6 +137,7 @@ void robosquawker_update(Moby *moby) {
     }
     moby->hit_slot = MOBY_NO_HIT;
     switch (moby->state) {
+        /* Once: its home is where the level puts it. It stands there, or hovers 6 above it. */
         case SQUAWKER_STARTS:
             qcopy(&vars->home, &moby->pos);
             vars->home.f[3] = vars->range;
@@ -166,6 +170,8 @@ void robosquawker_update(Moby *moby) {
                 vars->fly_point = select_point_index_by_distance(&moby->pos, gemlik_paths[vars->fly_path], 0.0f);
             }
             break;
+        /* In the air. Drops when a target is near or the group attacks. Else it goes on along its path, or from time
+           to time to another place near its home. It only drops where there is ground. */
         case SQUAWKER_HOVERS: {
             float ground;
 
@@ -222,23 +228,24 @@ void robosquawker_update(Moby *moby) {
             }
             break;
         }
+        /* Flies to `goal`, slower on the last metre, and hovers there. */
         case SQUAWKER_FLIES: {
             float yaw_to_place;
 
             yaw_to_place = fast_atan2(vars->goal.f[0] - moby->pos.x, vars->goal.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.03f, 0.6f, 0.09f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.03f, 0.6f, 0.09f);
             speed = FastVecLength(&vars->info.velocity);
             moby->anim_speed = speed * 20.0f + 1.0f;
             FastVecSub(&vars->info.velocity, &vars->goal, &moby->pos);
             if (FastVecLength(&vars->info.velocity) > 1.0f) {
-                ApproachValue(&speed, g_frame_time * 4.0f, g_frame_time_v[1] * 6.0f);
+                ApproachValue(&speed, g_frame_time * 4.0f, (&g_frame_time)[1] * 6.0f);
             } else {
-                ApproachValue(&speed, g_frame_time, g_frame_time_v[1] * 8.0f);
+                ApproachValue(&speed, g_frame_time, (&g_frame_time)[1] * 8.0f);
             }
             ClampVectorLength(&vars->info.velocity, speed);
             FastVecAdd(&way, &vars->info.velocity, &moby->pos);
             /* it stops at a wall, and looks for another place */
-            if (coll_sphere(1.2f, &way, 0, moby) != 0) {
+            if (coll_sphere(&way, 1.2f, 0, moby) != 0) {
                 clear_vector(&vars->info.velocity);
                 PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
                 moby->state = SQUAWKER_HOVERS;
@@ -252,6 +259,7 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_beam(moby, vars);
             break;
         }
+        /* Flies along its path from point to point. At each point it looks for a target, as in SQUAWKER_HOVERS. */
         case SQUAWKER_FLIES_PATH: {
             LevelPath *path;
             float yaw_to_place;
@@ -259,12 +267,12 @@ void robosquawker_update(Moby *moby) {
 
             path = (LevelPath *)gemlik_paths[vars->fly_path];
             yaw_to_place = fast_atan2(vars->goal.f[0] - moby->pos.x, vars->goal.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.018f, 0.8f, 0.09f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.018f, 0.8f, 0.09f);
             FastVecSub(&vars->info.velocity, &vars->goal, &moby->pos);
             ClampVectorLength(&vars->info.velocity, g_frame_time * 4.0f);
             FastVecAdd(&way, &vars->info.velocity, &moby->pos);
             moby->anim_speed = FastVecLength(&vars->info.velocity) * 20.0f + 1.0f;
-            if (coll_sphere(1.2f, &way, 0, moby) != 0) {
+            if (coll_sphere(&way, 1.2f, 0, moby) != 0) {
                 /* something is in the way: a place near its home, as in SQUAWKER_HOVERS */
                 int i;
 
@@ -321,11 +329,12 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_beam(moby, vars);
             break;
         }
+        /* Falls, lands and starts to run at the target. */
         case SQUAWKER_DROPS: {
             float ground;
 
             ground = probe_ground_height(&moby->pos, COLL_SKIPS_GROUND | COLL_GROUND(GROUND_BURNING), 0.5f);
-            ApproachValue(&vars->info.velocity.z, -(g_frame_time * 8.0f), g_frame_time_v[1] * 10.8f);
+            ApproachValue(&vars->info.velocity.z, -(g_frame_time * 8.0f), (&g_frame_time)[1] * 10.8f);
             MoveMobyWithCollision_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
             /* the animation starts 45 frames before it lands */
             if (moby->next_seq != SQUAWKER_ANIM_LAND &&
@@ -342,14 +351,15 @@ void robosquawker_update(Moby *moby) {
             }
             break;
         }
+        /* Flies up to 6 above the ground, then hovers. */
         case SQUAWKER_TAKES_OFF: {
             float ground;
 
             ground = probe_ground_height(&moby->pos, COLL_SKIPS_GROUND | COLL_GROUND(GROUND_BURNING), 0.5f);
             if (moby->pos.z - ground < 3.0f) {
-                ApproachValue(&vars->info.velocity.z, g_frame_time * 8.0f, g_frame_time_v[1] * 10.8f);
+                ApproachValue(&vars->info.velocity.z, g_frame_time * 8.0f, (&g_frame_time)[1] * 10.8f);
             } else {
-                ApproachValue(&vars->info.velocity.z, g_frame_time, g_frame_time_v[1] * 10.8f);
+                ApproachValue(&vars->info.velocity.z, g_frame_time, (&g_frame_time)[1] * 10.8f);
             }
             MoveMobyWithCollision_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
             moby->anim_speed = 6.0f - (moby->pos.z - ground) / 6.0f * 5.0f;
@@ -362,6 +372,8 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_beam(moby, vars);
             break;
         }
+        /* On the ground. A near target startles it; it joins the attack of its group; a flier takes off when the
+           target is far away. */
         case SQUAWKER_STANDS:
             FastVecSub(&way, &target, &moby->pos);
             if (FastVecLength(&way) < vars->range + 4.0f && absolute_float(moby->pos.z - target.pos.f[2]) < 8.0f &&
@@ -380,6 +392,7 @@ void robosquawker_update(Moby *moby) {
             }
             update_robosquawker_ground_height(moby, vars);
             break;
+        /* As standing, but the target has to come closer. */
         case SQUAWKER_STATE_8:
             FastVecSub(&way, &target, &moby->pos);
             if (FastVecLength(&way) < vars->range - 4.0f && absolute_float(moby->pos.z - target.pos.f[2]) < 8.0f &&
@@ -389,11 +402,12 @@ void robosquawker_update(Moby *moby) {
                 PLAY_ANIM(SQUAWKER_ANIM_LOOK, 0, scale_ticks(3));
             }
             break;
+        /* Turns to its home, and jumps there when the target is near that home or the group jumps. */
         case SQUAWKER_WAITS_TO_JUMP: {
             float yaw_to_place;
 
             yaw_to_place = fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             FastVecSub(&way, &target, &vars->home);
             if ((FastVecLength(&way) < vars->range && absolute_float(vars->home.f[2] - target.pos.f[2]) < 8.0f) ||
                 moby->command == SQUAWKER_JUMP) {
@@ -414,6 +428,7 @@ void robosquawker_update(Moby *moby) {
             }
             break;
         }
+        /* In the air. Runs at the target when it lands, and is removed when it falls below 5. */
         case SQUAWKER_JUMPS:
             if (step_moby_motion(moby, &vars->knock) & KNOCK_HIT_GROUND) {
                 release_robosquawker_beam(vars);
@@ -428,11 +443,12 @@ void robosquawker_update(Moby *moby) {
                 return;
             }
             break;
+        /* By chance it soon alerts the group and runs at the target. Otherwise it keeps standing. */
         case SQUAWKER_IS_STARTLED: {
             float yaw_away;
 
             yaw_away = fast_atan2(moby->pos.x - target.pos.f[0], moby->pos.y - target.pos.f[1]);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_away, 0.02f, 0.3f, 0.1f);
+            MobySpringTurn(moby, yaw_away, &vars->turn_velocity, 0.02f, 0.3f, 0.1f);
             FastVecSub(&way, &target, &moby->pos);
             if (FastVecLength(&way) < vars->range && absolute_float(moby->pos.z - target.pos.f[2]) < 8.0f &&
                 random_integer_below(19) == 0) {
@@ -453,6 +469,8 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_ground_height(moby, vars);
             break;
         }
+        /* Runs at the target, or along its path to it, a bit to one side. It pecks when it is near enough. It goes
+           home when the target is far from there and the group does not attack. */
         case SQUAWKER_CHASES: {
             float steepness;
             int walked;
@@ -467,7 +485,7 @@ void robosquawker_update(Moby *moby) {
                 qcopy(&place, &target);
             }
             yaw_to_place = fast_atan2(place.f[0] - moby->pos.x, place.f[1] - moby->pos.y) + vars->side_angle;
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             way.f[0] = FastCos(moby->rot.z) * 2.0f;
             way.f[1] = FastSin(moby->rot.z) * 2.0f;
             way.f[2] = 0.0f;
@@ -498,6 +516,7 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_ground_height(moby, vars);
             break;
         }
+        /* Pecks until the target is more than 1.5 away, then runs again. */
         case SQUAWKER_PECKS: {
             float yaw_to_target;
             int pecking;
@@ -508,7 +527,7 @@ void robosquawker_update(Moby *moby) {
             float ground;
 
             yaw_to_target = fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_target, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(moby, yaw_to_target, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             pecking = moby->seq == moby->next_seq;
             frame = get_moby_anim_frame(moby);
             height_off = absolute_float(moby->pos.z - target.pos.f[2]);
@@ -531,7 +550,7 @@ void robosquawker_update(Moby *moby) {
                 PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
             }
             ground = probe_ground_height(&moby->pos, COLL_SKIPS_GROUND | COLL_GROUND(GROUND_BURNING), 0.5f);
-            vars->walk.fall_speed -= g_frame_time_v[1] * 9.8f;
+            vars->walk.fall_speed -= (&g_frame_time)[1] * 9.8f;
             moby->pos.z += vars->walk.fall_speed;
             if (moby->pos.z < ground) {
                 vars->walk.fall_speed = 0.0f;
@@ -540,6 +559,7 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_ground_height(moby, vars);
             break;
         }
+        /* Runs home and stands there. Attacks again when the target comes near that home, or when the group attacks. */
         case SQUAWKER_GOES_HOME: {
             int walked;
             float yaw_to_place;
@@ -550,7 +570,7 @@ void robosquawker_update(Moby *moby) {
                 qcopy(&place, &vars->home);
             }
             yaw_to_place = fast_atan2(place.f[0] - moby->pos.x, place.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.02f, 0.3f, 0.1f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.02f, 0.3f, 0.1f);
             way.f[0] = FastCos(moby->rot.z) * 2.0f;
             way.f[1] = FastSin(moby->rot.z) * 2.0f;
             way.f[2] = 0.0f;
@@ -577,6 +597,7 @@ void robosquawker_update(Moby *moby) {
             moby->command = SQUAWKER_NO_COMMAND;
             break;
         }
+        /* Thrown by a hit that did not kill. Runs at the target when it lands. */
         case SQUAWKER_IS_THROWN:
             if (step_moby_motion(moby, &vars->knock) & KNOCK_HIT_GROUND) {
                 qzero(&vars->knock);
@@ -589,6 +610,7 @@ void robosquawker_update(Moby *moby) {
                 return;
             }
             break;
+        /* The Suck Cannon has it. When that is over it hovers. */
         case SQUAWKER_IS_CARRIED:
             release_robosquawker_beam(vars);
             if (CarriedMobyUpdate(moby, &vars->knock) != 0) {
@@ -597,6 +619,7 @@ void robosquawker_update(Moby *moby) {
                 vars->suck.state = SUCK_FREE;
             }
             break;
+        /* Thrown by the hit that killed it. It blows up when that is over. */
         case SQUAWKER_DIES: {
             int ticks;
 
@@ -616,6 +639,7 @@ void robosquawker_update(Moby *moby) {
             }
             break;
         }
+        /* Tries to go home. Pecks a target that is near, goes on when the way is free, and now and then takes off. */
         case SQUAWKER_IS_STUCK: {
             float steepness;
             int walked;
@@ -629,7 +653,7 @@ void robosquawker_update(Moby *moby) {
                 qcopy(&place, &vars->home);
             }
             yaw_to_place = fast_atan2(place.f[0] - moby->pos.x, place.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             way.f[0] = FastCos(moby->rot.z) * 2.0f;
             way.f[1] = FastSin(moby->rot.z) * 2.0f;
             way.f[2] = 0.0f;
@@ -661,6 +685,7 @@ void robosquawker_update(Moby *moby) {
             moby->command = SQUAWKER_NO_COMMAND;
             break;
         }
+        /* Runs straight on, until it is too far from its leader. Then it goes home. */
         case SQUAWKER_FOLLOWS: {
             Moby *other;
             float ground;
@@ -704,7 +729,7 @@ void robosquawker_update(Moby *moby) {
             }
             qcopy(&moby->pos, &place);
             ground = probe_ground_height(&moby->pos, COLL_SKIPS_GROUND | COLL_GROUND(GROUND_BURNING), 0.5f);
-            vars->walk.fall_speed -= g_frame_time_v[1] * 9.8f;
+            vars->walk.fall_speed -= (&g_frame_time)[1] * 9.8f;
             moby->pos.z += vars->walk.fall_speed;
             if (moby->pos.z < ground) {
                 vars->walk.fall_speed = 0.0f;

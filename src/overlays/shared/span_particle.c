@@ -23,7 +23,7 @@ enum RainKind {
 
 /* Type 0: a drop of rain of some kind (RAIN_*) at a place, a line in the direction of its velocity. It is gone below
    the height `ground`. */
-void spawn_rain_drop(float *pos, int kind, float *vel_in, float ground) {
+void spawn_rain_drop(float *pos, int kind, float ground, float *vel_in) {
     float vel[4];
     float *vel_ptr = vel;
     float along[4];

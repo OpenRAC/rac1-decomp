@@ -27,7 +27,6 @@
 extern SoundVoices voice_pool;
 extern int bank_sound_count MACRO_ADDR;
 
-extern char camera_position_a[] __asm__("D_00187180"); /* KEPT: camera_position as an address to another function */
 extern char camera_position[];
 extern char coll_hit_pos[];
 extern int sound_probe_ignore;
@@ -38,11 +37,11 @@ extern int sound_probe_ignore;
 /* Puts a point at a random place near the camera, 0.5 to 6 m from it, but never behind a wall. */
 void clamp_voice_position_to_collision(void *point) {
     random_spherical_offset(point, 0.5f, 6.0f);
-    FastVecAdd(point, point, camera_position_a);
-    if (coll_line_fix(camera_position_a, point, COLL_SOUND, sound_probe_ignore, 0) != 0) {
-        FastVecSub(point, coll_hit_pos, camera_position_a);
+    FastVecAdd(point, point, camera_position);
+    if (coll_line_fix(camera_position, point, COLL_SOUND, sound_probe_ignore, 0) != 0) {
+        FastVecSub(point, coll_hit_pos, camera_position);
         FastVecScale(point, point, EAR_PART);
-        FastVecAdd(point, point, camera_position_a);
+        FastVecAdd(point, point, camera_position);
     }
 }
 
@@ -58,7 +57,7 @@ int test_voice_occlusion(SoundVoice *voice, void *ear) {
     return coll_line_fix(ear, end, COLL_SOUND, (int)voice->moby, 0);
 }
 
-extern int truncate_float_to_s32_i(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
 /* The volume of a sound at DISTANCE: near_volume up to NEAR, far_volume from FAR on, and something between in the
    middle. */
@@ -71,34 +70,28 @@ int calculate_voice_distance_volume(VoiceDefinition *definition, float distance,
             volume = definition->far_volume;
         else
             volume = definition->far_volume +
-                     truncate_float_to_s32_i((far - distance) * (far - distance) *
-                                             IntToFloat(definition->near_volume - definition->far_volume) /
-                                             ((far - near) * (far - near)));
+                     truncate_float_to_s32((far - distance) * (far - distance) *
+                                           IntToFloat(definition->near_volume - definition->far_volume) /
+                                           ((far - near) * (far - near)));
     } else {
         if (distance <= near)
             volume = definition->near_volume;
         else if (far <= distance)
             volume = definition->far_volume;
         else
-            volume =
-                definition->far_volume +
-                truncate_float_to_s32_i((far - distance) *
-                                        IntToFloat(definition->near_volume - definition->far_volume) / (far - near));
+            volume = definition->far_volume +
+                     truncate_float_to_s32((far - distance) *
+                                           IntToFloat(definition->near_volume - definition->far_volume) / (far - near));
     }
     return volume;
 }
-
-/* KEPT: without the result, as this caller leaves it in the register without naming it. */
-extern void calculate_voice_distance_volume_v(VoiceDefinition *, float, float, float) __asm__("func_0022DA10");
 
 /* The volume of the voice for a sound at PLACE. KEPT: void, but the callers use the result of the function it calls. */
 void calculate_voice_volume(SoundVoice *voice, int place) {
     float distance = fast_vec_dist(place, camera_position);
     VoiceDefinition *definition = voice->definition;
-    calculate_voice_distance_volume_v(definition, distance, definition->near, definition->far);
+    calculate_voice_distance_volume(definition, distance, definition->near, definition->far);
 }
-
-extern void truncate_float_to_s32(float);
 
 /* From where a sound at PLACE comes, in degrees: 0 ahead, 90 right. Sounds within 2 m move to the middle.
    CAMERA turns a vector to the view. KEPT: void, but the callers use the result of truncate_float_to_s32. */
@@ -106,7 +99,7 @@ void calculate_voice_pan(void *voice, void *place, void *camera) {
     float way[4];
     float side;
 
-    FastVecSub(way, place, camera_position_a);
+    FastVecSub(way, place, camera_position);
     transform_vector(way, way, camera);
     side = clamp_float(vector_length_xy(way) - 1.0f, 0.0f, 1.0f);
     truncate_float_to_s32(-fast_arc_tan(way[0], way[1]) * 180.0f * side * 0.31830987f); /* 1 / pi */
@@ -165,16 +158,13 @@ void initialize_gameplay_sound_system(void) {
 
 extern s32 camera_is_underwater[];
 extern f32 hero_water_surface_z[];
-extern char camera_rows[] __asm__("D_00187390");
+extern char camera_rows[];
 extern s32 g_game_mode MACRO_ADDR;
 extern s32 boot_level_active MACRO_ADDR;
 extern s32 world_update_time MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
 
-extern s32 truncate_float_to_s32_r(f32) __asm__("func_001FA898");
-
 /* KEPT: these as void or int, unlike their definitions. */
-extern u8 test_voice_occlusion_b(SoundVoice *, void *) __asm__("func_0022D970");
 extern s32 calculate_voice_volume_r(SoundVoice *, Vec4f *) __asm__("func_0022DB00");
 extern s32 calculate_voice_pan_r(SoundVoice *, Vec4f *, void *) __asm__("func_0022DB48");
 extern void voice_start_callback();
@@ -210,18 +200,17 @@ typedef struct {
 #define ACTION_ASK 0x10 /* only whether it still plays */
 #define ACTION_STOP 0x20
 
-s32 func_0022DD68_r(void) __asm__("func_0022DD68");
 /* sound_update: each frame. Sends the echo and the group volumes, and measures how fast the camera moves from its
    last four places. Then it works out for each voice how loud it is at its distance, how fast it comes nearer (for
    the Doppler effect) and whether walls stand between it and the camera, and starts, changes or stops its sound.
-   KEPT: it returns 0, but callees.h has it as void, hence the alias.
+  
 
    Walls: a voice keeps the results of its last 36 tests against random points near the camera. When more than 18 are
    blocked it gets softer, and it is silent when all are.
 
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/audio/voices/sound_update.c, sound_update (FUN_0022ca50).
    KEPT: the copy as history[offset + i] = history[offset], and the sample loop with a counter of its own. */
-s32 func_0022DD68_r(void) {
+s32 sound_update(void) {
     SoundVoice *voices;
     Vec4 listener_occlusion_position;
     Vec4 listener_velocity;
@@ -263,6 +252,7 @@ s32 func_0022DD68_r(void) {
     }
     snd_FlushSoundCommands();
 
+    /* The echo, when something asked for a change. */
     if (voice_pool.reverb_commands & REVERB_OFF) {
         snd_set_reverb_ex(REVERB_CORE, 0, 0, 0, 0);
     } else if (voice_pool.reverb_commands & (REVERB_ON | REVERB_SET)) {
@@ -273,6 +263,8 @@ s32 func_0022DD68_r(void) {
     }
     voice_pool.reverb_commands = 0;
 
+    /* The place from which the walls are tested, and the mean way of the camera in the last frames. A jump of the
+       camera ends the count. */
     if ((g_game_mode == GAME_MODE_PLAY || g_game_mode == GAME_MODE_CUTSCENE) && boot_level_active == 0) {
         clamp_voice_position_to_collision(&listener_occlusion_position);
     }
@@ -281,7 +273,7 @@ s32 func_0022DD68_r(void) {
     history_index = voice_pool.listener_history_position + 1;
     history_index %= 4;
     voice_pool.listener_history_position = history_index;
-    qcopy(&voice_pool.listener_history[history_index], camera_position_a);
+    qcopy(&voice_pool.listener_history[history_index], camera_position);
 
     listener_sample_count = 0;
     divisor = OCCLUSION_HEARD_HALF;
@@ -304,6 +296,8 @@ s32 func_0022DD68_r(void) {
         FastVecScale(&listener_velocity, &listener_velocity, 1.0f / IntToFloat(listener_sample_count));
     }
 
+    /* The volumes of the groups. In a scene there is no music and the sounds are half as loud; under water the music
+       is softer. */
     if (g_game_mode == GAME_MODE_CUTSCENE) {
         snd_SetMasterVolume(VOLUME_MUSIC, 0);
         snd_SetMasterVolume(VOLUME_SOUNDS, voice_pool.group_volume[VOLUME_SOUNDS] / 2);
@@ -327,6 +321,7 @@ s32 func_0022DD68_r(void) {
     FastMemSet(volumes, 0, VOICE_COUNT * 4);
     FastMemSet(radial_velocities, 0, VOICE_COUNT * 4);
 
+    /* First pass: what to do with each voice, where it is, how fast it comes nearer and how loud it is. */
     for (slot_index = 0; slot_index < VOICE_COUNT; slot_index++) {
         {
             s32 state = voice_pool.voices[slot_index].state;
@@ -351,6 +346,7 @@ s32 func_0022DD68_r(void) {
         if (owner_removed) {
             voice_pool.voices[slot_index].moby = 0;
         }
+        /* It stops when it was told to, or when it loops and its moby is gone. */
         {
             s32 state = voice_pool.voices[slot_index].state;
             if (state == VOICE_STOP ||
@@ -359,6 +355,7 @@ s32 func_0022DD68_r(void) {
                 continue;
             }
         }
+        /* In a menu the voices only tell whether they still play. */
         if (g_game_mode != GAME_MODE_PLAY && g_game_mode != GAME_MODE_CUTSCENE && g_game_mode != GAME_MODE_SPACE) {
             s32 state = voice_pool.voices[slot_index].state;
             if (state != VOICE_NEW) {
@@ -367,6 +364,7 @@ s32 func_0022DD68_r(void) {
             }
         }
 
+        /* It moves with its moby. */
         if (voice_pool.voices[slot_index].moby != 0 && !(voice_pool.voices[slot_index].flags & VOICE_STAYS)) {
             if (voice_pool.voices[slot_index].flags & VOICE_AT_OFFSET) {
                 transform_vector_by_basis(&direction, &voice_pool.voices[slot_index].position_offset, &moby->rotation);
@@ -385,10 +383,11 @@ s32 func_0022DD68_r(void) {
             qzero(&relative_velocity);
         }
         FastVecSub(&relative_velocity, &relative_velocity, &listener_velocity);
-        FastVecSub(&direction, camera_position_a, &voice_pool.voices[slot_index].position);
+        FastVecSub(&direction, camera_position, &voice_pool.voices[slot_index].position);
         fast_vec_normalize(&direction, &direction, 1.0f);
         radial_velocities[slot_index] = FastVecDot(&direction, &relative_velocity);
 
+        /* The volume by distance. Under water, what is above it is half as loud. A loop that cannot be heard stops. */
         if (!(voice_pool.voices[slot_index].flags & VOICE_FULL_VOLUME)) {
             distance_volume =
                 calculate_voice_volume_r(&voice_pool.voices[slot_index], &voice_pool.voices[slot_index].position);
@@ -421,6 +420,8 @@ s32 func_0022DD68_r(void) {
         }
     }
 
+    /* Second pass: the walls. A new voice is tested against six places at once, the others against one place now and
+       then. */
     voices = voice_pool.voices;
     for (slot_index = 0; slot_index < VOICE_COUNT; slot_index++) {
         if (!(actions[slot_index] & ACTION_TEST_WALLS)) {
@@ -444,7 +445,7 @@ s32 func_0022DD68_r(void) {
                 }
                 for (history_offset = 0, sample_index = 0; history_offset < OCCLUSION_TESTS;
                      history_offset += 6, sample_index++) {
-                    voice_pool.voices[slot_index].occlusion_history[history_offset] = test_voice_occlusion_b(
+                    voice_pool.voices[slot_index].occlusion_history[history_offset] = (u8)test_voice_occlusion(
                         &voice_pool.voices[slot_index], &voice_pool.occlusion_samples[sample_index]);
                     for (repeat_index = 1; repeat_index < 6; repeat_index++) {
                         voice_pool.voices[slot_index].occlusion_history[history_offset + repeat_index] =
@@ -473,7 +474,7 @@ s32 func_0022DD68_r(void) {
                         if (test_now) {
                             voice_pool.voices[slot_index]
                                 .occlusion_history[voice_pool.voices[slot_index].occlusion_history_position] =
-                                test_voice_occlusion_b(&voice_pool.voices[slot_index], &listener_occlusion_position);
+                                (u8)test_voice_occlusion(&voice_pool.voices[slot_index], &listener_occlusion_position);
                         } else {
                             voice_pool.voices[slot_index]
                                 .occlusion_history[voice_pool.voices[slot_index].occlusion_history_position] =
@@ -496,6 +497,7 @@ s32 func_0022DD68_r(void) {
         }
     }
 
+    /* Third pass: starts, changes or stops the sounds. */
     matrix_from_basis_rows(listener_matrix, camera_rows);
     for (slot_index = 0; slot_index < VOICE_COUNT; slot_index++) {
         command_flags = actions[slot_index];
@@ -531,8 +533,7 @@ s32 func_0022DD68_r(void) {
             }
             if (actions[slot_index] & ACTION_DOPPLER) {
                 parameter_mask |= SET_PITCH;
-                pitch_modifier =
-                    snd_GetDopplerPitchMod(truncate_float_to_s32_r(radial_velocities[slot_index] * 300.0f));
+                pitch_modifier = snd_GetDopplerPitchMod(truncate_float_to_s32(radial_velocities[slot_index] * 300.0f));
             }
             if (underwater && !(voice_pool.voices[slot_index].definition->sound_flags & SOUND_SAME_PITCH_IN_WATER)) {
                 parameter_mask |= SET_PITCH;
@@ -554,6 +555,7 @@ s32 func_0022DD68_r(void) {
         }
     }
 
+    /* The music, and all commands of this frame go out. */
     music_Update();
     snd_release_command_batches();
     snd_FlushSoundCommands();
@@ -611,18 +613,16 @@ typedef struct {
 } VoicePositionRecord;
 extern Hero g_hero;
 extern VoicePositionRecord voice_positions[]; /* voice_pool.voices[].position */
-extern u8 voice_pool_voices_b[] __asm__("D_0013E6C0"); /* voice_pool.voices */
+extern u8 voice_pool_voices[]; /* voice_pool.voices */
 
 #define VOICES_FOR_ALL 26 /* the last four are for the hero */
-
-s32 func_0022EB08_r(VoiceDefinition *, u32, Moby *, Vec4f *, s32) __asm__("func_0022EB08");
 
 /* allocate_voice_slot: takes a free voice for a sound. The last four voices are for the hero, the item in the hand and
    the menus. The sound plays at MOBY, at POSITION when there is no moby, or from everywhere with neither. Returns the
    index of the voice, or -1: none is free, the sound would be too soft, or VOICE_LOOPS is asked for a sound that does
    not loop (or the other way round).
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/fun_0022d7f0.c, allocate_voice_slot. */
-s32 func_0022EB08_r(VoiceDefinition *definition, u32 flags, Moby *moby, Vec4f *position, s32 volume) {
+s32 allocate_voice_slot(VoiceDefinition *definition, u32 flags, Moby *moby, Vec4f *position, s32 volume) {
     s32 volume_offset;
     s32 pitch_bend_max;
     s32 pitch_bend_min;
@@ -708,9 +708,8 @@ calculate_volume:
         goto commit_if_audible;
     }
     volume_offset = slot_index * sizeof(SoundVoice);
-    result =
-        calculate_voice_volume_r((SoundVoice *)(voice_pool_voices_b + volume_offset),
-                                 (Vec4f *)(voice_pool_voices_b + volume_offset + (int)&((SoundVoice *)0)->position));
+    result = calculate_voice_volume_r((SoundVoice *)(voice_pool_voices + volume_offset),
+                                      (Vec4f *)(voice_pool_voices + volume_offset + (int)&((SoundVoice *)0)->position));
     goto check_calculated_volume;
 commit_if_audible:
     result = volume;
@@ -834,9 +833,7 @@ void run_sound_updaters(void) {
 /* Padding: the next function starts at a multiple of 16. */
 __asm__(".section .text\n\tnop\n\tnop\n");
 
-extern s32 snd_FlushSoundCommands_r() __asm__("func_0012DDC0");
 extern s32 snd_StopAllSounds();
-extern s32 snd_release_command_batches_r() __asm__("func_0012EC40");
 
 /* Stops all sounds and frees their voices. Music and speech have music_Stop.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -847,10 +844,10 @@ void sound_StopAllSounds(void) {
     s32 row;
     s32 end;
 
-    snd_release_command_batches_r();
-    snd_FlushSoundCommands_r();
+    snd_release_command_batches();
+    snd_FlushSoundCommands();
     snd_StopAllSounds();
-    while (snd_FlushSoundCommands_r() != 0) {
+    while (snd_FlushSoundCommands() != 0) {
     }
     for (i = 0; i < 4; i++) {
         qzero(&voice_pool.listener_history[i]);

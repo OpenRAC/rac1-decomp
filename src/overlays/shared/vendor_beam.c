@@ -18,7 +18,6 @@
 #include "overlays/shared/vendor_beam.h"
 
 /* GetEffectTex. KEPT: by a second name, as its result has 64 bits here. */
-u64 GetEffectTex_v(s32) __asm__("func_001F4868");
 
 extern LevelCuboid *l14_cuboids MACRO_ADDR;
 extern float electric_beam_base_uv[][2];
@@ -67,7 +66,7 @@ void draw_electric_beam(void *moby) {
     qcopy_nc(matrix[3], &l14_cuboids[vars->cuboid].pos);
     FastVecSub(camera, oltanis_camera_pos, &l14_cuboids[vars->cuboid].pos);
     transform_vector_by_basis(camera, camera, to_beam);
-    tex0 = GetEffectTex_v(electric_beam_effect_texture_index_gp);
+    tex0 = GetEffectTex64(electric_beam_effect_texture_index_gp);
     alpha = (long)electric_beam_blend_minuend_selector_gp | ((long)electric_beam_blend_subtrahend_selector_gp << 2) |
             ((long)electric_beam_blend_alpha_factor_selector_gp << 4) |
             ((long)electric_beam_blend_addend_selector_gp << 6) | GS_BLEND_FIXED(128);

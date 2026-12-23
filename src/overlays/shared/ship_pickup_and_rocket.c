@@ -242,7 +242,7 @@ void ShipPickupUpdate(Moby *m) {
             KEEP_IN_LEVEL(m->pos.z)
             moby_point_position(m, 0, middle);
             m->scale += (m->pclass->scale - m->scale) * 0.1f;
-            if (coll_sphere(2.0f, middle, COLL_NO_LEVEL, m) && gemlik_coll_hit_moby != 0) {
+            if (coll_sphere(middle, 2.0f, COLL_NO_LEVEL, m) && gemlik_coll_hit_moby != 0) {
                 short class = gemlik_coll_hit_moby->oclass;
                 if (IS_SHIP(class))
                     hit = 1;
@@ -345,7 +345,7 @@ Moby *spawn_fighter_jet_rocket(Moby *owner, void *pos, Moby *target, void *rot, 
         }
         m->scale = m->pclass->scale * (owner->scale / owner->pclass->scale);
         moby_build_matrix(m);
-        spawn_glow_on_moby_particle(m, 0x60808080, life, 0, 500000.0f);
+        spawn_glow_on_moby_particle(500000.0f, m, 0x60808080, life, 0);
     }
     return m;
 }
@@ -356,8 +356,6 @@ typedef struct PartTextures {
     unsigned char *drifting_glow; /* 0x5C PART_TYPE_DRIFTING_GLOW */
 } PartTextures;
 
-extern float SteerAngleWithVelocity_v(float *, float, float *, float, float, float) __asm__("func_L00_0025CE58");
-extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern PartTextures gemlik_part_type_textures;
 extern Vec4A gemlik_coll_hit_point;
@@ -383,8 +381,8 @@ void fighter_jet_rocket_update(Moby *m) {
     random.y = random_float_between(-1.0f, 1.0f);
     random.z = random_float_between(-1.0f, 1.0f);
     smoke_velocity = random;
-    vec_scale_to_length(&smoke_velocity, &smoke_velocity, random_float_between(0.1f, 0.2f) * g_frame_time_r);
-    vec_scale_to_length(&work, vars, -random_float_between(g_frame_time_r * 0.1f, g_frame_time_r));
+    vec_scale_to_length(&smoke_velocity, &smoke_velocity, random_float_between(0.1f, 0.2f) * g_frame_time);
+    vec_scale_to_length(&work, vars, -random_float_between(g_frame_time * 0.1f, g_frame_time));
     FastVecAdd(&smoke_velocity, &smoke_velocity, &work);
     part = spawn_cloud_particle(&m->pos, &smoke_velocity, scale_ticks(6), 127, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f,
                                 -0.0004f, 0.0f);
@@ -422,10 +420,10 @@ void fighter_jet_rocket_update(Moby *m) {
         m->rot.y = -fast_atan2(vec_distance_xy(&m->pos, &vars->target->pos), vars->target->pos.z - m->pos.z);
         qcopy(&vars->target_pos, &vars->target->pos);
     } else {
-        SteerAngleWithVelocity_v(&m->rot.z, m->rot.z, &vars->yaw_velocity, g_frame_time_sq * DEG(14400),
-                                 g_frame_time_sq * DEG(14400), g_frame_time_r * DEG(144000));
-        SteerAngleWithVelocity_v(&m->rot.y, m->rot.y, &vars->pitch_velocity, g_frame_time_sq * DEG(14400),
-                                 g_frame_time_sq * DEG(14400), g_frame_time_r * DEG(144000));
+        SteerAngleWithVelocity(&m->rot.z, m->rot.z, &vars->yaw_velocity, g_frame_time_sq * DEG(14400),
+                               g_frame_time_sq * DEG(14400), g_frame_time * DEG(144000));
+        SteerAngleWithVelocity(&m->rot.y, m->rot.y, &vars->pitch_velocity, g_frame_time_sq * DEG(14400),
+                               g_frame_time_sq * DEG(14400), g_frame_time * DEG(144000));
         vars->target = 0;
     }
     BuildSphericalOffset(vars, vars->speed, m->rot.z, -m->rot.y);

@@ -1,6 +1,16 @@
 /* The Snagglebeast, the boss of Umbris (level 7), and what stands around its arena: the homing mine, the diving mine,
    the pillars and the machine-gun turret. Its bridges, balls, shock waves and sweep beam are in taxi_platform.c, its
-   shield is in snagglebeast_sphere_draw.c. Starts at 0x00313D28 (was vendor_00313D28.c). */
+   shield is in snagglebeast_sphere_draw.c. Starts at 0x00313D28 (was vendor_00313D28.c).
+
+   In this file, in order:
+     Snagglebeast: drawing: draw_snagglebeast_sphere_effect
+     Snagglebeast: health and movement: collect_snagglebeast_navigation_ids
+     Snagglebeast: update: snagglebeast_update
+     Snagglebeast: the suction beam: draw_snagglebeast_suction_beam
+     Homing mine: HomingMineUpdate
+     Diving mine: mark_mine_for_removal
+     Pillar: BreakablePropUpdate
+     Machine-gun turret: machinegun_turret_update_l07 */
 #include "common.h"
 #include "callees.h"
 #include "include_asm.h"
@@ -199,8 +209,8 @@ void draw_and_probe_snagglebeast_pillar_attack(Moby *moby) {
     FastVecSub(direction, position, origin);
     vec_scale_to_length(direction, direction, 1.0f);
     make_hit_descriptor(&hit, moby, HIT_BREAKS_PILLAR, PILLAR_DAMAGE, direction);
-    if (!coll_line(origin, position, 0, (int)moby, (int)&hit)) {
-        coll_sphere_mobys(0.5f, position, 0, moby, &hit);
+    if (!coll_line(origin, position, 0, moby, &hit)) {
+        coll_sphere_mobys(position, 0.5f, 0, moby, &hit);
     }
 }
 
@@ -378,6 +388,7 @@ void add_random_xy_offset(float *out, float value) {
     out[1] += random_float_between(neg, value);
 }
 extern void *collect_snagglebeast_navigation_ids(void *, void *, void *);
+/* KEPT: other argument types. */
 extern int follow_path_v(void *, void *, int, float, void *, void *, void *) __asm__("func_L01_00277FD8");
 
 #define PIT_SURFACE_Z 34.6f /* where the ripples appear in a pit */
@@ -413,9 +424,6 @@ extern int umbris_frame_count MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 extern CollisionHit umbris_coll_hit;
 
-extern void MobySpringTurn_v(void *moby, float target, float *vel, float k, float d,
-                             float max) __asm__("func_L00_002592B0");
-
 /* Walks towards a place and turns to the hero when it is there. A bridge plate below it tips a little; the middle plate
    also pulls it to its centre and makes the whole bridge fall. */
 int update_snagglebeast_chase_movement(Moby *m, SnagglebeastVars *vars, void *goal, float *next, float near) {
@@ -438,8 +446,8 @@ int update_snagglebeast_chase_movement(Moby *m, SnagglebeastVars *vars, void *go
         float dx = g->motion.pos.f[0] - m->pos.x;
         float dy = g->motion.pos.f[1] - m->pos.y;
         h = fast_atan2(dx, dy);
-        MobySpringTurn_v(m, h, &vars->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
-                         g_frame_time * DEG(120));
+        MobySpringTurn(m, h, &vars->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
+                       g_frame_time * DEG(120));
     }
     if ((umbris_frame_count & 3) == 3) {
         char *mp2 = (char *)&m->pos;
@@ -565,16 +573,7 @@ extern int truncate_float_to_s32(float);
 
 extern void AddDrawCallback(void (*)(), void *);
 
-/* KEPT: configure_timed_point_light with its arguments in another order, for the same code */
-extern void configure_timed_point_light_v(void *, void *, int, void *, short, unsigned int, int,
-                                          float) __asm__("func_L07_00313298");
-
 extern float update_snagglebeast_suction_beam(void *, void *);
-
-extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
-
-extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
-                              float, int, int, int, int) __asm__("func_L00_0025F4A8");
 
 extern void draw_and_probe_snagglebeast_pillar_attack();
 
@@ -587,7 +586,6 @@ extern int snagglebeast_ammo_items[][4]; /* a row for each weapon that can lose 
 
 extern int snagglebeast_start_cleared_word SDATA(snagglebeast_start_cleared_word);
 
-
 /* Pvars of a cutscene trigger (CutsceneTriggerVars), only what is read here */
 typedef struct FallSceneVars {
     u8 pad_00[40];
@@ -596,7 +594,10 @@ typedef struct FallSceneVars {
 
 /* ---- Snagglebeast: update ---- */
 
-/* The Snagglebeast. Moby.command is the stage of the fight, Moby.state what it does now. */
+/* The Snagglebeast. Moby.command is the stage of the fight, Moby.state what it does now. In each frame: takes the
+   hits, finds the target and how far it is, works out which attacks the timers and distances allow, takes away what
+   the stage does not allow, sets the health meter, and lets the shield grow or shrink. Then comes the state, and
+   last the shadow and the light. */
 void snagglebeast_update(Moby *m) {
     Vec4 old_pos;
     TargetLock target;
@@ -622,7 +623,7 @@ void snagglebeast_update(Moby *m) {
     int i;
     float *health;
 
-    apply_big_head_cheat(2.5f, (int)m, 11, &d->scale_manip);
+    apply_big_head_cheat(m, 11, &d->scale_manip, 2.5f);
     apply_snagglebeast_big_head_cheat(m);
     if (umbris_game_mode == GAME_MODE_CUTSCENE)
         return;
@@ -638,7 +639,7 @@ void snagglebeast_update(Moby *m) {
     health = &d->info.health;
     process_snagglebeast_damage(m, d, health);
     wants_chase = 0;
-    FindNearestTargetMoby(m, &target, 30.0f);
+    FindNearestTargetMoby(m, 30.0f, &target);
     dist = vec_distance_xy(&target, &m->pos);
     target_yaw = fast_atan2(target.pos.f[0] - m->pos.x, target.pos.f[1] - m->pos.y);
     hero_dist = vec_distance_xy(&m->pos, &g_hero.motion.pos);
@@ -752,7 +753,7 @@ void snagglebeast_update(Moby *m) {
         fade_snagglebeast_suction_beam((int)m);
     if (d->shield_mode == SHIELD_GROWS) {
         if (d->voice == -1)
-            d->voice = Moby_PlaySound(SOUND_SHIELD, VOICE_LOOPS, (int)m);
+            d->voice = Moby_PlaySound(SOUND_SHIELD, VOICE_LOOPS, m);
         d->shield_size += frame_scale * 0.01f;
         if (d->shield_size >= 1.0f)
             d->shield_mode = SHIELD_STAYS;
@@ -761,7 +762,7 @@ void snagglebeast_update(Moby *m) {
     }
     if (d->shield_mode == SHIELD_SHRINKS) {
         if (d->voice == -1)
-            d->voice = Moby_PlaySound(SOUND_SHIELD, VOICE_LOOPS, (int)m);
+            d->voice = Moby_PlaySound(SOUND_SHIELD, VOICE_LOOPS, m);
         d->shield_size -= frame_scale * 0.01f;
         if (d->shield_size <= 0.0f) {
             if (d->voice != -1) {
@@ -786,6 +787,8 @@ void snagglebeast_update(Moby *m) {
                                           (int)&d->hud_value, (d->info.max_health << 4) | 0xF);
     }
     switch (m->state) {
+        /* Once: measures its paths, finds the straight ways between the points it can go to, and sets the start
+           values. */
         case SNAGGLEBEAST_STARTS:
             snagglebeast_start_cleared_word = 0;
             m->state = SNAGGLEBEAST_WAITS;
@@ -833,6 +836,8 @@ void snagglebeast_update(Moby *m) {
             d->info.look_range = truncate_float_to_s32(30.0f);
             d->info.look_height = truncate_float_to_s32(40.0f);
             break;
+        /* Stands. When the pause after the last attack is over it starts an attack that is allowed. It runs after
+           the target when it stands too far away. */
         case SNAGGLEBEAST_WAITS:
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 if (m->next_seq != (rand() & 1)) {
@@ -873,7 +878,7 @@ void snagglebeast_update(Moby *m) {
                     d->hero_caught = 0;
                     m->state = SNAGGLEBEAST_SUCKS;
                     d->suction_started = 0;
-                    d->voice = Moby_PlaySound(SOUND_SUCTION, VOICE_LOOPS, (int)m);
+                    d->voice = Moby_PlaySound(SOUND_SUCTION, VOICE_LOOPS, m);
                 }
                 if (may_throw) {
                     if (m->next_seq != BEAST_ANIM_THROWS) {
@@ -893,6 +898,7 @@ void snagglebeast_update(Moby *m) {
                 m->state = SNAGGLEBEAST_CHASES;
             }
             break;
+        /* Turns to the target and throws. Ends after the last ball, or when the target gets out of reach. */
         case SNAGGLEBEAST_THROWS: {
             float rot;
             rot = m->rot.z;
@@ -902,8 +908,8 @@ void snagglebeast_update(Moby *m) {
                 spawn_animated_glow_on_joint_particle((char *)m, 1, 600000.0f, 5.0f);
             if (start_snagglebeast_turn_toward_target(m, d, g_hero.motion.pos.f, BEAST_ANIM_THROWS, 0))
                 break;
-            MobySpringTurn_v(m, target_yaw, &d->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
-                             g_frame_time * DEG(120));
+            MobySpringTurn(m, target_yaw, &d->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
+                           g_frame_time * DEG(120));
             if (FastDiffRots(m->rot.z, rot) > g_frame_time * DEG(10)) {
                 if (m->next_seq != BEAST_ANIM_TURNS_AND_THROWS) {
                     int frame = random_int_between(0, 1);
@@ -928,9 +934,10 @@ void snagglebeast_update(Moby *m) {
             }
             break;
         }
+        /* Stomps four times, a shock wave from each, then waits. */
         case SNAGGLEBEAST_STOMPS:
-            MobySpringTurn_v(m, target_yaw, &d->turn_vel, g_frame_time_sq * DEG(90), g_frame_time_sq * DEG(40),
-                             g_frame_time * DEG(60));
+            MobySpringTurn(m, target_yaw, &d->turn_vel, g_frame_time_sq * DEG(90), g_frame_time_sq * DEG(40),
+                           g_frame_time * DEG(60));
             /* A foot comes down: at 31, 67, 101 and, when the animation has looped, 31 again. Four rings. */
             if (moby_anim_passes_frame(m, 31.0f) || moby_anim_passes_frame(m, 67.0f) ||
                 moby_anim_passes_frame(m, 101.0f)) {
@@ -940,7 +947,7 @@ void snagglebeast_update(Moby *m) {
                 /* The ring hits the hero with a damage of 1 when it passes them, unless they are above it. */
                 spawn_shock_wave((int)m, &va, 58, 1.0f, 25.0f, 2.0f, g_frame_time * 8.0f, 1.0f);
                 moby_point_position(m, (d->phase & 1) + 5, &va);
-                configure_timed_point_light_v(m, d, 1, &va, scale_ticks(30), 0x800060FF, 0, 10.0f);
+                configure_timed_point_light(m, d, 1, &va, scale_ticks(30), 0x800060FF, 0, 10.0f);
                 va.f[2] = m->pos.z;
                 for (i = 0; i < 55; i++) {
                     float r1 = random_angle_radians();
@@ -973,12 +980,14 @@ void snagglebeast_update(Moby *m) {
                 m->state = SNAGGLEBEAST_WAITS;
             }
             break;
+        /* Turns to the hero, lays out a line on the ground, and lets the beam go along it for 60 ticks. Then it
+           waits. */
         case SNAGGLEBEAST_SWEEPS:
             if (start_snagglebeast_turn_toward_target(m, d, g_hero.motion.pos.f, BEAST_ANIM_SWEEPS, 0))
                 break;
             if (d->phase_timer < scale_ticks(60) / 2) {
                 moby_point_position(m, 2, &va);
-                configure_timed_point_light_v(m, d, 2, &va, scale_ticks(30), 0x800060FF, 0, 10.0f);
+                configure_timed_point_light(m, d, 2, &va, scale_ticks(30), 0x800060FF, 0, 10.0f);
                 if ((umbris_frame_count & 7) == 0)
                     spawn_animated_glow_on_joint_particle((char *)m, 2, 0.0f, 0.2f);
                 if (((umbris_frame_count - 4) & 7) == 0)
@@ -1050,6 +1059,8 @@ void snagglebeast_update(Moby *m) {
                 }
             }
             break;
+        /* Runs to a goal: the exit waypoint after a pit, else the target. Turns on the spot first when the way is
+           too far to the side. Ends when it arrives, is stopped, has no reason to chase, or can attack. */
         case SNAGGLEBEAST_CHASES:
         case SNAGGLEBEAST_LEAVES_PIT: {
             float arrive_dist = 2.0f;
@@ -1163,7 +1174,7 @@ void snagglebeast_update(Moby *m) {
                         d->hero_caught = 0;
                         d->suction_started = 0;
                         m->state = SNAGGLEBEAST_SUCKS;
-                        d->voice = Moby_PlaySound(SOUND_SUCTION, VOICE_LOOPS, (int)m);
+                        d->voice = Moby_PlaySound(SOUND_SUCTION, VOICE_LOOPS, m);
                     }
                 }
                 if (!wants_chase) {
@@ -1187,6 +1198,7 @@ void snagglebeast_update(Moby *m) {
             }
             break;
         }
+        /* Turns to turn_target, or to the hero, and then goes back to state_after_turn. */
         case SNAGGLEBEAST_TURNS: {
             float diff;
             if (d->turn_target_fixed == 0)
@@ -1205,9 +1217,9 @@ void snagglebeast_update(Moby *m) {
                 m->seq == BEAST_ANIM_TURNS_AND_THROWS) {
                 float dz = get_moby_anim_frame(m);
                 if (dz < 14.5f || (dz > 19.0f && dz < 35.5f) || dz > 40.5f) {
-                    MobySpringTurn_v(m, fast_atan2(d->turn_target.f[0] - m->pos.x, d->turn_target.f[1] - m->pos.y),
-                                     &d->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
-                                     g_frame_time * DEG(120));
+                    MobySpringTurn(m, fast_atan2(d->turn_target.f[0] - m->pos.x, d->turn_target.f[1] - m->pos.y),
+                                   &d->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
+                                   g_frame_time * DEG(120));
                 }
                 if (diff > 0.001f && m->next_seq == BEAST_ANIM_TURNS_RIGHT) {
                     MobyBlendAnimation(m, BEAST_ANIM_TURNS_LEFT, 5, random_int_between(10, 13));
@@ -1240,6 +1252,7 @@ void snagglebeast_update(Moby *m) {
             }
             break;
         }
+        /* The plate under it is gone: the stage goes up to STAGE_FALLEN, and the camera scene of this pit starts. */
         case SNAGGLEBEAST_STARTS_FALL: {
             int k;
             if (d->info.health <= IntToFloat(d->info.max_health / SNAGGLEBEAST_METER_PARTS)) {
@@ -1281,6 +1294,7 @@ void snagglebeast_update(Moby *m) {
             }
             break;
         }
+        /* Falls until it lies in the pit. In the last fall it is moved by hand, down to pit_floor_z. */
         case SNAGGLEBEAST_FALLS: {
             int done = 0;
             if (get_moby_anim_frame(m) > 10.0f) {
@@ -1309,6 +1323,8 @@ void snagglebeast_update(Moby *m) {
             }
             break;
         }
+        /* Loses the health of one part of the meter, a point every 10 ticks. Then it dies, or climbs out with a new
+           exit_goal. */
         case SNAGGLEBEAST_IN_PIT:
             FastVecScale(&d->move, &d->move, 0.4f);
             FastVecAdd(&m->pos, &m->pos, &d->move);
@@ -1384,6 +1400,7 @@ void snagglebeast_update(Moby *m) {
                 }
             }
             break;
+        /* After the climb it is put beside the pit, the next stage begins, and it runs off. */
         case SNAGGLEBEAST_CLIMBS_OUT: {
             int iF0;
             if (get_moby_anim_frame(m) > 198.0f) { /* the climb is over */
@@ -1411,6 +1428,9 @@ void snagglebeast_update(Moby *m) {
             }
             break;
         }
+        /* Turns to the hero and pulls with the beam. When it has them it holds them in the air and shakes the ammo
+           of one weapon after the other out of them. Ends when no weapon is left, or when it may not suck any more;
+           it can also go on to throw. */
         case SNAGGLEBEAST_SUCKS: {
             float beam_distance;
             if (d->suction_started <= 0) {
@@ -1418,8 +1438,8 @@ void snagglebeast_update(Moby *m) {
                     break;
             }
             d->suction_started = 1;
-            MobySpringTurn_v(m, hero_yaw, &d->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
-                             g_frame_time * DEG(120));
+            MobySpringTurn(m, hero_yaw, &d->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
+                           g_frame_time * DEG(120));
             moby_point_position(m, 4, &va);
             beam_distance = update_snagglebeast_suction_beam(m, &va);
             if (m->seq != BEAST_ANIM_SUCKS)
@@ -1520,7 +1540,7 @@ void snagglebeast_update(Moby *m) {
                                 pidx = select_point_index_by_distance(&g_hero.motion.pos, path, 0.0f);
                                 do {
                                     d->ammo_path_distance += 10.0f;
-                                    sample_path_v(path, &ve, &pidx, &pfrac, d->ammo_path_distance, 1);
+                                    sample_path_dist_first(path, &ve, &pidx, &pfrac, d->ammo_path_distance, 1);
                                     d1 = vec_distance_xy(&g_hero.motion.pos, &ve);
                                     d2 = vec_distance_xy(&m->pos, &ve);
                                 } while (d1 < 8.0f || d2 < 12.0f);
@@ -1536,7 +1556,7 @@ void snagglebeast_update(Moby *m) {
                                     get_jump_rise_speed(&vc, &ve, 0, g_frame_time * 15.0f, g_frame_time_sq * -9.8f);
                                 d->ammo_path_distance += random_float_between(0.7f, 2.0f);
                             }
-                            Moby_PlaySound(SOUND_AMMO_FALLS, 0, (int)m);
+                            Moby_PlaySound(SOUND_AMMO_FALLS, 0, m);
                             {
                                 Moby *obj = spawn_ammo_pickup(&vc, item, amount, 0);
                                 if (obj != 0) {
@@ -1593,13 +1613,15 @@ void snagglebeast_update(Moby *m) {
             }
             break;
         }
+        /* Turns to the pillar and charges. Then a beam grows to the pillar until it is as long as the way to the
+           target, and fades. Then it waits. */
         case SNAGGLEBEAST_BREAKS_PILLAR:
             if (d->phase <= PILLAR_ATTACK_STARTS) {
                 if (start_snagglebeast_turn_toward_target(m, d, d->mark.f, BEAST_ANIM_BREAKS_PILLAR, 1))
                     break;
             }
-            MobySpringTurn_v(m, fast_atan2(d->mark.f[0] - m->pos.x, d->mark.f[1] - m->pos.y), &d->turn_vel,
-                             g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40), g_frame_time * DEG(120));
+            MobySpringTurn(m, fast_atan2(d->mark.f[0] - m->pos.x, d->mark.f[1] - m->pos.y), &d->turn_vel,
+                           g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40), g_frame_time * DEG(120));
             switch (d->phase) {
                 case PILLAR_ATTACK_STARTS:
                     if (m->next_seq != BEAST_ANIM_BREAKS_PILLAR)
@@ -1657,7 +1679,7 @@ void snagglebeast_update(Moby *m) {
                     FastVecSub(&va, &d->attack_end, &d->attack_start);
                     vec_scale_to_length(&va, &va, frame_scale);
                     FastVecAdd(&d->attack_start, &d->attack_start, &va);
-                    configure_timed_point_light_v(m, d, 3, &d->attack_start, scale_ticks(30), 0x800060FF, 0, 10.0f);
+                    configure_timed_point_light(m, d, 3, &d->attack_start, scale_ticks(30), 0x800060FF, 0, 10.0f);
                     if (d->phase != PILLAR_ATTACK_STARTS) {
                         if (fast_dec_timer(&d->phase_timer))
                             d->phase = PILLAR_ATTACK_ENDS;
@@ -1677,6 +1699,7 @@ void snagglebeast_update(Moby *m) {
                     break;
             }
             break;
+        /* When the animation of its death is over it explodes, and the infobot appears. */
         case SNAGGLEBEAST_DIES:
             if (d->hud_element != -1) {
                 set_hud_element_flags(d->hud_element, 0);
@@ -1687,8 +1710,8 @@ void snagglebeast_update(Moby *m) {
                 d->move.f[2] = 1.0f;
                 qcopy(&va, &m->pos);
                 va.f[2] = d->pit_floor_z + 1.0f;
-                spawn_explosion_v(m, &d->move, &va, 0.0f, 0.0f, 20, 12, 64, 7.0f, 5.0f, 10.0f, -1, 1.0f, 50.0f, 1, 1,
-                                  -1, 0);
+                spawn_explosion(m, &d->move, &va, 0.0f, 0.0f, 20, 12, 64, 7.0f, 5.0f, 10.0f, 1.0f, -1, 50.0f, 1, 1, -1,
+                                0);
                 m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                 if (d->reward_moby != -1)
                     infobot_appear(&umbris_mobys[d->reward_moby]);
@@ -1696,6 +1719,7 @@ void snagglebeast_update(Moby *m) {
                 m->pos.z = 20.0f;
             }
             break;
+        /* After the animation it breaks the pillar when the hero stands on one, else it waits. */
         case SNAGGLEBEAST_IS_HURT:
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 if (hero_on_pillar) {
@@ -1711,6 +1735,7 @@ void snagglebeast_update(Moby *m) {
                 }
             }
             break;
+        /* Not to be seen any more: raises raised_moby to the surface of the pit, then removes itself. */
         case SNAGGLEBEAST_IS_GONE:
             if (d->light_slot != -1)
                 release_point_light_slot(d->light_slot);
@@ -1744,7 +1769,8 @@ extern short suction_beam_alpha[];
 
 extern SuctionVec suction_beam_rings[][SUCTION_CORNERS];
 
-/* ---- Snagglebeast: the suction beam, a copy of the one of the Suck Cannon (suck_beam_build) ---- */
+/* ---- Snagglebeast: the suction beam ----
+   A copy of the one of the Suck Cannon (suck_beam_build). */
 /* Draws the suction beam: its rings as textured quads between neighbouring rows, each row faded by its level.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l07/gameplay/entities/00312948.c, FUN_L07_00317910. */
@@ -2194,7 +2220,6 @@ float update_snagglebeast_suction_beam(void *moby, void *mouth) {
     return best;
 }
 
-
 /* Ends the beam: lets go of its sparks with a push outwards. */
 void stop_snagglebeast_suction_beam(int moby) {
     float a[4];
@@ -2287,7 +2312,7 @@ void HomingMineUpdate(void *moby_) {
         return;
 
     /* the hero, however far they are, or a Decoy or a Morph-o-Ray chicken that is nearer than 8 */
-    FindNearestTargetMoby(moby, &target, 8.0f);
+    FindNearestTargetMoby(moby, 8.0f, &target);
     if (moby->visible && fast_vec_dist(&moby->pos, umbris_camera_pos) < 27.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 21;
@@ -2366,7 +2391,7 @@ void HomingMineUpdate(void *moby_) {
             make_hit_descriptor(&contact, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, 1.0f, &dir);
             qcopy(&probe, &moby->pos);
             probe.f[2] += 0.75f;
-            if (coll_sphere_mobys(0.75f, &probe, COLL_BOTH_SIDES, moby, &contact) && umbris_coll_hit_moby != 0 &&
+            if (coll_sphere_mobys(&probe, 0.75f, COLL_BOTH_SIDES, moby, &contact) && umbris_coll_hit_moby != 0 &&
                 umbris_coll_hit_moby->oclass != CLASS_867 && umbris_coll_hit_moby->oclass != MOBY_CLASS_HOMING_MINE &&
                 umbris_coll_hit_moby->oclass != MOBY_CLASS_MINE_1112 && umbris_coll_hit_moby->oclass != CLASS_869 &&
                 umbris_coll_hit_moby->oclass != MOBY_CLASS_MINE_GROUP) {
@@ -2376,7 +2401,7 @@ void HomingMineUpdate(void *moby_) {
             }
             qcopy(&probe, &moby->pos);
             probe.f[2] += 0.55f;
-            if (coll_sphere(0.55f, &probe, 0, moby)) {
+            if (coll_sphere(&probe, 0.55f, 0, moby)) {
                 FastVecSub(&push, &umbris_coll_resolved_pos, &probe);
                 FastVecAdd(&moby->pos, &moby->pos, &push);
             }
@@ -2391,7 +2416,6 @@ void HomingMineUpdate(void *moby_) {
     add_ground_shadow(moby, 0.7f);
 }
 
-
 /* ---- Diving mine ---- */
 
 /* Removes a mine, and tells its group how long to wait before it comes back. */
@@ -2403,7 +2427,6 @@ void mark_mine_for_removal(Moby *moby, MineGroupVars *group_vars) {
     }
     DeleteMoby(moby);
 }
-
 
 /* Diving mine (MOBY_CLASS_MINE_1112): circles with its group until it sees the hero or a Decoy, or a Taunter is near.
  * Then it dives at the hero or the Decoy, not at the Taunter, and explodes on contact.
@@ -2430,7 +2453,7 @@ void diving_mine_update(struct Moby *moby) {
     }
     info = &vars->info;
     group_vars = (MineGroupVars *)vars->mine_group->pvars;
-    FindNearestTargetMoby(moby, &target, group_vars->view_range);
+    FindNearestTargetMoby(moby, group_vars->view_range, &target);
     if (moby->visible && fast_vec_dist(&moby->pos, umbris_camera_pos) < 27.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 21;
@@ -2461,9 +2484,9 @@ void diving_mine_update(struct Moby *moby) {
             break;
         case DIVING_MINE_CIRCLES:
             FastVecSub(&vars->velocity, &vars->goal, &moby->pos);
-            MobySpringTurn_v(moby, fast_atan2(vars->goal.f[0] - moby->pos.x, vars->goal.f[1] - moby->pos.y),
-                             &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time * DEG(180),
-                             g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(vars->goal.f[0] - moby->pos.x, vars->goal.f[1] - moby->pos.y),
+                           &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time * DEG(180),
+                           g_frame_time * DEG(360));
             qcopy(&moby->pos, &vars->goal);
             if ((vars->info.taunter != 0 && vec_distance_xy(&moby->pos, &vars->info.taunter->pos) < 20.0f &&
                  absolute_float(moby->pos.z - vars->info.taunter->pos.z) < 3.0f) ||
@@ -2498,11 +2521,11 @@ void diving_mine_update(struct Moby *moby) {
                     moby->command = MINE_LEVEL;
                 }
             }
-            MobySpringTurn_v(moby, fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y),
-                             &vars->turn_speed, g_frame_time_sq * DEG(180), g_frame_time * DEG(180),
-                             g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y),
+                           &vars->turn_speed, g_frame_time_sq * DEG(180), g_frame_time * DEG(180),
+                           g_frame_time * DEG(360));
             pitch = fast_atan2(vec_distance_xy(&moby->pos, &target.pos), target.pos.f[2] - moby->pos.z);
-            moby->rot.y = SpringTurn(&vars->pitch_speed, moby->rot.y, pitch, g_frame_time_sq * DEG(180),
+            moby->rot.y = SpringTurn(moby->rot.y, pitch, &vars->pitch_speed, g_frame_time_sq * DEG(180),
                                      g_frame_time * DEG(180), g_frame_time * DEG(360));
             FastVecSub(&dir, &target.pos, &moby->pos);
             if (moby->command != MINE_LEVEL) {
@@ -2518,7 +2541,7 @@ void diving_mine_update(struct Moby *moby) {
             make_hit_descriptor(&contact, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, 1.0f, &vars->velocity);
             qcopy(&probe, &moby->pos);
             probe.f[2] += 0.75f;
-            if (coll_sphere_mobys(0.75f, &probe, COLL_BOTH_SIDES, moby, &contact) && umbris_coll_hit_moby != 0 &&
+            if (coll_sphere_mobys(&probe, 0.75f, COLL_BOTH_SIDES, moby, &contact) && umbris_coll_hit_moby != 0 &&
                 umbris_coll_hit_moby->oclass != CLASS_867 && umbris_coll_hit_moby->oclass != MOBY_CLASS_HOMING_MINE &&
                 umbris_coll_hit_moby->oclass != MOBY_CLASS_MINE_1112 && umbris_coll_hit_moby->oclass != CLASS_869 &&
                 umbris_coll_hit_moby->oclass != MOBY_CLASS_MINE_GROUP) {
@@ -2528,7 +2551,7 @@ void diving_mine_update(struct Moby *moby) {
             }
             qcopy(&probe, &moby->pos);
             probe.f[2] += 0.55f;
-            if (coll_sphere(0.55f, &probe, 0, moby)) {
+            if (coll_sphere(&probe, 0.55f, 0, moby)) {
                 FastVecSub(&push, &umbris_coll_resolved_pos, &probe);
                 FastVecAdd(&moby->pos, &moby->pos, &push);
             }

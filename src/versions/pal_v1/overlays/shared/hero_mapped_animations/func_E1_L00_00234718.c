@@ -1,6 +1,7 @@
+#include "versions/pal_v1.h"
 /* Only in the US and PAL v1.00 versions, with the code of src/overlays/shared/hero_mapped_animations.c.
    The first half of HeroAttachManipulators: the size of the hero of a cutscene. PAL v1.00 has no glow here. */
-void func_E1_L00_00234718(char *obj) {
+void HeroAttachManipulators_v1(char *obj) {
     float f20 = hero_scale;
     Manip *s0;
     if (level_game_mode == GAME_MODE_SPACE) {

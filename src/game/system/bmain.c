@@ -40,6 +40,7 @@
 #include "structs/gs_packet.h"
 #include "structs/level_memory.h"
 #include "structs/space_flight.h"
+#include "core/cdvd/read.h"
 
 extern int pal_mode MACRO_ADDR;
 extern int decode_mode MACRO_ADDR;
@@ -108,10 +109,7 @@ extern s32 boot_level_active MACRO_ADDR;
 extern u8 menu_state_frame_count[];
 extern u8 startlevel_clear_end[];
 extern s32 game_frame_counter MACRO_ADDR;
-extern s32 g_game_mode_r __asm__("D_0015F6E8") MACRO_ADDR;
 extern s32 startlevel_code_addr MACRO_ADDR;
-extern s32 decode_mode_r __asm__("D_0015EFD8") MACRO_ADDR;
-extern s32 pal_mode_r __asm__("D_0015EE80") MACRO_ADDR;
 extern s32 g_current_level_index MACRO_ADDR;
 extern u8 image_end_round_16k[];
 extern struct PadState g_controller_state;
@@ -125,13 +123,6 @@ extern s32 level_sound_def_count MACRO_ADDR;
 extern u8 requested_video_mode[] MACRO_ADDR;
 extern s32 space_load_level MACRO_ADDR;
 extern u8 level_render_state[];
-
-extern void SetBackgroundColor_r(s32, u64, u64) __asm__("func_001FB448");
-
-extern void play_mpeg_movie_r(s32, s32, s32, s32, s32) __asm__("func_0023B670");
-
-extern s32 sceGsResetPath_r(void) __asm__("func_001207B8");
-extern void sceGsResetGraph_r(s16, s16, s16, s16) __asm__("func_00121B78");
 
 #define ALIGN64(address) (((address) + 63) & ~63)
 #define MOVIE_PICTURES_SIZE 0x2C0000 /* room for the pictures of a movie; its MovieState comes behind them */
@@ -167,11 +158,11 @@ void startlevel(void) {
     reset_draw_config();
     game_frame_counter = 0;
     sce_gs_sync_v(0);
-    g_game_mode_r = GAME_MODE_PLAY;
+    g_game_mode = GAME_MODE_PLAY;
     ResetGsRegisters();
     ResetGsRegistersPr();
     PutDispBuffer();
-    SetBackgroundColor_r(0, 0, 0);
+    SetBackgroundColor(0, 0, 0);
     archive = (BootArchive *)(MEMORY_START(image_end_round_16k) + BOOT_ARCHIVE_OFFSET);
     VU1_initChain();
     while ((check = check_memory_card_at_start()) != CARD_CHECK_OK &&
@@ -187,7 +178,7 @@ void startlevel(void) {
                             archive->iop_modules[0].offset + (s32)archive);
             flush_cache(0);
         }
-        SetBackgroundColor_r(0, 0, 0);
+        SetBackgroundColor(0, 0, 0);
         PutDrawBufferLarge();
         clear_large_picture();
         queue_framebuffer_upload(archive->iop_modules[0].offset + (s32)archive);
@@ -209,27 +200,27 @@ void startlevel(void) {
     if (last_check != CARD_CHECK_OK) {
         FadeToBlack(8);
     }
-    decode_mode_r = MOVIE_NO_SKIP;
+    decode_mode = MOVIE_NO_SKIP;
     memory = archive->iop_modules[0].offset + (s32)archive;
     startlevel_code_addr = memory;
-    if (pal_mode_r == 0) {
-        play_mpeg_movie_r(intro_movie_disc_entry_ntsc.sector, intro_movie_disc_entry_ntsc.size, ALIGN64(memory),
-                          ALIGN64(memory + MOVIE_PICTURES_SIZE), 0);
+    if (pal_mode == 0) {
+        play_mpeg_movie(intro_movie_disc_entry_ntsc.sector, intro_movie_disc_entry_ntsc.size, ALIGN64(memory),
+                        (void *)ALIGN64(memory + MOVIE_PICTURES_SIZE), 0);
     } else {
-        play_mpeg_movie_r(intro_movie_disc_entry_pal.sector, intro_movie_disc_entry_pal.size, ALIGN64(memory),
-                          ALIGN64(memory + MOVIE_PICTURES_SIZE), 0);
+        play_mpeg_movie(intro_movie_disc_entry_pal.sector, intro_movie_disc_entry_pal.size, ALIGN64(memory),
+                        (void *)ALIGN64(memory + MOVIE_PICTURES_SIZE), 0);
     }
-    decode_mode_r = MOVIE_START_BUTTON;
+    decode_mode = MOVIE_START_BUTTON;
     FadeToBlack(scale_game_frame_count(12));
     flush_cache(0);
-    if (pal_mode_r != 0) {
+    if (pal_mode != 0) {
         fast_decompress(archive->picture_50hz.offset + (s32)archive, archive->iop_modules[0].offset + (s32)archive);
     } else {
         fast_decompress(archive->picture_60hz.offset + (s32)archive, archive->iop_modules[0].offset + (s32)archive);
     }
     flush_cache(0);
     VU1_initChain();
-    SetBackgroundColor_r(0, 0, 0);
+    SetBackgroundColor(0, 0, 0);
     PutDrawBufferLarge();
     clear_large_picture();
     draw_boot_image(archive->iop_modules[0].offset + (s32)archive);
@@ -258,10 +249,10 @@ void startlevel(void) {
     level_sound_defs = startlevel_sound_defs;
     level_sound_def_count = 7;
     transition_do_transition();
-    if (pal_mode_r != requested_video_mode[0]) {
-        pal_mode_r = requested_video_mode[0];
-        sceGsResetPath_r();
-        sceGsResetGraph_r(GS_RESET_ALL, 1, pal_mode_r != 0 ? GS_MODE_PAL : GS_MODE_NTSC, 0);
+    if (pal_mode != requested_video_mode[0]) {
+        pal_mode = requested_video_mode[0];
+        sceGsResetPath();
+        sceGsResetGraph(GS_RESET_ALL, 1, (s16)(pal_mode != 0 ? GS_MODE_PAL : GS_MODE_NTSC), 0);
         SetPalMode();
         PutDispBuffer();
     }

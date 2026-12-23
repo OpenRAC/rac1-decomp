@@ -65,7 +65,7 @@ extern s32 truncate_float_to_s32(f32);
 extern s32 *camera_collision_grid MACRO_ADDR; /* for each cell where its list starts, in bytes from here; 0: none */
 
 extern char camera_collision_grid_out_of_bounds_warning[];
-extern s32 test_point_in_camera_collision_volume_r(Vec4 *, struct CameraVolume *, f32) __asm__("func_L00_001EE698");
+extern s32 test_point_in_camera_collision_volume(Vec4 *, struct CameraVolume *, f32);
 
 #define GRID_CELLS 64 /* in x and in y; a cell is 16 units wide */
 
@@ -103,7 +103,7 @@ s32 *find_camera_collision_volume_for_point(q128 *point, f32 margin) {
         radius = volume->radius;
         way.f[3] = 1.0f;
         if (vector_length_xy(&way) < radius + margin) {
-            if (test_point_in_camera_collision_volume_r(place_ptr, volume, margin) != 0) {
+            if (test_point_in_camera_collision_volume(place_ptr, volume, margin) != 0) {
                 return (s32 *)volume;
             }
         }

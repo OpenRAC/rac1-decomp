@@ -17,6 +17,29 @@
  *
  * The game calls each *_update function once per frame for each moby of its class. The birdbots and the ships are in
  * elevator_and_birdbot.c. docs/game/novalis.md tells how it all fits together.
+ *
+ * In this file, in order:
+ *   Rock formation (704): rock_formation_update
+ *   Fan (705): fan_update
+ *   Pieces of a bridge (709, 710, 711): bridge_piece_update
+ *   Shot of the birdbots (722): spawn_birdbot_projectile
+ *   Wall of a cave (729): destroyable_cave_wall_update
+ *   Ship of the Blarg (730, 731, 790): apply_cutscene_big_head_cheat
+ *   Bridge (746): bridge_half_update
+ *   Pools (751): pool_tiles_and_effects_update
+ *   Green mushroom (754): green_mushroom_update
+ *   Rippling water layers (761): draw_rippling_scroll_layers
+ *   Sliding door (768, 769): sliding_door_half_update_l01
+ *   Pipe (778) and broken pipe (779): pipe_update_l01
+ *   Drop from a ceiling (787): pool_drip
+ *   Beehive (815): beehive_update
+ *   Underside of the green mushroom (1042): mushroom_underside_update
+ *   Pulsing water layers (1225): draw_pulsing_scroll_layers
+ *   Help messages (1341): HelpHintDirectorUpdate
+ *   Burning pieces (1510): burning_piece_update
+ *   Effects of the cutscenes (1546): level01_cutscene_effects_update
+ *   Tall shroom (1813): tall_shroom_update
+ *   Glass that mirrors the world (1848): generate_level01_environment_map_uvs
  */
 #include "common.h"
 #include "enums/text_id.h"
@@ -109,6 +132,7 @@ typedef struct PieceClasses {
 
 extern PieceClasses l01_rock_formation_debris_oclass_choices;
 
+/* KEPT: the arguments in another order, no result. */
 extern void spawn_debris_moby_v(void *, void *, u32, s32, f32, f32, f32, f32, s32) __asm__("func_L01_002F9908");
 
 /* Three rocks that stand in the way. Any hit with damage breaks one for good: 200 puffs of dust and 40 pieces fly out
@@ -122,7 +146,7 @@ void rock_formation_update(Moby *moby) {
     hit = (HitMessage *)MobyGetHitMessage(moby, HIT_FROM_MOBY, 0);
     moby->hit_slot = MOBY_NO_HIT; /* no hit */
     if (hit != 0 && hit->damage > 0.0f) {
-        Moby_PlaySound(0, 16, (int)moby);
+        Moby_PlaySound(0, 16, moby);
         for (i = 0; i < 200; i++) {
             {
                 Vec4 vel;
@@ -192,9 +216,6 @@ typedef struct FanVars {
     s32 timer; /* 0x08 frames until it goes the other way */
 } FanVars;
 
-/* KEPT: with the extern of the header the arguments are loaded in another order. */
-extern void coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("func_L00_001F2BE8");
-
 /* Five fans that turn one way for a second and a half, up to two turns per second, and then the other way. What is
    within 1.2 of one gets hit.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l01/unclassified_002f9810.c, FUN_L01_002f9bf0. */
@@ -214,7 +235,7 @@ void fan_update(Moby *moby) {
     hit.damage = 0;
     clear_vector(&hit);
     hit.has_push = 0;
-    coll_sphere_mobys_v(&moby->pos, COLL_BOTH_SIDES, moby, &hit, 1.2f);
+    coll_sphere_mobys(&moby->pos, 1.2f, COLL_BOTH_SIDES, moby, &hit);
     if (vars->wanted_speed == vars->speed) {
         if (fast_dec_timer(&vars->timer)) {
             vars->wanted_speed = -vars->wanted_speed;
@@ -287,7 +308,6 @@ void bridge_piece_update(Moby *moby) {
 
 /* ---- Shot of the birdbots (722) ---- */
 
-
 typedef struct BirdbotShotVars {
     Vec4 velocity; /* 0x00 per frame */
     struct Moby *owner; /* 0x10 it does not hit this one */
@@ -324,8 +344,8 @@ char *spawn_birdbot_projectile(Moby *owner, void *pos, void *velocity, float yaw
         qcopy(&shot->pos, start_ptr);
         qcopy(&vars->velocity, step_ptr);
         vars->timer = life;
-        spawn_glow_on_moby_particle(shot, 0x2F00007F, life, -1, 210000.0f);
-        spawn_glow_on_moby_particle(shot, 0x4F004F7F, vars->timer, -1, 115500.0f);
+        spawn_glow_on_moby_particle(210000.0f, shot, 0x2F00007F, life, -1);
+        spawn_glow_on_moby_particle(115500.0f, shot, 0x4F004F7F, vars->timer, -1);
         moby_build_matrix(shot);
     }
     return shot;
@@ -339,8 +359,6 @@ typedef struct FireColors {
 extern FireColors novalis_explosion_inner_colors;
 extern FireColors novalis_explosion_outer_colors;
 extern FlashLight novalis_explosion_light;
-/* KEPT: the header has the arguments in another order, and then they are loaded in another order too. */
-extern void spawn_fire_particle_v(void *, void *, u32, u32, f32, s32, s32, f32, s32, s32) __asm__("func_L00_0026B890");
 
 /* An explosion without damage: three parts with fire and smoke, a pink and a purple ball of light, a sound (-1: none)
    and a light (0: none, below 0: of normal size). A moby that is already deleted makes no sound; without a moby there
@@ -368,10 +386,10 @@ void spawn_explosion_effects(void *owner, void *where, s32 sound, f32 scale, f32
         size = scale * 400000.0f;
         inner = novalis_explosion_inner_colors;
         outer = novalis_explosion_outer_colors;
-        spawn_fire_particle_v(pos_ptr, &velocity, inner_ptr->color[random_integer_below(6)],
-                              outer.color[random_integer_below(6)], size,
-                              random_int_between(scale_ticks(15), scale_ticks(20)),
-                              random_int_between(scale_ticks(25), scale_ticks(30)), speed * scale, 0, 0);
+        spawn_fire_particle(pos_ptr, &velocity, inner_ptr->color[random_integer_below(6)],
+                            outer.color[random_integer_below(6)], size,
+                            random_int_between(scale_ticks(15), scale_ticks(20)),
+                            random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, speed * scale);
     }
 
     if (moby != 0) {
@@ -379,7 +397,7 @@ void spawn_explosion_effects(void *owner, void *where, s32 sound, f32 scale, f32
         spawn_glow_particle(moby, pos_ptr, &velocity, scale * 1.5f, scale_ticks(29), 32, 0, 32, 0);
         if (moby->state != MOBY_FREE) {
             if (moby->state != MOBY_DELETED && sound != -1) {
-                Moby_PlaySound(sound, 0, (int)moby);
+                Moby_PlaySound(sound, 0, moby);
             }
         }
     }
@@ -453,7 +471,7 @@ void birdbot_projectile_update(Moby *moby) {
         DeleteMoby(moby);
     } else {
         half = 0.5f;
-        if (coll_sphere_mobys(half, pos, COLL_BOTH_SIDES, vars->owner, &hit) != 0) {
+        if (coll_sphere_mobys(pos, half, COLL_BOTH_SIDES, vars->owner, &hit) != 0) {
             explosion_pos = *(Vec4 *)&moby->pos;
             spawn_explosion_effects(moby, &explosion_pos, 0, half, zero);
             DeleteMoby(moby);
@@ -500,7 +518,7 @@ void destroyable_cave_wall_update(char *moby) {
     if (MobyGetHitMessage(wall, BLAST_ONLY, 0) == 0) {
         return;
     }
-    Moby_PlaySound(0, 0, (int)wall);
+    Moby_PlaySound(0, 0, wall);
     for (puff = 0; puff < 500; puff++) {
         a.q = 0;
         a.f[0] = random_float_between(-1.0f, 1.0f);
@@ -888,7 +906,7 @@ void bridge_half_update(Moby *self) {
                 vars->voice = -1;
                 moby->state = BRIDGE_HALF_WAITS;
             } else if (!voice_is_playing(moby, vars->voice)) {
-                vars->voice = Moby_PlaySound(0, 4, (int)moby);
+                vars->voice = Moby_PlaySound(0, 4, moby);
             }
             break;
     }
@@ -1111,11 +1129,6 @@ void pool_tiles_and_effects_update(Moby *moby) {
 /* The states of the green mushroom and of the tall shroom. */
 enum ShroomState { SHROOM_STARTS = 0, SHROOM_STANDS = 1, SHROOM_BREAKS = 2 };
 
-
-/* KEPT: the header has the arguments in another order, and then they are loaded in another order too. */
-extern void *SpawnBreakFragment_v(char *src, int cls, float *pos, void *mat, int a8, int a9, float *v10, float *v11,
-                                  float scale, float *v12) __asm__("func_L00_00265050");
-
 extern float novalis_zero_vec[] MACRO_ADDR;
 
 /* A mushroom that any hit with damage breaks: some bolts and a sound, four pieces of its cap in a ring, and a stump
@@ -1146,7 +1159,7 @@ void green_mushroom_update(Moby *moby) {
             }
             break;
         case SHROOM_BREAKS:
-            Moby_PlaySound(0, 0, (int)mushroom);
+            Moby_PlaySound(0, 0, mushroom);
             spawn_proximity_gated_bolts(mushroom);
             scale_ratio = mushroom->scale / mushroom->pclass->scale;
             i = 0;
@@ -1159,8 +1172,8 @@ void green_mushroom_update(Moby *moby) {
                 piece_pos.z = 0.0f;
                 FastVecAdd(&piece_pos, &piece_pos, &mushroom->pos);
                 piece_pos.z += scale_ratio * 1.2f;
-                SpawnBreakFragment_v(mushroom, MOBY_CLASS_GREEN_MUSHROOM_PIECE, (float *)&piece_pos, &piece_rot, 0, 0,
-                                     novalis_zero_vec, novalis_zero_vec, 0.0f, novalis_zero_vec);
+                SpawnBreakFragment(mushroom, MOBY_CLASS_GREEN_MUSHROOM_PIECE, (float *)&piece_pos, &piece_rot, 0, 0,
+                                   0.0f, novalis_zero_vec, novalis_zero_vec, novalis_zero_vec);
                 i++;
             } while (i < 4);
             spawn_moby_from_placement(mushroom, MOBY_CLASS_SHROOM_STUMP);
@@ -1168,7 +1181,6 @@ void green_mushroom_update(Moby *moby) {
             break;
     }
 }
-
 
 /* ---- Rippling water layers (761) ---- */
 
@@ -1272,7 +1284,7 @@ void sliding_door_half_update_l01(Moby *moby) {
             if (vec_distance_xy(vars, hero_pos) < vars->radius && absolute_float(moby->pos.z - hero_pos->f[2]) < 2.0f) {
                 moby->state = DOOR_OPENS;
                 if (moby->oclass == MOBY_CLASS_DOOR_LEFT) {
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                 }
             }
             break;
@@ -1289,7 +1301,7 @@ void sliding_door_half_update_l01(Moby *moby) {
                 vec_distance_xy(vars, novalis_camera_pos) > vars->radius * farther) {
                 moby->state = DOOR_CLOSES;
                 if (moby->oclass == MOBY_CLASS_DOOR_LEFT) {
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                 }
             }
             break;
@@ -1313,9 +1325,7 @@ void sliding_door_half_update_l01(Moby *moby) {
     moby->pos.y = vars->home.f[1] + offset.f[1];
 }
 
-
 /* ---- Pipe (778) and broken pipe (779) ---- */
-
 
 typedef struct PipeVars {
     s32 min_count; /* 0x00 of something that is not made any more: see pipe_update_l01 */
@@ -1345,7 +1355,7 @@ void pipe_update_l01(Moby *moby) {
                 count--;
             } while (count != 0);
         }
-        Moby_PlaySound(0, 0, (int)moby);
+        Moby_PlaySound(0, 0, moby);
         for (puff = 149; puff >= 0;) {
             float value, speed;
             pos.q = 0;
@@ -1404,7 +1414,7 @@ void broken_pipe_update(Moby *moby) {
 
     vars = (BrokenPipeVars *)moby->pvars;
     if (voice_is_playing(moby, vars->voice) == 0) {
-        vars->voice = Moby_PlaySound(0, 4, (int)moby);
+        vars->voice = Moby_PlaySound(0, 4, moby);
     }
     for (i = 0; i < 2; i++) {
         pos.q = 0;
@@ -1421,9 +1431,7 @@ void broken_pipe_update(Moby *moby) {
     }
 }
 
-
 /* ---- Drop from a ceiling (787) ---- */
-
 
 typedef struct DropVars {
     Vec4A vel; /* 0x00 per frame */
@@ -1477,7 +1485,7 @@ void pool_drop_update(Moby *moby) {
         char *splash;
         if (CollType() == GROUND_WATER) {
             if (vars->landed == 0) {
-                Moby_PlaySound(0, 0, (int)moby);
+                Moby_PlaySound(0, 0, moby);
             }
             pool_splash(novalis_pool_draw_tiles, novalis_pool_draw_count, 1, moby->pos.x, moby->pos.y, 0.5f, -0.35f);
             {
@@ -1534,8 +1542,6 @@ typedef struct BeehiveVars {
 extern Moby *initialize_beehive_spawn_moby(Moby *);
 extern int truncate_float_to_s32(float);
 extern s32 l01_beehive_spawn_attempt_limit SDATA(l01_beehive_spawn_attempt_limit); /* 5 */
-/* KEPT: the header has the arguments in another order, and then they are loaded in another order too. */
-extern void InitKnockback_v(void *, void *, s32, s32, s32, f32) __asm__("func_L00_0025D5B0");
 
 /* When no enemy of its group is left except those that wait as AMOEBOID_SPARE, a beehive lets one of these fall out,
    up to five times: the knockback goes away from the hero, but its speeds are 0. What falls out are amoeboids
@@ -1573,10 +1579,11 @@ void beehive_update(Moby *moby) {
                 spawned_vars->knock.land_anim_time = 13.0f;
                 spawned_vars->knock.speed = 0;
                 spawned_vars->knock.rise_speed = 0;
-                InitKnockback_v(
-                    spawned, &spawned_vars->knock, 5, 8, 0,
+                InitKnockback(
+                    spawned, &spawned_vars->knock,
                     FastAddRots(fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y),
-                                DEG(180)));
+                                DEG(180)),
+                    5, 8, 0);
                 spawned->state = AMOEBOID_LANDS;
             }
             break;
@@ -1655,7 +1662,6 @@ void pulsing_scroll_layers_update(unsigned char *moby) {
 }
 
 /* ---- Help messages (1341) ---- */
-
 
 typedef struct HelpHintVars {
     s32 unk_00[5]; /* 0x00 cuboids (assumed): 58, 61, 62, 59 and 60 in the level; nothing reads them */
@@ -1805,7 +1811,6 @@ void HelpHintDirectorUpdate(Moby *moby) {
 
 /* ---- Burning pieces (1510) ---- */
 
-
 typedef struct BurningPieceVars {
     Vec4A vel; /* 0x00 per frame */
     Vec4A spin; /* 0x10 */
@@ -1872,7 +1877,7 @@ void burning_piece_update(struct Moby *moby) {
         DeleteMoby(moby);
         return;
     }
-    hit = coll_sphere(2.0f, &moby->pos, 0, (void *)vars->source);
+    hit = coll_sphere(&moby->pos, 2.0f, 0, (void *)vars->source);
     if (fast_dec_timer(&vars->timer) || hit) {
         if (hit) {
             if (novalis_coll_hit.surface) {
@@ -1938,7 +1943,6 @@ char *spawn_burning_piece(char *src, void *dir, float scale) {
     }
     return moby;
 }
-
 
 /* ---- Effects of the cutscenes (1546) ---- */
 
@@ -2120,23 +2124,22 @@ void tall_shroom_update(Moby *moby) {
             }
             break;
         case SHROOM_BREAKS:
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             spawn_proximity_gated_bolts(moby);
-            SpawnBreakFragment_v(moby, MOBY_CLASS_TALL_SHROOM_PIECE, &moby->pos, &moby->rot, 0, 0, novalis_zero_vec,
-                                 novalis_zero_vec, 0.0f, novalis_zero_vec);
+            SpawnBreakFragment(moby, MOBY_CLASS_TALL_SHROOM_PIECE, &moby->pos, &moby->rot, 0, 0, 0.0f, novalis_zero_vec,
+                               novalis_zero_vec, novalis_zero_vec);
             spawn_moby_from_placement(moby, MOBY_CLASS_SHROOM_STUMP);
             DeleteMoby(moby);
             break;
     }
 }
 
-
 /* ---- Glass that mirrors the world (1848) ---- */
 
 #define GLASS_MESHES 5
 #define GLASS_TEXTURE 40 /* for GetEffectTex */
 
-extern float level01_environment_map_uv_scroll_offsets MACRO_ADDR;
+extern f32 level01_environment_map_uv_scroll_offsets[2] MACRO_ADDR;
 extern float novalis_env_map_scroll_v MACRO_ADDR;
 
 /* Works out where in the picture of the world each corner of a mesh lies: the way from the camera to the corner is
@@ -2169,7 +2172,7 @@ void generate_level01_environment_map_uvs(int vertex_count, char *normals, char 
         vec_scale_to_length(&mirrored, &mirrored, 1.0f);
         mirrored.z += 1.0f;
         twice_length = FastVecLength(&mirrored) * 2.0f;
-        uv_pairs[i][0] = (mirrored.x / twice_length + 0.5f) * 2.0f + level01_environment_map_uv_scroll_offsets;
+        uv_pairs[i][0] = (mirrored.x / twice_length + 0.5f) * 2.0f + level01_environment_map_uv_scroll_offsets[0];
         uv_pairs[i][1] = (mirrored.y / twice_length + 0.5f) * 2.0f + novalis_env_map_scroll_v;
     }
 }
@@ -2206,8 +2209,6 @@ void draw_glass_meshes(void) {
 
 enum GlassState { GLASS_STARTS = 0, GLASS_RUNS = 1 };
 
-/* KEPT: the two floats above as one array, else the code is not the same. */
-extern f32 uv_scroll[2] __asm__("D_L01_001621A0") MACRO_ADDR;
 extern f32 frame_delta_time MACRO_ADDR;
 
 /* Lets the picture on the glass drift by a fortieth of its size per second, and draws the glass.
@@ -2218,25 +2219,25 @@ void glass_update(Moby *moby) {
 
     switch (moby->state) {
         case GLASS_STARTS:
-            uv_scroll[0] = 0.0f;
-            uv_scroll[1] = 0.0f;
+            level01_environment_map_uv_scroll_offsets[0] = 0.0f;
+            level01_environment_map_uv_scroll_offsets[1] = 0.0f;
             moby->state = GLASS_RUNS;
             break;
         case GLASS_RUNS:
             step = frame_delta_time * 0.025f;
-            uv_scroll[0] += step;
-            uv_scroll[1] += step;
-            if (uv_scroll[0] > 1.0f) {
-                uv_scroll[0] -= 1.0f;
+            level01_environment_map_uv_scroll_offsets[0] += step;
+            level01_environment_map_uv_scroll_offsets[1] += step;
+            if (level01_environment_map_uv_scroll_offsets[0] > 1.0f) {
+                level01_environment_map_uv_scroll_offsets[0] -= 1.0f;
             }
-            if (uv_scroll[0] < -1.0f) {
-                uv_scroll[0] += 1.0f;
+            if (level01_environment_map_uv_scroll_offsets[0] < -1.0f) {
+                level01_environment_map_uv_scroll_offsets[0] += 1.0f;
             }
-            if (uv_scroll[1] > 1.0f) {
-                uv_scroll[1] -= 1.0f;
+            if (level01_environment_map_uv_scroll_offsets[1] > 1.0f) {
+                level01_environment_map_uv_scroll_offsets[1] -= 1.0f;
             }
-            if (uv_scroll[1] < -1.0f) {
-                uv_scroll[1] += 1.0f;
+            if (level01_environment_map_uv_scroll_offsets[1] < -1.0f) {
+                level01_environment_map_uv_scroll_offsets[1] += 1.0f;
             }
             AddDrawCallback(draw_glass_meshes, moby);
             break;

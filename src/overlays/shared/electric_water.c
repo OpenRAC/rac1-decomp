@@ -53,6 +53,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/frame_counts.h"
 #include "enums/hero_state.h"
+#include "game/render/draw.h"
 
 typedef unsigned int Quad128 __attribute__((mode(TI), aligned(16)));
 
@@ -62,7 +63,7 @@ extern char gSpecialItems[];
 extern int level_moby_killed[];
 extern char saved_mission_state[];
 extern unsigned char voice_pool[]; /* SoundVoices */
-extern unsigned char *quartu_mobys MACRO_ADDR;
+extern Moby *quartu_mobys MACRO_ADDR;
 extern char *quartu_cuboids MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern float electric_water_on_duration_seconds SDATA(electric_water_on_duration_seconds);
@@ -85,8 +86,7 @@ extern void reset_electric_water_switch(Moby *);
 extern void start_water_bolt(Moby *);
 extern void update_water_bolt(Moby *);
 extern void draw_electric_water_countdown(Moby *);
-extern void AddDrawCallback_v(void *, void *) __asm__("func_001F49B0");
-#define add_late_draw_callback_v AddDrawCallback_v /* see draw_lists.h */
+#define add_late_draw_callback_v AddDrawCallback_void /* see draw_lists.h */
 
 /* Electric water. The hero turns it off for some time at its switches. */
 typedef struct ElectricWaterVars {
@@ -132,8 +132,8 @@ enum FloorButtonState { BUTTON_IS_UP = 1, BUTTON_IS_PRESSED = 2 };
 #define WATER_SOUND_SWITCH 2
 
 /* KEPT: two ways to the same moby or cuboid. */
-#define QUARTU_MOBY(number) ((Moby *)(((number) << 8) + (int)quartu_mobys))
-#define QUARTU_MOBY_2(number) ((Moby *)(quartu_mobys + ((number) << 8)))
+#define QUARTU_MOBY(number) ((Moby *)(((number) << 8) + (int)(unsigned char *)quartu_mobys))
+#define QUARTU_MOBY_2(number) ((Moby *)((unsigned char *)quartu_mobys + ((number) << 8)))
 #define QUARTU_CUBOID(number) ((LevelCuboid *)(((number) << 7) + (int)quartu_cuboids))
 #define QUARTU_CUBOID_2(number) ((LevelCuboid *)(quartu_cuboids + ((number) << 7)))
 
@@ -175,6 +175,7 @@ void electric_water_update(Moby *m) {
     unsigned short save_id;
     float distance, yaw, pitch, radius;
 
+    /* Nothing to do while the hero is out of its area. */
     if (m->state != ELECTRIC_WATER_STARTS && is_point_in_cuboid(hero_pos, vars->area) == 0) {
         if (vars->sound_moby != 0) {
             STOP_WATER_SOUNDS
@@ -187,6 +188,7 @@ void electric_water_update(Moby *m) {
     }
 
     switch (m->state) {
+        /* Once: resets its switches. */
         case ELECTRIC_WATER_STARTS:
             m->update_dist = 255;
             for (reset_switch = 0; reset_switch < 4; reset_switch++) {
@@ -214,6 +216,8 @@ void electric_water_update(Moby *m) {
             vars->crackle = -1;
             break;
 
+        /* On. First the lamps, then the bolts along the wire, then the shock. By itself it goes off when on_timer is
+           over. */
         case ELECTRIC_WATER_ON:
             is_in_water = 0;
             touches_water = is_hero_in_water_or_at_water_ledge();
@@ -246,6 +250,7 @@ void electric_water_update(Moby *m) {
                 }
             }
 
+            /* A bolt between two points of the wire that is nearest to the hero, not while they stand in the water. */
             if ((!is_in_water || !touches_water) && random_integer_below(1) == 0 &&
                 electric_water_no_bolts_gp == 0.0f) {
                 best = 0;
@@ -293,6 +298,7 @@ void electric_water_update(Moby *m) {
                 }
             }
 
+            /* The hero stands in it: fog, a bolt from them to a random place, and a hit. */
             if (is_in_water && touches_water) {
                 if (vars->sound_moby != 0 && vars->sound_moby != g_hero.moby) {
                     STOP_WATER_SOUNDS
@@ -380,10 +386,12 @@ void electric_water_update(Moby *m) {
             if (m->state == ELECTRIC_WATER_ON && voice_is_playing(vars->sound_moby, vars->crackle) == 0) {
                 vars->crackle = Sound_PlayClassSound(WATER_SOUND_CRACKLE, 5, vars->sound_moby, WATER_SOUND_CLASS);
             }
+            /* After the short time off it goes on again. */
             if (FastDecTimer(&vars->off_timer) != 0 && m->state == ELECTRIC_WATER_OFF) {
                 TURN_WATER_ON
                 m->state = ELECTRIC_WATER_ON;
             }
+            /* One of its switches was pressed. */
             for (pressed = 0; pressed < 4; pressed++) {
                 if (vars->switches[pressed] != -1 &&
                     QUARTU_MOBY(vars->switches[pressed])->oclass == MOBY_CLASS_FLOOR_BUTTON &&
@@ -404,6 +412,8 @@ void electric_water_update(Moby *m) {
             }
             break;
 
+        /* Dark and still, with the clock. It goes on again when the time is over or the hero is at one of the two
+           exits. */
         case ELECTRIC_WATER_SWITCHED_OFF:
             for (i = 0; i < 3; i++) {
                 if (vars->lamps[i] != -1) {
@@ -415,7 +425,7 @@ void electric_water_update(Moby *m) {
                 vars->light = -1;
             }
             if (vars->off_timer != 0) {
-                AddDrawCallback_v(draw_electric_water_countdown, m);
+                AddDrawCallback_void(draw_electric_water_countdown, m);
             }
             if (vars->sound_moby != 0) {
                 STOP_WATER_SOUNDS
@@ -463,6 +473,7 @@ void electric_water_update(Moby *m) {
             break;
     }
 
+    /* The water itself, in which the hero can swim. */
     {
         char *pos = hero_pos;
         Hero *hero = (Hero *)(pos - 128); /* KEPT: g_hero, from the place of the hero */
@@ -514,7 +525,7 @@ void draw_electric_water_countdown(Moby *m) {
     text[5] = ':';
     text[6] = vars->off_timer % scale_ticks(60) / scale_ticks(6) + '0';
     text[7] = truncate_float_to_s32((float)random_integer_below(10)) + '0';
-    FontPrintCenterLarge(electric_water_countdown_text_x, electric_water_countdown_text_y, color, (int)text, 8);
+    FontPrintCenterLarge(electric_water_countdown_text_x, electric_water_countdown_text_y, (int)color, text, 8);
 }
 
 /* The bolt: a line of points that waves and wanders, a thinner one that winds around it, and four small branches, two
@@ -846,22 +857,21 @@ extern float water_bolt_glow_inner_size SDATA(water_bolt_glow_inner_size);
 /* A square, two metres wide. */
 extern float water_bolt_glow_corners[][4] NOT_SDA;
 extern float water_bolt_glow_uvs[][2] NOT_SDA;
-extern void FastVecScale_v(float, void *, void *) __asm__("func_001F9C30");
 
 /* Puts the quad, `size` metres to each side, on the matrix `view`, in one colour. */
-#define DRAW_GLOW_QUAD(quad_color, size)                                       \
-    color = quad_color;                                                        \
-    quad.color[3] = color;                                                     \
-    quad.color[2] = color;                                                     \
-    quad.color[1] = color;                                                     \
-    quad.color[0] = color;                                                     \
-    half_size = size;                                                          \
-    for (i = 0; i < 4; i++) {                                                  \
-        FastVecScale_v(half_size, quad.corner[i], water_bolt_glow_corners[i]); \
-        transform_vector(quad.corner[i], quad.corner[i], &view[0]);            \
-        quad.uv[i][0] = water_bolt_glow_uvs[i][0];                             \
-        quad.uv[i][1] = water_bolt_glow_uvs[i][1];                             \
-    }                                                                          \
+#define DRAW_GLOW_QUAD(quad_color, size)                                     \
+    color = quad_color;                                                      \
+    quad.color[3] = color;                                                   \
+    quad.color[2] = color;                                                   \
+    quad.color[1] = color;                                                   \
+    quad.color[0] = color;                                                   \
+    half_size = size;                                                        \
+    for (i = 0; i < 4; i++) {                                                \
+        FastVecScale(quad.corner[i], water_bolt_glow_corners[i], half_size); \
+        transform_vector(quad.corner[i], quad.corner[i], &view[0]);          \
+        quad.uv[i][0] = water_bolt_glow_uvs[i][0];                           \
+        quad.uv[i][1] = water_bolt_glow_uvs[i][1];                           \
+    }                                                                        \
     draw_world_quad(&quad, 0, 0);
 
 /* Draws the glow at the start of the bolt: two quads that face the camera, 0.3 m nearer to it, whose sizes tremble.
@@ -901,9 +911,6 @@ void reset_electric_water_switch(Moby *m) {
 }
 
 extern float g_frame_time MACRO_ADDR;
-extern int coll_sphere_v(void *, int, void *, float) __asm__("func_L00_001F10E0");
-extern void spawn_small_explosion_v(void *, void *, float, float, int) __asm__("func_L00_00260108");
-extern void spawn_animated_glow_on_joint_particle_v(void *, float, int, float) __asm__("func_L07_0029C6A8");
 
 #define FORCE_FIELD_CLASS 78 /* force_field_update in sentrybot.c; a shot does not hurt it */
 
@@ -934,13 +941,13 @@ void sentrybot_projectile_update(Moby *m) {
     FastVecAdd(next_pos, &m->pos, vars);
     make_hit_descriptor(&hit, m, HIT_HURTS_HERO, 2.0f, vars);
     hit.source_class = m->oclass;
-    if (coll_line(&m->pos, next_pos, 0, m, &hit) != 0 || coll_sphere_v(&m->pos, 0, m, 0.3f) != 0 ||
+    if (coll_line(&m->pos, next_pos, 0, m, &hit) != 0 || coll_sphere(&m->pos, 0.3f, 0, m) != 0 ||
         fast_dec_timer(&vars->life) != 0) {
         hit_moby = (Moby *)quartu_coll_hit_moby[0];
         if (hit_moby != 0 && hit_moby != vars->owner) {
             if (hit_moby->oclass != FORCE_FIELD_CLASS)
                 MobySphereHitDirectional(m, 0.5f, &m->pos, HIT_HURTS_HERO, 2.0f, 0.0f, HIT_KIND_WRENCH, 1, 0);
-            spawn_small_explosion_v(m, &m->pos, 0.5f, 13.0f, -1);
+            spawn_small_explosion(m, &m->pos, -1, 0.5f, 13.0f);
             Moby_PlaySound(0, 0, m);
             DeleteMoby(m);
             return;
@@ -948,7 +955,7 @@ void sentrybot_projectile_update(Moby *m) {
     }
     qcopy(&m->pos, next_pos);
     if (quartu_frame_count % 3 == 0)
-        spawn_animated_glow_on_joint_particle_v(m, 30000.0f, 0, 0.1f);
+        spawn_animated_glow_on_joint_particle(m, 0, 30000.0f, 0.1f);
 }
 
 /* Makes a shot at `pos` that goes 5 times as fast as `way`. 0 when there is no room for a moby. */
@@ -972,7 +979,7 @@ char *spawn_sentrybot_projectile(char *owner, float *way, char *pos) {
         m->rot.z = fast_atan2(way[0], way[1]);
         m->rot.y = -fast_atan2(vector_length_xy(way), way[2]);
         moby_build_matrix(m);
-        spawn_glow_on_moby_particle(m, 0x600040FF, 128, -1, 170000.0f);
+        spawn_glow_on_moby_particle(170000.0f, m, 0x600040FF, 128, -1);
     }
     return (char *)m;
 }
@@ -1047,7 +1054,7 @@ void underwater_ring_update(Moby *m) {
                         other->radius = vars->radius;
                     }
                     vars->ring_count++;
-                    get_next_moby_in_group(&ring, ring, 0, 0);
+                    get_next_moby_in_group(&ring, (void *)ring, 0, 0);
                 }
             }
             vars->timer = 0;
@@ -1084,14 +1091,14 @@ void underwater_ring_update(Moby *m) {
                     first_vars->timer = first_vars->run_ticks < 1 ? 900 : scale_ticks(vars->run_ticks);
                 }
                 first_vars->done_count++;
-                Moby_PlaySound(3, 49, (int)m);
+                Moby_PlaySound(3, 49, m);
                 set_moby_color(m, 0, 255, 0);
                 vars->is_done = 1;
             }
             if (m->state == RING_RUN_IS_ON) {
                 if (vars->done_count >= vars->ring_count) {
                     set_moby_list_state(m->group, RING_RUN_IS_WON);
-                    Moby_PlaySound(1, 49, (int)m);
+                    Moby_PlaySound(1, 49, m);
                     vars->timer = vars->timer_when_won;
                     m->state = RING_RUN_IS_WON;
                     break;
@@ -1099,10 +1106,10 @@ void underwater_ring_update(Moby *m) {
                     if (FastDecTimer(&vars->timer) != 0) {
                         vars->done_count = 0;
                         vars->is_done = 0;
-                        Moby_PlaySound(2, 49, (int)m);
+                        Moby_PlaySound(2, 49, m);
                         set_moby_list_state(m->group, RING_RUN_FAILED);
                     } else if (FastDecTimer(&vars->beep_timer) != 0) {
-                        Moby_PlaySound(0, 49, (int)m);
+                        Moby_PlaySound(0, 49, m);
                         longest = scale_ticks(45);
                         shortest = scale_ticks(5);
                         divisor = scale_ticks(40);
@@ -1225,9 +1232,7 @@ void codebot_update(Moby *m) {
     }
 }
 
-extern Hero g_hero_r __asm__("D_0013F450");
 extern PadState g_controller_state;
-extern Moby *quartu_mobys_m __asm__("D_L15_00160058") MACRO_ADDR;
 extern int quartu_help_message_owner MACRO_ADDR;
 
 /* Moby.state of the pad */
@@ -1276,7 +1281,7 @@ void giant_clank_pad_update(Moby *m) {
                 DeleteMoby(m);
                 return;
             }
-            hidden = &quartu_mobys_m[number];
+            hidden = &quartu_mobys[number];
             hidden->flags = hidden->flags | MOBY_HIDDEN;
             hidden->collision = 0;
             hidden->visible = 0;
@@ -1295,16 +1300,16 @@ void giant_clank_pad_update(Moby *m) {
             m->state = GIANT_PAD_IS_ON;
             return;
         case GIANT_PAD_IS_ON:
-            if (g_hero_r.ground_moby != m)
+            if (g_hero.ground_moby != m)
                 break;
-            if (g_hero_r.air_frames.s != 0)
+            if (g_hero.air_frames.s != 0)
                 break;
             /* KEPT: `state` is 2 here: GAME_MODE_CUTSCENE, and below HERO_AS_GIANT_CLANK */
             if (quartu_game_mode == state)
                 break;
-            if (g_hero_r.state.current == HERO_STATE_VISIBOMB)
+            if (g_hero.state.current == HERO_STATE_VISIBOMB)
                 break;
-            mode = g_hero_r.vehicle_mode;
+            mode = g_hero.vehicle_mode;
             if (mode == HERO_AS_RATCHET) {
                 try_set_help_message(PROMPT_GIANT_PAD, TEXT_ASK_BECOME_GIANT);
             } else if (mode == state) {
@@ -1315,8 +1320,8 @@ void giant_clank_pad_update(Moby *m) {
                 return;
             if (quartu_help_message_owner != PROMPT_GIANT_PAD)
                 return;
-            if (g_hero_r.vehicle_mode == HERO_AS_GIANT_CLANK && (level = g_current_level_index) == LEVEL_QUARTU) {
-                giant = quartu_mobys_m;
+            if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK && (level = g_current_level_index) == LEVEL_QUARTU) {
+                giant = quartu_mobys;
                 giant += vars->giant;
                 giant->flags = giant->flags | MOBY_HIDDEN;
                 giant->collision = 0;
@@ -1329,17 +1334,17 @@ void giant_clank_pad_update(Moby *m) {
                 }
                 return;
             }
-            if (g_hero_r.vehicle_mode != HERO_AS_RATCHET)
+            if (g_hero.vehicle_mode != HERO_AS_RATCHET)
                 return;
 
 #if defined(VERSION_US) || defined(VERSION_PAL_V1)
             /* They take nothing away and set no checkpoint. */
-            giant = quartu_mobys_m;
+            giant = quartu_mobys;
             giant += vars->giant;
 #else
-            giant = &quartu_mobys_m[vars->giant];
+            giant = &quartu_mobys[vars->giant];
             if (vars->removed != -1) {
-                removed = &quartu_mobys_m[vars->removed];
+                removed = &quartu_mobys[vars->removed];
                 if (removed != 0 && removed->state != MOBY_FREE && removed->state != MOBY_DELETED) {
                     DeleteMoby(removed);
                     vars->removed = -1;
@@ -1361,15 +1366,15 @@ void giant_clank_pad_update(Moby *m) {
             enter_hero_vehicle_mode(HERO_AS_GIANT_CLANK, HERO_STATE_GIANT_CLANK_IDLE, (char *)giant);
             if (g_current_level_index == LEVEL_QUARTU) {
                 start_scene(8);
-                *(Quad128 *)g_hero_r.saved_pos_rot = *(Quad128 *)&g_hero_r.motion.pos;
-                *(Quad128 *)(g_hero_r.saved_pos_rot + 16) = *(Quad128 *)&g_hero_r.motion.rot;
+                *(Quad128 *)g_hero.saved_pos_rot = *(Quad128 *)&g_hero.motion.pos;
+                *(Quad128 *)(g_hero.saved_pos_rot + 16) = *(Quad128 *)&g_hero.motion.rot;
                 request_music_track(2, 4);
                 return;
             }
             if (g_current_level_index == LEVEL_VELDIN2) {
                 start_scene(6);
-                *(Quad128 *)g_hero_r.saved_pos_rot = *(Quad128 *)&g_hero_r.motion.pos;
-                *(Quad128 *)(g_hero_r.saved_pos_rot + 16) = *(Quad128 *)&g_hero_r.motion.rot;
+                *(Quad128 *)g_hero.saved_pos_rot = *(Quad128 *)&g_hero.motion.pos;
+                *(Quad128 *)(g_hero.saved_pos_rot + 16) = *(Quad128 *)&g_hero.motion.rot;
                 m->state = GIANT_PAD_IS_USED;
             }
             return;

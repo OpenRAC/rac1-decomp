@@ -73,7 +73,7 @@ void hoverboard_girl_update(Moby *moby) {
                 qcopy(&((Vec4 *)(g_hero.saved_pos_rot))[1], &rilgar_race_places[3]);
             }
             if ((moby->next_seq == RACE_GIRL_ANIM_STANDS || moby->next_seq == 2) && fast_dec_timer(&vars->idle_timer)) {
-                vars->idle_timer = truncate_float_to_s32_r(scale_frames(random_float_between(1200.0f, 2400.0f)));
+                vars->idle_timer = truncate_float_to_s32(scale_frames(random_float_between(1200.0f, 2400.0f)));
                 if (moby->next_seq != RACE_GIRL_ANIM_FIDGETS) {
                     MobyBlendAnimation(moby, RACE_GIRL_ANIM_FIDGETS, 0, scale_ticks(10));
                 }
@@ -126,7 +126,7 @@ void hoverboard_girl_update(Moby *moby) {
             qcopy(&vars->look_target, &g_hero.motion.body_center);
         }
         if (fast_dec_timer(&vars->random_look_timer)) {
-            vars->random_look_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 300.0f)));
+            vars->random_look_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
             BuildSphericalOffset(&vars->look_target, 6.0f, heading, pitch);

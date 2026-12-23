@@ -1,8 +1,8 @@
 /* The US version. The shared one, in src/game/ui/pause.c, says what it does. */
 void save_new_game(int save_data, int slot) {
     memcard_restore_new_game();
-    sce_cd_read_clock(save_clock_time);
-    sce_scf_get_local_time_from_rtc(save_clock_time);
+    sce_cd_read_clock(&save_clock_time);
+    sce_scf_get_local_time_from_rtc(&save_clock_time);
     memcard_MakeWholeSave((char *)save_data);
     {
         MemoryCardState *card = &memory_card_state;

@@ -11,8 +11,6 @@ extern void draw_broken_tube_glass_twin(void);
 extern void draw_tube_glass_twin(void);
 extern void finish_alien_queen_first_recovery(void *);
 extern void finish_alien_queen_second_recovery(void *);
-extern void handle_gadgebot_hit_knockback(void *);
-extern int process_gadgebot_interactions(void *, int);
 extern void set_vec_to_origin_point(void *);
 extern void start_alien_queen_first_recovery(void *);
 extern void start_alien_queen_second_recovery(void *);

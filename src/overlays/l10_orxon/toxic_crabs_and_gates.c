@@ -2,7 +2,18 @@
    machine that sells more health (1326), the Helpdesk hints (1344), the gun that ten Gadgebots start (1346), two
    gates (1421, 1424), vents, sparks and drips (1240, 1544) and two sorts of breakable things (1855, 1856). The other
    file is platforms_doors_and_bombthrower.c. The page docs/game/orxon.md tells how they work together.
-   Starts at 0x002E30F8 (was vendor_002E30F8.c). */
+   Starts at 0x002E30F8 (was vendor_002E30F8.c).
+
+   In this file, in order:
+     Toxic crabs: toxic_crab_update
+     Blarg saucers: BlargShipUpdate
+     Vents: directional_particle_emitter_update
+     The machine that sells health: nanotech_text
+     Hints: help_hints_update_l10
+     The gun: gun_update
+     The gates between the two parts: gate_1_update
+     Sparks, drips and smoke: configurable_particle_emitter_update
+     Small things: infobot_sparks_update_l10 */
 #include "common.h"
 #include "enums/game_mode.h"
 #include "enums/item_id.h"
@@ -72,7 +83,7 @@ extern MoveUsage help_records[];
 extern int level_moby_killed[][64];
 extern int pad0_pressed;
 
-/* ---- Toxic crabs */
+/* ---- Toxic crabs ---- */
 
 /* Vars of a toxic crab */
 typedef struct ToxicCrabVars {
@@ -179,15 +190,6 @@ extern s32 truncate_float_to_s32(f32);
 
 extern float compute_toxic_crab_group_approach_angle(Moby *moby);
 
-/* KEPT: these types and this order of the arguments; the shared prototype gives other code. */
-extern void coll_sphere_mobys_v(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
-
-/* KEPT: MobySpringTurn with the velocity last; the order shows in the code. */
-extern void MobySpringTurn_b(char *moby, float target, float k, float d, float max,
-                             float *vel) __asm__("func_L00_002592B0");
-/* KEPT: InitKnockback with the yaw last, the same. */
-extern void InitKnockback_b(void *, void *, int, int, int, float) __asm__("func_L00_0025D5B0");
-
 /* A toxic crab. It sleeps until something wakes its group: a hit, a Screamer, the end of an energy sphere, or the hero
    who touches it. Then it chases its target (the hero, a Decoy or a chicken of the Morph-o-Ray) up to 30 from its home,
    and strikes with one of its claws. When level geometry is in its way it stops for a second. The crabs of a group come
@@ -202,7 +204,7 @@ void toxic_crab_update(Moby *m) {
     update_toxic_crab_hit_reactions_and_targeting(m);
     target = vars->lock.moby;
     m->scale = m->pclass->scale * l10_toxic_crab_size_scale;
-    apply_big_head_cheat(2.5f, (int)m, 2, &vars->manip);
+    apply_big_head_cheat(m, 2, &vars->manip, 2.5f);
     *(VecQuad *)from = *(VecQuad *)&m->pos;
     from[2] += 1.0f;
     *(VecQuad *)to = *(VecQuad *)&target->pos;
@@ -216,6 +218,7 @@ void toxic_crab_update(Moby *m) {
         see = 0;
     }
     switch (m->state) {
+        /* Once: its values. An energy sphere that is already gone does not count. Then it sleeps. */
         case CRAB_STARTS:
             if (vars->not_for_clank != 0 && hero_vehicle_mode == HERO_AS_CLANK) {
                 DeleteMoby(m);
@@ -261,8 +264,10 @@ void toxic_crab_update(Moby *m) {
             }
             vars->sight_now = toxic_crab_aggro_radius;
             break;
+        /* Sleeps until the energy sphere is gone, it has a target or it is one that stands. Then it wakes its whole
+           group. */
         case CRAB_SLEEPS:
-            MobySpringTurn(m, &vars->turn_velocity, vars->home.f[3], 0.02f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(m, vars->home.f[3], &vars->turn_velocity, 0.02f, 0.3f, g_frame_time * DEG(360));
             if (vars->energy_sphere != -1) {
                 Moby *mobys = orxon_mobys;
                 Moby *p = (Moby *)((char *)mobys + vars->energy_sphere * sizeof(Moby));
@@ -283,6 +288,7 @@ void toxic_crab_update(Moby *m) {
                 }
             }
             break;
+        /* Waits a moment, a different one for each, and gets up. Chases when the hero is near, else it looks around. */
         case CRAB_WAKES:
             if (m->next_seq == CRAB_ANIM_SLEEP) {
                 if (vars->wait_timer == 0) {
@@ -310,15 +316,17 @@ void toxic_crab_update(Moby *m) {
                 }
             }
             break;
+        /* Turns until it has a target. */
         case CRAB_LOOKS: {
             float ang = fast_atan2(vars->lock.pos.f[0] - m->pos.x, vars->lock.pos.f[1] - m->pos.y);
-            MobySpringTurn(m, &vars->turn_velocity, ang, 0.02f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(m, ang, &vars->turn_velocity, 0.02f, 0.3f, g_frame_time * DEG(360));
             if (vars->lock.result != LOCK_NONE) {
                 m->state = CRAB_WAITS;
                 vars->wait_timer = truncate_float_to_s32(random_float_between(0.0f, (float)vars->longest_wait));
             }
             break;
         }
+        /* Waits up to longest_wait, then chases. */
         case CRAB_WAITS:
             if (fast_dec_timer(&vars->wait_timer)) {
                 float x;
@@ -331,6 +339,8 @@ void toxic_crab_update(Moby *m) {
                 BLEND_TO(m, CRAB_ANIM_CHASE, 0, 5);
             }
             break;
+        /* Goes to its place beside the target and strikes when it is near enough. It stops when it does not get on,
+           and goes home when it is too far from there or has no target. While the hero is Clank it only turns. */
         case CRAB_CHASES: {
             {
                 float dir[4];
@@ -363,7 +373,7 @@ void toxic_crab_update(Moby *m) {
                     }
                 }
                 if (toxic_crab_pursuit_heading_threshold_degrees_gp * DEG_TO_RAD < diff || vars->is_blocked == 0) {
-                    MobySpringTurn(m, &vars->turn_velocity, ang, 0.02f, 0.3f, g_frame_time * DEG(360));
+                    MobySpringTurn(m, ang, &vars->turn_velocity, 0.02f, 0.3f, g_frame_time * DEG(360));
                 }
                 aim = compute_toxic_crab_group_approach_angle(m);
                 v[0] = FastCos(aim) * CRAB_PLACE(target);
@@ -449,6 +459,7 @@ void toxic_crab_update(Moby *m) {
             }
             break;
         }
+        /* Stands for a second, then chases again if the way is free. It strikes or goes home as when it chases. */
         case CRAB_STOPS: {
             float diff;
 
@@ -508,7 +519,7 @@ void toxic_crab_update(Moby *m) {
 
             fr = get_moby_anim_frame(m);
             ang = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
-            MobySpringTurn(m, &vars->turn_velocity, ang, 0.03f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(m, ang, &vars->turn_velocity, 0.03f, 0.3f, g_frame_time * DEG(360));
             if (m->next_seq >= CRAB_ANIM_STRIKE_A && m->next_seq <= CRAB_ANIM_STRIKE_B && 4.0f <= fr && fr <= 7.0f) {
                 HitInfo hit;
                 float v[4];
@@ -528,15 +539,15 @@ void toxic_crab_update(Moby *m) {
                 hit.source_class = (*(unsigned short *)&m->oclass);
                 if (m->next_seq == CRAB_ANIM_STRIKE_A) {
                     moby_point_position(m, 0, v);
-                    coll_sphere_mobys_v(v, 0.75f, 0, m, &hit);
+                    coll_sphere_mobys(v, 0.75f, 0, m, &hit);
                     v[2] += 0.5f;
-                    coll_sphere_mobys_v(v, 0.75f, 0, m, &hit);
+                    coll_sphere_mobys(v, 0.75f, 0, m, &hit);
                     coll_line(pos, v, COLL_NO_LEVEL | COLL_ONLY_HIT_TAKERS, m, &hit);
                 } else {
                     moby_point_position(m, 1, v);
-                    coll_sphere_mobys_v(v, 0.75f, 0, m, &hit);
+                    coll_sphere_mobys(v, 0.75f, 0, m, &hit);
                     v[2] += 0.5f;
-                    coll_sphere_mobys_v(v, 0.75f, 0, m, &hit);
+                    coll_sphere_mobys(v, 0.75f, 0, m, &hit);
                     coll_line(pos, v, COLL_NO_LEVEL | COLL_ONLY_HIT_TAKERS, m, &hit);
                 }
             } else if (m->next_seq >= CRAB_ANIM_STRIKE_A && m->next_seq <= CRAB_ANIM_STRIKE_B &&
@@ -555,6 +566,7 @@ void toxic_crab_update(Moby *m) {
             }
             break;
         }
+        /* Goes backwards until the time is over or it is far enough away, then strikes. */
         case CRAB_STEPS_BACK: {
             {
                 float dir[4];
@@ -564,7 +576,7 @@ void toxic_crab_update(Moby *m) {
 
                 ApproachValue(&vars->walk.max_speed, vars->speed * 3.0f * g_frame_time, g_frame_time_sq * 20.0f);
                 ang = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
-                MobySpringTurn(m, &vars->turn_velocity, ang, 0.02f, 0.3f, g_frame_time * DEG(360));
+                MobySpringTurn(m, ang, &vars->turn_velocity, 0.02f, 0.3f, g_frame_time * DEG(360));
                 rot = m->rot.z;
                 m->rot.z = FastAddRots(fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y), 3.14159f);
                 dir[0] = FastCos(m->rot.z) * 2.0f;
@@ -588,6 +600,7 @@ void toxic_crab_update(Moby *m) {
             }
             break;
         }
+        /* Walks home and looks around there. Chases again when it gets a target. */
         case CRAB_GOES_HOME: {
             {
                 float dir[4];
@@ -596,7 +609,7 @@ void toxic_crab_update(Moby *m) {
 
                 ApproachValue(&vars->walk.max_speed, vars->speed * g_frame_time, g_frame_time_sq * 5.0f);
                 ang = fast_atan2(vars->home.f[0] - m->pos.x, vars->home.f[1] - m->pos.y);
-                MobySpringTurn_b(m, ang, 0.02f, 0.3f, g_frame_time * DEG(360), &vars->turn_velocity);
+                MobySpringTurn(m, ang, &vars->turn_velocity, 0.02f, 0.3f, g_frame_time * DEG(360));
                 if (DEG(50) < FastDiffRots(ang, m->rot.z)) {
                     float lim = vars->speed * g_frame_time * 0.25f;
                     if (lim < vars->walk.max_speed) {
@@ -620,6 +633,7 @@ void toxic_crab_update(Moby *m) {
             }
             break;
         }
+        /* Thrown by a hit that did not kill. It strikes when it lands, and falls when it is below its home. */
         case CRAB_IS_THROWN:
             if (step_moby_motion(m, &vars->knock) & (KNOCK_HIT_GROUND | KNOCK_ANIM_ENDED)) {
                 int anim;
@@ -636,6 +650,7 @@ void toxic_crab_update(Moby *m) {
                 vars->knock.velocity.f[2] = vars->knock.velocity.f[2] / 3.0f;
             }
             break;
+        /* Falls. In water, lava or quicksand it is gone, on other ground it bursts. */
         case CRAB_FALLS: {
             {
                 float tmp[4];
@@ -664,7 +679,7 @@ void toxic_crab_update(Moby *m) {
                     set_knockback_arc(&vars->knock, 2.0f, 1.5f);
                     vars->knock.top_anim_time = 7.0f;
                     vars->knock.land_anim_time = 13.0f;
-                    InitKnockback_b(m, &vars->knock, CRAB_ANIM_DIE, 1, 0, FastAddRots(m->rot.z, DEG(180)));
+                    InitKnockback(m, &vars->knock, FastAddRots(m->rot.z, DEG(180)), CRAB_ANIM_DIE, 1, 0);
                     vars->color_fade.color[0] = 250;
                     StartColorFade(m, &vars->color_fade);
                     SetDeathBits(m, 0, -1);
@@ -703,6 +718,7 @@ void toxic_crab_update(Moby *m) {
             }
         }
     }
+    /* On its feet: down to the ground. It falls when that is more than 2 below its home. */
     if (m->state == CRAB_LOOKS || m->state == CRAB_CHASES || m->state == CRAB_STRIKES || m->state == CRAB_GOES_HOME) {
         float g = probe_ground_height(&m->pos, 0, 0.5f);
         if (g < m->pos.z) {
@@ -820,10 +836,6 @@ void emit_moby_particles(void *crab) {
         }
     }
 }
-
-
-/* KEPT: these types and this order of the arguments; the shared prototype gives other code. */
-extern void split_hit_push_r(void *, float *, void *, void *) __asm__("func_L00_0025BBA0");
 
 extern float toxic_crab_hit_gravity SDATA(toxic_crab_hit_gravity);
 extern Vec4 orxon_coll_hit_normal; /* GROUND_HIT->normal */
@@ -953,8 +965,8 @@ void update_toxic_crab_hit_reactions_and_targeting(void *crab) {
                 vars->knock.top_anim_time = 8.0f;
                 vars->knock.land_anim_time = 10.0f;
                 from.q = hit->push.q;
-                split_hit_push_r(&from, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_b(m, &vars->knock, CRAB_ANIM_THROWN, 1, 0, yaw);
+                split_hit_push(&from, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
+                InitKnockback(m, &vars->knock, yaw, CRAB_ANIM_THROWN, 1, 0);
                 vars->color_fade.color[0] = 250;
                 StartColorFade(m, &vars->color_fade);
                 break;
@@ -969,8 +981,8 @@ void update_toxic_crab_hit_reactions_and_targeting(void *crab) {
                 vars->knock.top_anim_time = 3.5f;
                 vars->knock.land_anim_time = 7.0f;
                 from.q = hit->push.q;
-                split_hit_push_r(&from, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_b(m, &vars->knock, CRAB_ANIM_THROWN, 1, 0, fast_atan2(hit->push.f[0], hit->push.f[1]));
+                split_hit_push(&from, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
+                InitKnockback(m, &vars->knock, fast_atan2(hit->push.f[0], hit->push.f[1]), CRAB_ANIM_THROWN, 1, 0);
                 vars->color_fade.color[0] = 250;
                 StartColorFade(m, &vars->color_fade);
                 break;
@@ -1006,14 +1018,14 @@ void update_toxic_crab_hit_reactions_and_targeting(void *crab) {
         vars->sight_now = toxic_crab_aggro_radius;
     }
     if (vars->taunted_timer != 0) {
-        FindNearestTargetMoby(m, &vars->lock, vars->sight_now);
+        FindNearestTargetMoby(m, vars->sight_now, &vars->lock);
         if (vars->sight_now < vec_distance_xy(&vars->home, &vars->lock) ||
             3.0f < absolute_float(m->pos.z - vars->lock.pos.f[2])) {
             vars->lock.result = LOCK_NONE;
         }
     } else if (vars->sight_now < vec_distance_xy(&vars->home, &vars->lock) ||
                3.0f < absolute_float(m->pos.z - vars->lock.pos.f[2])) {
-        FindNearestTargetMoby(m, &vars->lock, vars->sight_now);
+        FindNearestTargetMoby(m, vars->sight_now, &vars->lock);
         vars->lock.result = LOCK_NONE;
     } else {
         FindNearestEligibleMoby(vars->sight_now, m, &vars->lock, 0, 0, orxon_paths[vars->area_path]->points,
@@ -1076,7 +1088,7 @@ float compute_toxic_crab_group_approach_angle(Moby *moby) {
     }
     return FastAddRots(FastAddRots(right, FastDiffRots(left, right) * 0.5f), angle);
 }
-/* ---- Blarg saucers */
+/* ---- Blarg saucers ---- */
 
 /* Vars of a saucer. Paths are places in orxon_paths, cuboids places in orxon_cuboids. */
 typedef struct SaucerVars {
@@ -1135,7 +1147,6 @@ enum SaucerAnim {
 #define SAUCER_SPEED 8.0f /* per second */
 #define FRAMES(seconds) truncate_float_to_s32(scale_frames((seconds) * 60.0f))
 
-
 extern char blarg_ship_missing_path_error_format[];
 extern Moby *orxon_coll_hit_moby; /* orxon_coll_hit.moby: what the last collision test hit */
 extern int orxon_blarg_ship_start_timer_ticks SDATA(orxon_blarg_ship_start_timer_ticks);
@@ -1169,7 +1180,7 @@ void BlargShipUpdate(Moby *m) {
     float yaw;
     float pitch;
 
-    apply_big_head_cheat(2.5f, (int)m, 2, &vars->manip);
+    apply_big_head_cheat(m, 2, &vars->manip, 2.5f);
     if (vars->path_in == -1) {
         STUB_printf(blarg_ship_missing_path_error_format, m->oclass, *(unsigned short *)&m->pose_key);
         goto deleted;
@@ -1212,9 +1223,9 @@ void BlargShipUpdate(Moby *m) {
             break;
         case SAUCER_RISES:
             yaw = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
-            MobySpringTurn(m, &vars->yaw_velocity, yaw, 0.02f, 0.3f, g_frame_time * DEG(180));
+            MobySpringTurn(m, yaw, &vars->yaw_velocity, 0.02f, 0.3f, g_frame_time * DEG(180));
             pitch = fast_atan2(vec_distance_xy(&m->pos, &target->pos), target->pos.z - m->pos.z);
-            m->rot.y = SpringTurn(&vars->pitch_velocity, m->rot.y, -pitch, 0.02f, 0.3f, g_frame_time * DEG(180));
+            m->rot.y = SpringTurn(m->rot.y, -pitch, &vars->pitch_velocity, 0.02f, 0.3f, g_frame_time * DEG(180));
             if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->next_seq == SAUCER_ANIM_RISE) {
                 MobyBlendAnimation(m, SAUCER_ANIM_FLY, 0, scale_ticks(20));
             }
@@ -1227,9 +1238,9 @@ void BlargShipUpdate(Moby *m) {
         case SAUCER_FLIES_IN:
             qcopy(&aim, &orxon_paths[vars->path_in]->points[vars->point]);
             yaw = fast_atan2(aim.f[0] - m->pos.x, aim.f[1] - m->pos.y);
-            MobySpringTurn(m, &vars->yaw_velocity, yaw, 0.02f, 0.3f, g_frame_time * DEG(720));
+            MobySpringTurn(m, yaw, &vars->yaw_velocity, 0.02f, 0.3f, g_frame_time * DEG(720));
             pitch = fast_atan2(vec_distance_xy(&m->pos, &target->pos), target->pos.z - m->pos.z);
-            m->rot.y = SpringTurn(&vars->pitch_velocity, m->rot.y, -pitch, 0.02f, 0.3f, g_frame_time * DEG(180));
+            m->rot.y = SpringTurn(m->rot.y, -pitch, &vars->pitch_velocity, 0.02f, 0.3f, g_frame_time * DEG(180));
             FastVecSub(&way, &aim, &m->pos);
             vec_scale_to_length(&vars->velocity, &way, g_frame_time * SAUCER_SPEED);
             FastVecAdd(&m->pos, &m->pos, &vars->velocity);
@@ -1264,9 +1275,9 @@ void BlargShipUpdate(Moby *m) {
                 orxon_coll_hit_moby = target;
             }
             yaw = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
-            MobySpringTurn(m, &vars->yaw_velocity, yaw, 0.02f, 0.3f, g_frame_time * DEG(720));
+            MobySpringTurn(m, yaw, &vars->yaw_velocity, 0.02f, 0.3f, g_frame_time * DEG(720));
             pitch = fast_atan2(vec_distance_xy(&m->pos, &aim), aim.f[2] - m->pos.z);
-            m->rot.y = SpringTurn(&vars->pitch_velocity, m->rot.y, -pitch, 0.02f, 0.3f, g_frame_time * DEG(180));
+            m->rot.y = SpringTurn(m->rot.y, -pitch, &vars->pitch_velocity, 0.02f, 0.3f, g_frame_time * DEG(180));
             if (FastDiffRots(m->rot.z, fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y)) < DEG(10)) {
                 BLEND_TO(m, SAUCER_ANIM_FIRE, 0, 6);
                 m->anim_speed = blarg_ship_fire_anim_speed;
@@ -1324,9 +1335,9 @@ void BlargShipUpdate(Moby *m) {
                 orxon_coll_hit_moby = target;
             }
             yaw = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
-            MobySpringTurn(m, &vars->yaw_velocity, yaw, 0.02f, 0.3f, g_frame_time * DEG(720));
+            MobySpringTurn(m, yaw, &vars->yaw_velocity, 0.02f, 0.3f, g_frame_time * DEG(720));
             pitch = fast_atan2(vec_distance_xy(&m->pos, &aim), aim.f[2] - m->pos.z);
-            m->rot.y = SpringTurn(&vars->pitch_velocity, m->rot.y, -pitch, 0.02f, 0.3f, g_frame_time * DEG(180));
+            m->rot.y = SpringTurn(m->rot.y, -pitch, &vars->pitch_velocity, 0.02f, 0.3f, g_frame_time * DEG(180));
             if (fast_dec_timer(&vars->timer)) {
                 MobyBlendAnimation(m, SAUCER_ANIM_FIRE, 0, scale_ticks(10));
                 m->anim_speed = blarg_ship_fire_anim_speed;
@@ -1498,13 +1509,12 @@ done:
     }
 }
 
-/* ---- Vents */
+/* ---- Vents ---- */
 
 extern float puff_speed_min SDATA(orxon_vent_puff_speed_min), puff_speed_max SDATA(orxon_vent_puff_speed_max),
     puff_gravity SDATA(orxon_vent_puff_gravity);
 extern int vent_spark_percent SDATA(orxon_vent_spark_percent), puff_color_a SDATA(orxon_vent_puff_color_a),
     puff_color_b SDATA(orxon_vent_puff_color_b);
-
 
 /* Vars of a vent */
 typedef struct VentVars {
@@ -1562,7 +1572,7 @@ void directional_particle_emitter_update(Moby *moby) {
     }
 }
 
-/* ---- The machine that sells health */
+/* ---- The machine that sells health ---- */
 
 /* Vars of the machine */
 typedef struct NanotechVendorVars {
@@ -1663,7 +1673,7 @@ void nanotech_upgrade_vendor_update(Moby *m) {
     }
 }
 
-/* ---- Hints */
+/* ---- Hints ---- */
 
 /* Vars of the moby with the hints. Cuboids are places in orxon_cuboids, mobys places in orxon_mobys. */
 typedef struct OrxonHintVars {
@@ -1799,7 +1809,7 @@ extern CheckpointState orxon_checkpoint_level_state; /* checkpoint_level_state o
 /* The word with the bit of a moby among those that are gone for good, and whether that bit is set */
 #define IS_KILLED(id) ((KILLED_WORD(id) >> ((id) & 0x1F)) & 1)
 
-/* ---- The gun */
+/* ---- The gun ---- */
 
 /* Vars of the gun. All are places in orxon_mobys, -1 none. */
 typedef struct GunVars {
@@ -1921,7 +1931,7 @@ fires: {
         float half_turn = DEG(180);
         moby->rot.z = FastAddRots(moby->rot.z, half_turn);
         yaw = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-        moby->rot.z = SpringTurn(&vars->turn_velocity, moby->rot.z, yaw, g_frame_time_sq * DEG(90),
+        moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(90),
                                  g_frame_time_sq * half_turn, g_frame_time * DEG(45));
         yaw = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
         if (FastDiffRots(moby->rot.z, yaw) < DEG(2.5)) {
@@ -1998,7 +2008,7 @@ deletes_left:
 }
 }
 
-/* ---- The gates between the two parts */
+/* ---- The gates between the two parts ---- */
 
 /* Vars of gate 1421 */
 typedef struct SwingGateVars {
@@ -2194,7 +2204,7 @@ void gate_2_update(Moby *m) {
     }
 }
 
-/* ---- Sparks, drips and smoke */
+/* ---- Sparks, drips and smoke ---- */
 
 /* Vars of an emitter: one source at the moby, or one at each point of a path */
 typedef struct EmitterVars {
@@ -2330,7 +2340,6 @@ void configurable_particle_emitter_update(Moby *m) {
     }
 }
 
-
 /* The sparks. Speeds and the spread are per second, times and pauses in frames; the two colours of a pair are mixed. */
 extern float spark_start_speed_z SDATA(orxon_spark_start_rise_speed_gp),
     spark_spread SDATA(orxon_spark_end_spread_speed_gp), spark_end_speed_z SDATA(orxon_spark_end_rise_speed_gp),
@@ -2391,7 +2400,6 @@ void emit_burst_spark_particle(void *pos, short *timer, short *burst) {
                     mid_time, out_time, -1);
     *timer = truncate_float_to_s32(random_float_between((float)spark_interval_min, (float)spark_interval_max));
 }
-
 
 /* The smoke, with the same sort of numbers */
 extern float smoke_start_speed_z SDATA(orxon_smoke_start_speed_z), smoke_spread SDATA(orxon_smoke_end_spread_speed),
@@ -2502,7 +2510,7 @@ void emit_falling_drip_particle(void *pos, short *timer, short *burst, float hei
                     fall_time, out_time, drip_texture);
     *timer = truncate_float_to_s32(random_float_between((float)drip_interval_min, (float)drip_interval_max));
 }
-/* ---- Small things */
+/* ---- Small things ---- */
 
 extern CutsceneState orxon_cutscene_state;
 
@@ -2558,7 +2566,7 @@ void shattering_prop_update_l10(Moby *m) {
             }
             break;
         case PROP_BREAKS:
-            Moby_PlaySound(0, 0, (int)m);
+            Moby_PlaySound(0, 0, m);
             spawn_proximity_gated_bolts(m);
             spawn_moby_break_fragments(m, PROP_PIECE_CLASS, 1, PROP_PIECE_CLASS, 1, 11, 2);
             DeleteMoby(m);
@@ -2585,7 +2593,7 @@ void breakable_prop_update_l10(Moby *moby) {
             }
             break;
         case PROP_BREAKS:
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             spawn_proximity_gated_bolts(moby);
             spawn_moby_from_placement(moby, BROKEN_PROP_CLASS);
             DeleteMoby(moby);

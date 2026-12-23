@@ -71,6 +71,7 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* Did the call work? */
         case CARD_GOT_INFO:
             if (MC.result != 0) {
                 MC.card[MC.cur].save_index = -3;
@@ -85,6 +86,8 @@ void memcard_update_state(void) {
             MC.busy = 0;
             break;
 
+        /* Starts the job that is asked for, when there is a good card. Else counts frames in `cur`, and looks at the
+           card again after 31 of them. */
         case CARD_IDLE:
             if (MC.job >= 0) {
                 if (MC.card[0].result == 0) {
@@ -108,6 +111,7 @@ void memcard_update_state(void) {
             MC.busy = 0;
             break;
 
+        /* Formats a card that is not formatted; any other one is left as it is. */
         case CARD_FORMAT:
             if (MC.card[MC.cur].format == 0) {
                 if (sce_mc_format(MC.card[MC.cur].port, MC.card[MC.cur].slot) == 0) {
@@ -129,6 +133,7 @@ void memcard_update_state(void) {
             MC.busy = 0;
             break;
 
+        /* The opposite, but with the same test, so nothing happens to a formatted card. */
         case CARD_UNFORMAT:
             if (MC.card[MC.cur].format == 0) {
                 if (sce_mc_unformat(MC.card[MC.cur].port, MC.card[MC.cur].slot) == 0) {
@@ -150,6 +155,7 @@ void memcard_update_state(void) {
             MC.busy = 0;
             break;
 
+        /* Is there a save folder? */
         case CARD_LOOK_FOR_SAVES:
             if (mc_change_dir(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_save_dir_name, 0) == 0) {
                 MC.sub = LOOK_STEP_COUNT_FILES;
@@ -157,6 +163,8 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* Reads the sizes at the start of the first save, to see if the saves are from a version with other data, and
+           goes on to CARD_READ_SLOTS. */
         case CARD_CHECK_SAVES:
             switch (MC.sub) {
                 case LOOK_STEP_COUNT_FILES:
@@ -265,6 +273,7 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* Makes the folder with its icons and five empty saves; those come from the disc. */
         case CARD_CREATE_SAVE:
             MC.state = CARD_CREATING;
             MC.sub = CREATE_STEP_CHECK_ROOM;
@@ -322,6 +331,7 @@ void memcard_update_state(void) {
                     }
                     MC.busy = 0;
                     break;
+                /* Opens the next of the files; `sub` says which. */
                 case CREATE_STEP_OPEN_ICON_SYS:
                 case CREATE_STEP_OPEN_ICON:
                 case CREATE_STEP_OPEN_SAVE:
@@ -345,6 +355,7 @@ void memcard_update_state(void) {
                         MC.sub++;
                     }
                     break;
+                /* Writes it. The answer was the number of the file. */
                 case CREATE_STEP_WRITE_ICON_SYS:
                 case CREATE_STEP_WRITE_ICON:
                 case CREATE_STEP_WRITE_SAVE:
@@ -366,6 +377,8 @@ void memcard_update_state(void) {
                                 MC.size = template->icon_size;
                                 MC.buf = (u8 *)template + template->icon;
                                 break;
+                            /* The third file: 15 KB of the memory from g_current_level_index on. No code here reads
+                               it again. */
                             case CREATE_STEP_WRITE_LAST_FILE:
                                 if (pause_action_list_mode != 0) {
                                     MC.size = 0x3C00;
@@ -393,6 +406,7 @@ void memcard_update_state(void) {
                     }
                     break;
                 }
+                /* All of it written? Then closes it. */
                 case CREATE_STEP_CLOSE_ICON_SYS:
                 case CREATE_STEP_CLOSE_ICON:
                 case CREATE_STEP_CLOSE_SAVE:
@@ -426,6 +440,7 @@ void memcard_update_state(void) {
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
+                /* Is it closed? Goes on to the next file, or to CREATE_STEP_NEXT_SAVE. */
                 case CREATE_STEP_ICON_SYS_CLOSED:
                 case CREATE_STEP_ICON_CLOSED:
                 case CREATE_STEP_SAVE_CLOSED:
@@ -456,6 +471,7 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* Deletes what is in the folder, one file after the other, then the folder. */
         case CARD_DELETE_SAVE:
             MC.state = CARD_DELETING;
             MC.sub = DELETE_STEP_FIND_FIRST;
@@ -530,6 +546,7 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* Reads the data of the game from each of the five saves, for the list in the menu. */
         case CARD_READ_SLOTS:
             MC.state = CARD_NEXT_SLOT;
             MC.card[MC.cur].slot_being_read = -1;
@@ -547,6 +564,7 @@ void memcard_update_state(void) {
                 MC.busy = 0;
             }
             break;
+        /* Loads a save: the sizes, the data of the game, then that of each level. */
         case CARD_JOB_LOAD:
             if (MC.card[MC.cur].save_index < 0) {
                 MC.error = 19;
@@ -559,6 +577,8 @@ void memcard_update_state(void) {
             MC.sub = LOAD_STEP_OPEN;
             MC.state = CARD_LOADING;
             /* fall through */
+        /* Both read a save in the same way. CARD_READING_SLOT only takes what the menu shows, and stops after the
+           data of the game. */
         case CARD_LOADING:
         case CARD_READING_SLOT:
             switch (MC.sub) {
@@ -740,6 +760,7 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* Writes the data of the game, and of one level, over those in the save. Not when the save has other sizes. */
         case CARD_SAVE_GAME:
             if (MC.card[MC.cur].outdated_parts != 0) {
                 MC.busy = 0;
@@ -902,6 +923,8 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* BUG: this step and the next set `sub` to the number of the step that follows, not `state`. So this one would
+           read the file again each frame. No code asks for it (MemoryCardState.job). */
         case CARD_READ_EMPTY_SAVE: {
             McTemplate *template;
             s32 size;
@@ -925,6 +948,7 @@ void memcard_update_state(void) {
             MC.busy = 0;
             break;
 
+        /* Writes a whole save from MemoryCardState.buf. */
         case CARD_JOB_SAVE:
             if (MC.card[MC.cur].outdated_parts != 0) {
                 MC.busy = 0;

@@ -554,7 +554,7 @@
             if (g_frame_time * 7.0f < g_hero.ground_speed)
                 g_hero.ground_speed = g_frame_time * 7.0f;
             g_hero.run_quick_turn = 0;
-            stick_target_v(0, 1.0f);
+            stick_target(1.0f, 0);
             if (DEG(90) < FastDiffRots(g_hero.motion.rot.f[2], g_hero.motion.move_yaw)) {
                 if (g_hero.state.prev_control_mode == HERO_MODE_HURT || g_hero.state.prev == HERO_STATE_STOP ||
                     g_hero.state.prev2 == HERO_STATE_STOP) {
@@ -1860,7 +1860,7 @@
             g_hero.sink_surface_z = g_hero.ground_z.f;
             ratchet = g_hero.own_moby;
             qcopy(&ratchet->pos, &g_hero.motion.pos);
-            Moby_PlaySound(9, 0, (int)ratchet);
+            Moby_PlaySound(9, 0, ratchet);
             if (play_anim)
                 set_hero_animation(CLANK_ANIM_BURN_DEATH, 0, scale_ticks(8));
             break;

@@ -7,7 +7,18 @@
    Ground: the Blarg fighter that hovers and fires rockets, the things that turn open and shut (classes 127, 128, 159
    and 169), the tower that feeds a force field, and the switches that must all be hit.
 
-   docs/game/gemlik_starfighter.md tells how the fight goes, docs/game/gemlik.md has the rest of the level. */
+   docs/game/gemlik_starfighter.md tells how the fight goes, docs/game/gemlik.md has the rest of the level.
+
+   In this file, in order:
+     The weapons of the starfighter: spawn_level_13_homing_rocket
+     The Blarg fighter that hovers over the ground: hover_fighter_update
+     The Blarg fighters that protect the starfighter: process_blarg_space_fighter_damage
+     Doors: turning_door_update
+     The tower of a force field: emit_forcefield_tower_destruction_effects
+     Asteroids: spawn_asteroid_fragment
+     The switches that must all be hit: process_linked_switch_damage
+     The shield of the starfighter: spawn_qwarks_starfighter_shield
+     Parts of the update function of the starfighter: queue_starfighter_voice_line */
 #include "common.h"
 #include "structs/hit_message.h"
 #include "structs/hit_response.h"
@@ -59,6 +70,7 @@
 #include "structs/target_lock.h"
 #include "pvars/gemlik.h"
 #include "enums/ground_type.h"
+extern float SteerAngleWithVelocity_r(void *, void *, float, float, float, float) __asm__("func_L00_0025CE58");
 extern Hero g_hero;
 extern char voice_pool[];
 extern char level_moby_killed[];
@@ -162,7 +174,7 @@ Moby *spawn_level_13_homing_rocket(Moby *owner, void *pos, Moby *target, void *r
         }
         moby->scale = moby->pclass->scale;
         moby_build_matrix(moby);
-        spawn_glow_on_moby_particle(moby, 0x60808080, life, 0, 500000.0f);
+        spawn_glow_on_moby_particle(500000.0f, moby, 0x60808080, life, 0);
     }
     return moby;
 }
@@ -255,12 +267,12 @@ void level_13_homing_rocket_update(Moby *moby) {
         if (FastDiffRots(yaw, moby->rot.z) < DEG(60)) {
             vars->speed += (vars->full_speed - vars->speed) * 0.05f;
         }
-        SteerAngleWithVelocity(&moby->rot.z, &vars->yaw_speed, yaw, ROCKET_TURN);
-        SteerAngleWithVelocity(&moby->rot.y, &vars->pitch_speed, pitch, ROCKET_TURN);
+        SteerAngleWithVelocity_r(&moby->rot.z, &vars->yaw_speed, yaw, ROCKET_TURN);
+        SteerAngleWithVelocity_r(&moby->rot.y, &vars->pitch_speed, pitch, ROCKET_TURN);
         qcopy(&vars->target_pos, &vars->target->pos);
     } else {
-        SteerAngleWithVelocity(&moby->rot.z, &vars->yaw_speed, moby->rot.z, ROCKET_TURN);
-        SteerAngleWithVelocity(&moby->rot.y, &vars->pitch_speed, moby->rot.y, ROCKET_TURN);
+        SteerAngleWithVelocity_r(&moby->rot.z, &vars->yaw_speed, moby->rot.z, ROCKET_TURN);
+        SteerAngleWithVelocity_r(&moby->rot.y, &vars->pitch_speed, moby->rot.y, ROCKET_TURN);
         vars->target = 0;
     }
 
@@ -292,7 +304,7 @@ void level_13_homing_rocket_update(Moby *moby) {
             DeleteMoby(moby);
             return;
         }
-    } else if (coll_sphere(1.5f, &moby->pos, 0, moby) != 0) {
+    } else if (coll_sphere(&moby->pos, 1.5f, 0, moby) != 0) {
         Moby *other = gemlik_coll_hit_moby;
         if (other == 0 || (other != vars->owner && !ROCKET_PASSES(other->oclass))) {
             spawn_explosion(moby, vars, 0, 5.0f, 10.0f, 20, 5, 16, 7.0f, 4.0f, 1.0f, 1.0f, 0, 15.0f, 1, 1, -1, 0);
@@ -346,10 +358,6 @@ Moby *spawn_mine_83_projectile(Moby *owner, void *pos, void *velocity) {
     return moby;
 }
 
-extern int coll_sphere_r(void *, float, int, void *) __asm__("func_L00_001F10E0");
-extern float frame_scale_r __asm__("D_0015EE60") MACRO_ADDR;
-extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
-
 #define MINE_SHOT_DOWN 0x2000 /* beside the results of the collision tests */
 
 /* The mine grows to twice the size of its class and drifts. Within 60 m of the hero's jet it is drawn to it, the more
@@ -372,7 +380,7 @@ void update_level_13_mine_83_projectile(Moby *moby) {
     int ticks;
     int hits;
 
-    rate = frame_scale_r * 0.1f;
+    rate = frame_scale * 0.1f;
     class_scale = moby->pclass->scale;
     scale = moby->scale;
     scale = scale + ((class_scale + class_scale) - scale) * rate;
@@ -392,7 +400,7 @@ void update_level_13_mine_83_projectile(Moby *moby) {
             if (1.0f < pull) {
                 pull = 1.0f;
             }
-            pull = pull * (g_frame_time_r * 1.5f);
+            pull = pull * (g_frame_time * 1.5f);
             FastVecSub(&way, &hero->ship_moby->pos, &moby->pos);
             vec_scale_to_length(&way, &way, pull);
             FastVecAdd(&vars->velocity, &vars->velocity, &way);
@@ -405,7 +413,7 @@ void update_level_13_mine_83_projectile(Moby *moby) {
         FastVecScale(&vars->velocity, &vars->velocity, 0.945f);
     } else {
         FastVecSub(&way, &moby->pos, &vars->owner->pos);
-        vec_scale_to_length(&way, &way, g_frame_time_r * 20.0f);
+        vec_scale_to_length(&way, &way, g_frame_time * 20.0f);
         FastVecAdd(&moby->pos, &moby->pos, &vars->velocity);
     }
 
@@ -420,8 +428,8 @@ void update_level_13_mine_83_projectile(Moby *moby) {
         make_hit_descriptor(&hit, moby, HIT_FROM_MOBY | HIT_BREAKS_METAL, 16.0f, &vars->velocity);
         qcopy(&way, &moby->pos);
         way.f[2] = way.f[2] + 0.75f;
-        hits = coll_sphere_mobys(1.7f, &way, COLL_BOTH_SIDES, moby, &hit);
-        hits |= coll_sphere_r(&way, 1.7f, COLL_MOVES, moby);
+        hits = coll_sphere_mobys(&way, 1.7f, COLL_BOTH_SIDES, moby, &hit);
+        hits |= coll_sphere(&way, 1.7f, COLL_MOVES, moby);
         message = MobyGetHitMessage(moby, -1, 0);
         if (message != 0) {
             vars->info.health = vars->info.health - message->damage;
@@ -512,7 +520,6 @@ typedef struct HoverFighterVars {
 } HoverFighterVars;
 
 extern void update_hovering_rocket_attacker_common(Moby *);
-extern float ApproachWithVelocity_v(float *, float, float *, float, float, float) __asm__("func_00214D88");
 extern float hovering_rocket_attacker_launch_vector_speed SDATA(hovering_rocket_attacker_launch_vector_speed); /* 30 */
 
 /* The Blarg fighter that hovers. It waits until a target is near and in its area, flies to its place if it has one,
@@ -582,8 +589,8 @@ void hover_fighter_update(Moby *m) {
             distance = fast_vec_dist(moby_pos, &gemlik_cuboids[cuboid].pos);
         }
             FastVecSub(pos, &gemlik_cuboids[vars->place_cuboid].pos, moby_pos);
-            ApproachWithVelocity_v(&zero, distance, &vars->speed, g_frame_time_sq * 10.0f, g_frame_time_sq * 10.0f,
-                                   g_frame_time * 20.0f);
+            ApproachWithVelocity(&zero, distance, &vars->speed, g_frame_time_sq * 10.0f, g_frame_time_sq * 10.0f,
+                                 g_frame_time * 20.0f);
             vec_scale_to_length(pos, pos, vars->speed);
             /* BUG: update_hovering_rocket_attacker_common puts x and y back to `home` each frame, so it only goes up or
                down here. It never arrives at a place that is more than about a metre to the side of its home. */
@@ -603,8 +610,8 @@ void hover_fighter_update(Moby *m) {
         case HOVER_FIGHTER_WAITS:
             moby_yaw = &moby->rot.z;
             yaw = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-            SteerAngleWithVelocity(moby_yaw, &vars->yaw_speed, yaw, g_frame_time_sq * DEG(270),
-                                   g_frame_time_sq * DEG(270), g_frame_time * DEG(580));
+            SteerAngleWithVelocity_r(moby_yaw, &vars->yaw_speed, yaw, g_frame_time_sq * DEG(270),
+                                     g_frame_time_sq * DEG(270), g_frame_time * DEG(580));
             if (vars->lock.result == LOCK_NONE) {
                 return;
             }
@@ -618,8 +625,8 @@ void hover_fighter_update(Moby *m) {
         case HOVER_FIGHTER_ATTACKS:
             moby_yaw_2 = &moby->rot.z;
             yaw = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-            SteerAngleWithVelocity(moby_yaw_2, &vars->yaw_speed, yaw, g_frame_time_sq * DEG(720),
-                                   g_frame_time_sq * DEG(1440), g_frame_time * DEG(360));
+            SteerAngleWithVelocity_r(moby_yaw_2, &vars->yaw_speed, yaw, g_frame_time_sq * DEG(720),
+                                     g_frame_time_sq * DEG(1440), g_frame_time * DEG(360));
             switch (moby->command) {
                 case HOVER_STEP_HATCH_OPENS:
                     if (!(moby->anim_flags & MOBY_ANIM_LOOPED)) {
@@ -655,14 +662,14 @@ void hover_fighter_update(Moby *m) {
                         if (vars->fires_left != 0) {
                             if (vars->left_rocket) {
                                 launch_attached_rocket(vars->left_rocket, velocity, target, vars->shot_range);
-                                Moby_PlaySound(0, 0, (int)moby);
+                                Moby_PlaySound(0, 0, moby);
                             }
                             vars->left_rocket = create_attached_rocket(moby, 1);
                             vars->fires_left = 0;
                         } else {
                             if (vars->right_rocket) {
                                 launch_attached_rocket(vars->right_rocket, velocity, target, vars->shot_range);
-                                Moby_PlaySound(0, 0, (int)moby);
+                                Moby_PlaySound(0, 0, moby);
                             }
                             vars->right_rocket = create_attached_rocket(moby, 0);
                             vars->fires_left = 1;
@@ -758,7 +765,6 @@ void hover_fighter_update(Moby *m) {
     }
 }
 
-extern int gemlik_frame_count_r __asm__("D_L13_0015F6B0") MACRO_ADDR;
 extern float hover_fighter_scale SDATA(hover_fighter_scale); /* 0.75: the size of the fighter that hovers */
 
 /* The part of hover_fighter_update that is the same in every state: the sound, the bobbing and swaying, the
@@ -784,20 +790,20 @@ void update_hovering_rocket_attacker_common(Moby *moby) {
     }
     if (vars->sound == -1 || voice_is_playing(m, vars->sound) == 0) {
         vars->sound = -1;
-        vars->sound = Moby_PlaySound(1, VOICE_LOOPS, (int)m);
+        vars->sound = Moby_PlaySound(1, VOICE_LOOPS, m);
     }
-    bob_moby(0.5f, g_frame_time_r * DEG(80), m, &vars->bob_angle, &vars->bob_height);
-    wobble_moby(m, &vars->sway_x, &vars->sway_y, DEG(6), g_frame_time_r * DEG(18), g_frame_time_r * DEG(21));
+    bob_moby(0.5f, g_frame_time * DEG(80), m, &vars->bob_angle, &vars->bob_height);
+    wobble_moby(m, &vars->sway_x, &vars->sway_y, DEG(6), g_frame_time * DEG(18), g_frame_time * DEG(21));
     m->pos.x = vars->home.f[0] + FastSin(vars->sway_x);
     m->pos.y = vars->home.f[1] + FastSin(vars->sway_y);
     *(Quad *)way = 0;
     speed = random_float_between(4.5f, 5.5f);
-    down = -(speed * g_frame_time_r);
+    down = -(speed * g_frame_time);
     way[2] = down;
     *(Quad *)spark_velocity = *(Quad *)way;
     moby_point_position(m, 2, jet_1);
     moby_point_position(m, 3, jet_2);
-    if (gemlik_frame_count_r & 1) {
+    if (gemlik_frame_count & 1) {
         spawn_growing_spark_particle(jet_1, spark_velocity, 0xCF0000FF, 0x0000CF,
                                      scale_ticks(random_int_between(18, 22)), 50, -10, 1);
         spawn_growing_spark_particle(jet_2, spark_velocity, 0xCF0000FF, 0x0000CF,
@@ -988,9 +994,9 @@ void process_blarg_space_fighter_damage(Moby *moby, EscortVars *vars, float *hea
 void steer_blarg_space_fighter(Moby *moby, EscortVars *vars, float yaw, float pitch) {
     float rest;
     float roll;
-    MobySpringTurn(moby, &vars->yaw_speed, yaw, g_frame_time_sq * DEG(1440), g_frame_time_sq * DEG(360),
+    MobySpringTurn(moby, yaw, &vars->yaw_speed, g_frame_time_sq * DEG(1440), g_frame_time_sq * DEG(360),
                    g_frame_time * DEG(1440));
-    moby->rot.y = SpringTurn(&vars->pitch_speed, moby->rot.y, pitch, g_frame_time_sq * DEG(1440),
+    moby->rot.y = SpringTurn(moby->rot.y, pitch, &vars->pitch_speed, g_frame_time_sq * DEG(1440),
                              g_frame_time_sq * DEG(360), g_frame_time * DEG(1440));
     rest = (DEG(90) - absolute_float(moby->rot.x)) / DEG(90);
     roll = moby->rot.x + -vars->yaw_speed * rest;
@@ -1341,7 +1347,7 @@ void blarg_space_fighter_update(Moby *moby) {
                 if (vars->engine_sound == -1 || (voice = VOICE_ROW(vars->engine_sound))->owner != moby ||
                     voice->state == VOICE_FREE) {
                     vars->engine_sound = -1;
-                    vars->engine_sound = Moby_PlaySound(1, VOICE_LOOPS, (int)moby);
+                    vars->engine_sound = Moby_PlaySound(1, VOICE_LOOPS, moby);
                 }
             }
             update_blarg_space_fighter_path_following(moby, vars, 1);
@@ -1396,7 +1402,7 @@ void blarg_space_fighter_update(Moby *moby) {
                                 vec_scale_to_length(muzzle, way, 2.6f);
                                 FastVecAdd(muzzle, muzzle, &moby->pos);
                                 spawn_blarg_ship_shot((int)moby, way, muzzle, 121.0f, g_frame_time * 50.0f, 5.0f);
-                                Moby_PlaySound(0, 0, (int)moby);
+                                Moby_PlaySound(0, 0, moby);
                             }
                             vars->aim_spread =
                                 vars->aim_spread * ((random_float_between(0.92f, 0.94f) - 1.0f) * frame_scale + 1.0f);
@@ -1512,9 +1518,7 @@ typedef struct TurningDoorVars {
     s32 starts_turning; /* 0x3C 1: it does not wait for the other one */
 } TurningDoorVars;
 
-extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern unsigned char help_stats_base[];
-extern Moby *gemlik_mobys_r __asm__("D_L13_00160058") MACRO_ADDR; /* umbris_mobys */
 
 /* The two halves of these doors turn by themselves: they watch another moby, and open in the state turn_state and shut
    in return_state. When the mission of a door is done, it watches nothing and stays open.
@@ -1525,7 +1529,7 @@ void turning_door_update(Moby *m) {
     Moby *other;
 
     if (moby->mission != MISSION_NONE) {
-        if ((VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index_r << 4)] != MISSION_DONE) {
+        if ((VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index << 4)] != MISSION_DONE) {
         } else {
             vars->other = -1;
         }
@@ -1540,21 +1544,21 @@ void turning_door_update(Moby *m) {
             }
             break;
         case DOOR_RESTS:
-            if (vars->other != -1 && (other = &gemlik_mobys_r[vars->other]) != 0 && other->state != MOBY_FREE &&
+            if (vars->other != -1 && (other = &gemlik_mobys[vars->other]) != 0 && other->state != MOBY_FREE &&
                 other->state != MOBY_DELETED && other->state != vars->turn_state) {
                 return;
             }
             if (vars->start_sound != -1) {
-                Moby_PlaySound(vars->start_sound, 0, (int)moby);
+                Moby_PlaySound(vars->start_sound, 0, moby);
             }
             vars->done = 0.0f;
             moby->state = DOOR_TURNS;
             break;
         case DOOR_TURNS:
-            if (vars->other != -1 && (other = &gemlik_mobys_r[vars->other]) != 0 && other->state != MOBY_FREE &&
+            if (vars->other != -1 && (other = &gemlik_mobys[vars->other]) != 0 && other->state != MOBY_FREE &&
                 other->state != MOBY_DELETED && other->state == vars->return_state) {
                 if (vars->start_sound != -1) {
-                    Moby_PlaySound(vars->start_sound, 0, (int)moby);
+                    Moby_PlaySound(vars->start_sound, 0, moby);
                 }
                 moby->state = DOOR_TURNS_BACK;
             } else {
@@ -1573,26 +1577,26 @@ void turning_door_update(Moby *m) {
                     vars->done = one;
                     moby->state = DOOR_IS_TURNED;
                     if (vars->end_sound != -1) {
-                        Moby_PlaySound(vars->start_sound, 0, (int)moby);
+                        Moby_PlaySound(vars->start_sound, 0, moby);
                     }
                 }
             }
             break;
         case DOOR_IS_TURNED:
-            if (vars->other != -1 && (other = &gemlik_mobys_r[vars->other]) != 0 && other->state != MOBY_FREE &&
+            if (vars->other != -1 && (other = &gemlik_mobys[vars->other]) != 0 && other->state != MOBY_FREE &&
                 other->state != MOBY_DELETED && other->state == vars->return_state) {
                 vars->done = 1.0f;
                 if (vars->start_sound != -1) {
-                    Moby_PlaySound(vars->start_sound, 0, (int)moby);
+                    Moby_PlaySound(vars->start_sound, 0, moby);
                 }
                 moby->state = DOOR_TURNS_BACK;
             }
             break;
         case DOOR_TURNS_BACK:
-            if (vars->other == -1 || (other = &gemlik_mobys_r[vars->other]) == 0 || other->state == MOBY_FREE ||
+            if (vars->other == -1 || (other = &gemlik_mobys[vars->other]) == 0 || other->state == MOBY_FREE ||
                 other->state == MOBY_DELETED || other->state == vars->turn_state) {
                 if (vars->start_sound != -1) {
-                    Moby_PlaySound(vars->start_sound, 0, (int)moby);
+                    Moby_PlaySound(vars->start_sound, 0, moby);
                 }
                 moby->state = DOOR_TURNS;
             } else {
@@ -1609,7 +1613,7 @@ void turning_door_update(Moby *m) {
                     moby->rot.z = vars->rest_rot.z;
                     vars->done = 0.0f;
                     if (vars->start_sound != -1) {
-                        Moby_PlaySound(vars->end_sound, 0, (int)moby);
+                        Moby_PlaySound(vars->end_sound, 0, moby);
                     }
                     moby->state = DOOR_RESTS;
                 }
@@ -1642,8 +1646,6 @@ typedef struct DebrisColors {
 extern float gemlik_zero_vec[] MACRO_ADDR;
 extern DebrisColors forcefield_tower_debris_start_colors;
 extern DebrisColors forcefield_tower_debris_end_colors;
-extern void spawn_fire_particle_v(void *, void *, int, int, int, int, int, float, int,
-                                  float) __asm__("func_L00_0026B890");
 
 /* The burst at a place of the falling tower: a few glints and eight pieces; with `fire`, also flames and glows,
    fewer of them near to the camera. */
@@ -1738,8 +1740,8 @@ void emit_forcefield_tower_destruction_effects(Moby *moby, void *at, int fire) {
             low_2 = scale_ticks(25);
             high_2 = scale_ticks(30);
             fade_out = random_int_between(low_2, high_2);
-            spawn_fire_particle_v(place_r, way, *start_color, *end_color, fade_in, fade_out, 0, 1200000.0f, 0,
-                                  flame_speed);
+            spawn_fire_particle(place_r, way, *start_color, *end_color, 1200000.0f, fade_in, fade_out, 0, 0,
+                                flame_speed);
         } while (j != 0);
     }
     if (gemlik_cpu_frame_load < 0.95f) {
@@ -1895,7 +1897,7 @@ void forcefield_tower_update(Moby *moby) {
             }
             if (vars->sound == -1 || !voice_is_playing(moby, vars->sound)) {
                 if (vars->sound == -1) {
-                    vars->sound = Moby_PlaySound(0, VOICE_LOOPS, (int)moby);
+                    vars->sound = Moby_PlaySound(0, VOICE_LOOPS, moby);
                 }
                 if (vars->sound != -1) {
                     qzero(place);
@@ -1917,7 +1919,7 @@ void forcefield_tower_update(Moby *moby) {
                 size = random_float_between(900000.0f, 1800000.0f);
                 ticks = rand();
                 life = scale_ticks(ticks % 40 + 40);
-                spawn_flash_particle(place, red, green, blue, size, 0.0f, life);
+                spawn_flash_particle(place, red, green, (unsigned char)blue, size, 0.0f, life);
             }
             process_forcefield_tower_damage(moby, vars, &vars->info.health);
             break;
@@ -2070,7 +2072,7 @@ void process_asteroid_hit(Moby *moby, AsteroidVars *vars, float size) {
     if (20.0f < fast_vec_dist(&moby->pos, &g_hero.motion.pos)) {
         radius = damage = 0.0f;
     }
-    Moby_PlaySound(0, 0, (int)moby);
+    Moby_PlaySound(0, 0, moby);
     if (vars->cooldown == 0) {
         spawn_explosion(moby, gemlik_up_axis, 0, radius, damage, truncate_float_to_s32(size * 10.0f),
                         truncate_float_to_s32(size * 3.0f), truncate_float_to_s32(size * 16.0f), size * 4.0f,
@@ -2107,7 +2109,6 @@ void process_asteroid_hit(Moby *moby, AsteroidVars *vars, float size) {
         DeleteMoby(moby);
     }
 }
-extern int FastBSphereCheck_v(float, void *) __asm__("func_L00_00200290");
 
 /* An asteroid and its pieces. It sets out when the hero flies and it is in the picture or within 40 m, bounces off what
    it touches, on every other frame, and breaks when it is hit or what it touches is not a whole asteroid. When it
@@ -2152,7 +2153,7 @@ void asteroid_update(Moby *moby) {
                     moby->collision = moby->pclass->collision;
                     size = moby->scale / moby->pclass->scale;
                     if ((gemlik_frame_count & 1) == (((char *)moby - (char *)gemlik_mobys) >> 8 & 1) &&
-                        coll_sphere(size * 6.2f, &moby->pos, 0, moby) != 0) {
+                        coll_sphere(&moby->pos, size * 6.2f, 0, moby) != 0) {
                         if ((Moby *)gemlik_coll_hit.moby != vars->owner) {
                             reflect_vector(vars, vars, &gemlik_coll_hit.normal);
                             qcopy(&moby->pos, &gemlik_coll_hit.pushed);
@@ -2224,7 +2225,7 @@ void asteroid_update(Moby *moby) {
             moby->state = ASTEROID_WAITS;
             break;
         case ASTEROID_IS_GONE:
-            if (FastBSphereCheck_v(moby->draw_dist, &vars->home) < 0) {
+            if (FastBSphereCheck(&vars->home, moby->draw_dist) < 0) {
                 qcopy(&moby->pos, &vars->home);
                 moby->collision = moby->pclass->collision;
                 moby->visible = 1;
@@ -2356,7 +2357,7 @@ void linked_switch_group_update(Moby *moby) {
                         other_vars->has_leader = 1;
                     }
                     vars->switch_count++;
-                    get_next_moby_in_group(next, (int)next[0], 0, 0);
+                    get_next_moby_in_group(next, next[0], 0, 0);
                 }
             }
             vars->timer = 0;
@@ -2383,14 +2384,14 @@ void linked_switch_group_update(Moby *moby) {
                     }
                 }
                 leader_vars->hit_count++;
-                Moby_PlaySound(3, 0, (int)moby);
+                Moby_PlaySound(3, 0, moby);
                 set_moby_color(moby, 0, 255, 0);
                 vars->is_hit = 1;
             }
             if (moby->state == HIT_SWITCH_COUNTS) {
                 if (vars->hit_count >= vars->switch_count) {
                     set_moby_list_state((unsigned char)moby->group, HIT_SWITCH_IS_OPEN);
-                    Moby_PlaySound(1, 0, (int)moby);
+                    Moby_PlaySound(1, 0, moby);
                     vars->timer = vars->open_ticks;
                     STUB_printf(linked_switch_group_opened_debug_format, (short)moby->save_id, moby->oclass,
                                 gemlik_frame_count);
@@ -2401,13 +2402,13 @@ void linked_switch_group_update(Moby *moby) {
                             vars->hit_count = 0;
                             vars->is_hit = 0;
 
-                            Moby_PlaySound(2, 0, (int)moby);
+                            Moby_PlaySound(2, 0, moby);
                             set_moby_list_state((unsigned char)moby->group, HIT_SWITCH_RESETS);
                             STUB_printf(linked_switch_group_hit_timeout_debug_format, (short)moby->save_id,
                                         moby->oclass, gemlik_frame_count);
                             moby->state = HIT_SWITCH_RESETS;
                         } else if (FastDecTimer(&vars->beep_timer) != 0) {
-                            Moby_PlaySound(0, 0, (int)moby);
+                            Moby_PlaySound(0, 0, moby);
                             vars->beep_timer = BEEP_TICKS(vars->timer);
                         }
                     }
@@ -2429,13 +2430,13 @@ void linked_switch_group_update(Moby *moby) {
                     vars->hit_count = 0;
                     vars->is_hit = 0;
 
-                    Moby_PlaySound(2, 0, (int)moby);
+                    Moby_PlaySound(2, 0, moby);
                     set_moby_list_state((unsigned char)moby->group, HIT_SWITCH_RESETS);
                     STUB_printf(linked_switch_closed_debug_format, (short)moby->save_id, moby->oclass,
                                 gemlik_frame_count);
                     moby->state = HIT_SWITCH_RESETS;
                 } else if (FastDecTimer(&vars->beep_timer) != 0) {
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                     vars->beep_timer = BEEP_TICKS(vars->timer);
                 }
             }
@@ -2498,7 +2499,7 @@ void qwarks_starfighter_shield_update(Moby *moby) {
             moby->state = BUBBLE_GROWS;
             break;
         case BUBBLE_GROWS: {
-            float fade = frame_scale_r * 0.02f;
+            float fade = frame_scale * 0.02f;
             moby->scale += (moby->pclass->scale * 4.0f - moby->scale) * 0.1f;
             vars->strength += fade;
             if (vars->strength >= 1.0f) {
@@ -2515,7 +2516,7 @@ void qwarks_starfighter_shield_update(Moby *moby) {
             }
             break;
         case BUBBLE_FADES: {
-            float fade = frame_scale_r * 0.02f;
+            float fade = frame_scale * 0.02f;
             moby->scale += (moby->pclass->scale - moby->scale) * 0.1f;
             vars->strength -= fade;
             if (vars->strength <= 0.0f) {
@@ -2632,7 +2633,7 @@ void emit_gated_moby_joint_effects(Moby *moby, StarfighterVars *vars) {
             no_velocity = 0;
             size = moby->scale / (moby->pclass->scale * STARFIGHTER_MODEL_SCALE);
             moby_point_position(moby, starfighter_engine_joints[i], pos);
-            if (gemlik_frame_count_r & 1) {
+            if (gemlik_frame_count & 1) {
                 life = scale_ticks(random_int_between(15, 20));
                 spawn_growing_spark_particle(pos, &no_velocity, 0xCF0000FF, 0x0000CF, life,
                                              truncate_float_to_s32(size * 350.0f), -100, 1);
@@ -2736,9 +2737,9 @@ void update_moby_joint_attachments(Moby *moby, StarfighterVars *vars) {
 /* Turns the starfighter towards a yaw and a pitch. It rolls against the turn and then slowly back. */
 void update_moby_spring_steering_and_banking(Moby *moby, StarfighterVars *vars, float yaw, float pitch) {
     float roll;
-    MobySpringTurn(moby, &vars->yaw_speed, yaw, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
+    MobySpringTurn(moby, yaw, &vars->yaw_speed, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
                    g_frame_time * DEG(360));
-    moby->rot.y = SpringTurn(&vars->pitch_speed, moby->rot.y, pitch, g_frame_time_sq * DEG(180),
+    moby->rot.y = SpringTurn(moby->rot.y, pitch, &vars->pitch_speed, g_frame_time_sq * DEG(180),
                              g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
     roll = absolute_float(moby->rot.x);
     moby->rot.x += -vars->yaw_speed * ((DEG(90) - roll) / DEG(90)) * 0.5f;
@@ -3034,7 +3035,7 @@ void process_starfighter_hits(Moby *moby, StarfighterVars *vars) {
                     int part = l13_starfighter_attachment_slot_indices_by_command[moby->command - 1];
 
                     if (part != -1) {
-                        Moby_PlaySound(7, 0, (int)moby);
+                        Moby_PlaySound(7, 0, moby);
                         detach_starfighter_part(moby, vars, part);
                     }
                     if (moby->state == STARFIGHTER_PULLS) {
@@ -3064,7 +3065,7 @@ void process_starfighter_hits(Moby *moby, StarfighterVars *vars) {
                         for (j = moby->command - 1; j < STARFIGHTER_PARTS; j++) {
                             detach_starfighter_part(moby, vars, l13_starfighter_attachment_slot_indices_by_command[j]);
                         }
-                        Moby_PlaySound(7, 0, (int)moby);
+                        Moby_PlaySound(7, 0, moby);
                     }
                 } else if (info->health < almost) {
                     vars->stage_almost_over = 1;
@@ -3129,7 +3130,7 @@ void process_starfighter_hits(Moby *moby, StarfighterVars *vars) {
                 if (part != -1) {
                     detach_starfighter_part(moby, vars, part);
                 }
-                Moby_PlaySound(7, 0, (int)moby);
+                Moby_PlaySound(7, 0, moby);
                 if (moby->state == STARFIGHTER_PULLS) {
                     moby->state = STARFIGHTER_FLIES_AND_FIRES;
                 }
@@ -3157,7 +3158,7 @@ void process_starfighter_hits(Moby *moby, StarfighterVars *vars) {
                     for (k = moby->command - 1; k < STARFIGHTER_PARTS; k++) {
                         detach_starfighter_part(moby, vars, l13_starfighter_attachment_slot_indices_by_command[k]);
                     }
-                    Moby_PlaySound(7, 0, (int)moby);
+                    Moby_PlaySound(7, 0, moby);
                 }
             } else if (info->health < almost) {
                 vars->stage_almost_over = 1;
@@ -3272,18 +3273,18 @@ void *fire_starfighter_homing_rocket(Moby *moby, StarfighterVars *vars) {
     moby_point_position(moby, joint, muzzle);
     rot.x = 0;
     if (moby->state != STARFIGHTER_PULLS) {
-        calculate_hero_aim_angles(muzzle, &rot.y, &rot.z, g_frame_time_r * 17.0f);
+        calculate_hero_aim_angles(muzzle, &rot.y, &rot.z, g_frame_time * 17.0f);
     } else {
         calculate_hero_aim_angles(muzzle, &rot.y, &rot.z, -1.0f);
     }
     hero = &g_hero;
-    speed = g_frame_time_r * 18.0f + vars->speed;
+    speed = g_frame_time * 18.0f + vars->speed;
     rot.z = moby->rot.z;
     rot.y = DEG(25);
     rocket = spawn_level_13_homing_rocket_r(moby, muzzle, hero->ship_moby, &rot, speed, scale_ticks(300),
-                                            g_frame_time_r * 18.0f);
+                                            g_frame_time * 18.0f);
     if (rocket != 0) {
-        Moby_PlaySound(2, 0, (int)moby);
+        Moby_PlaySound(2, 0, moby);
     }
     return rocket;
 }
@@ -3313,7 +3314,7 @@ void *fire_mine_83_projectile(Moby *moby, StarfighterVars *vars) {
     FastVecAdd(velocity, velocity, &vars->velocity);
     mine = spawn_mine_83_projectile(moby, pos, velocity);
     if (mine) {
-        Moby_PlaySound(3, 0, (int)moby);
+        Moby_PlaySound(3, 0, moby);
     }
     return mine;
 }

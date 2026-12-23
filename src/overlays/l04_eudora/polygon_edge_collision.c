@@ -213,7 +213,7 @@ void steer_swarm_member(Moby **list, int count, Moby *moby, SwarmMember *member,
         FastVecAdd(&below, &moby->pos, &member->velocity);
         above.f[2] = above.f[2] + 1.5f;
         below.f[2] = 0.01f;
-        if (coll_line(&above, &below, COLL_NO_SHAPES, (int)moby, 0) != 0) {
+        if (coll_line(&above, &below, COLL_NO_SHAPES, moby, 0) != 0) {
             if (eudora_coll_hit.surface > 0 && eudora_coll_hit.point.f[2] > moby->pos.z) {
                 qcopy(&slope, &eudora_coll_hit.normal);
                 size = fast_atan2(eudora_coll_hit.normal.f[2], vector_length_xy(&eudora_coll_hit.normal));
@@ -232,7 +232,7 @@ void steer_swarm_member(Moby **list, int count, Moby *moby, SwarmMember *member,
             }
         }
     } else {
-        if (coll_sphere(gains->radius, &moby->pos, COLL_MOVES, moby) != 0) {
+        if (coll_sphere(&moby->pos, gains->radius, COLL_MOVES, moby) != 0) {
             FastVecSub(&way, eudora_coll_resolved_pos, &moby->pos);
             way.f[2] = way.f[2] + gains->wall;
             vec_scale_to_length(&way, &way, gains->wall);
@@ -281,7 +281,7 @@ void move_swarm_member(Moby *moby, SwarmMember *member, SwarmGains *gains, float
     for (i = 0; i < 6; i++) {
         qcopy(&ball, &moby->pos);
         ball.f[2] = ball.f[2] + lift;
-        if (coll_sphere(gains->radius * 0.25f, &ball, COLL_MOVES, moby)) {
+        if (coll_sphere(&ball, gains->radius * 0.25f, COLL_MOVES, moby)) {
             qcopy(&moby->pos, eudora_coll_resolved_pos);
             moby->pos.z = moby->pos.z - lift;
         } else {

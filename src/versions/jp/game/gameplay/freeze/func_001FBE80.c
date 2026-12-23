@@ -1,4 +1,5 @@
-extern unsigned char D_J_001DF1D0[];
+#include "versions/jp.h"
+extern unsigned char normal_font_metrics_jp[];
 
 /* The JP version. The shared one, in src/game/gameplay/freeze.c, says what it does. */
 void draw_freeze_message_box(void) {
@@ -10,6 +11,7 @@ void draw_freeze_message_box(void) {
     }
     SetupGifPaging(0);
     switch (mode_freeze_info.reason) {
+        /* Two parts of one text, with the turning icon between them. */
         case FREEZE_SAVE_ICON: {
             f32 alpha;
 
@@ -58,10 +60,11 @@ void draw_freeze_message_box(void) {
                 pos = (f32)(middle << 4);
                 angle = (f32)(game_frame_counter % 55) * -DEG(360) / 55.0f;
                 draw_rotated_sprite(4096.0f, pos, pivot, pivot, angle, 64, 64,
-                                    GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)));
+                                    (long)GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)));
             }
             break;
         }
+        /* Only the second part of its text: what is after the bytes 1. */
         case FREEZE_CARD_REMOVED: {
             char *text;
             u8 *p;
@@ -97,6 +100,7 @@ void draw_freeze_message_box(void) {
                                           FONT_WINDOW_CENTER_X | FONT_WINDOW_MEASURE});
             break;
         }
+        /* Which text and which answers go with the question. Nothing is drawn while the card is being read. */
         case FREEZE_CARD: {
             char *text;
             s32 left;
@@ -226,6 +230,7 @@ void draw_freeze_message_box(void) {
             }
             break;
         }
+        /* The text and the answers of the step. */
         case FREEZE_VIDEO_MODE: {
             FontWindow box;
             s32 text_colour;
@@ -260,10 +265,12 @@ void draw_freeze_message_box(void) {
             }
             if (id != 0) {
                 ((void (*)(FontWindow *, long, char *, s32, s32, u8 *))FontPrintWindow)(
-                    &box, text_colour, msg_string(id), -1, GetEffectTex(1), D_J_001DF1D0);
+                    &box, text_colour, msg_string(id), -1, GetEffectTex(1), normal_font_metrics_jp);
             }
             break;
         }
+        /* The box grows, then its text gets its colour. A small box asks whether to quit; the large one after the
+           last lap tells the place, the time and the score. */
         case FREEZE_RACE: {
             char line[64];
             s32 pulse;
@@ -373,10 +380,12 @@ void draw_freeze_message_box(void) {
             }
             break;
         }
+        /* Only the title. */
         case FREEZE_TITLE_ONLY:
             draw_outlined_rect(100, 160, 176, 336, box_pulse_colour());
             FontPrintCenter(256, 122, MESSAGE_TITLE_COLOUR, mode_freeze_info.title, -1);
             break;
+        /* The title and two lines. */
         default: {
             s32 pulse;
 

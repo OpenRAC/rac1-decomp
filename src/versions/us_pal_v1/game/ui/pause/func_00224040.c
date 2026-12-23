@@ -49,7 +49,7 @@ int saving_data_menu(MenuScreen *screen) {
             card->card[0].slots[card->card[0].save_index].bolts = gBolts;
             card->card[0].slots[card->card[0].save_index].level = g_current_level_index;
             card->card[0].slots[card->card[0].save_index].time = game_clock_ticks;
-            *(SaveDate *)(dates + card->card[0].save_index * sizeof(McSaveSlot)) = save_clock_time_s;
+            *(SaveDate *)(dates + card->card[0].save_index * sizeof(McSaveSlot)) = save_clock_time;
             card->card[0].slots[card->card[0].save_index].challenge_mode_count = challenge_mode_count;
         }
     }

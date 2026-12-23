@@ -535,7 +535,6 @@ void advance_hero_animation(void) {
     g_hero.anim_changing = moby->seq != moby->next_seq;
 }
 
-
 extern f32 compute_gravity_relative_vector_inclination(float *);
 extern f32 gravity_z(float *);
 
@@ -1066,6 +1065,7 @@ enum AttachMode {
     ATTACH_HOLD = 2 /* to their place kept in the platform */
 };
 
+/* KEPT: no result. */
 extern void scale_ticks_r2(int) __asm__("func_001F9850");
 
 extern f32 g_frame_time_sq MACRO_ADDR;

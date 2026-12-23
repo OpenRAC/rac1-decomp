@@ -16,8 +16,8 @@ void update_map_icons(s32 level, s32 center_on_hero) {
     }
 
     if (g_hero.motion.pos.f[2] != 0.0f && level == g_current_level_index && center_on_hero) {
-        world_to_map_coords(&map_x, &map_y, map_use_alt_level_layout ? level + OTHER_MAP : level,
-                            g_hero.motion.pos.f[0], g_hero.motion.pos.f[1]);
+        world_to_map_coords(g_hero.motion.pos.f[0], g_hero.motion.pos.f[1], &map_x, &map_y,
+                            map_use_alt_level_layout ? level + OTHER_MAP : level);
         level_map_selection.pan_x[level] = (s32)(map_x * 4096.0f) << 16;
         level_map_selection.pan_y[level] = (s32)(map_y * 4096.0f) << 16;
     } else {
@@ -64,14 +64,14 @@ void update_map_icons(s32 level, s32 center_on_hero) {
             } else {
                 if (level == g_current_level_index) {
                     if (map_point_mobys[icon->id] != 0) {
-                        world_to_map_coords(&icon->x, &icon->y, level, map_point_mobys[icon->id]->pos.x,
-                                            map_point_mobys[icon->id]->pos.y);
+                        world_to_map_coords(map_point_mobys[icon->id]->pos.x, map_point_mobys[icon->id]->pos.y,
+                                            &icon->x, &icon->y, level);
                         level_map_selection.icons[i].angle = map_point_mobys[icon->id]->rot.z;
                     }
                 } else {
-                    world_to_map_coords(&icon->x, &icon->y, level, global_map_points_b[icon->id].x,
-                                        global_map_points_b[icon->id].y);
-                    level_map_selection.icons[i].angle = global_map_points_b[icon->id].angle;
+                    world_to_map_coords(global_map_points[icon->id].x, global_map_points[icon->id].y, &icon->x,
+                                        &icon->y, level);
+                    level_map_selection.icons[i].angle = global_map_points[icon->id].angle;
                 }
             }
             i++;
@@ -85,7 +85,7 @@ void update_map_icons(s32 level, s32 center_on_hero) {
         if (icon->link == -1) {
             icon->active = 1;
         } else {
-            icon->active = mission_list.missions[icon->link].status == MISSION_IS_OPEN;
+            icon->active = mission_list_state.missions[icon->link].status == MISSION_IS_OPEN;
         }
         if ((icon->flags & MAP_ICON_SHAPE_C) && (map_icon_flags_table[icon->id * 4] ^ 1) & 1) {
             icon->active = 0;

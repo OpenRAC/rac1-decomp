@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Extract Ratchet & Clank (PAL, SCES_509.16 v2.00) levels from your own disc.
+"""Extract Ratchet & Clank (PAL, SCES_509.16 v2.00) levels and texts from your own disc.
 
   extract.py survey ISO                       disc layout and references, as JSON
   extract.py godot ISO OUT [--level N ...]    a Godot 4 project of editable levels
   extract.py raw ISO OUT --level N            one level's sections, as stored and decoded
+  extract.py texts ISO OUT                    help desk messages and all other texts, in every language
 
 OUT must be a new directory under this repository's assets/ or build-sn/,
 both ignored by git. Output is built beside it and moved into place only
@@ -25,6 +26,7 @@ from disc import LEVEL_COUNT, Disc
 from formats import FormatError
 from godot import LevelWriter, write_project
 from level import load_level
+from texts import write_texts
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -104,6 +106,9 @@ def main() -> None:
     dump.add_argument("iso", type=Path)
     dump.add_argument("out", type=Path)
     dump.add_argument("--level", type=int, required=True, choices=range(LEVEL_COUNT))
+    words = commands.add_parser("texts")
+    words.add_argument("iso", type=Path)
+    words.add_argument("out", type=Path)
     args = parser.parse_args()
     try:
         with Disc(args.iso) as disc:
@@ -115,6 +120,9 @@ def main() -> None:
                 levels = sorted(set(args.level or range(LEVEL_COUNT)))
                 dest = publish(args.out, lambda out: godot(args.iso, survey, levels, args.terrain_lod, max(1, args.jobs), out))
                 print(f"Godot project: {dest}")
+            elif args.command == "texts":
+                dest = publish(args.out, lambda out: write_texts(disc, survey, out))
+                print(f"Texts: {dest}")
             else:
                 dest = publish(args.out, lambda out: raw(disc, survey, args.level, out))
                 print(f"Level {args.level} sections: {dest}")

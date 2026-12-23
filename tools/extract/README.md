@@ -67,7 +67,13 @@ against a fresh export shows each edit.
 ```sh
 python3 tools/extract/extract.py survey baserom/SCES_509.16.iso      # disc layout, as JSON
 python3 tools/extract/extract.py raw baserom/SCES_509.16.iso build-sn/level-00 --level 0
+python3 tools/extract/extract.py texts baserom/SCES_509.16.iso assets/texts
 ```
+
+`texts` writes the real texts of the game, in the five languages of the disc: `help_desk_english.tsv` has the 148 help
+desk messages, `all_english.tsv` every text. A row has the id, the name that the code uses
+(`include/enums/text_id.h`), the number of the voice line and the text. A button is written as `[Cross]`, a new line
+as ` / `. The files open in any spreadsheet.
 
 `raw` writes one level's sections as stored on the disc and decompressed,
 with a manifest of their sizes and hashes.

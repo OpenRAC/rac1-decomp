@@ -27,9 +27,8 @@ extern int sceSifBindRpc(void *client, int id, int mode);
 #define IOP_STASH_SERVER 17
 #define STASH_BLOCKS 64
 
-/* KEPT: names of their own; with stash_state here the code changes. */
-extern StashInfo stash_state_alias __asm__("D_001DD530");
-extern StashBlock stash_entries_alias[] __asm__("D_001DD568");
+extern StashInfo stash_state;
+extern StashBlock stash_entries[];
 
 /* Finds the driver on the IOP (IOP_STASH_SERVER), asks it where its memory is and how large, and forgets all blocks. It
    tries until the driver answers; after an error in the call it hangs. `stash` is set inside the loop for the match. */
@@ -39,13 +38,13 @@ void init_stash(void) {
     int i;
 
     for (;;) {
-        if (sceSifBindRpc(&stash_state_alias.cd, IOP_STASH_SERVER, 1) < 0) {
+        if (sceSifBindRpc(&stash_state.cd, IOP_STASH_SERVER, 1) < 0) {
             for (;;) {
             }
         }
-        while (sce_sif_check_stat_rpc(&stash_state_alias.cd) != 0) {
+        while (sce_sif_check_stat_rpc(&stash_state.cd) != 0) {
         }
-        stash = &stash_state_alias;
+        stash = &stash_state;
         if (stash->cd.server != 0) {
             break;
         }
@@ -53,22 +52,19 @@ void init_stash(void) {
         while (i--) {
         }
     }
-    sif_call_rpc(&stash_state_alias.cd, IOP_STASH_INFO, 0, 0, 0, reply, 16, 0, 0);
-    stash_state_alias.base = reply[0];
-    stash_state_alias.size = reply[1];
-    stash_state_alias.free = reply[0];
-    stash_state_alias.block = 0;
+    sif_call_rpc(&stash_state.cd, IOP_STASH_INFO, 0, 0, 0, (int)reply, 16, 0, 0);
+    stash_state.base = reply[0];
+    stash_state.size = reply[1];
+    stash_state.free = reply[0];
+    stash_state.block = 0;
     for (i = 0; i < STASH_BLOCKS; i++) {
-        stash_entries_alias[i].ram = 0;
-        stash_entries_alias[i].qwc = 0;
+        stash_entries[i].ram = 0;
+        stash_entries[i].qwc = 0;
     }
 }
 __asm__(".section .text\n\tnop\n");
 
-extern StashBlock stash_entries[];
-
 /* The memory of the stash, and what is free; its blocks are in stash_entries. */
-extern StashInfo stash_state;
 
 /* Puts data into the stash and returns the number of its block: -1 when there is no room, -2 when all 64 blocks are
    taken. The block gets `reserve_qwc` units of 16 bytes, of which `qwc` are filled now. `comment` is a text that
@@ -123,7 +119,7 @@ int stash_receive_data(void *dest, unsigned int slot, int offset, int size, int 
     src = stash_entries[slot].ram + offset * 16;
     while (size != 0) {
         chunk = (size > 0xFFFF) ? 0xFFFF : size;
-        sif_call_rpc(stash_rpc_client_address, IOP_STASH_FETCH, mode, &src, 16, dest, chunk * 16, 0, 0);
+        sif_call_rpc(stash_rpc_client_address, IOP_STASH_FETCH, mode, (int)&src, 16, (int)dest, chunk * 16, 0, 0);
         size -= chunk;
         dest = (char *)dest + chunk * 16;
         src += chunk * 16;

@@ -3,7 +3,19 @@
    that carries it, the barriers, the scene triggers, the lamps and the water with moving textures.
    docs/game/hoven.md tells how they belong together, and the numbers of their classes. Each update
    function is called by the moby's class, once a frame.
-   Starts at 0x002EDAA0 (was vendor_002EDAA0.c). */
+   Starts at 0x002EDAA0 (was vendor_002EDAA0.c).
+
+   In this file, in order:
+     The water reservoirs: water_reservoir_update
+     The shot of the helicopters: SpawnHovenShot
+     Hints and a skill point: hoven_hints_and_skill_point_update
+     Lights with electricity between them: draw_electric_arcs
+     The turret: update_hoven_turret_camera
+     The homing mines: HovenHomingMineUpdate
+     The Planetbuster: update_planetbuster_maximus_guns
+     What the homing mines come out of: spawn_next_homing_mine
+     Barriers, scenes and lamps: electric_barrier_update
+     Water with moving textures: draw_hoven_scrolling_texture_layers */
 #include "common.h"
 #include "enums/text_id.h"
 #include "structs/hit_message.h"
@@ -67,6 +79,7 @@
 #include "enums/ground_type.h"
 #include "enums/help_record.h"
 #include "overlays/shared/draw_lists.h"
+#include "overlays/shared/geometry_quad_packet.h"
 
 extern char gSkillPoints[];
 extern Hero g_hero;
@@ -88,10 +101,8 @@ extern Moby *hoven_mobys MACRO_ADDR;
 
 /* hoven_mobys[number]. KEPT: with the address as a number, and in some places added the other way round, for the same
    code. */
-extern int hoven_mobys_m __asm__("D_L12_00160058") MACRO_ADDR;
-#define HOVEN_MOBY(number) ((Moby *)(hoven_mobys_m + ((number) << 8)))
-#define HOVEN_MOBY_R(number) ((Moby *)(((number) << 8) + hoven_mobys_m))
-
+#define HOVEN_MOBY(number) ((Moby *)((int)hoven_mobys + ((number) << 8)))
+#define HOVEN_MOBY_R(number) ((Moby *)(((number) << 8) + (int)hoven_mobys))
 
 /* ---- The water reservoirs ---- */
 
@@ -318,10 +329,6 @@ typedef struct CollHit {
 extern CollHit hoven_coll_hit;
 extern int hoven_turret_attempts MACRO_ADDR;
 
-extern int coll_sphere_v(void *, int, struct Moby *, float) __asm__("func_L00_001F10E0");
-extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
-                              float, int, int, int, int) __asm__("func_L00_0025F4A8");
-
 /* A shot of a helicopter. It flies straight on with smoke and sparks behind it, and bursts on what it meets, when it is
    hit, and at the end of its time. It hurts whoever it meets, but not its owner. In the turret it does 3 damage, or 2
    when the hero has tried 16 times, and the camera shakes when it bursts; there it also goes away with its owner.
@@ -366,7 +373,7 @@ void HovenShotUpdate(struct Moby *moby) {
                                          40, random_int_between(20, 35), 1);
             spawn_growing_spark_particle(back, smoke_velocity, 0x1FFFFFFF, 0x4F4F4F,
                                          scale_ticks(random_int_between(30, 60)), 40, random_int_between(50, 75), 0);
-            if (coll_line(&moby->pos, old_pos, 0, moby, 0) || coll_sphere_v(&moby->pos, 0, moby, length)) {
+            if (coll_line(&moby->pos, old_pos, 0, moby, 0) || coll_sphere(&moby->pos, length, 0, moby)) {
                 if (hoven_coll_hit.moby != 0 && hoven_coll_hit.moby != vars->owner) {
                     damage = 1;
                     if (HERO_RIDES) {
@@ -397,8 +404,8 @@ void HovenShotUpdate(struct Moby *moby) {
             if (HERO_RIDES) {
                 /* KEPT: l12_camera, for the same code */
                 CameraSystem *camera = (CameraSystem *)(hoven_camera_pos - 320);
-                spawn_explosion_v(moby, hoven_zero_vec, 0, 0.0f, 0.0f, 3, 3, 5, 0.3f, 0.2f, 0.0f, -1, 0.15f, 0.0f, 0, 0,
-                                  -1, 0);
+                spawn_explosion(moby, hoven_zero_vec, 0, 0.0f, 0.0f, 3, 3, 5, 0.3f, 0.2f, 0.0f, 0.15f, -1, 0.0f, 0, 0,
+                                -1, 0);
                 camera->shake[0].amplitude = 0.025f;
                 camera->shake[0].frames = scale_ticks(20);
             } else {
@@ -418,7 +425,6 @@ typedef struct HintVars {
     s32 strafe_ticks; /* 0x08 how long the hero goes sideways now while they hover */
     s32 enemies; /* 0x0C a group: the skill point is for killing all of them */
 } HintVars;
-
 
 #define ANKLEBITER_SKILL_POINT 20 /* of gSkillPoints */
 #define HAS_HYDRO_PACK gHaveHeliPack[ITEM_HYDRO_PACK - ITEM_HELI_PACK]
@@ -849,6 +855,7 @@ extern float hoven_turret_shot_speed SDATA(hoven_turret_shot_speed); /* 50: the 
 extern float hoven_turret_destruction_view_offset_distance_min SDATA(hoven_turret_destruction_view_offset_distance_min);
 extern float hoven_turret_destruction_view_offset_distance_max SDATA(hoven_turret_destruction_view_offset_distance_max);
 
+/* KEPT: called with one argument here. */
 extern void snap_scripted_camera_to_pose_v(void *) __asm__("func_L08_00315068");
 
 /* Puts the camera into the turret; it looks where the guns point. */
@@ -970,7 +977,7 @@ void hoven_turret_update(Moby *moby) {
                     moby->pos.z = vars->rest_z;
                 }
                 if (g_hero.ground_moby != moby && vars->unk_98 != -1) {
-                    Moby_PlaySound(2, 0, (int)moby);
+                    Moby_PlaySound(2, 0, moby);
                 }
             }
             if (vec_distance_xy(&moby->pos, &g_hero.moby->pos) < 1.3f) {
@@ -1112,7 +1119,7 @@ void hoven_turret_update(Moby *moby) {
                     FastVecAdd(muzzle, muzzle, velocity);
                     FastVecAdd(muzzle, muzzle, velocity);
                     spawn_turret_shell(moby, muzzle, velocity, 0);
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                     l12_camera.shake[0].amplitude = 0.03f;
                     l12_camera.shake[0].frames = scale_ticks(10);
                     l12_camera.shake[1].amplitude = 0.03f;
@@ -1160,8 +1167,8 @@ void hoven_turret_update(Moby *moby) {
                 qcopy(place, &l12_camera.pos);
                 AddSphericalOffset(place, place, distance, yaw, pitch);
                 size = random_float_between(0.5f, 1.3f);
-                spawn_explosion_v(moby, hoven_zero_vec, place, 0.0f, 0.0f, 7, 15, 25, size, size * 0.57f, 10.0f, 3,
-                                  0.7f, 0.0f, 0, 0, -1, 0);
+                spawn_explosion(moby, hoven_zero_vec, place, 0.0f, 0.0f, 7, 15, 25, size, size * 0.57f, 10.0f, 0.7f, 3,
+                                0.0f, 0, 0, -1, 0);
                 vars->explosion_timer = scale_ticks(random_int_between(5, 13));
             }
             if (FastDecTimer(&vars->end_timer)) {
@@ -1188,9 +1195,7 @@ void hoven_turret_update(Moby *moby) {
     }
 }
 
-extern long GetEffectTex_r2(int) __asm__("func_001F4868");
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
-extern void draw_screen_quad_v(void *, void *, void *, long, int) __asm__("func_L02_0020BF88");
+extern int truncate_float_to_s32(float);
 
 /* The HUD of the turret: on the left below the middle a round frame, in it a dial of 32 pieces for its health; and
    round the middle of the picture two needles. Places and sizes are in dots, from the middle of the picture. Texture
@@ -1226,9 +1231,9 @@ extern int hoven_turret_hud_pitch_indicator_texture_index SDATA(hoven_turret_hud
 /* A corner on the screen, for the GS: z in the highest half, y above x, both in 16ths of a dot from 0x8000 on.
    CORNER_Y takes 16ths, CORNER_X whole dots and CORNER_X_FINE 16ths. KEPT: two ways for x, for the same code. */
 #define CORNER_Z 0xFFFFF000000000L
-#define CORNER_Y(y) (u32)((truncate_float_to_s32_r(y) << 16) - (int)0x80000000)
-#define CORNER_X(x) ((truncate_float_to_s32_r(x) << 4) + 0x8000)
-#define CORNER_X_FINE(x) (truncate_float_to_s32_r(x) + 0x8000)
+#define CORNER_Y(y) (u32)((truncate_float_to_s32(y) << 16) - (int)0x80000000)
+#define CORNER_X(x) ((truncate_float_to_s32(x) << 4) + 0x8000)
+#define CORNER_X_FINE(x) (truncate_float_to_s32(x) + 0x8000)
 #define START_CORNERS  \
     xyz[3] = CORNER_Z; \
     xyz[2] = CORNER_Z; \
@@ -1269,7 +1274,7 @@ void draw_hoven_turret_hud(Moby *moby) {
     uv[2] = hoven_turret_hud_frame_vertex_2_uv;
     uv[3] = hoven_turret_hud_frame_vertex_3_uv;
     SET_COLORS(hoven_turret_hud_frame_color)
-    texture = GetEffectTex_r2(hoven_turret_hud_frame_texture_index_offset + 40);
+    texture = GetEffectTex64(hoven_turret_hud_frame_texture_index_offset + 40);
     /* the frame: one quarter, drawn four times */
     for (i = 0; i < 4; i++) {
         float side;
@@ -1293,9 +1298,9 @@ void draw_hoven_turret_hud(Moby *moby) {
         xyz[2] += CORNER_X(hoven_turret_hud_gauge_center_x);
         xyz[3] += CORNER_Y(hoven_turret_hud_gauge_center_y * 16.0f);
         xyz[3] += CORNER_X(hoven_turret_hud_gauge_center_x);
-        draw_screen_quad_v(xyz, uv, color, texture, 1);
+        draw_screen_quad(xyz, uv, color, texture, 1);
     }
-    texture = GetEffectTex_r2(DIAL_TEXTURE);
+    texture = GetEffectTex64(DIAL_TEXTURE);
     uv[0] = hoven_turret_hud_health_dial_vertex_0_uv;
     uv[1] = hoven_turret_hud_health_dial_vertex_1_uv;
     uv[2] = hoven_turret_hud_health_dial_vertex_2_uv;
@@ -1305,7 +1310,7 @@ void draw_hoven_turret_hud(Moby *moby) {
     } else {
         c = FastTweenColor(0x600000FF, 0x6000FFFF, vars->health / (TURRET_HEALTH / 2));
     }
-    dark_pieces = truncate_float_to_s32_r((1.0f - vars->health / TURRET_HEALTH) * 32.0f);
+    dark_pieces = truncate_float_to_s32((1.0f - vars->health / TURRET_HEALTH) * 32.0f);
     dark = (c & 0xFFFFFF) + 0x20000000;
     for (j = 0; j < DIAL_PIECES; j++) {
         float from, to;
@@ -1317,10 +1322,10 @@ void draw_hoven_turret_hud(Moby *moby) {
         }
         from = FastNormalizeAngle((float)j * DIAL_PIECE_ANGLE);
         to = FastAddRots(from, DIAL_PIECE_ANGLE);
-        x0 = truncate_float_to_s32_r(hoven_turret_hud_health_dial_radius_x * FastSin(from));
-        y0 = truncate_float_to_s32_r(hoven_turret_hud_health_dial_radius_y * -FastCos(from));
-        x1 = truncate_float_to_s32_r(hoven_turret_hud_health_dial_radius_x * FastSin(to));
-        y1 = truncate_float_to_s32_r(hoven_turret_hud_health_dial_radius_y * -FastCos(to));
+        x0 = truncate_float_to_s32(hoven_turret_hud_health_dial_radius_x * FastSin(from));
+        y0 = truncate_float_to_s32(hoven_turret_hud_health_dial_radius_y * -FastCos(from));
+        x1 = truncate_float_to_s32(hoven_turret_hud_health_dial_radius_x * FastSin(to));
+        y1 = truncate_float_to_s32(hoven_turret_hud_health_dial_radius_y * -FastCos(to));
         START_CORNERS
         xyz[0] += CORNER_Y((hoven_turret_hud_gauge_center_y + (float)y1) * 16.0f);
         xyz[0] += CORNER_X(hoven_turret_hud_gauge_center_x + (float)x1);
@@ -1330,7 +1335,7 @@ void draw_hoven_turret_hud(Moby *moby) {
         xyz[2] += CORNER_X(hoven_turret_hud_gauge_center_x + (float)x0);
         xyz[3] += CORNER_Y(hoven_turret_hud_gauge_center_y * 16.0f);
         xyz[3] += CORNER_X(hoven_turret_hud_gauge_center_x);
-        draw_screen_quad_v(xyz, uv, color, texture, 1);
+        draw_screen_quad(xyz, uv, color, texture, 1);
     }
     if (scale_ticks(TURRET_AIM_TICKS / 2) < vars->aim_ticks) {
         c = FastTweenColor(0x5000FFFF, 0x500000FF,
@@ -1350,13 +1355,13 @@ void draw_hoven_turret_hud(Moby *moby) {
     NEEDLE_CORNER(1, moby->rot.z * 4.0f, DEG(90))
     NEEDLE_CORNER(2, moby->rot.z * 4.0f, -DEG(90))
     NEEDLE_CORNER(3, moby->rot.z * 4.0f, DEG(180))
-    draw_screen_quad_v(xyz, uv, color, GetEffectTex(hoven_turret_hud_yaw_indicator_texture_index), 1);
+    draw_screen_quad(xyz, uv, color, GetEffectTex(hoven_turret_hud_yaw_indicator_texture_index), 1);
     START_CORNERS
     NEEDLE_CORNER(0, vars->pitch * 8.0f, 0.0f)
     NEEDLE_CORNER(1, vars->pitch * 8.0f, DEG(90))
     NEEDLE_CORNER(2, vars->pitch * 8.0f, -DEG(90))
     NEEDLE_CORNER(3, vars->pitch * 8.0f, DEG(180))
-    draw_screen_quad_v(xyz, uv, color, GetEffectTex(hoven_turret_hud_pitch_indicator_texture_index), 1);
+    draw_screen_quad(xyz, uv, color, GetEffectTex(hoven_turret_hud_pitch_indicator_texture_index), 1);
 }
 
 /* The picture goes red in the last 80 ticks before the hero starts again. */
@@ -1390,7 +1395,7 @@ enum MineAnim { MINE_ANIM_SHUT = 0, MINE_ANIM_OPENS = 1, MINE_ANIM_OPEN = 2 }; /
 #define MINE_RISE_TICKS 30 /* it goes up; from the 15th on it also flies */
 #define MINE_SPEED 5.75f /* metres per second */
 
-extern int coll_sphere_mobys_v(void *, int, struct Moby *, void *, float) __asm__("func_L00_001F2BE8");
+/* KEPT: the arguments in another order. */
 extern void add_ground_shadow_v(float, struct Moby *) __asm__("func_L00_0025B040");
 extern struct Moby *hoven_coll_hit_moby;
 
@@ -1413,7 +1418,7 @@ void HovenHomingMineUpdate(struct Moby *moby) {
     float ground;
     float height;
 
-    FindNearestTargetMoby(moby, &lock, 8.0f);
+    FindNearestTargetMoby(moby, 8.0f, &lock);
     hit = MobyGetHitMessage(moby, HIT_FROM_MOBY | HIT_BREAKS_METAL | HIT_ELECTRIC, 0);
     ComputeHitResponse(moby, hit, info, 0, &result, 0, 0, HIT_WEIGHT_OF_TARGET);
     if (vec_distance_xy(&moby->pos, &lock) < 0.25f ||
@@ -1467,7 +1472,7 @@ void HovenHomingMineUpdate(struct Moby *moby) {
                     ground = g_hero.ground_z.f;
                 height = ground - moby->pos.z;
                 if (height < 0.5f && -3.0f < height)
-                    Spring(&moby->pos.z, &vars->rise_velocity, ground + 0.58f, g_frame_scale_sq * 0.02f,
+                    Spring(&moby->pos.z, ground + 0.58f, &vars->rise_velocity, g_frame_scale_sq * 0.02f,
                            g_frame_scale_sq * 0.3f, g_frame_time * 4.0f);
             }
             if (scale_ticks(MINE_RISE_TICKS) < vars->ticks) {
@@ -1478,11 +1483,11 @@ void HovenHomingMineUpdate(struct Moby *moby) {
                 make_hit_descriptor(&hit_info, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, 1.0f, &push);
                 qcopy(&middle, &moby->pos);
                 middle.f[2] += 0.4f;
-                if (!coll_sphere_mobys_v(&middle, COLL_BOTH_SIDES, moby, &hit_info, 0.4f) || hoven_coll_hit_moby == 0 ||
+                if (!coll_sphere_mobys(&middle, 0.4f, COLL_BOTH_SIDES, moby, &hit_info) || hoven_coll_hit_moby == 0 ||
                     hoven_coll_hit_moby->oclass == MOBY_CLASS_MINE_1269 || hoven_coll_hit_moby == moby->parent) {
                     qcopy(&middle, &moby->pos);
                     middle.f[2] += 0.35f;
-                    if (coll_sphere_v(&middle, 0, moby, 0.35f))
+                    if (coll_sphere(&middle, 0.35f, 0, moby))
                         moby->state = MINE_BURSTS;
                 } else {
                     moby->state = MINE_BURSTS;
@@ -1599,7 +1604,6 @@ extern int
     planetbuster_detached_part_ids[]; /* the mobys of the parts that fall: 0 none, -1 gone; the last one is 1 when
                                                 the ship itself falls */
 
-extern float step_angle_toward_target_v(float *, float, int, float) __asm__("func_L00_0025CC58");
 extern void initialize_planetbuster_maximus_detached_part_motion(struct Moby *moby, int number);
 extern void update_planetbuster_maximus_detached_parts(char *);
 
@@ -1655,8 +1659,8 @@ void update_planetbuster_maximus_guns(Moby *moby) {
                             -DEG(90)),
                 moby->rot.z);
             if (gun_vars->has_aimed == 0) {
-                if (step_angle_toward_target_v(&part->rot.z, yaw, 0,
-                                               g_frame_time * DEG(30) + g_frame_time * DEG(10) * (float)i) < DEG(5)) {
+                if (step_angle_goal_first(&part->rot.z, yaw, 0,
+                                          g_frame_time * DEG(30) + g_frame_time * DEG(10) * (float)i) < DEG(5)) {
                     gun_vars->has_aimed = 1;
                     gun_vars->side = 1.0f;
                     if (i & 1) {
@@ -1836,7 +1840,7 @@ void update_planetbuster_maximus_guns(Moby *moby) {
             }
             if (gun_vars->health > 0.0f && gun_vars->health < SHIP_GUN_SMOKES) {
                 /* fire, then smoke: 0 to 4 */
-                int harm = (9 - truncate_float_to_s32_r(gun_vars->health)) / 2;
+                int harm = (9 - truncate_float_to_s32(gun_vars->health)) / 2;
                 int j;
                 int count = harm + 3;
                 for (j = 0; j < count; j++) {
@@ -1999,8 +2003,6 @@ void update_planetbuster_maximus_detached_parts(char *m) {
     }
 }
 
-extern int truncate_float_to_s32(float);
-
 /* Lets the whole ship, but not its guns, glow in a colour between yellow and brown that comes and goes in 170 ticks.
    BUG: for a part that has come off (number -1) it writes in front of hoven_mobys. */
 void update_planetbuster_maximus_glow_color(char *m) {
@@ -2049,9 +2051,7 @@ extern float planetbuster_sway_phase_rate SDATA(planetbuster_sway_phase_rate); /
 extern float planetbuster_sway_direction_rate SDATA(planetbuster_sway_direction_rate); /* 30 */
 extern float planetbuster_sway_amplitude SDATA(planetbuster_sway_amplitude); /* 2 degrees */
 
-extern void MobySpringTurn_v(char *moby, float target, float *vel, float k, float d,
-                             float max) __asm__("func_L00_002592B0");
-
+/* KEPT: as another type here. */
 extern unsigned char saved_mission_state_v[][16] __asm__("D_0014C150");
 
 #define SHIP_LOW_Z 52.0f /* below this the hero is on the ground of the level, and the ship stays higher */
@@ -2120,7 +2120,7 @@ void planetbuster_ship_update(char *m) {
             int is_up;
             if (is_point_in_cuboid(hoven_camera_pos, vars->hidden_cuboid)) {
                 int i;
-                char *base = (char *)hoven_mobys_m;
+                char *base = (char *)(int)hoven_mobys;
                 moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                 for (i = 0; i < SHIP_PARTS; i++) {
                     int id = PART(i)->moby;
@@ -2129,7 +2129,7 @@ void planetbuster_ship_update(char *m) {
                 }
             } else {
                 int i;
-                char *base = (char *)hoven_mobys_m;
+                char *base = (char *)(int)hoven_mobys;
                 moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 for (i = 0; i < SHIP_PARTS; i++) {
                     int id = PART(i)->moby;
@@ -2150,7 +2150,7 @@ void planetbuster_ship_update(char *m) {
                 }
                 if (!fast_dec_timer(&vars->far_up_timer))
                     higher = 19.0f;
-                Spring(&moby->pos.z, &vars->rise_velocity, vars->rest_z + higher, g_frame_scale_sq * 0.03f,
+                Spring(&moby->pos.z, vars->rest_z + higher, &vars->rise_velocity, g_frame_scale_sq * 0.03f,
                        g_frame_scale_sq * 0.3f, g_frame_time * 2.7f);
             }
             SHIP_BOBS
@@ -2189,8 +2189,8 @@ void planetbuster_ship_update(char *m) {
                              path->points[next].y - path->points[vars->path_point].y);
             if (path->count - 20 < vars->path_point)
                 yaw = SHIP_END_YAW;
-            MobySpringTurn_v((char *)moby, yaw, &vars->turn_velocity, g_frame_scale_sq * 0.0015f,
-                             g_frame_scale_sq * 0.3f, g_frame_time * DEG(10));
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, g_frame_scale_sq * 0.0015f, g_frame_scale_sq * 0.3f,
+                           g_frame_time * DEG(10));
             /* the next point, when it is there or has flown past it */
             if (vec_distance_xy(&moby->pos, &path->points[vars->path_point]) < 5.0f ||
                 FastDiffRots(moby->rot.z, fast_atan2(path->points[vars->path_point].x - moby->pos.x,
@@ -2221,7 +2221,7 @@ void planetbuster_ship_update(char *m) {
                         break;
                     case FALL_CAMERA_MOVES:
                         if (vars->camera_way < 1.0f) {
-                            ApproachWithVelocity(&vars->camera_way, &vars->camera_velocity, 1.0f,
+                            ApproachWithVelocity(&vars->camera_way, 1.0f, &vars->camera_velocity,
                                                  g_frame_time_sq * 0.666f, g_frame_time_sq * 0.666f,
                                                  g_frame_time * 0.4f);
                             lerp_vector(v, &hoven_cuboids[vars->first_camera].pos,
@@ -2453,7 +2453,7 @@ void update_homing_mine_spawner_target(char *m) {
         } else {
             vars->range = vars->normal_range + 5.0f;
         }
-        if (FindNearestTargetMoby(moby, &vars->lock, vars->range) != LOCK_NONE) {
+        if (FindNearestTargetMoby(moby, vars->range, &vars->lock) != LOCK_NONE) {
             if (absolute_float(moby->pos.z - vars->lock.pos.f[2]) > 3.0f) {
                 vars->lock.result = LOCK_NONE;
             }
@@ -2621,7 +2621,7 @@ void hoven_lamp_update(char *m) {
                 moby->state = LAMP_BREAKS;
             break;
         case LAMP_BREAKS:
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             spawn_proximity_gated_bolts(moby);
             spawn_moby_break_fragments(moby, MOBY_CLASS_LAMP_PIECE_1864, 1, MOBY_CLASS_LAMP_PIECE_1864, 1, 11, 2);
             spawn_moby_from_placement(moby, MOBY_CLASS_LAMP_DAMAGED_1863);

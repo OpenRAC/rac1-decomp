@@ -60,9 +60,8 @@ extern struct Hero g_hero;
 
 extern s32 level_frame_count MACRO_ADDR;
 
+/* KEPT: the arguments in another order. */
 extern s32 probe_hero_forward_collision_v(f32 *, f32, f32) __asm__("func_L00_0020A8B8");
-
-extern int coll_line_r(void *from, void *to, int mask, void *ignore, int) __asm__("func_L00_001EFFF0");
 
 /* Moves the hero, and looks ahead of them now and then. Every third frame: how far a wall is, up to 4 units, how
    steep it is, and whether it is a crate. Every fifth frame, on the ground: whether they stand before an edge, and
@@ -85,7 +84,6 @@ extern HeroFidgetTimer idle_fidget_wait_timers[];
 extern int level_game_mode_s SDATA(level_game_mode); /* KEPT: the same variable, read through the gp here */
 extern u8 gHaveBoltGrabber NOT_SDA;
 extern float g_frame_time MACRO_ADDR;
-
 
 extern void push_hero_off_wall(void);
 /* The last part of hero_update: tilts the hero (update_hero_tilt), counts all their timers, and works out a few
@@ -134,7 +132,7 @@ void push_hero_off_wall(void) {
                 yaw = g_hero.motion.rot.f[2];
             }
             too_near = distance - clearance;
-            Spring(&too_near, &g_hero.wall_push_speed, 0.0f, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f,
+            Spring(&too_near, 0.0f, &g_hero.wall_push_speed, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f,
                    g_frame_time * 2.8f);
             g_hero.motion.platform_delta.f[0] = FastCos(yaw) * g_hero.wall_push_speed;
             g_hero.motion.platform_delta.f[1] = FastSin(yaw) * g_hero.wall_push_speed;
@@ -158,13 +156,12 @@ int get_hero_high_jump_input_window_frames(void) {
     }
     return frames;
 }
-extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 
 /* Which way the stick points, seen from the hero: a StickDirection. */
 int stick_direction_vs_facing(void) {
     float turn;
     int dir = STICK_FORWARD;
-    stick_target_v(0, 1.0f);
+    stick_target(1.0f, 0);
     turn = FastSubRots(g_hero.motion.move_yaw, g_hero.motion.rot.f[2]);
     if (FastDiffRots(turn, DEG(180)) < DEG(45)) {
         dir = STICK_BACK;
@@ -176,8 +173,6 @@ int stick_direction_vs_facing(void) {
     return dir;
 }
 extern char *updated_mobys MACRO_ADDR;
-
-extern float score_hero_target_candidate_v(void *, int *, float, float, float, float) __asm__("func_L00_0020DD48");
 
 /* Picks the best Swingshot target the hero can swing from: the lowest score of angle and distance
    (score_hero_target_candidate), out of those in front of them, in range, and not more than 3 units under them. They
@@ -221,7 +216,7 @@ void select_hero_grapple_swing_target(void) {
         max_range = 16.0f;
         if (vars->max_range != 0.0f)
             max_range = vars->max_range;
-        score = score_hero_target_candidate_v(moby, &out_of_reach, yaw, max_range, yaw_limit, pitch_limit);
+        score = score_hero_target_candidate(moby, yaw, max_range, yaw_limit, pitch_limit, &out_of_reach);
         if (out_of_reach != 0)
             continue;
         if (moby->visible == 0)
@@ -284,7 +279,7 @@ int select_hero_grapple_target(void) {
         max_range = 30.0f;
         if (vars->max_range != 0.0f)
             max_range = vars->max_range;
-        score = score_hero_target_candidate_v(moby, &out_of_reach, yaw, max_range, yaw_limit, pitch_limit);
+        score = score_hero_target_candidate(moby, yaw, max_range, yaw_limit, pitch_limit, &out_of_reach);
         if (out_of_reach != 0)
             continue;
         if (vec_distance_xy(&g_hero.motion.pos, &moby->pos) < 4.0f)
@@ -377,6 +372,7 @@ extern unsigned char item_available[];
 extern int camera_is_underwater_lvl[];
 
 extern int HeroEnterMoveState(int, int);
+/* KEPT: no result. */
 extern void HeroEnterMoveState_r(int, int) __asm__("func_L00_00222B80");
 
 /* Counts down the hero's air under water, 15 seconds without the O2 Mask, and takes them out of the water: they
@@ -424,7 +420,7 @@ on_surface:
     start.f[2] = g_hero.water_surface_z + 0.01f;
     qcopy(&end, &start);
     end.f[2] += 0.3f;
-    if (coll_line_r(&start, &end, COLL_NO_SHAPES, g_hero.moby, 0)) {
+    if (coll_line(&start, &end, COLL_NO_SHAPES, g_hero.moby, 0)) {
         if (item_available[ITEM_HYDRO_PACK] != 0 && (pad_held & (PAD_R2 | PAD_R1)) != 0) {
             state = HERO_STATE_HYDRO_PACK_DASH;
             goto change_state;
@@ -523,7 +519,7 @@ void update_hero_water_height_and_bobbing(void) {
     if (g_hero.state_timer > scale_ticks(10) || g_hero.surface_bob < 0.0f ||
         g_hero.state.prev_control_mode == HERO_MODE_SWIM || g_hero.state.prev2_control_mode == HERO_MODE_SWIM) {
         if (g_hero.state.current == HERO_STATE_WATER_SURFACE_MOVE) {
-            Spring(&g_hero.surface_bob, &g_hero.water_spring_vel, 0.0f, g_frame_scale_sq * 0.03f,
+            Spring(&g_hero.surface_bob, 0.0f, &g_hero.water_spring_vel, g_frame_scale_sq * 0.03f,
                    g_frame_scale_sq * 0.3f, g_frame_time * 1.5f);
             g_hero.surface_bob_vel = 0.0f;
         } else {
@@ -546,14 +542,13 @@ void update_hero_water_height_and_bobbing(void) {
         if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
             water_z = g_hero.board_floor_z;
         }
-        Spring(&g_hero.surface_z, &g_hero.surface_z_vel, water_z, g_frame_scale_sq * 0.027f, g_frame_scale_sq * 0.3f,
+        Spring(&g_hero.surface_z, water_z, &g_hero.surface_z_vel, g_frame_scale_sq * 0.027f, g_frame_scale_sq * 0.3f,
                0.0f);
     }
     g_hero.motion.pos.f[2] = g_hero.surface_z + -0.12f + g_hero.surface_bob;
 }
 extern int chosen_items;
 extern int hero_hover_start_tap_timer SDATA(hero_hover_start_tap_timer);
-
 
 /* Gadget and weapon input for the current hero state: starts the matching move and returns 1 when the state changed. */
 int process_hero_equipped_item_input(void){

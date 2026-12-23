@@ -1,6 +1,18 @@
 /* Drek's Fleet (level 17): the moving beams, the turrets and their shots, the turning blades and the mines in the
    water, the doors, the fighter jet that the hero flies (flight, weapons, radar and the rest of its display), the
-   lifts for the Magneboots, and the update of the robot dogs (the rest of them is in robot_dog_and_shuttle.c). */
+   lifts for the Magneboots, and the update of the robot dogs (the rest of them is in robot_dog_and_shuttle.c).
+
+   In this file, in order:
+     Moving beams: fleet_beam_update
+     Turrets: dreks_fleet_turret_update
+     Turning blades: spinning_blades_update
+     Mines in the water: floating_mine_update
+     Doors: fleet_door_update
+     Shots of the turrets: fleet_turret_shot_update
+     The jet of the hero: its display: Effect_DrawFourQuadStar
+     The jet of the hero: weapons and flight: update_fighter_jet_aim_and_fire_projectile
+     Lifts for the Magneboots: magnet_elevator_update
+     Robot dogs: update: robot_dog_1382_update */
 #include "common.h"
 #include "enums/text_id.h"
 #include "structs/hit_message.h"
@@ -95,6 +107,7 @@ extern char voice_pool[];
 extern void draw_fleet_beam_quad(Moby *moby);
 extern char *fleet_cuboids MACRO_ADDR;
 extern char *fleet_mobys MACRO_ADDR;
+/* KEPT: as another type here. */
 extern char (*fleet_mobys_t)[256] __asm__("D_L17_00160058") MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern unsigned char hero_globals_base[];
@@ -126,6 +139,8 @@ enum BeamState { BEAM_STARTS = 0, BEAM_STANDS = 1, BEAM_MOVES = 2, BEAM_OFF = 3 
 #define BEAM_LENGTH 13.0f
 #define BEAM_TEXTURE 14
 #define BEAM_COLOR 0x80243278 /* alpha, blue, green, red */
+
+/* ---- Moving beams ---- */
 
 /* Update of a beam: moves it, finds what it hits, and makes its lights. A hit pushes the hero away from the beam
    and does 1 point of damage. */
@@ -329,10 +344,13 @@ void draw_fleet_beam_quad(Moby *moby) {
     *(VecQuad *)(quad.corner + 48) = *(VecQuad *)corner;
     draw_world_quad(&quad, 0, 0);
 }
+
+/* ---- Turrets ---- */
+
 extern void process_dreks_fleet_turret_hits(Moby *moby);
 extern void spread_blarg_ships_on_path(Moby *moby);
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
 extern char *spawn_fleet_turret_shot(Moby *turret, char *start, float *target, float speed);
 
@@ -440,7 +458,7 @@ void dreks_fleet_turret_update(Moby *moby) {
                 yaw = &moby->rot.z;
                 goal_yaw = fast_atan2(way[0], way[1]);
                 accel = g_frame_time_sq * DEG(30);
-                SteerAngleWithVelocity(yaw, &vars->turn_velocity, goal_yaw, accel, accel, g_frame_time * DEG(60));
+                SteerAngleWithVelocity(yaw, goal_yaw, &vars->turn_velocity, accel, accel, g_frame_time * DEG(60));
                 vars->barrel.pitch = -fast_atan2(vector_length_xy(way), way[2]);
                 update_joint_turn(moby, &vars->barrel, 0, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f);
                 pitch_error = FastDiffRots(vars->barrel.rot[1], -fast_atan2(vector_length_xy(way), way[2]));
@@ -453,9 +471,9 @@ void dreks_fleet_turret_update(Moby *moby) {
                         qzero(zero);
                         flash = spawn_fading_particle((char *)(joint + 4), (char *)zero, 0x80FF8F6F, 3, 1260000.0f);
                         if (flash != 0) {
-                            flash[9] = truncate_float_to_s32_r(4.0f) + 112;
+                            flash[9] = truncate_float_to_s32(4.0f) + 112;
                         }
-                        Moby_PlaySound(0, 0, (int)moby);
+                        Moby_PlaySound(0, 0, moby);
                         spawn_fleet_turret_shot(moby, (char *)muzzle, (float *)(&PLACE(vars->place)->pos),
                                                 g_frame_time * 60.0f);
                     }
@@ -479,13 +497,13 @@ void dreks_fleet_turret_update(Moby *moby) {
                 float pitch_error;
 
                 get_moby_joint_places(moby, 2, &fleet_turret_aim_joints, (char *)joint);
-                FindNearestTargetMoby(moby, &target, 512.0f);
+                FindNearestTargetMoby(moby, 512.0f, &target);
                 FastVecSub(way, &target.pos, joint);
                 qcopy(muzzle, joint + 4);
                 yaw = &moby->rot.z;
                 goal_yaw = fast_atan2(way[0], way[1]);
                 accel = g_frame_time_sq * DEG(30);
-                SteerAngleWithVelocity(yaw, &vars->turn_velocity, goal_yaw, accel, accel, g_frame_time * DEG(60));
+                SteerAngleWithVelocity(yaw, goal_yaw, &vars->turn_velocity, accel, accel, g_frame_time * DEG(60));
                 vars->barrel.pitch = -fast_atan2(vector_length_xy(way), way[2]);
                 update_joint_turn(moby, &vars->barrel, 0, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f);
                 pitch_error = FastDiffRots(vars->barrel.rot[1], -fast_atan2(vector_length_xy(way), way[2]));
@@ -500,10 +518,10 @@ void dreks_fleet_turret_update(Moby *moby) {
                             FastVecAdd(offset, offset, joint + 4);
                             flash = spawn_fading_particle((char *)(joint + 4), (char *)zero, 0x80FF8F6F, 3, 1260000.0f);
                             if (flash != 0) {
-                                flash[9] = truncate_float_to_s32_r(4.0f) + 112;
+                                flash[9] = truncate_float_to_s32(4.0f) + 112;
                             }
                             vars->fire_timer = scale_ticks(TURRET_FIRE_FRAMES) / 2;
-                            Moby_PlaySound(0, 0, (int)moby);
+                            Moby_PlaySound(0, 0, moby);
                             spawn_fleet_turret_shot(moby, (char *)muzzle, offset, g_frame_time * 60.0f);
                         }
                     }
@@ -607,6 +625,8 @@ void spread_blarg_ships_on_path(Moby *moby) {
         }
     }
 }
+
+/* ---- Turning blades ---- */
 
 extern unsigned char *spawn_fading_glow_particle(float *pos, char *vel, int color, unsigned char life, unsigned char b,
                                                  int mode, float scale);
@@ -717,7 +737,7 @@ void spinning_blades_update(Moby *moby) {
                                 side = -1.0f;
                                 if (rand() & 1)
                                     side = 1.0f;
-                                life = truncate_float_to_s32_r(
+                                life = truncate_float_to_s32(
                                     scale_frames(random_float_between(spinning_blades_particle_lifetime_max * 0.5f,
                                                                       spinning_blades_particle_lifetime_max)));
                                 if (life <= 0)
@@ -830,6 +850,8 @@ void draw_spinning_blades(Moby *moby) {
     }
 }
 
+/* ---- Mines in the water ---- */
+
 extern float floating_mine_bob_vertical_amplitude SDATA(floating_mine_bob_vertical_amplitude);
 extern float floating_mine_bob_phase_rate_degrees SDATA(floating_mine_bob_phase_rate_degrees);
 extern char *fleet_coll_hit_moby;
@@ -885,7 +907,7 @@ void floating_mine_update(Moby *moby) {
             middle[2] = middle[2] + 0.75f;
             hero = &g_hero;
             if (hero->coll_hit_moby == moby || hero->moby_ahead == moby ||
-                coll_sphere_mobys(1.0f, middle, COLL_BOTH_SIDES, moby, &hit)) {
+                coll_sphere_mobys(middle, 1.0f, COLL_BOTH_SIDES, moby, &hit)) {
                 if (fleet_coll_hit_moby != 0 && ((Moby *)fleet_coll_hit_moby)->oclass != MOBY_CLASS_FLOATING_MINE) {
                     spawn_explosion(moby, no_push, 0, 0.0f, 0.0f, 3, 3, 5, 2.0f, 1.0f, 4.0f, 1.0f, 1, 7.0f, 0, 1, -1,
                                     0);
@@ -910,6 +932,8 @@ void floating_mine_update(Moby *moby) {
             break;
     }
 }
+
+/* ---- Doors ---- */
 
 extern char *fleet_mobys MACRO_ADDR;
 extern int fleet_game_mode MACRO_ADDR;
@@ -963,7 +987,7 @@ enum DoorState {
     (vars)->sound = -1
 #define START_DOOR_SOUND(moby, vars)                                                          \
     if (*(int *)&(moby)->pclass->sounds != 0 && voice_is_playing(moby, (vars)->sound) == 0) { \
-        (vars)->sound = Moby_PlaySound(0, 4, (int)moby);                                      \
+        (vars)->sound = Moby_PlaySound(0, 4, moby);                                           \
     }
 
 /* Update of half a door. It slides away when the hero or its opener comes near, and back when they and the camera are
@@ -1087,6 +1111,8 @@ void fleet_door_update(Moby *moby) {
     }
 }
 
+/* ---- Shots of the turrets ---- */
+
 extern char fleet_coll_hit[];
 extern int gameplay_event_frame_count MACRO_ADDR;
 
@@ -1102,7 +1128,6 @@ typedef struct TurretShotVars {
 
 /* Moby.state */
 enum TurretShotState { SHOT_FLIES = 0, SHOT_HITS = 1 /* only its lights */ };
-
 
 /* Counts the first time that a shot hits a hero with the Magneboots on */
 #define COUNT_TURRET_SHOT_HIT(now)                                                                                 \
@@ -1174,7 +1199,7 @@ void fleet_turret_shot_update(Moby *moby) {
             qcopy(&moby->pos, pos);
             result = (CollisionHit *)fleet_coll_hit;
             result->moby = 0;
-            if (coll_line(tail, pos, 0, moby, &hit) != 0 || coll_sphere(0.5f, &moby->pos, 0, moby) != 0) {
+            if (coll_line(tail, pos, 0, moby, &hit) != 0 || coll_sphere(&moby->pos, 0.5f, 0, moby) != 0) {
                 hit_moby = result->moby;
                 if (hit_moby != 0) {
                     if (hit_moby != *(int *)&vars->turret) {
@@ -1247,6 +1272,8 @@ char *spawn_fleet_turret_shot(Moby *turret, char *start, float *target, float sp
     }
     return (char *)shot;
 }
+
+/* ---- The jet of the hero: its display ---- */
 
 #define LOCK_TEXTURE 46
 
@@ -1392,15 +1419,15 @@ void draw_fighter_jet_radar_contact_icon(float *camera_rot, char *camera_pos, Mo
     if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
         side = -1.0f;
     }
-    x = truncate_float_to_s32_r(side * pos[0]);
-    y = truncate_float_to_s32_r(-pos[1]);
+    x = truncate_float_to_s32(side * pos[0]);
+    y = truncate_float_to_s32(-pos[1]);
     if (length < RADAR_RADIUS) {
         if (length > RADAR_RADIUS - RADAR_FADE) {
             float f;
             length = RADAR_RADIUS - length;
             f = IntToFloat(((unsigned long)color >> 24) & 0xFF) * length;
             color &= 0xFFFFFF;
-            color = (truncate_float_to_s32_r(f * 0.125f) << 24) | color;
+            color = (truncate_float_to_s32(f * 0.125f) << 24) | color;
         }
         picture = &l17_fighter_jet_radar_contact_icon_definitions[icon];
         y -= RADAR_BOTTOM;
@@ -1478,7 +1505,7 @@ int select_fighter_jet_target_and_draw_contacts(Moby *jet, FighterJetVars *vars,
             project_world_point_to_screen_pixels(v, &edge_x, &edge_y, 0);
             edge_x -= x_on_screen;
             edge_y -= y_on_screen;
-            reach = truncate_float_to_s32_r(square_root(IntToFloat(edge_x * edge_x + edge_y * edge_y))) + 28;
+            reach = truncate_float_to_s32(square_root(IntToFloat(edge_x * edge_x + edge_y * edge_y))) + 28;
             if (dx < reach && dy < reach) {
                 if (lock != 0) {
                     if (moby == lock) {
@@ -1623,7 +1650,7 @@ int select_fighter_jet_target_and_draw_contacts(Moby *jet, FighterJetVars *vars,
         phase = FastAddRots(vars->arrow_phase, 0.1f / (error / DEG(180)));
         vars->arrow_phase = phase;
         draw_turned_shape_2d(&l17_fighter_jet_offscreen_arrow_vertices, 3, 0xFFFFF3,
-                             (truncate_float_to_s32_r((FastSin(phase) + 1.4f) * 53.0f) << 24) | 0x8000, v[0], v[1],
+                             (truncate_float_to_s32((FastSin(phase) + 1.4f) * 53.0f) << 24) | 0x8000, v[0], v[1],
                              240.0f / dist + 1.5f, angle);
     }
     return (int)target;
@@ -1705,7 +1732,7 @@ skip:
     }
 }
 
-extern long GetEffectTex_l(int) __asm__("func_001F4868");
+/* KEPT: the arguments in another order. */
 extern void Effect_DrawFourQuadStar_f(float, float, float, float, unsigned char, unsigned char, unsigned char,
                                       unsigned char) __asm__("func_L17_002EBF08");
 
@@ -1753,9 +1780,9 @@ void DrawFleetHud(Moby *moby) {
 
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     DrawTexturedQuad(368, (screen = g_screen_extent, *(int *)(screen + 4)) - 144, 128, 128, 0, 0, 128, 128, RADAR_GREY,
-                     GetEffectTex_l(vars->first_texture + RADAR_TEXTURE));
+                     GetEffectTex64(vars->first_texture + RADAR_TEXTURE));
     DrawTexturedQuad(368, *(int *)(screen + 4) - 144, 128, 128, 0, 0, 128, 128, RADAR_GREY,
-                     GetEffectTex_l(vars->first_texture + RADAR_TEXTURE + 1));
+                     GetEffectTex64(vars->first_texture + RADAR_TEXTURE + 1));
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
     update_fighter_jet_target_lock(moby, vars);
     if (*(int *)&vars->lock != 0) {
@@ -1767,7 +1794,7 @@ void DrawFleetHud(Moby *moby) {
             size = part * 5.0f + 1.0f;
             if (fade > 1.0f)
                 fade = 1.0f;
-            alpha = truncate_float_to_s32_r(fade * 96.0f);
+            alpha = truncate_float_to_s32(fade * 96.0f);
             Effect_DrawFourQuadStar_f(IntToFloat(screen_x), IntToFloat(screen_y), size,
                                       normalize_angle(IntToFloat(fleet_frame_count) / 30.0f), 0, 255, 0, alpha);
             vars->rocket_target = 0;
@@ -1820,7 +1847,7 @@ void DrawFleetHud(Moby *moby) {
     if (size_of_change > 1.0f)
         change /= size_of_change;
     vars->shown_health += change;
-    level = truncate_float_to_s32_r(vars->shown_health * SHOWN_HEALTH_STEPS / hero_4->ship_hp_max) + 2;
+    level = truncate_float_to_s32(vars->shown_health * SHOWN_HEALTH_STEPS / hero_4->ship_hp_max) + 2;
     if (level > 253)
         level = 253;
     if (level < 2)
@@ -1837,6 +1864,8 @@ void DrawFleetHud(Moby *moby) {
     }
     vars->bar_level = level;
 }
+
+/* ---- The jet of the hero: weapons and flight ---- */
 
 /* Sounds of the jet */
 enum JetSound { JET_SOUND_ENGINE = 0, JET_SOUND_BOOST = 1, JET_SOUND_ROCKET = 2, JET_SOUND_GUN = 3 };
@@ -1859,7 +1888,7 @@ void update_fighter_jet_aim_and_fire_projectile(Moby *moby, FighterJetVars *vars
     BuildSphericalOffset(step, fighter_jet_shot_speed * fleet_frame_scale, yaw, pitch);
     FastVecAdd(step, step, vars);
     if (fast_dec_timer(&vars->gun_timer) && (g_controller_state.raw_held & (PAD_L1 | PAD_SQUARE))) {
-        Moby_PlaySound(JET_SOUND_GUN, 0, (int)moby);
+        Moby_PlaySound(JET_SOUND_GUN, 0, moby);
         vec_scale_to_length(ahead, step, 2.2f);
         moby_point_position(moby, JET_GUN_JOINT + (vars->gun & 1), muzzle);
         FastVecAdd(muzzle, muzzle, ahead);
@@ -1871,7 +1900,6 @@ void update_fighter_jet_aim_and_fire_projectile(Moby *moby, FighterJetVars *vars
     FastVecAdd(sight, step, &moby->pos);
     project_world_point_to_screen_pixels(sight, &vars->sight_x, &vars->sight_y, 0);
 }
-extern int spawn_fighter_jet_rocket_v(void *, void *, int, void *, float, int) __asm__("func_L13_002E7E90");
 extern float fighter_jet_rocket_speed SDATA(fighter_jet_rocket_speed);
 extern int l17_fighter_jet_rocket_cooldown_reload SDATA(l17_fighter_jet_rocket_cooldown_reload);
 
@@ -1892,8 +1920,8 @@ void try_fire_fighter_jet_rocket(Moby *moby, FighterJetVars *vars) {
             FastVecAdd(start, start, ahead);
             speed = fighter_jet_rocket_speed * fleet_frame_scale;
             life = scale_ticks(300);
-            if (spawn_fighter_jet_rocket_v(moby, start, vars->rocket_target, rot, speed, life)) {
-                Moby_PlaySound(JET_SOUND_ROCKET, 0, (int)moby);
+            if (spawn_fighter_jet_rocket(moby, start, speed, vars->rocket_target, rot, life)) {
+                Moby_PlaySound(JET_SOUND_ROCKET, 0, moby);
                 hero->ship_ammo -= 1;
                 vars->rocket_timer = l17_fighter_jet_rocket_cooldown_reload;
             }
@@ -1902,10 +1930,8 @@ void try_fire_fighter_jet_rocket(Moby *moby, FighterJetVars *vars) {
 }
 void adjust_fighter_jet_steering_for_flight_bounds(Moby *moby, float *steer_x, float *steer_y);
 
-extern float spring_angle_v(char *, char *, int, float, float, float, float) __asm__("func_L00_0025CCF0");
-
 extern void DrawFleetHud();
-extern float fleet_view_tan_half_fov;
+extern float fleet_view_tan_half_fov[];
 extern float fighter_jet_startup_speed_step_gp SDATA(fighter_jet_startup_speed_step_gp);
 extern float fighter_jet_cruise_speed_step_gp SDATA(fighter_jet_cruise_speed_step_gp);
 extern int l17_fighter_jet_startup_speed_ramp_count_limit SDATA(l17_fighter_jet_startup_speed_ramp_count_limit);
@@ -2049,7 +2075,7 @@ void fly_fighter_jet_l17(Moby *moby, FighterJetVars *vars) {
             pad = &g_controller_state;
             if (pad->raw_pressed & PAD_CROSS) {
                 STOP_JET_SOUND(moby, vars->boost_sound);
-                vars->boost_sound = Moby_PlaySound(JET_SOUND_BOOST, 4, (int)moby);
+                vars->boost_sound = Moby_PlaySound(JET_SOUND_BOOST, 4, moby);
             } else if (pad->raw_released & PAD_CROSS) {
                 STOP_JET_SOUND(moby, vars->boost_sound);
             }
@@ -2096,13 +2122,13 @@ void fly_fighter_jet_l17(Moby *moby, FighterJetVars *vars) {
             settle_y = fighter_jet_sharp_vertical_steering_max_speed_gp;
         }
         adjust_fighter_jet_steering_for_flight_bounds(moby, &steer_x, &steer_y);
-        Spring(&vars->steer_x, &vars->steer_x_velocity, steer_x, fighter_jet_horizontal_steering_stiffness_gp,
+        Spring(&vars->steer_x, steer_x, &vars->steer_x_velocity, fighter_jet_horizontal_steering_stiffness_gp,
                fighter_jet_horizontal_steering_velocity_damping_gp, settle_x);
-        Spring(&vars->steer_y, &vars->steer_y_velocity, steer_y, fighter_jet_vertical_steering_stiffness_gp,
+        Spring(&vars->steer_y, steer_y, &vars->steer_y_velocity, fighter_jet_vertical_steering_stiffness_gp,
                fighter_jet_vertical_steering_velocity_damping_gp, settle_y);
-        spring_angle_v((char *)&vars->rot[0], (char *)&vars->roll_velocity, 0,
-                       vars->steer_x * fleet_jet_roll_per_yaw_steer, fighter_jet_roll_stiffness_gp,
-                       fighter_jet_roll_velocity_damping_gp, fighter_jet_roll_max_speed_gp);
+        spring_angle((char *)&vars->rot[0], vars->steer_x * fleet_jet_roll_per_yaw_steer, (char *)&vars->roll_velocity,
+                     0, fighter_jet_roll_stiffness_gp, fighter_jet_roll_velocity_damping_gp,
+                     fighter_jet_roll_max_speed_gp);
         vars->rot[1] = FastSubRots(vars->rot[1], vars->steer_y * fleet_jet_pitch_rate);
         vars->rot[2] = FastSubRots(vars->rot[2], vars->steer_x * fleet_jet_yaw_rate);
         if (vars->rot[1] > JET_MAX_PITCH) {
@@ -2177,13 +2203,13 @@ void fly_fighter_jet_l17(Moby *moby, FighterJetVars *vars) {
         float basis[12];
         VecA camera_pos;
         VecA goal_rot;
-        Spring(&vars->camera_offset[0], &vars->camera_offset_velocity[0], views[vars->view][0],
+        Spring(&vars->camera_offset[0], views[vars->view][0], &vars->camera_offset_velocity[0],
                fighter_jet_camera_offset_x_stiffness_gp, fighter_jet_camera_offset_x_velocity_damping_gp,
                fighter_jet_camera_offset_x_max_speed_gp);
-        Spring(&vars->camera_offset[1], &vars->camera_offset_velocity[1], views[vars->view][1],
+        Spring(&vars->camera_offset[1], views[vars->view][1], &vars->camera_offset_velocity[1],
                fighter_jet_camera_offset_y_stiffness_gp, fighter_jet_camera_offset_y_velocity_damping_gp,
                fighter_jet_camera_offset_y_max_speed_gp);
-        Spring(&vars->camera_offset[2], &vars->camera_offset_velocity[2], views[vars->view][2],
+        Spring(&vars->camera_offset[2], views[vars->view][2], &vars->camera_offset_velocity[2],
                fighter_jet_camera_offset_z_stiffness_gp, fighter_jet_camera_offset_z_velocity_damping_gp,
                fighter_jet_camera_offset_z_max_speed_gp);
         offset[0] = vars->camera_offset[0];
@@ -2199,31 +2225,31 @@ void fly_fighter_jet_l17(Moby *moby, FighterJetVars *vars) {
         goal_rot[1] = FastSubRots(FastAddRots(vars->rot[1], fighter_jet_camera_pitch_bias_gp),
                                   vars->steer_y * fleet_jet_pitch_rate);
         goal_rot[2] = vars->rot[2];
-        spring_angle_v((char *)&vars->camera_rot[0], (char *)&vars->camera_rot_velocity[0], 0, goal_rot[0],
-                       fighter_jet_camera_roll_stiffness_gp, fighter_jet_camera_roll_velocity_damping_gp,
-                       fighter_jet_camera_roll_max_speed_gp);
-        spring_angle_v((char *)&vars->camera_rot[1], (char *)&vars->camera_rot_velocity[1], 0, goal_rot[1],
-                       fighter_jet_camera_pitch_stiffness_gp, fighter_jet_camera_pitch_velocity_damping_gp,
-                       fighter_jet_camera_pitch_max_speed_gp);
-        spring_angle_v((char *)&vars->camera_rot[2], (char *)&vars->camera_rot_velocity[2], 0, goal_rot[2],
-                       fighter_jet_camera_yaw_stiffness_gp, fighter_jet_camera_yaw_velocity_damping_gp,
-                       fighter_jet_camera_yaw_max_speed_gp);
+        spring_angle((char *)&vars->camera_rot[0], goal_rot[0], (char *)&vars->camera_rot_velocity[0], 0,
+                     fighter_jet_camera_roll_stiffness_gp, fighter_jet_camera_roll_velocity_damping_gp,
+                     fighter_jet_camera_roll_max_speed_gp);
+        spring_angle((char *)&vars->camera_rot[1], goal_rot[1], (char *)&vars->camera_rot_velocity[1], 0,
+                     fighter_jet_camera_pitch_stiffness_gp, fighter_jet_camera_pitch_velocity_damping_gp,
+                     fighter_jet_camera_pitch_max_speed_gp);
+        spring_angle((char *)&vars->camera_rot[2], goal_rot[2], (char *)&vars->camera_rot_velocity[2], 0,
+                     fighter_jet_camera_yaw_stiffness_gp, fighter_jet_camera_yaw_velocity_damping_gp,
+                     fighter_jet_camera_yaw_max_speed_gp);
     }
     camera_rot[0] = vars->camera_rot[0];
     camera_rot[2] = vars->camera_rot[2];
     camera_rot[1] = vars->camera_rot[1];
     set_camera_rotation(camera_rot);
-    Spring(&vars->fov, &vars->fov_velocity,
-           fighter_jet_cruise_fov_gp + (fighter_jet_boost_fov_gp - fighter_jet_cruise_fov_gp) * boost,
-           fighter_jet_fov_stiffness_gp, fighter_jet_fov_velocity_damping_gp, fighter_jet_fov_max_speed_gp);
+    Spring(&vars->fov, fighter_jet_cruise_fov_gp + (fighter_jet_boost_fov_gp - fighter_jet_cruise_fov_gp) * boost,
+           &vars->fov_velocity, fighter_jet_fov_stiffness_gp, fighter_jet_fov_velocity_damping_gp,
+           fighter_jet_fov_max_speed_gp);
     half_fov = vars->fov * 0.5f;
     tangent = FastSin(half_fov) / FastCos(half_fov);
-    fleet_view_tan_half_fov = tangent;
+    fleet_view_tan_half_fov[0] = tangent;
     UpdateViewContext();
     moby->rot.x = FastAddRots(vars->rot[0], vars->steer_x * fleet_jet_model_roll_per_yaw_steer);
     moby->rot.y = FastAddRots(vars->rot[1], -vars->steer_y * fleet_jet_model_pitch_per_pitch_steer);
     moby->rot.z = FastAddRots(vars->rot[2], -vars->steer_x * fleet_jet_model_yaw_per_yaw_steer);
-    if (coll_sphere(1.2f, &moby->pos, 0, moby)) {
+    if (coll_sphere(&moby->pos, 1.2f, 0, moby)) {
         hit = (CollisionHit *)fleet_coll_hit;
         if (hit->moby == 0 || (hit_class = ((Moby *)hit->moby)->oclass, !JET_FLIES_THROUGH(hit_class))) {
             qcopy(&moby->pos, hit->pushed.f);
@@ -2265,12 +2291,8 @@ void fly_fighter_jet_l17(Moby *moby, FighterJetVars *vars) {
                                                -FastAddRots(vars->camera_rot[1], -(vars->steer_y / 7.0f) - 0.1f));
 }
 
-extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
-                              float, int, int, int, int) __asm__("func_L00_0025F4A8");
-
 extern char l17_camera[];
 extern unsigned char saved_mission_state[][16] NOT_SDA;
-extern float fleet_view_tan_half_fov_a[] __asm__("D_L17_0016D470");
 extern char *fleet_effect_texture_data_base MACRO_ADDR;
 extern char voice_pool[];
 extern char hero_pos[];
@@ -2325,6 +2347,7 @@ void fleet_fighter_jet_update(Moby *moby) {
         vars = (FighterJetVars *)moby->pvars;
         fast_dec_timer(&vars->crash_timer);
         state = moby->state;
+        /* Hits: they take health and push it off its way. The last one ends the flight. */
         if (state != JET_DESTROYED && state != JET_WAITS && state != JET_FADES_OUT) {
             message = (HitMessage *)MobyGetHitMessage(moby, HIT_HURTS_JET, 0);
             if (message != 0 && moby->state == JET_FLIES) {
@@ -2363,8 +2386,8 @@ void fleet_fighter_jet_update(Moby *moby) {
                     l17_HeroEnterMoveState(HERO_STATE_IDLE, 1);
                     hero->ship_moby = 0;
                     hero->ship_oclass = -1;
-                    spawn_explosion_v(moby, way, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, -1, 1.0f, 15.0f, 1, 1, -1,
-                                      0);
+                    spawn_explosion(moby, way, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1, -1,
+                                    0);
                     moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                 }
             }
@@ -2377,6 +2400,8 @@ void fleet_fighter_jet_update(Moby *moby) {
             }
         }
         switch (moby->state) {
+            /* Once, and again after it was destroyed: its values and the place where it stands. With the mission
+               done it is gone. */
             case JET_STARTS:
                 moby->state = JET_WAITS;
                 vars->view = 0;
@@ -2384,7 +2409,7 @@ void fleet_fighter_jet_update(Moby *moby) {
                 vars->camera_rot[0] = vars->rot[0];
                 vars->camera_rot[1] = vars->rot[1];
                 {
-                    float fov = fast_atan2(1.0f, fleet_view_tan_half_fov_a[0]);
+                    float fov = fast_atan2(1.0f, fleet_view_tan_half_fov[0]);
                     fov = fov + fov;
                     vars->fov_velocity = 0.0f;
                     vars->start_fov = fov;
@@ -2415,6 +2440,7 @@ void fleet_fighter_jet_update(Moby *moby) {
                 set_class_mobys_flags_and_collision(MOBY_CLASS_CHECKPOINT, 1, 1, -1);
                 vars->unk_124 = -1;
                 break;
+            /* The hero gets in with Triangle when they are near. */
             case JET_WAITS: {
                 Hero *hero = &g_hero;
                 int gets_in = 0;
@@ -2445,6 +2471,8 @@ void fleet_fighter_jet_update(Moby *moby) {
                 add_ground_shadow((unsigned char *)moby, fleet_jet_ground_shadow_size * fighter_jet_scale);
                 break;
             }
+            /* The picture gets dark. Then the hero, the jet and the camera are at the start, and the values of the
+               flight are set. */
             case JET_FADES_OUT: {
                 float fade;
                 ApproachValue(&vars->fade, 1.0f, g_frame_time * JET_FADE_SPEED);
@@ -2506,7 +2534,7 @@ void fleet_fighter_jet_update(Moby *moby) {
                     moby->scale = moby->pclass->scale * fighter_jet_scale;
                     hero->hide_hero = 1;
                     if (vars->engine_sound == -1) {
-                        vars->engine_sound = Moby_PlaySound(JET_SOUND_ENGINE, 4, (int)moby);
+                        vars->engine_sound = Moby_PlaySound(JET_SOUND_ENGINE, 4, moby);
                     }
                     jet_camera_mode();
                     fleet_occl_fallback_mode = OCCL_FALLBACK_OCTANT;
@@ -2515,6 +2543,7 @@ void fleet_fighter_jet_update(Moby *moby) {
                 }
                 break;
             }
+            /* Flies until no target is left, or the hero gets out through the menu. */
             case JET_FLIES: {
                 VoicePoolRow *voice;
                 force_help_message(HELP_SLOT_FLIGHT, 0);
@@ -2522,7 +2551,7 @@ void fleet_fighter_jet_update(Moby *moby) {
                 voice = VOICE(vars->engine_sound);
                 if (voice->owner != moby || voice->state == VOICE_FREE) {
                     vars->engine_sound = -1;
-                    vars->engine_sound = Moby_PlaySound(JET_SOUND_ENGINE, 4, (int)moby);
+                    vars->engine_sound = Moby_PlaySound(JET_SOUND_ENGINE, 4, moby);
                 }
                 fly_fighter_jet_l17(moby, vars);
                 if (vars->targets_left <= 0) {
@@ -2541,6 +2570,7 @@ void fleet_fighter_jet_update(Moby *moby) {
                 }
                 break;
             }
+            /* Back to where it stood, and the hero beside it. */
             case JET_IS_LEFT: {
                 Hero *hero = &g_hero;
                 char *place;
@@ -2563,6 +2593,7 @@ void fleet_fighter_jet_update(Moby *moby) {
                 fleet_fade_level = 0.99f;
                 break;
             }
+            /* A short time later it counts as a death, and the jet starts again. */
             case JET_DESTROYED:
                 force_help_message(HELP_SLOT_FLIGHT, 0);
                 fleet_occl_fallback_mode = OCCL_FALLBACK_OCTANT;
@@ -2583,6 +2614,8 @@ void fleet_fighter_jet_update(Moby *moby) {
                     moby->state = JET_STARTS;
                 }
                 break;
+            /* Flies on for a while, then the picture gets dark. Both are on the deck again and the checkpoint is
+               here. */
             case JET_MISSION_DONE:
                 force_help_message(HELP_SLOT_FLIGHT, 0);
                 fleet_occl_fallback_mode = OCCL_FALLBACK_OCTANT;
@@ -2632,6 +2665,7 @@ void fleet_fighter_jet_update(Moby *moby) {
                     moby->state = JET_GONE;
                 }
                 break;
+            /* The picture gets light again, then the jet is deleted. */
             case JET_GONE:
                 if (vars->fade == 0.0f) {
                     DeleteMoby(moby);
@@ -2658,6 +2692,7 @@ void fleet_fighter_jet_update(Moby *moby) {
         if (moby->pos.z > JET_MAX_POS)
             moby->pos.z = JET_MAX_POS;
         state_now = moby->state;
+        /* The hero is where the jet is, so all that looks for them finds it. */
         if (state_now == JET_FLIES) {
             qcopy(hero_pos, &moby->pos);
             qcopy(hero_pos + 16, vars->rot);
@@ -2668,6 +2703,7 @@ void fleet_fighter_jet_update(Moby *moby) {
     }
 }
 extern char *fleet_cuboids MACRO_ADDR;
+/* KEPT: as another type here. */
 extern char (*fleet_camera_points_t)[128] __asm__("D_L17_0016016C") MACRO_ADDR;
 
 #define JET_EDGE 10.0f /* how far from the edge the jet starts to be steered back */
@@ -2744,6 +2780,8 @@ void adjust_fighter_jet_steering_for_flight_bounds(Moby *moby, float *steer_x, f
         }
     }
 }
+
+/* ---- Lifts for the Magneboots ---- */
 
 /* A lift for the Magneboots: it turns over on its way, so the hero gets out on a ceiling. The level gives the heights
    and the path. */
@@ -2827,7 +2865,7 @@ void magnet_elevator_update(Moby *moby) {
             break;
         case LIFT_TURNS_CAMERA: {
             float old_blend = vars->blend;
-            ApproachWithVelocity(&vars->blend, &vars->blend_velocity, 1.0f, g_frame_time_sq * 4.0f,
+            ApproachWithVelocity(&vars->blend, 1.0f, &vars->blend_velocity, g_frame_time_sq * 4.0f,
                                  g_frame_time_sq * 4.0f, g_frame_time * 4.0f);
             if (vars->blend < 1.0f) {
                 float left = (1.0f - vars->blend) / (1.0f - old_blend);
@@ -2864,14 +2902,14 @@ void magnet_elevator_update(Moby *moby) {
                 moby->state = LIFT_SINKS;
             }
             if (!voice_is_playing(moby, vars->sound)) {
-                vars->sound = Moby_PlaySound(0, 4, (int)moby);
+                vars->sound = Moby_PlaySound(0, 4, moby);
             }
             if (moby->state == LIFT_CARRIES_UP || moby->state == LIFT_RISES) {
                 goal = vars->top;
             } else {
                 goal = vars->bottom;
             }
-            ApproachWithVelocity(&moby->pos.z, &vars->speed, goal, g_frame_time_sq * 0.3f, g_frame_time_sq * 0.3f,
+            ApproachWithVelocity(&moby->pos.z, goal, &vars->speed, g_frame_time_sq * 0.3f, g_frame_time_sq * 0.3f,
                                  g_frame_time * 3.0f);
             if (absolute_float(moby->pos.z - goal) == 0.0f) {
                 state = moby->state;
@@ -2913,7 +2951,7 @@ void magnet_elevator_update(Moby *moby) {
             int light;
             Hero *hero;
             vars->glow_phase = FastAddRots(vars->glow_phase, g_frame_time * DEG(360));
-            light = truncate_float_to_s32_r((FastSin(vars->glow_phase) * 4.0f - 3.0f) * 128.0f);
+            light = truncate_float_to_s32((FastSin(vars->glow_phase) * 4.0f - 3.0f) * 128.0f);
             if (light > 128) {
                 light = 128;
             } else if (light < 32) {
@@ -2924,7 +2962,7 @@ void magnet_elevator_update(Moby *moby) {
             if (hero->magnet_mode != 0 || vars->no_turn == 0) {
                 if (hero->ground_moby == moby && hero->air_frames.s == 0 &&
                     vec_distance_xy(&hero->motion.pos, &moby->pos) < 0.5f) {
-                    Moby_PlaySound(1, 0, (int)moby);
+                    Moby_PlaySound(1, 0, moby);
                     if (moby->state == LIFT_WAITS_AT_BOTTOM) {
                         moby->state = LIFT_CARRIES_UP;
                     } else {
@@ -2988,6 +3026,9 @@ void rebuild_magnet_elevator_world_path(Moby *moby) {
         g_hero.path_constrain_pending = *(unsigned short *)&vars->path_index;
     }
 }
+
+/* ---- Robot dogs: update ---- */
+
 /* Starts an animation, if the dog does not play it yet or go to it */
 #define PLAY_DOG_ANIM(moby, number, frame)                        \
     if ((moby)->next_seq != (number)) {                           \
@@ -3115,7 +3156,7 @@ void robot_dog_1382_update(Moby *moby) {
                 int sight;
                 yaw = fast_atan2(*(float *)(target + 16) - moby->pos.x, *(float *)(target + 20) - moby->pos.y);
                 accel = g_frame_time_sq * DEG(270);
-                SteerAngleWithVelocity(rot_z, &vars->turn_velocity, yaw, accel, accel, g_frame_time * DEG(200));
+                SteerAngleWithVelocity(rot_z, yaw, &vars->turn_velocity, accel, accel, g_frame_time * DEG(200));
                 if (absolute_float(vars->turn_velocity) > g_frame_time * DEG(5)) {
                     if (vars->turn_velocity < 0.0f) {
                         PLAY_DOG_ANIM(moby, DOG_ANIM_TURN_RIGHT, 0);
@@ -3192,7 +3233,7 @@ void robot_dog_1382_update(Moby *moby) {
         case DOG_GETS_READY: {
             float yaw;
             yaw = fast_atan2(vars->target.pos.f[0] - moby->pos.x, vars->target.pos.f[1] - moby->pos.y);
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, 0.03f, 0.3f, g_frame_time * DEG(450));
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, 0.03f, 0.3f, g_frame_time * DEG(450));
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 if (vars->taunted_timer == 0.0f) {
                     if (HERO_IN_DOG_AREA(vars) == 0) {

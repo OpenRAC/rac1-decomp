@@ -48,7 +48,7 @@
     /* Gemlik only: deadly ground counts as soon as the body touches it, from any side. */
     if (g_current_level_index == LEVEL_GEMLIK) {
         if (g_hero.state.current != HERO_STATE_DEADLY_GROUND_SINK) {
-            if (coll_sphere(g_hero.capsule_radius + 0.03f, &g_hero.motion.body_center, COLL_NO_SHAPES, 0)) {
+            if (coll_sphere(&g_hero.motion.body_center, g_hero.capsule_radius + 0.03f, COLL_NO_SHAPES, 0)) {
                 if (CollType() == GROUND_DEADLY) {
                     HeroEnterMoveState(HERO_STATE_DEADLY_GROUND_SINK, 1);
                     return;

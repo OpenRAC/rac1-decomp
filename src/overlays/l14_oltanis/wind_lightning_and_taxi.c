@@ -18,7 +18,20 @@
    (heavy_interceptor_and_turrets.c) runs it, move_rail_electricity (ribbon_effects.c) moves it.
 
    Times are in ticks of 1/60 second; scale_ticks makes frames of them. The numbers after the declarations are the
-   values in the PAL game. */
+   values in the PAL game.
+
+   In this file, in order:
+     Electricity across the rails (moby 386): draw_rail_electricity
+     Flying shuttle with a Swingshot target (moby 557): swing_shuttle_update_l14
+     Wind (moby 610): wind_control_update
+     Mine that goes round a path (moby 643): looping_path_mine_update
+     Bolt that a turret fires (moby 681): spawn_flying_bolt
+     Lightning over the city (moby 684): path_lightning_controller_update
+     The lift to the upper city and to Qwark (moby 685): city_lift_update
+     Taxi (moby 712): taxi_update_l14
+     Qwark, who sells the PDA (moby 851): qwark_oltanis_update
+     Fighters (mobys 908 and 921): enemy_fighter_update
+     The rocket of that fighter (moby 922): statue_rocket_update */
 #include "common.h"
 #include "enums/hero_state.h"
 #include "enums/item_id.h"
@@ -828,9 +841,9 @@ void looping_path_mine_update(struct Moby *m) {
         case PATH_MINE_MOVES:
             sample_path(oltanis_paths[vars->path], target, &vars->point, &vars->point_distance, 1,
                         path_mine_speed * g_frame_time * vars->direction);
-            Spring(&m->pos.x, &vars->velocity[0], target[0], 0.02f, 0.2f, 0.0f);
-            Spring(&m->pos.y, &vars->velocity[1], target[1], 0.02f, 0.2f, 0.0f);
-            Spring(&m->pos.z, &vars->velocity[2], target[2], 0.02f, 0.2f, 0.0f);
+            Spring(&m->pos.x, target[0], &vars->velocity[0], 0.02f, 0.2f, 0.0f);
+            Spring(&m->pos.y, target[1], &vars->velocity[1], 0.02f, 0.2f, 0.0f);
+            Spring(&m->pos.z, target[2], &vars->velocity[2], 0.02f, 0.2f, 0.0f);
             hit = MobyGetHitMessage(m, HIT_FROM_MOBY | HIT_BREAKS_METAL | HIT_ELECTRIC, 0);
             ComputeHitResponse(m, hit, &vars->info, 0, &response, 0, 0, 4);
             if ((response >= 2 && hit != 0 && ((Moby *)hit->source)->oclass != MOBY_CLASS_PATH_MINE) ||
@@ -894,9 +907,6 @@ char *spawn_flying_bolt(void *pos, float *velocity, int owner, int hits_level) {
     return m;
 }
 
-/* KEPT: the name make_hit_descriptor is another address in this level's copy. */
-extern void make_hit_descriptor_v(void *, struct Moby *, s32, void *, f32) __asm__("func_L00_0025A8C0");
-
 /* What the last collision test hit. */
 extern struct {
     u8 pad0[24];
@@ -939,7 +949,7 @@ void flying_bolt_update(struct Moby *m) {
     vec_set_length_xy(&push, &push, 1.0f);
     tries = 0;
     push.f[2] = 1.0f;
-    make_hit_descriptor_v(&sent_hit, m, HIT_FROM_MOBY | HIT_HURTS_HERO, &push, 1.0f);
+    make_hit_descriptor(&sent_hit, m, HIT_FROM_MOBY | HIT_HURTS_HERO, 1.0f, &push);
     sent_hit.kind = HIT_KIND_SHOT;
     sent_hit.strength = 1;
     mask = vars->hits_level == 0;
@@ -1712,7 +1722,7 @@ void city_lift_update(Moby *moby) {
                 {
                     value = vec_distance_xy(&g_hero.motion.pos, &moby->pos);
                     if (value < 1.0f) {
-                        voice = Moby_PlaySound(1, 0, (int)moby);
+                        voice = Moby_PlaySound(1, 0, moby);
                         if (voice >= 0) {
                             if (vars->clunk_volume < 0) {
                                 /* BUG: the volume that voice 1 has now, whatever it plays, and further down that
@@ -1738,7 +1748,7 @@ void city_lift_update(Moby *moby) {
             break;
         case CITY_LIFT_RIDES:
             if (voice_is_playing(moby, vars->voice) == 0) {
-                vars->voice = Moby_PlaySound(0, 4, (int)moby);
+                vars->voice = Moby_PlaySound(0, 4, moby);
                 /* BUG: -1 is "no voice", and 0 is a voice like the others: that one keeps its own volume. */
                 if (vars->voice != 0) {
                     if (vars->loop_volume < 0) {
@@ -1760,13 +1770,13 @@ void city_lift_update(Moby *moby) {
             speed = FastVecLength(vars->velocity);
             if (0.001f <= speed) {
                 if (voice_is_playing(moby, vars->voice) == 0) {
-                    vars->voice = Moby_PlaySound(0, 4, (int)moby);
+                    vars->voice = Moby_PlaySound(0, 4, moby);
                 }
                 volume = IntToFloat(vars->volume);
                 {
                     float *volume_place = &volume;
                     value = IntToFloat(vars->loop_volume);
-                    Spring(volume_place, &vars->volume_velocity, value * 0.25f, 0.003f, 0.2f, 0.0f);
+                    Spring(volume_place, value * 0.25f, &vars->volume_velocity, 0.003f, 0.2f, 0.0f);
                 }
                 vars->volume = truncate_float_to_s32(volume);
                 if (vars->voice >= 0) {
@@ -1778,7 +1788,7 @@ void city_lift_update(Moby *moby) {
                 cuboid = vars->voice;
                 STOP_VOICE_OF(moby, cuboid)
                 vars->voice = -1;
-                voice = Moby_PlaySound(1, 0, (int)moby);
+                voice = Moby_PlaySound(1, 0, moby);
                 if (voice >= 0) {
                     Sound_SetVolume(voice, vars->clunk_volume / 3);
                 }
@@ -1883,9 +1893,9 @@ int move_city_lift(char *m) {
     }
     step = city_lift_speed * g_frame_time;
     at_end = sample_path(path, target, &vars->point, &vars->point_distance, 0, step * vars->direction);
-    Spring(&lift->pos.x, &vars->velocity[0], target[0], 0.003f, 0.2f, 0.0f);
-    Spring(&lift->pos.y, &vars->velocity[1], target[1], 0.003f, 0.2f, 0.0f);
-    Spring(&lift->pos.z, &vars->velocity[2], target[2], 0.003f, 0.2f, 0.0f);
+    Spring(&lift->pos.x, target[0], &vars->velocity[0], 0.003f, 0.2f, 0.0f);
+    Spring(&lift->pos.y, target[1], &vars->velocity[1], 0.003f, 0.2f, 0.0f);
+    Spring(&lift->pos.z, target[2], &vars->velocity[2], 0.003f, 0.2f, 0.0f);
     vars->travelled += step;
     part = vars->travelled / length;
     if (1.0f < part)
@@ -1942,13 +1952,13 @@ void settle_city_lift(Moby *m) {
     } else {
         qcopy(target, &path->points[0]);
     }
-    Spring(&m->pos.x, &vars->velocity[0], target[0], 0.003f, 0.2f, 0.0f);
-    Spring(&m->pos.y, &vars->velocity[1], target[1], 0.003f, 0.2f, 0.0f);
-    Spring(&m->pos.z, &vars->velocity[2], target[2], 0.003f, 0.2f, 0.0f);
+    Spring(&m->pos.x, target[0], &vars->velocity[0], 0.003f, 0.2f, 0.0f);
+    Spring(&m->pos.y, target[1], &vars->velocity[1], 0.003f, 0.2f, 0.0f);
+    Spring(&m->pos.z, target[2], &vars->velocity[2], 0.003f, 0.2f, 0.0f);
     if (0.0f < vars->direction) {
-        Spring(&m->rot.x, &vars->rot_velocity[0], top_rot[0], 0.003f, 0.2f, 0.0f);
-        Spring(&m->rot.y, &vars->rot_velocity[1], top_rot[1], 0.003f, 0.2f, 0.0f);
-        Spring(&m->rot.z, &vars->rot_velocity[2], top_rot[2], 0.003f, 0.2f, 0.0f);
+        Spring(&m->rot.x, top_rot[0], &vars->rot_velocity[0], 0.003f, 0.2f, 0.0f);
+        Spring(&m->rot.y, top_rot[1], &vars->rot_velocity[1], 0.003f, 0.2f, 0.0f);
+        Spring(&m->rot.z, top_rot[2], &vars->rot_velocity[2], 0.003f, 0.2f, 0.0f);
     }
 }
 
@@ -2052,10 +2062,6 @@ void initialize_taxi_stop_state_l14(char *);
 void select_taxi_route_l14(char *);
 void ask_taxi_destination_l14(char *);
 Moby *find_taxi_at_stop_l14(char *, int);
-
-/* KEPT: the floats first in both; the order of the arguments decides the order of the code. */
-extern float ApproachWithVelocity_v(float, float, float, float, float *, float *) __asm__("func_00214D88");
-extern void sample_camera_path_r2(float, int *, int, void *, float *, int) __asm__("func_00215CA8");
 
 extern int oltanis_frame_count MACRO_ADDR;
 extern int oltanis_help_message_owner MACRO_ADDR;
@@ -2171,11 +2177,11 @@ void taxi_update_l14(Moby *moby) {
             if (hero->ground_moby == moby && hero->air_frames.s == 0) {
                 follow_camera_set_distance(7.0f, 0.002f, 0);
             }
-            ApproachWithVelocity_v(1.0f, g_frame_time_sq, g_frame_time_sq, g_frame_time * 0.5f, &vars->taxi.blend,
-                                   &vars->taxi.blend_vel);
+            ApproachWithVelocity(&vars->taxi.blend, 1.0f, &vars->taxi.blend_vel, g_frame_time_sq, g_frame_time_sq,
+                                 g_frame_time * 0.5f);
             qcopy_nc(from_pos, &STOP_CUBOID(vars, vars->taxi.start_stop).pos);
             qcopy_nc(from_rot, &STOP_CUBOID(vars, vars->taxi.start_stop).rot);
-            sample_camera_path_r2(0.0f, vars->taxi.path, loops, to_pos, to_rot, flags);
+            sample_camera_path(0.0f, vars->taxi.path, loops, to_pos, to_rot, flags);
             BLEND_TAXI_POSE(vars->taxi.blend);
             if (1.0f <= vars->taxi.blend) {
                 vars->taxi.blend = 0.0f;
@@ -2186,11 +2192,11 @@ void taxi_update_l14(Moby *moby) {
         }
         case OLTANIS_TAXI_TURNS_BACK: {
             float part;
-            ApproachWithVelocity_v(1.0f, g_frame_time_sq, g_frame_time_sq, g_frame_time * 0.5f, &vars->taxi.blend,
-                                   &vars->taxi.blend_vel);
+            ApproachWithVelocity(&vars->taxi.blend, 1.0f, &vars->taxi.blend_vel, g_frame_time_sq, g_frame_time_sq,
+                                 g_frame_time * 0.5f);
             qcopy(from_pos, &vars->turn_pos);
             qcopy(from_rot, &vars->turn_rot);
-            sample_camera_path(vars->taxi.path, loops, to_pos, to_rot, flags, 0.0f);
+            sample_camera_path(0.0f, vars->taxi.path, loops, to_pos, to_rot, flags);
             part = cubic_hermite_scalar(1.0f, 0.0f, 1.0f, 0.0f, vars->taxi.blend);
             BLEND_TAXI_POSE(part);
             if (1.0f <= vars->taxi.blend) {
@@ -2214,11 +2220,11 @@ void taxi_update_l14(Moby *moby) {
         }
         case OLTANIS_TAXI_LANDS: {
             Hero *hero;
-            ApproachWithVelocity_v(1.0f, g_frame_time_sq, g_frame_time_sq, g_frame_time * 0.25f, &vars->taxi.blend,
-                                   &vars->taxi.blend_vel);
+            ApproachWithVelocity(&vars->taxi.blend, 1.0f, &vars->taxi.blend_vel, g_frame_time_sq, g_frame_time_sq,
+                                 g_frame_time * 0.25f);
             qcopy_nc(to_pos, &STOP_CUBOID(vars, vars->taxi.end_stop).pos);
             qcopy_nc(to_rot, &STOP_CUBOID(vars, vars->taxi.end_stop).rot);
-            sample_camera_path(vars->taxi.path, loops, from_pos, from_rot, flags, (float)vars->taxi.path->count);
+            sample_camera_path((float)vars->taxi.path->count, vars->taxi.path, loops, from_pos, from_rot, flags);
             BLEND_TAXI_POSE(vars->taxi.blend);
             if (1.0f <= vars->taxi.blend) {
                 vars->taxi.blend = 0.0f;
@@ -2638,8 +2644,6 @@ enum RocketStep { ROCKET_CARRIED = 0, ROCKET_FIRE_NOW = 1, ROCKET_FIRED = 2 };
 #define ROCKET_FIRE_POINT 56 /* of the path */
 #define FIGHTER_SKILL_POINT 24 /* gSkillPoints: three fighters shot down */
 
-/* KEPT: the name SpawnExplosionFx is another address in this level's copy. */
-extern void spawn_small_explosion_r(float, float, struct Moby *, void *, int) __asm__("func_L00_00260108");
 extern int fighter_shot_down_count MACRO_ADDR;
 extern unsigned char gSkillPoints[];
 extern s32 enemy_fighter_respawn_delay SDATA(enemy_fighter_respawn_delay); /* 500 ticks */
@@ -2673,7 +2677,7 @@ void enemy_fighter_update(struct Moby *moby) {
     if (hit && moby->state != FIGHTER_SHOT_DOWN) {
         COUNT_FIGHTER
         moby->state = FIGHTER_SHOT_DOWN;
-        spawn_small_explosion_r(5.0f, 13.0f, moby, &moby->pos, -1);
+        spawn_small_explosion(moby, &moby->pos, -1, 5.0f, 13.0f);
         moby->collision = 0;
         moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         voice = vars->voice;
@@ -2859,28 +2863,28 @@ void advance_enemy_fighter_along_flight_path(char *m) {
     float yaw, lean, pitch;
     sample_path((int)oltanis_paths[vars->path], (char *)target, (char *)&vars->point, (char *)&vars->point_distance, 1,
                 enemy_fighter_path_step_rate_gp * g_frame_time);
-    Spring(&moby->pos.x, &vars->velocity[0], target[0], enemy_fighter_flight_spring_strength_gp,
+    Spring(&moby->pos.x, target[0], &vars->velocity[0], enemy_fighter_flight_spring_strength_gp,
            enemy_fighter_flight_spring_damping_gp, 0.0f);
-    Spring(&moby->pos.y, &vars->velocity[1], target[1], enemy_fighter_flight_spring_strength_gp,
+    Spring(&moby->pos.y, target[1], &vars->velocity[1], enemy_fighter_flight_spring_strength_gp,
            enemy_fighter_flight_spring_damping_gp, 0.0f);
-    Spring(&moby->pos.z, &vars->velocity[2], target[2], enemy_fighter_flight_spring_strength_gp,
+    Spring(&moby->pos.z, target[2], &vars->velocity[2], enemy_fighter_flight_spring_strength_gp,
            enemy_fighter_flight_spring_damping_gp, 0.0f);
     FastVecSub(way, target, &moby->pos);
     if (absolute_float(way[0]) > 0.01f) {
         if (absolute_float(way[1]) > 0.01f) {
             yaw = fast_atan2(way[0], way[1]);
             lean = FastSubRots(moby->rot.z, yaw);
-            MobySpringTurn(m, &vars->rot_velocity[2], yaw, enemy_fighter_flight_spring_strength_gp,
+            MobySpringTurn(m, yaw, &vars->rot_velocity[2], enemy_fighter_flight_spring_strength_gp,
                            enemy_fighter_flight_spring_damping_gp, 0.0f);
             pitch = fast_atan2(vector_length_xy(way), way[2]);
-            Spring(&moby->rot.y, &vars->rot_velocity[1], -pitch, enemy_fighter_flight_spring_strength_gp,
+            Spring(&moby->rot.y, -pitch, &vars->rot_velocity[1], enemy_fighter_flight_spring_strength_gp,
                    enemy_fighter_flight_spring_damping_gp, 0.0f);
             lean = lean / enemy_fighter_bank_yaw_error_scale_gp;
             if (lean > 1.0f)
                 lean = 1.0f;
             if (lean < -1.0f)
                 lean = -1.0f;
-            Spring(&moby->rot.x, &vars->rot_velocity[0], lean * enemy_fighter_bank_angle_scale_gp, 0.003f,
+            Spring(&moby->rot.x, lean * enemy_fighter_bank_angle_scale_gp, &vars->rot_velocity[0], 0.003f,
                    enemy_fighter_flight_spring_damping_gp, 0.0f);
         }
     }
@@ -3190,28 +3194,28 @@ int advance_rocket_strike_fighter_along_flight_path(char *m) {
         DeleteMoby(moby);
         return 1;
     }
-    Spring(&moby->pos.x, &vars->velocity[0], target[0], rocket_strike_fighter_flight_spring_strength_gp,
+    Spring(&moby->pos.x, target[0], &vars->velocity[0], rocket_strike_fighter_flight_spring_strength_gp,
            rocket_strike_fighter_flight_spring_damping_gp, 0.0f);
-    Spring(&moby->pos.y, &vars->velocity[1], target[1], rocket_strike_fighter_flight_spring_strength_gp,
+    Spring(&moby->pos.y, target[1], &vars->velocity[1], rocket_strike_fighter_flight_spring_strength_gp,
            rocket_strike_fighter_flight_spring_damping_gp, 0.0f);
-    Spring(&moby->pos.z, &vars->velocity[2], target[2], rocket_strike_fighter_flight_spring_strength_gp,
+    Spring(&moby->pos.z, target[2], &vars->velocity[2], rocket_strike_fighter_flight_spring_strength_gp,
            rocket_strike_fighter_flight_spring_damping_gp, 0.0f);
     FastVecSub(way, target, &moby->pos);
     if (0.01f < absolute_float(way[0])) {
         if (0.01f < absolute_float(way[1])) {
             angle = fast_atan2(way[0], way[1]);
             lean = FastSubRots(moby->rot.z, angle);
-            MobySpringTurn(moby, &vars->rot_velocity[2], angle, rocket_strike_fighter_flight_spring_strength_gp,
+            MobySpringTurn(moby, angle, &vars->rot_velocity[2], rocket_strike_fighter_flight_spring_strength_gp,
                            rocket_strike_fighter_flight_spring_damping_gp, 0.0f);
             angle = fast_atan2(vector_length_xy(way), way[2]);
-            Spring(&moby->rot.y, &vars->rot_velocity[1], -angle, rocket_strike_fighter_flight_spring_strength_gp,
+            Spring(&moby->rot.y, -angle, &vars->rot_velocity[1], rocket_strike_fighter_flight_spring_strength_gp,
                    rocket_strike_fighter_flight_spring_damping_gp, 0.0f);
             lean = lean / rocket_strike_fighter_bank_yaw_error_scale_gp;
             if (1.0f < lean)
                 lean = 1.0f;
             if (lean < -1.0f)
                 lean = -1.0f;
-            Spring(&moby->rot.x, &vars->rot_velocity[0], lean * rocket_strike_fighter_bank_angle_scale_gp, 0.003f,
+            Spring(&moby->rot.x, lean * rocket_strike_fighter_bank_angle_scale_gp, &vars->rot_velocity[0], 0.003f,
                    rocket_strike_fighter_flight_spring_damping_gp, 0.0f);
         }
     }
@@ -3229,10 +3233,6 @@ enum RocketState {
 extern s32 statue_rocket_timer_ticks SDATA(statue_rocket_timer_ticks);
 extern f32 statue_rocket_speed SDATA(statue_rocket_speed); /* 24 metres per second */
 extern f32 statue_rocket_turn_rate SDATA(statue_rocket_turn_rate); /* 0.025 of the difference per frame */
-
-/* KEPT: spawn_explosion with s32 where the header has float; the code is not the same with that. */
-extern void spawn_explosion_i(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
-                              float, int, int, int, int) __asm__("func_L00_0025F4A8");
 
 /* Rocket: flies to its cuboid, where the statue stands, turning slowly to it, and there blows up itself and the
    statue.
@@ -3274,8 +3274,8 @@ void statue_rocket_update(struct Moby *moby) {
                 qcopy(&moby->pos, &l14_cuboids[vars->goal_cuboid].pos);
                 qcopy(&step, &moby->rot_row0);
                 step.f[2] = 1.0f;
-                spawn_explosion_i(moby, &step, &moby->pos, 0.0f, 0.0f, 20, 10, 12, 10.0f, 6.0f, 9.0f, 0, 1.0f, 30.0f, 1,
-                                  10, -1, 0);
+                spawn_explosion(moby, &step, &moby->pos, 0.0f, 0.0f, 20, 10, 12, 10.0f, 6.0f, 9.0f, 1.0f, 0, 30.0f, 1,
+                                10, -1, 0);
                 DeleteMoby(moby);
                 return;
             }
@@ -3287,7 +3287,7 @@ void statue_rocket_update(struct Moby *moby) {
             FastVecAdd((u8 *)&moby->pos, (u8 *)&moby->pos, (u8 *)&step);
             spawn_statue_rocket_exhaust(moby);
             if (voice_is_playing(moby, vars->voice) == 0) {
-                vars->voice = Moby_PlaySound(1, 4, (int)moby);
+                vars->voice = Moby_PlaySound(1, 4, moby);
             }
             return;
     }

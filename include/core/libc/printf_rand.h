@@ -7,7 +7,7 @@
 
 extern void *_sbrk_r(void *, int);
 extern int libc_isinf(double);
-extern int libc_printf(void *);
+extern int libc_printf(void *, ...);
 extern int rand(void);
 extern int libc_isnan(double);
 extern long reentrant_read(void *, void *, void *, void *);

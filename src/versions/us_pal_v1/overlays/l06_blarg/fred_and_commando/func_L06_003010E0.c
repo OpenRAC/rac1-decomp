@@ -83,10 +83,10 @@ void containment_tube_update(Moby *moby) {
                  * BUG: an empty tube gets here too when the hero is near, and then reads the moby before the first one.
                  */
                 if (vars->is_whole == 1 && vec_distance_xy(&moby->pos, &blarg_mobys[vars->contents].pos) > 0.1f) {
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                     containment_tube_break_v1(moby);
                 }
-                ApproachWithVelocity(&vars->camera_blend, &vars->camera_blend_velocity, 1.0f, g_frame_time_sq,
+                ApproachWithVelocity(&vars->camera_blend, 1.0f, &vars->camera_blend_velocity, g_frame_time_sq,
                                      g_frame_time_sq, g_frame_time * 1.5f);
                 /* The camera goes from the tube to 2 units behind the hero. rot is that place, hero_rot its angles. */
                 {

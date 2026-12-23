@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern int Moby_PlaySound(int, int, int);
+extern int Moby_PlaySound(int, int, void *);
 extern int Moby_PlayCommonSound(int, int, int);
 extern int Moby_PlayLevelSound(int, int, void *);
 extern int calculate_voice_distance_volume(void *, float, float, float);

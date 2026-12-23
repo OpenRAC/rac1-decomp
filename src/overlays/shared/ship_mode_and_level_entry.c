@@ -36,11 +36,9 @@
 #include "asm_functions/shared_levels.h"
 #include "enums/hero_state.h"
 
-/* KEPT: names of their own for the same things, here and further down: how they are declared decides how the
-   program makes their addresses. */
-extern SpaceFlight level_render_state_a __asm__("D_0013E130") NOT_SDA;
+extern SpaceFlight level_render_state NOT_SDA;
 extern int ship_level_entry_active SDATA(ship_level_entry_active);
-extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
+extern int g_current_level_index MACRO_ADDR;
 
 /* The models of the ship are three classes in a row, from this one on. */
 #define SHIP_CLASS(model) (MOBY_CLASS_HERO_SHIP_GREEN + (model))
@@ -58,15 +56,15 @@ void set_hero_ship(Moby *ship) {
     ShipPath *vars;
     ship_level_entry_active = 1;
     hide_hero_ship();
-    if (g_current_level_index_m == LEVEL_GEMLIK) {
+    if (g_current_level_index == LEVEL_GEMLIK) {
         /* Where the hero stands after a landing at the end of Gemlik; only with keeps_hero_place 0. */
-        SpaceFlight *gemlik = &level_render_state_a;
+        SpaceFlight *gemlik = &level_render_state;
         gemlik->hero_pos.f[0] = 464.66f;
         gemlik->hero_pos.f[1] = 580.68f;
         gemlik->hero_pos.f[2] = 316.72f;
         gemlik->hero_rot.f[2] = 2.77f;
     }
-    flight = &level_render_state_a;
+    flight = &level_render_state;
     flight->ship_model = *(unsigned short *)&ship->oclass - SHIP_CLASS(0);
     flight->ship = ship;
     ship->update = (void *)update_hero_ship;
@@ -79,8 +77,6 @@ void set_hero_ship(Moby *ship) {
     flight->camera_to = vars->camera_to;
 }
 
-extern SpaceFlight level_render_state;
-
 /* Takes the ship away: it is hidden, stands still and is not solid. show_hero_ship gives it back. */
 void hide_hero_ship(void) {
     Moby *ship = level_render_state.ship;
@@ -90,9 +86,10 @@ void hide_hero_ship(void) {
     }
 }
 
-extern CutsceneState cutscene_state_s __asm__("D_L00_0016C960");
+extern CutsceneState cutscene_state;
+/* KEPT: its address is made in another way here. */
 extern int skip_frame_m __asm__("D_L00_0015F6BC") MACRO_ADDR;
-extern LevelMemory lvl_resource_buffers_s __asm__("D_L00_00173F00");
+extern LevelMemory lvl_resource_buffers;
 extern int lvl_vu_chain_buffer_size MACRO_ADDR;
 extern int level_game_mode MACRO_ADDR;
 extern float gFadeLvl MACRO_ADDR;
@@ -137,17 +134,17 @@ void start_ship_scene(int stage) {
     Moby *moby;
     struct MusicStreamState *music;
     int sound, model, scene, landing_scene, chain_size;
-    level_render_state_a.timer = -1;
+    level_render_state.timer = -1;
     skip_frame_m = 1;
-    level_render_state_a.stage = stage;
-    level_render_state_a.mask = 0;
-    FastMemSet(&cutscene_state_s, 0, 448);
+    level_render_state.stage = stage;
+    level_render_state.mask = 0;
+    FastMemSet(&cutscene_state, 0, 448);
     FastMemSet(hero_scale_manipulator, 0, 64);
     FastMemSet(cheat_scale_manipulator, 0, 64);
     select_level_vu_chain();
     chain_size = lvl_vu_chain_buffer_size - SCENE_MEMORY;
-    cutscene_state_s.memory = lvl_resource_buffers_s.draw_lists[0] + chain_size;
-    cutscene_state_s.memory2 = lvl_resource_buffers_s.draw_lists[1] + chain_size;
+    cutscene_state.memory = lvl_resource_buffers.draw_lists[0] + chain_size;
+    cutscene_state.memory2 = lvl_resource_buffers.draw_lists[1] + chain_size;
     gFadeLvl = 1.0f;
     level_game_mode = GAME_MODE_SPACE;
     lvl_vu_chain_buffer_size = chain_size;
@@ -155,44 +152,44 @@ void start_ship_scene(int stage) {
     HeroEnterMoveState(HERO_STATE_CUTSCENE, 2);
     hero_hidden[0] = 1;
     hide_hero_and_items();
-    level_render_state_a.ship->flags |= MOBY_HIDDEN;
+    level_render_state.ship->flags |= MOBY_HIDDEN;
     for (moby = level_mobys_end; moby->state != MOBY_LIST_END; moby++) {
         if (!(moby->state & MOBY_GONE) && (moby->oclass == MOBY_CLASS_MINE_74 || moby->oclass == MOBY_CLASS_DECOY))
             moby->flags |= MOBY_HIDDEN_BY_SCENE;
     }
     if (stage == SPACE_FLIGHT_BOARDS) {
-        model = level_render_state_a.ship_model;
+        model = level_render_state.ship_model;
         scene = model + SCENE_BOARDS;
         sound = model + SOUND_BOARDS;
-        if (g_current_level_index_m == LEVEL_ORXON && model == SHIP_MODEL_RED && HAS_O2_MASK == 0) {
+        if (g_current_level_index == LEVEL_ORXON && model == SHIP_MODEL_RED && HAS_O2_MASK == 0) {
             scene = SCENE_BOARDS_ORXON;
             sound = SOUND_BOARDS_ORXON;
-        } else if (g_current_level_index_m == LEVEL_OLTANIS && level_render_state_a.ship_model == SHIP_MODEL_PURPLE) {
+        } else if (g_current_level_index == LEVEL_OLTANIS && level_render_state.ship_model == SHIP_MODEL_PURPLE) {
             scene = SCENE_BOARDS_OLTANIS;
             sound = SOUND_BOARDS_OLTANIS;
         }
         load_ship_scene(scene, scale_ticks(6));
     } else {
         int keeps_place, fade;
-        model = level_render_state_a.ship_model;
-        keeps_place = level_render_state_a.keeps_hero_place;
+        model = level_render_state.ship_model;
+        keeps_place = level_render_state.keeps_hero_place;
         sound = model + SOUND_LANDS_AGAIN;
         if (keeps_place)
             sound = model + SOUND_LANDS;
         landing_scene = model + SCENE_LANDS;
-        if (g_current_level_index_m == LEVEL_ORXON && model == SHIP_MODEL_RED && HAS_O2_MASK == 0) {
+        if (g_current_level_index == LEVEL_ORXON && model == SHIP_MODEL_RED && HAS_O2_MASK == 0) {
             sound = SOUND_LANDS_AGAIN_ORXON;
             if (keeps_place)
                 sound = SOUND_LANDS_ORXON;
             landing_scene = SCENE_LANDS_ORXON;
-        } else if (g_current_level_index_m == LEVEL_OLTANIS && level_render_state_a.ship_model == SHIP_MODEL_PURPLE) {
+        } else if (g_current_level_index == LEVEL_OLTANIS && level_render_state.ship_model == SHIP_MODEL_PURPLE) {
             sound = SOUND_LANDS_AGAIN_OLTANIS;
-            if (level_render_state_a.keeps_hero_place)
+            if (level_render_state.keeps_hero_place)
                 sound = SOUND_LANDS_OLTANIS;
             landing_scene = SCENE_LANDS_OLTANIS;
         }
         fade = 0;
-        if (!level_render_state_a.keeps_hero_place)
+        if (!level_render_state.keeps_hero_place)
             fade = scale_ticks(6);
         load_ship_scene(landing_scene, fade);
     }
@@ -235,8 +232,6 @@ void prepare_level_transition_with_help_cleanup(void) {
 
 extern int level_draw_frame_load[] MACRO_ADDR; /* [1] is skip_frame */
 extern int lvl_vu_chain_buffer_size_base[] MACRO_ADDR; /* [1] is lvl_vu_chain_buffer_size */
-extern char lvl_resource_buffers[];
-extern char cutscene_state[];
 extern int pal_mode MACRO_ADDR;
 extern int memcard_last_save_level MACRO_ADDR;
 /* For each ship: the frame of the scene where the way back starts, at 60 Hz. scale_ticks makes that the frame at 50 Hz,
@@ -259,12 +254,12 @@ void prepare_target_level_transition(int level) {
     flight->timer = -1;
     select_level_vu_chain();
     chain_size = lvl_vu_chain_buffer_size_base[1] - SCENE_MEMORY;
-    memory = (LevelMemory *)lvl_resource_buffers;
-    scene = (CutsceneState *)cutscene_state;
+    memory = &lvl_resource_buffers;
+    scene = &cutscene_state;
     scene->memory = memory->draw_lists[0] + chain_size;
     scene->memory2 = memory->draw_lists[1] + chain_size;
     *(int *)&lvl_vu_chain_buffer_size = chain_size;
-    if (g_current_level_index_m == level) {
+    if (g_current_level_index == level) {
         int chunk_frames = SCENE_CHUNK_FRAMES;
         int frame;
         int chunk;
@@ -285,8 +280,6 @@ void prepare_target_level_transition(int level) {
     }
 }
 
-extern SpaceFlight level_render_state_r __asm__("D_0013E130");
-extern int g_current_level_index MACRO_ADDR;
 extern u8 level_available_base NOT_SDA; /* level_available[LEVEL_KERWAN] */
 extern u8 special_item_oltanis_saw_arrival[]; /* gSpecialItems[SPECIAL_ITEM_OLTANIS_SAW_ARRIVAL] */
 
@@ -299,9 +292,9 @@ void start_ship_scene(s32);
    src/overlays/shared/gameplay_space_0028e8a0.c, FUN_L00_0028eed0. */
 void prepare_level_entry_transition(void) {
     int level, chain_size;
-    level_render_state_r.keeps_hero_place = 1;
-    if (level_render_state_r.from_title != 0)
-        level_render_state_r.from_title = 0;
+    level_render_state.keeps_hero_place = 1;
+    if (level_render_state.from_title != 0)
+        level_render_state.from_title = 0;
     level = g_current_level_index;
     if (level == LEVEL_NOVALIS && level_available_base == 0) {
         level_game_mode = GAME_MODE_PLAY;
@@ -319,14 +312,14 @@ no_landing:
     level_game_mode = GAME_MODE_PLAY;
     return;
 landing:
-    level_render_state_r.timer = -1;
+    level_render_state.timer = -1;
     level_game_mode = GAME_MODE_SPACE;
     gFadeLvl = 1.0f;
-    level_render_state_r.stage = SPACE_FLIGHT_BOARDS;
+    level_render_state.stage = SPACE_FLIGHT_BOARDS;
     select_level_vu_chain();
     chain_size = lvl_vu_chain_buffer_size - SCENE_MEMORY;
-    cutscene_state_s.memory = lvl_resource_buffers_s.draw_lists[0] + chain_size;
-    cutscene_state_s.memory2 = lvl_resource_buffers_s.draw_lists[1] + chain_size;
+    cutscene_state.memory = lvl_resource_buffers.draw_lists[0] + chain_size;
+    cutscene_state.memory2 = lvl_resource_buffers.draw_lists[1] + chain_size;
     lvl_vu_chain_buffer_size = chain_size;
     start_ship_scene(SPACE_FLIGHT_LANDS);
 }
@@ -337,7 +330,6 @@ extern QuadCorner ship_flame_offsets_2[];
 extern float ship_flame_uvs[];
 extern QuadCorner ship_flame_corners[];
 extern int ship_flame_counts SDATA(ship_flame_counts); /* how many flames each ship has */
-void FastVecScale_v(float, void *, void *) __asm__("func_001F9C30");
 
 #define TEXTURE_FLAME 5 /* GetEffectTex */
 #define FLAME_COLOR 0x2058B0 /* blue, green, red */
@@ -355,9 +347,9 @@ void draw_ship_flames(Moby *moby) {
     QuadCorner *flames;
     int flame, point, corner;
     flames = ship_flame_offsets;
-    if (level_render_state_r.ship_model == SHIP_MODEL_RED)
+    if (level_render_state.ship_model == SHIP_MODEL_RED)
         flames = ship_flame_offsets_1;
-    else if (level_render_state_r.ship_model == SHIP_MODEL_PURPLE)
+    else if (level_render_state.ship_model == SHIP_MODEL_PURPLE)
         flames = ship_flame_offsets_2;
     quad.tex0 = GetEffectTex(TEXTURE_FLAME);
     quad.tex1 = GS_TEX1_SMOOTH;
@@ -367,8 +359,8 @@ void draw_ship_flames(Moby *moby) {
         quad.uv[point][0] = ((float (*)[2])ship_flame_uvs)[point][0];
         quad.uv[point][1] = ((float (*)[2])ship_flame_uvs)[point][1];
     }
-    FastVecScale_v(1.0f / 1024.0f, &pos, moby);
-    for (flame = 0; flame < ((&ship_flame_counts))[level_render_state_r.ship_model]; flame++) {
+    FastVecScale(&pos, moby, 1.0f / 1024.0f);
+    for (flame = 0; flame < ((&ship_flame_counts))[level_render_state.ship_model]; flame++) {
         int brightness = moby->command;
         u32 color;
         float size;
@@ -380,9 +372,9 @@ void draw_ship_flames(Moby *moby) {
             color = (brightness << 24) | FLAME_COLOR_PURPLE;
         for (corner = 0; corner < 4; corner++) {
             quad.color[corner] = color;
-            FastVecScale_v(size, &quad.corner[corner], &ship_flame_corners[corner]);
+            FastVecScale(&quad.corner[corner], &ship_flame_corners[corner], size);
             FastVecAdd(&quad.corner[corner], &quad.corner[corner], &flames[flame]);
-            transform_vector_by_basis(&quad.corner[corner], &quad.corner[corner], &level_render_state_r.ship->rot_row0);
+            transform_vector_by_basis(&quad.corner[corner], &quad.corner[corner], &level_render_state.ship->rot_row0);
             FastVecAdd(&quad.corner[corner], &quad.corner[corner], &pos);
         }
         draw_world_quad(&quad, 0, 0);

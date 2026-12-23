@@ -245,6 +245,7 @@ void draw_freeze_message_box(void) {
     }
     SetupGifPaging(0);
     switch (mode_freeze_info.reason) {
+        /* Two parts of one text, with the turning icon between them. */
         case FREEZE_SAVE_ICON: {
             f32 alpha;
 
@@ -293,10 +294,11 @@ void draw_freeze_message_box(void) {
                 pos = (f32)(middle << 4);
                 angle = (f32)(game_frame_counter % 55) * -DEG(360) / 55.0f;
                 draw_rotated_sprite(4096.0f, pos, pivot, pivot, angle, 64, 64,
-                                    GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)));
+                                    (long)GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)));
             }
             break;
         }
+        /* Only the second part of its text: what is after the bytes 1. */
         case FREEZE_CARD_REMOVED: {
             char *text;
             u8 *p;
@@ -332,6 +334,7 @@ void draw_freeze_message_box(void) {
                                           FONT_WINDOW_CENTER_X | FONT_WINDOW_MEASURE});
             break;
         }
+        /* Which text and which answers go with the question. Nothing is drawn while the card is being read. */
         case FREEZE_CARD: {
             char *text;
             s32 left;
@@ -461,6 +464,7 @@ void draw_freeze_message_box(void) {
             }
             break;
         }
+        /* The text and the answers of the step. */
         case FREEZE_VIDEO_MODE: {
             FontWindow box;
             s32 text_colour;
@@ -499,6 +503,8 @@ void draw_freeze_message_box(void) {
             }
             break;
         }
+        /* The box grows, then its text gets its colour. A small box asks whether to quit; the large one after the
+           last lap tells the place, the time and the score. */
         case FREEZE_RACE: {
             char line[64];
             s32 pulse;
@@ -594,10 +600,12 @@ void draw_freeze_message_box(void) {
             }
             break;
         }
+        /* Only the title. */
         case FREEZE_TITLE_ONLY:
             draw_outlined_rect(100, 160, 176, 336, box_pulse_colour());
             FontPrintCenter(256, 122, MESSAGE_TITLE_COLOUR, mode_freeze_info.title, -1);
             break;
+        /* The title and two lines. */
         default: {
             s32 pulse;
 
@@ -632,8 +640,6 @@ extern unsigned char requested_video_mode[4] MACRO_ADDR;
 extern MemoryCardState memory_card_state;
 extern PadState g_controller_state;
 extern u8 race_quit_noop_vectors[];
-
-extern void Profile_Mark_v(void) __asm__("func_001E9768");
 
 /* The player neither saves nor loads any more. */
 static __inline__ void forget_card_request(void) {
@@ -688,6 +694,7 @@ void update_mode_freeze(void) {
         screen->card_timer--;
     }
     switch (mode_freeze_info.reason) {
+        /* Cross goes on after 120 frames; the text for that shows up from 90 on. On Novalis the game saves then. */
         case FREEZE_SAVE_ICON:
             mode_freeze_info.frames++;
             frames = scale_game_frame_count(90);
@@ -703,6 +710,7 @@ void update_mode_freeze(void) {
                 }
             }
             break;
+        /* Cross goes on to challenge mode without a save. */
         case FREEZE_SAVE_FAILED:
             mode_freeze_info.frames++;
             frames = scale_game_frame_count(OPEN_FRAMES);
@@ -717,6 +725,7 @@ void update_mode_freeze(void) {
                 screen_globals_base[0] = 1;
             }
             break;
+        /* The same when the card is gone. */
         case FREEZE_CARD_REMOVED:
             mode_freeze_info.frames++;
             frames = scale_game_frame_count(OPEN_FRAMES);
@@ -730,6 +739,7 @@ void update_mode_freeze(void) {
                 screen_globals_base[0] = 1;
             }
             break;
+        /* Triangle leaves Giant Clank, Cross goes on. */
         case FREEZE_LEAVE_GIANT_CLANK: {
             int pressed = pad0_pressed;
             if (pressed & PAD_TRIANGLE) {
@@ -738,7 +748,7 @@ void update_mode_freeze(void) {
                 moby->visible = 0;
                 moby->collision = 0;
                 moby->flags |= MOBY_HIDDEN;
-                Profile_Mark_v();
+                Profile_Mark();
                 noop_callback_k(hero->saved_pos_rot, hero->saved_pos_rot + 16, 0, 1);
                 g_game_mode = GAME_MODE_PLAY;
             } else if (pressed & PAD_CROSS) {
@@ -746,6 +756,8 @@ void update_mode_freeze(void) {
             }
             break;
         }
+        /* 60 Hz, or back to 50. The first question may be refused. Without an answer to the second one within 600
+           frames the picture goes back to 50 Hz. */
         case FREEZE_VIDEO_MODE:
             switch (mode_freeze_info.step) {
                 case VIDEO_BOX_OPENS:
@@ -793,6 +805,7 @@ void update_mode_freeze(void) {
                     break;
             }
             break;
+        /* Triangle leaves the flight, Cross goes on. */
         case FREEZE_LEAVE_FLIGHT: {
             int pressed = pad0_pressed;
             occl_fallback_mode = OCCL_FALLBACK_OCTANT;
@@ -812,6 +825,8 @@ void update_mode_freeze(void) {
             }
             break;
         }
+        /* The box opens, waits for an answer and closes: first the text, then the box. Cross quits, Circle goes on;
+           after the last lap that is a new race. */
         case FREEZE_RACE:
             switch (mode_freeze_info.step) {
                 case RACE_BOX_OPENS:
@@ -875,6 +890,8 @@ void update_mode_freeze(void) {
                     break;
             }
             break;
+        /* Not while the game looks at the card. The buttons count when button_timer is over; the no to the first two
+           questions as soon as the box is open. The questions come from memcard_update_state. */
         case FREEZE_CARD:
             if (memory_card_state.card[0].request == CARD_REQUEST_CHECK) {
                 break;
@@ -885,12 +902,14 @@ void update_mode_freeze(void) {
                 mode_freeze_info.button_timer--;
             }
             switch (mode_freeze_state) {
+                /* Cross: read. */
                 case CARD_MENU_REMOVED:
                     if (mode_freeze_info.button_timer == 0 && (pad0_pressed & PAD_CROSS)) {
                         mode_freeze_flags &= ~CARD_FLAG_REMOVED;
                         g_game_mode = mode_freeze_info.mode_before;
                     }
                     break;
+                /* Circle: format it. Triangle: no. */
                 case CARD_MENU_ASK_FORMAT:
                     if (mode_freeze_info.button_timer == 0 && (pad0_pressed & PAD_CIRCLE)) {
                         mode_freeze_flags |= CARD_FLAG_FORMAT;
@@ -903,6 +922,7 @@ void update_mode_freeze(void) {
                         }
                     }
                     break;
+                /* Circle: make a save. Triangle: no. */
                 case CARD_MENU_ASK_CREATE:
                     if (mode_freeze_info.button_timer == 0 && (pad0_pressed & PAD_CIRCLE)) {
                         mode_freeze_flags |= CARD_FLAG_CREATE;
@@ -915,6 +935,7 @@ void update_mode_freeze(void) {
                         }
                     }
                     break;
+                /* Cross: read. In a level the game starts again from the boot level. */
                 case CARD_MENU_LOAD_FAILED:
                     if (mode_freeze_info.button_timer == 0 && (pad0_pressed & PAD_CROSS)) {
                         close_card_message();
@@ -936,6 +957,7 @@ void update_mode_freeze(void) {
                         close_card_message();
                     }
                     break;
+                /* Done: on to the page of the menu that was asked for. */
                 case CARD_MENU_READY:
                 case CARD_MENU_HAS_SAVE:
                     g_game_mode = mode_freeze_info.mode_before;
@@ -950,6 +972,7 @@ void update_mode_freeze(void) {
                         g_game_mode = mode_freeze_info.mode_before;
                     }
                     break;
+                /* At the start of the game Cross plays without a save. Else as below. */
                 case CARD_MENU_FULL: {
                     int pressed;
                     if (boot_level_active != 0 && freeze_prompt_override_flag == 0) {
@@ -972,6 +995,7 @@ void update_mode_freeze(void) {
                     }
                     /* fall through */
                 }
+                /* Triangle goes back. */
                 case CARD_MENU_START:
                 case CARD_MENU_UNFORMATTED:
                     if (mode_freeze_info.button_timer == 0 && (pad0_pressed & PAD_TRIANGLE)) {
@@ -979,6 +1003,7 @@ void update_mode_freeze(void) {
                         g_game_mode = mode_freeze_info.mode_before;
                     }
                     break;
+                /* Cross plays without a save, Triangle goes back. */
                 case CARD_MENU_BEGIN_UNFORMATTED:
                 case CARD_MENU_BEGIN_NO_SAVE: {
                     int pressed;
@@ -999,6 +1024,8 @@ void update_mode_freeze(void) {
                     }
                     break;
                 }
+                /* No card. At the start of the game Cross plays without a save; before challenge mode Circle starts
+                   it without one. Triangle goes back. */
                 case CARD_MENU_CHECK_CARD:
                     if (boot_level_active != 0) {
                         if (freeze_prompt_override_flag == 0) {
@@ -1049,6 +1076,7 @@ void update_mode_freeze(void) {
                         g_game_mode = mode_freeze_info.mode_before;
                     }
                     break;
+                /* At the start of the game there is nothing more to ask. */
                 case CARD_MENU_FORMATTED:
                     if (boot_level_active == 0 || (mode_freeze_flags & (CARD_FLAG_SAVE | CARD_FLAG_LOAD)) != 0) {
                         break;
@@ -1058,6 +1086,7 @@ void update_mode_freeze(void) {
             }
             break;
     }
+    /* The menu is over: the sounds and the music go on. */
     if ((unsigned int)(g_game_mode - GAME_MODE_MENU) >= 2) {
         snd_ContinueAllSoundsInGroup(29);
         music_Unpause();

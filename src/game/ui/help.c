@@ -57,6 +57,7 @@ typedef struct {
     s32 label_text;
     s32 pad4[2];
 } LevelMapMarkerText;
+/* KEPT: level_select_texts from its second number on: the address in the code is that of the field. */
 extern LevelMapMarkerText level_map_label_texts[19] __asm__("D_001DE0C4");
 extern LevelMapMarker level_map_markers[MAP_LEVELS];
 extern MapState level_map_selection;
@@ -499,8 +500,6 @@ void Help_Update(void) {
     }
 }
 
-extern long GetEffectTex_v(int) __asm__("func_001F4868");
-
 /* Draws the small window with the Triangle button in it. */
 void Help_DrawPrompt(void) {
     int alpha;
@@ -517,7 +516,7 @@ void Help_DrawPrompt(void) {
         alpha = 128;
     }
     DrawTexturedQuad(HS.x - 32, HS.y - 32, 64, 64, 0, 0, 64, 64, (alpha << 24) | 0x808080,
-                     GetEffectTex_v(EFFECT_TEXTURE_TRIANGLE_BUTTON));
+                     GetEffectTex64(EFFECT_TEXTURE_TRIANGLE_BUTTON));
 }
 
 __asm__(".section .text\n\tnop\n");
@@ -562,7 +561,7 @@ void draw_help(void) {
                     alpha = 0;
                 }
                 DrawTexturedQuad(HS.x - 32, HS.y - 32, 64, 64, 0, 0, 64, 64, (alpha << 24) | 0x808080,
-                                 GetEffectTex_v(EFFECT_TEXTURE_TRIANGLE_BUTTON));
+                                 GetEffectTex64(EFFECT_TEXTURE_TRIANGLE_BUTTON));
             }
             break;
         case HELP_FADE_IN:

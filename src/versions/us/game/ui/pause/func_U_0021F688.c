@@ -1,9 +1,10 @@
+#include "versions/us.h"
 /* The US version of MissionMenu_DrawObjectives. It draws the texts with its own function, which gives the height of
    the text back, so there is a box only for the last line.
    Adapted from Lombyte's project (GPL-3.0): src/ui/menus/missions/draw_missions_menu2.c, draw_missions_menu2. */
-extern int func_U_001F6FD0(int, int, int, int, int, int, int);
+extern int font_print_wrapped_small(int, int, int, int, int, int, int);
 
-int func_U_0021F688(MenuScreen *screen) {
+int MissionMenu_DrawObjectives_us(MenuScreen *screen) {
     FontWindow window;
     FontWindow first;
     int done;
@@ -35,7 +36,7 @@ int func_U_0021F688(MenuScreen *screen) {
             if (chosen) {
                 disable_font_color_codes();
             }
-            height = func_U_001F6FD0(16, y, screen->width - 17, 1000, colour, msg_string(*missions), -1);
+            height = font_print_wrapped_small(16, y, screen->width - 17, 1000, colour, msg_string(*missions), -1);
             if (chosen) {
                 enable_font_color_codes();
             }

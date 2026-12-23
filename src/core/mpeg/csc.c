@@ -19,7 +19,7 @@
 
 extern void _Error(void *, void *);
 
-extern void dispatch_mpeg_callback();
+extern void *dispatch_mpeg_callback(void *, int *);
 
 /* _doCSC: converts MB_COUNT macroblocks to RGB at ADDRESS in one go; at most 1023 fit in the command. Runs the
    MPEG_CB_BACKGROUND callback while the IPU works, then waits for the end. */
@@ -48,7 +48,6 @@ void do_csc(void *decoder_arg, unsigned int address, int mb_count) {
 
 ASM_FUNC("asm/handwritten/core_text", func_0012A418);
 
-extern int add_dmac_handler2_r(int, void *, int, void *) __asm__("func_00118AC0");
 extern void enable_dmac_atomic(int);
 
 extern char csc_handler_error_msg[];
@@ -79,7 +78,7 @@ void do_csc2(void *decoder_arg, unsigned int address, int mb_count) {
     rp = &rec;
     while (*(volatile int *)IPU_CONTROL < 0) {
     }
-    handler_id = add_dmac_handler2_r(3, (void *)do_csc2_dma_handler, 0, rp);
+    handler_id = (int)add_dmac_handler2(3, (void *)do_csc2_dma_handler, 0, rp);
     HW_REG(DMA_STATUS) = 8;
     enable_dmac_atomic(3);
     interrupts_were_on = disable_interrupts();
@@ -110,8 +109,6 @@ void do_csc2(void *decoder_arg, unsigned int address, int mb_count) {
 
 ASM_FUNC("asm/handwritten/core_text", func_0012A718);
 
-extern void *dispatch_mpeg_callback_result(void *, int *) __asm__("func_0012BC78");
-
 extern void enable_dmac_atomic(int);
 extern void do_csc2(void *, unsigned int, int);
 extern void csc_store_ref_image_dma_handler();
@@ -128,7 +125,7 @@ void _csc_storeRefImage(void *decoder_arg, int *image) {
 
     event[0] = MPEG_CB_STOP_DMA;
     mb_count = image[3] * image[4];
-    dispatch_mpeg_callback_result(decoder->mpeg, event);
+    dispatch_mpeg_callback(decoder->mpeg, event);
     if ((HW_REG(IPU_CONTROL) & 0x4000) != 0) {
         HW_REG(IPU_CONTROL) = 0x40000000;
     }
@@ -178,7 +175,7 @@ void _csc_storeRefImage(void *decoder_arg, int *image) {
         }
     }
     event[0] = MPEG_CB_RESTART_DMA;
-    dispatch_mpeg_callback_result(decoder->mpeg, event);
+    dispatch_mpeg_callback(decoder->mpeg, event);
 }
 
 extern long sysbit_flush(void *, int);

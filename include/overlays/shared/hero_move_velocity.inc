@@ -135,7 +135,7 @@
         if (g_hero.jump_from_ice && g_hero.on_ice_ground) {
             accel = g_frame_time_sq * 0.17f;
             if (g_hero.state.current == HERO_STATE_HELI_JUMP) {
-                stick_target_v(0, g_frame_time * 2.5f);
+                stick_target(g_frame_time * 2.5f, 0);
                 accel = g_frame_time_sq * 3.0f;
             }
             if (DEG(15) < g_hero.ground_slope.f) {

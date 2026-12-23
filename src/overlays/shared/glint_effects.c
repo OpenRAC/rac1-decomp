@@ -4,6 +4,7 @@
 #include "common.h"
 #include "include_asm.h"
 #include "asm_functions/executable.h"
+#include "game/moby/mobyutil.h"
 
 /* draw_world_quad(quad, matrix, mode): draws a WorldQuad (structs/world_quad.h), cut at the edges of the picture. Its
    corners are places in the level, or, with a matrix, places in that. The third argument is never read: 0 and 1 do the
@@ -38,9 +39,7 @@ typedef struct Glint {
 } Glint;
 
 typedef unsigned int u128_pt __attribute__((mode(TI)));
-/* KEPT: a second name, or update_glints reads the table in another way. */
-extern char glints_r[] __asm__("D_L00_0016EB40");
-float random_angle_radians_r() __asm__("func_00214158");
+extern Glint glints[GLINTS];
 
 /* Starts a glint at a place, for the moby with a number. Returns its slot, or -1 when all are used.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_001fd108.c, FUN_L00_001fe990. */
@@ -50,21 +49,20 @@ int allocate_glint_slot(u128_pt *pos, int moby_index, float size) {
     Glint *glint;
     int i;
     *place_ptr = *pos;
-    glint = (Glint *)glints_r;
+    glint = glints;
     for (i = 0; i < GLINTS; i++, glint++) {
         if (glint->life <= 0) {
             qcopy(glint, place_ptr);
             glint->size = size;
             glint->life = GLINT_FRAMES;
             glint->moby_index = moby_index;
-            glint->spin = random_angle_radians_r();
+            glint->spin = random_angle_radians();
             return i;
         }
     }
     return -1;
 }
 
-extern Glint glints[GLINTS];
 extern float g_frame_time MACRO_ADDR;
 
 /* One frame of the glints: they turn by 300 degrees in a second. */

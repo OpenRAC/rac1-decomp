@@ -251,6 +251,7 @@ void set_moby_map_point_state(int moby, int state) {
 }
 
 extern DialogStep *l00_moby_dialogue_entry_lists[];
+/* KEPT: called with one argument here. */
 extern s32 get_moby_map_point_r(void *) __asm__("func_L00_00267618");
 
 /* Sets up the talk with a moby: at its first step, or behind it when the hero has been there already. Returns its place

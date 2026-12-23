@@ -73,8 +73,6 @@ extern ItemDef rilgar_item_defs[];
 extern HeroAttack rilgar_attack_records[];
 extern HeroSpeedStep rilgar_hero_speed_steps[];
 
-extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
-
 extern int truncate_float_to_s32(float);
 
 /* Looks whether the state the hero is in ends, and which one comes next. */

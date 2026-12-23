@@ -436,9 +436,9 @@ void rocket_1034_update(Moby *m) {
         qcopy(&vars->target_pos, &vars->target->pos);
     } else {
         /* This steers to the way that it has already, and yaw_velocity is always 0, so it changes nothing. */
-        SteerAngleWithVelocity(&m->rot.z, &vars->yaw_velocity, m->rot.z, g_frame_time_sq * DEG(14400),
+        SteerAngleWithVelocity(&m->rot.z, m->rot.z, &vars->yaw_velocity, g_frame_time_sq * DEG(14400),
                                g_frame_time_sq * DEG(14400), g_frame_time * 2513.2742f);
-        SteerAngleWithVelocity(&m->rot.y, &vars->yaw_velocity, m->rot.y, g_frame_time_sq * DEG(14400),
+        SteerAngleWithVelocity(&m->rot.y, m->rot.y, &vars->yaw_velocity, g_frame_time_sq * DEG(14400),
                                g_frame_time_sq * DEG(14400), g_frame_time * 2513.2742f);
         vars->target = 0;
     }
@@ -831,7 +831,6 @@ void Group_CopyZToTableSlots(Moby *m) {
 }
 
 /* ---- The switch for the power slam ---- */
-
 
 extern u8 gHaveHeliPack[]; /* [1]: the Thruster-Pack */
 extern CheckpointState pokitaru_checkpoint_level_state; /* checkpoint_level_state */
@@ -1395,7 +1394,7 @@ void update_moby_hit_stats_and_state(Moby *m) {
             m->collision = 0;
             m->flags |= MOBY_HIDDEN;
         }
-        if (coll_sphere(1.0f, &m->pos, 0, m)) {
+        if (coll_sphere(&m->pos, 1.0f, 0, m)) {
             m->state = BLARG_SHIP_HUNTER_HIT;
             BLEND_TO(m, 1, 10)
         }
@@ -1449,7 +1448,7 @@ void update_moby_path_transform(Moby *m) {
     /* Go there, faster and faster, at most 20 metres a second. */
     unused_speed = 0.0f;
     distance = fast_vec_dist(&m->pos, goal);
-    ApproachWithVelocity(&unused_speed, &vars->move_speed, distance, g_frame_time_sq * 10.0f, g_frame_time_sq * 10.0f,
+    ApproachWithVelocity(&unused_speed, distance, &vars->move_speed, g_frame_time_sq * 10.0f, g_frame_time_sq * 10.0f,
                          g_frame_time * 20.0f);
     FastVecSub(step, goal, &m->pos);
     vec_scale_to_length(step, step, vars->move_speed);

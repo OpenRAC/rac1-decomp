@@ -91,9 +91,6 @@ s32 l02_hero_check_damage(s32 arg) {
 extern f32 frame_scale MACRO_ADDR;
 extern f32 g_frame_scale_sq MACRO_ADDR;
 
-f32 func_00214D28_20A28(f32, f32, f32 *) __asm__("func_00214D28");
-void func_L00_0025C918_20A28(f32 *, f32 *, f32, f32, f32, f32) __asm__("func_L00_0025C918");
-
 /* Sets how large the hero's collision capsule should be, by body and by what they do, and eases to it: 0.2 lower at
    the bottom while falling, cut off at the top while crouching, without height while swimming.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -120,7 +117,6 @@ void l02_update_hero_ground_contact_and_surface_slopes(void) {
 }
 
 extern float frame_scale MACRO_ADDR;
-
 
 /* Pushes the hero out of what they are in, 8 times at most. Returns 1, or -1 when it moved them more than 1.5 radii of
    the capsule; with tries 15, the last call, it then moves them by one radius that way. */

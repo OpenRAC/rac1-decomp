@@ -12,6 +12,6 @@ extern void copy_level_object_positions(void);
 extern void draw_map_markers(int, int, int, int);
 extern void load_map_chunk(void *, void *, int);
 extern void save_map_coverage(void *);
-extern void world_to_map_coords(void *, void *, int, float, float);
+extern void world_to_map_coords(float, float, void *, void *, int);
 
 #endif /* GAME_UI_MENU_H */

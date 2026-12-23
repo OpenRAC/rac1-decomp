@@ -15,6 +15,25 @@
  *
  * The game calls each *_update function once per frame for each moby of its class. The scientist and the help messages
  * are in scientist_and_hint_triggers.c. docs/game/quartu.md tells how it all fits together.
+ *
+ * In this file, in order:
+ *   Gate that slides (67): sliding_gate_update_l15
+ *   Gate that goes up or down (92): vertical_gate_update
+ *   Door that swings (93): swinging_door_update
+ *   Things that only Giant Clank can break (148 and 255, 154): radial_exploding_prop_update
+ *   Construction arm (221): construction_arm_update
+ *   Helicopter (233): steer_helicopter
+ *   Ultra-Mech (491): compute_ultramech_flocking_steering_point
+ *   Parts of the doors that turn (937): door_part_update
+ *   Conveyor belt (1250): conveyor_belt_update
+ *   Poison vessel (1257): spawn_poison_vessel
+ *   Bolt Grabber (1388): bolt_grabber_update
+ *   What makes the poison vessels (1394): poison_vessel_spawner_update
+ *   Water with ripples: drawing: draw_moby_radial_ripple_mesh_buffers
+ *   The scenes at the end of the secure area (1419): secure_area_end_update
+ *   Big words on the screen in the scenes: draw_quartu_cutscene_messages
+ *   Bubbles (1425): bubble_emitter_update
+ *   The slot for the Codebot (1430): spawn_codebot
  */
 #include "common.h"
 #include "enums/item_id.h"
@@ -187,7 +206,7 @@ void sliding_gate_update_l15(struct Moby *moby) {
             return;
         case GATE_OPENS:
             if (VOICE_ROW(vars->voice)->owner != moby || VOICE_ROW(vars->voice)->state == VOICE_FREE) {
-                vars->voice = Moby_PlaySound(0, 4, (int)moby);
+                vars->voice = Moby_PlaySound(0, 4, moby);
             }
             if (vars->width < (vars->travel = vars->travel + (vars->width / GATE_SECONDS) * g_frame_time)) {
                 voice = vars->voice;
@@ -223,7 +242,7 @@ void sliding_gate_update_l15(struct Moby *moby) {
             return;
         case GATE_CLOSES:
             if (VOICE_ROW(vars->voice)->owner != moby || VOICE_ROW(vars->voice)->state == VOICE_FREE) {
-                vars->voice = Moby_PlaySound(0, 4, (int)moby);
+                vars->voice = Moby_PlaySound(0, 4, moby);
             }
             if ((vars->travel = vars->travel - (vars->width / GATE_SECONDS) * g_frame_time) < 0.0f) {
                 voice = vars->voice;
@@ -436,7 +455,6 @@ typedef struct DoorVars {
 } DoorVars;
 
 extern char *quartu_updated_mobys MACRO_ADDR;
-extern struct Moby *quartu_mobys_r __asm__("D_L15_00160058") MACRO_ADDR;
 extern f32 swinging_door_open_angle SDATA(swinging_door_open_angle); /* -35 degrees */
 extern f32 swinging_door_open_time SDATA(swinging_door_open_time); /* 0.2 seconds */
 
@@ -477,8 +495,8 @@ void swinging_door_update(struct Moby *moby) {
             }
         }
     } else {
-        if (quartu_mobys_r[vars->opener].oclass == MOBY_CLASS_THRUSTER_PACK_LOCK) {
-            opens = quartu_mobys_r[vars->opener].state == LOCK_IS_OPEN;
+        if (((struct Moby *)quartu_mobys)[vars->opener].oclass == MOBY_CLASS_THRUSTER_PACK_LOCK) {
+            opens = ((struct Moby *)quartu_mobys)[vars->opener].state == LOCK_IS_OPEN;
         }
     }
     if (opens) {
@@ -504,7 +522,7 @@ void swinging_door_update(struct Moby *moby) {
             moby->rot.z = vars->closed_yaw;
             if (opens) {
                 moby->state = DOOR_OPENS;
-                vars->voice = Moby_PlaySound(0, 0, (int)moby);
+                vars->voice = Moby_PlaySound(0, 0, moby);
             }
             break;
         case DOOR_OPENS:
@@ -524,7 +542,7 @@ void swinging_door_update(struct Moby *moby) {
         case DOOR_OPEN:
             if (closes) {
                 moby->state = DOOR_CLOSES;
-                vars->voice = Moby_PlaySound(0, 0, (int)moby);
+                vars->voice = Moby_PlaySound(0, 0, moby);
             }
             break;
         case DOOR_CLOSES:
@@ -573,12 +591,8 @@ extern DebrisKinds quartu_prop_debris_kinds;
 
 /* KEPT: the aliases with _v. The headers have the arguments in another order, and then they are loaded in another
    order too. */
-extern void vec_scale_to_length_v(float, void *, void *) __asm__("func_L00_001FF4B0");
-extern void FastVecScale_v(float, void *, void *) __asm__("func_001F9C30");
 extern void *spawn_debris_moby_v(void *, void *, int, float, int, float, float, float,
                                  int) __asm__("func_L01_002F9908");
-extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
-                              float, int, int, int, int) __asm__("func_L00_0025F4A8");
 
 /* Stands there until Giant Clank hits it; then it bursts into 25 pieces and 20 bits of debris, thrown at the place of
    the hit. The 148 is three times as wide and also leaves one big piece. It does not come back once the player has the
@@ -617,8 +631,8 @@ void radial_exploding_prop_update(struct Moby *moby) {
     }
 
     pieces = quartu_prop_piece_classes;
-    vec_scale_to_length_v(g_frame_time * 10.0f, &push, &hit->push);
-    FastVecScale_v(2.0f, &piece_push, &push);
+    vec_scale_to_length(&push, &hit->push, g_frame_time * 10.0f);
+    FastVecScale(&piece_push, &push, 2.0f);
     if (FastVecLength(&hit->place) != 0.0f) {
         hit_place = hit->place;
     } else {
@@ -644,11 +658,11 @@ void radial_exploding_prop_update(struct Moby *moby) {
             add_vectors(scratch, &offset, &moby->pos);
             FastVecSub(scratch, hit_place_p, &offset);
             velocity.q = *(VecQuad *)scratch;
-            vec_scale_to_length_v(g_frame_time * 5.0f, &velocity, &velocity);
+            vec_scale_to_length(&velocity, &velocity, g_frame_time * 5.0f);
             add_vectors(scratch, &velocity, &piece_push);
             velocity.f[2] += g_frame_time * 3.0f;
             factor = random_float_between(0.75f, 1.25f);
-            FastVecScale_v(factor, &velocity, &velocity);
+            FastVecScale(&velocity, &velocity, factor);
             index = random_integer_below(4);
             piece = &pieces.oclass[index];
             radius = random_float_between(0.1f, 0.3f);
@@ -664,20 +678,20 @@ void radial_exploding_prop_update(struct Moby *moby) {
         radius = 1.0f;
         FastVecSub(scratch, hit_place_p, &offset);
         velocity.q = *(VecQuad *)scratch;
-        vec_scale_to_length_v(g_frame_time * 5.0f, &velocity, &velocity);
+        vec_scale_to_length(&velocity, &velocity, g_frame_time * 5.0f);
         add_vectors(scratch, &velocity, &piece_push);
         velocity.f[2] += g_frame_time * 3.0f;
         factor = random_float_between(0.75f, 1.25f);
-        FastVecScale_v(factor, &velocity, &velocity);
+        FastVecScale(&velocity, &velocity, factor);
         duration = random_int_between(60, 100);
         effect = spawn_debris_moby_v(&offset, &velocity, 201, radius, duration, 5.0f, radius, 2.0f, 1);
         if (effect != 0) {
-            FastVecScale_v(0.35f, &((Moby *)effect)->rot, &((Moby *)effect)->rot);
+            FastVecScale(&((Moby *)effect)->rot, &((Moby *)effect)->rot, 0.35f);
         }
     }
     clear_vector(&velocity);
-    spawn_explosion_v(moby, &velocity, hit_place_p, 0.0f, 0.0f, 20, 3, 4, 10.0f, 5.0f, 100000.0f, 0, 3.0f, 15.0f, 1, 1,
-                      -1, 0);
+    spawn_explosion(moby, &velocity, hit_place_p, 0.0f, 0.0f, 20, 3, 4, 10.0f, 5.0f, 100000.0f, 3.0f, 0, 15.0f, 1, 1,
+                    -1, 0);
 
     i = 19;
     do {
@@ -696,10 +710,10 @@ void radial_exploding_prop_update(struct Moby *moby) {
         offset.f[2] += random_float_between(1.0f, 5.5f);
         FastVecSub(&position, hit_place_p, &offset);
         velocity.q = position.q;
-        vec_scale_to_length_v(g_frame_time * 5.0f, &velocity, &velocity);
+        vec_scale_to_length(&velocity, &velocity, g_frame_time * 5.0f);
         add_vectors(&position, &velocity, &push);
         factor = random_float_between(0.75f, 1.25f);
-        FastVecScale_v(factor, &velocity, &velocity);
+        FastVecScale(&velocity, &velocity, factor);
         factor = random_float_between(0.25f, 1.0f);
         color = tween_color(factor, 0x7f000000, 0x7f182030);
         factor = random_float_between(0.5f, 1.0f);
@@ -1004,7 +1018,7 @@ void construction_arm_update(char *moby) {
                 MobyBlendAnimation(m, seq, 0, ticks);
                 m->state = ARM_GOES_DOWN;
             }
-            vars->yaw = SpringTurn(&vars->yaw_velocity, vars->yaw, vars->target_yaw, g_frame_time_sq * DEG(90),
+            vars->yaw = SpringTurn(vars->yaw, vars->target_yaw, &vars->yaw_velocity, g_frame_time_sq * DEG(90),
                                    g_frame_time_sq * DEG(45), g_frame_time * DEG(45));
             break;
         }
@@ -1092,7 +1106,7 @@ void construction_arm_update(char *moby) {
             break;
         }
         case ARM_BREAKS:
-            Moby_PlaySound(0, 0, (int)m);
+            Moby_PlaySound(0, 0, m);
             spawn_small_explosion(m, &m->pos, -1, 1.5f, 13.0f);
             spawn_proximity_gated_bolts(m);
             SpawnBreakFragment(m, MOBY_CLASS_CONSTRUCTION_ARM_PIECE_1867, &m->pos, &m->rot, 0, 0, 0.0f, quartu_zero_vec,
@@ -1155,7 +1169,6 @@ typedef struct HelicopterVars {
     s32 wake_cuboid; /* 0x1B0 it comes when the hero is in it, -1 none */
 } HelicopterVars;
 
-
 /* Flies toward `goal`, faster and faster but so that it can stop there, and looks at `look`. Its step is 0.9 of the
    last one and 0.1 of the new one, so it turns slowly. It leans into the way it moves, and stays at its own height. */
 void steer_helicopter(struct Moby *moby, Vec4 goal, Vec4 look) {
@@ -1199,14 +1212,14 @@ void steer_helicopter(struct Moby *moby, Vec4 goal, Vec4 look) {
 
     FastVecSub(&delta, &goal, &moby->pos);
     forward.q = delta.q;
-    vec_scale_to_length_v(vars->speed * 0.1f, &forward, &forward);
-    FastVecScale_v(0.9f, &delta, &vars->step);
+    vec_scale_to_length(&forward, &forward, vars->speed * 0.1f);
+    FastVecScale(&delta, &vars->step, 0.9f);
     vars->step.q = delta.q;
     add_vectors(&delta, &vars->step, &forward);
     move_moby_with_sphere_collision(1.0f, 2.0f, moby, &vars->step, 0);
     moby->pos.z = vars->height;
     facing = fast_atan2(look.f[0] - moby->pos.x, look.f[1] - moby->pos.y);
-    moby->rot.z = SpringTurn(&vars->turn_velocity, moby->rot.z, facing, 0.01f, 0.3f, 0.1f);
+    moby->rot.z = SpringTurn(moby->rot.z, facing, &vars->turn_velocity, 0.01f, 0.3f, 0.1f);
     FastVecSub(&delta, &moby->pos, &origin);
     vars->step.q = delta.q;
     angle = fast_atan2(vars->step.f[0], vars->step.f[1]);
@@ -1215,9 +1228,9 @@ void steer_helicopter(struct Moby *moby, Vec4 goal, Vec4 look) {
     pitch = (vars->speed * DEG(20) * along) / (g_frame_time * 10.0f);
     aside = FastSin(angle);
     roll = (vars->speed * -DEG(20) * aside) / (g_frame_time * 10.0f);
-    moby->rot.y = SpringTurn(&vars->pitch_velocity, moby->rot.y, pitch, g_frame_time_sq * DEG(30),
+    moby->rot.y = SpringTurn(moby->rot.y, pitch, &vars->pitch_velocity, g_frame_time_sq * DEG(30),
                              g_frame_time_sq * DEG(60), g_frame_time * DEG(45));
-    moby->rot.x = SpringTurn(&vars->roll_velocity, moby->rot.x, roll, g_frame_time_sq * DEG(60),
+    moby->rot.x = SpringTurn(moby->rot.x, roll, &vars->roll_velocity, g_frame_time_sq * DEG(60),
                              g_frame_time_sq * DEG(120), g_frame_time * DEG(90));
 }
 
@@ -1339,6 +1352,8 @@ void helicopter_update(Moby *moby) {
         return;
     }
     process_helicopter_hits((char *)moby);
+    /* Its target: the nearest one, inside the path round its area when it has one and is not hidden. One further away
+       than `sight` does not count. */
     lock.result = LOCK_HERO;
     if (moby->state == HELI_HIDDEN) {
         vars->sight = vars->wake_sight;
@@ -1347,7 +1362,7 @@ void helicopter_update(Moby *moby) {
     if (vars->area == -1) {
         vars->sight = vars->fight_sight;
     near:
-        FindNearestTargetMoby(moby, &lock, vars->sight);
+        FindNearestTargetMoby(moby, vars->sight, &lock);
     } else {
         LevelPath *path;
         vars->sight = vars->fight_sight;
@@ -1369,6 +1384,7 @@ void helicopter_update(Moby *moby) {
         return;
     }
     switch (moby->state) {
+        /* Once: its values, and the place at the start of its entry path. */
         case HELI_STARTS:
             moby->pos.z += 7.5f;
             moby->shadow_range = 32;
@@ -1413,6 +1429,8 @@ void helicopter_update(Moby *moby) {
                 vars->pilot->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
             }
             break;
+        /* Comes when the group before it is dead. Without such a group: when it has a target and the hero is in its
+           cuboid, or just when it has a target if there is no cuboid. */
         case HELI_HIDDEN:
             if (vars->only_giant != 0 && HERO->vehicle_mode != HERO_AS_GIANT_CLANK) {
                 moby->collision = 0;
@@ -1496,10 +1514,10 @@ void helicopter_update(Moby *moby) {
             }
             if (piece + 1 < path->count - 8) {
                 yaw = fast_atan2(path->points[piece + 1].x - moby->pos.x, path->points[piece + 1].y - moby->pos.y);
-                moby->rot.z = SpringTurn(&vars->turn_velocity, moby->rot.z, yaw, 0.01f, 0.3f, 0.1f);
+                moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->turn_velocity, 0.01f, 0.3f, 0.1f);
             } else {
                 yaw = fast_atan2(lock.pos.f[0] - moby->pos.x, lock.pos.f[1] - moby->pos.y);
-                moby->rot.z = SpringTurn(&vars->turn_velocity, moby->rot.z, yaw, 0.01f, 0.3f, 0.1f);
+                moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->turn_velocity, 0.01f, 0.3f, 0.1f);
             }
             FastVecSub(&step, &place, &moby->pos);
             length = FastVecLength(&step);
@@ -1515,13 +1533,14 @@ void helicopter_update(Moby *moby) {
                 way = FastSubRots(fast_atan2(step.f[0], step.f[1]), moby->rot.z);
                 pitch = vars->speed * DEG(20) * FastCos(way) / (g_frame_time * 10.0f);
                 roll = vars->speed * -DEG(20) * FastSin(way) / (g_frame_time * 10.0f);
-                moby->rot.y = SpringTurn(&vars->pitch_velocity, moby->rot.y, pitch, g_frame_time_sq * DEG(30),
+                moby->rot.y = SpringTurn(moby->rot.y, pitch, &vars->pitch_velocity, g_frame_time_sq * DEG(30),
                                          g_frame_time_sq * DEG(60), g_frame_time * DEG(45));
-                moby->rot.x = SpringTurn(&vars->roll_velocity, moby->rot.x, roll, g_frame_time_sq * DEG(60),
+                moby->rot.x = SpringTurn(moby->rot.x, roll, &vars->roll_velocity, g_frame_time_sq * DEG(60),
                                          g_frame_time_sq * DEG(120), g_frame_time * DEG(90));
             }
             break;
         }
+        /* Flies to the height of 7.5 above its target. Fights, or waits, from the border of the area on. */
         case HELI_TO_AREA: {
             LevelPath *path;
             int i;
@@ -1554,6 +1573,7 @@ void helicopter_update(Moby *moby) {
             }
             break;
         }
+        /* Stays in place and turns to the hero until it has a target. */
         case HELI_WAITS: {
             LevelPath *path;
             path = quartu_paths[vars->area];
@@ -1571,6 +1591,7 @@ void helicopter_update(Moby *moby) {
             }
             break;
         }
+        /* Flies round its target and fires one spark at a time, at least 60 ticks after the last. */
         case HELI_FIGHTS:
             moby_point_position(moby, 0, &place);
             if (lock.result != LOCK_NONE) {
@@ -1593,6 +1614,7 @@ void helicopter_update(Moby *moby) {
                 moby->state = HELI_WAITS;
             }
             break;
+        /* Pushed back by a hit. Then it goes on with the state in Moby.command. */
         case HELI_RECOILS:
             if (FastDecTimer(&vars->recoil_timer)) {
                 moby->state = moby->command;
@@ -1613,12 +1635,13 @@ void helicopter_update(Moby *moby) {
                 way = FastSubRots(fast_atan2(step.f[0], step.f[1]), moby->rot.z);
                 pitch = vars->speed * DEG(20) * FastCos(way) / (g_frame_time * 10.0f);
                 roll = vars->speed * -DEG(20) * FastSin(way) / (g_frame_time * 10.0f);
-                moby->rot.y = SpringTurn(&vars->pitch_velocity, moby->rot.y, pitch, g_frame_time_sq * DEG(30),
+                moby->rot.y = SpringTurn(moby->rot.y, pitch, &vars->pitch_velocity, g_frame_time_sq * DEG(30),
                                          g_frame_time_sq * DEG(60), g_frame_time * DEG(45));
-                moby->rot.x = SpringTurn(&vars->roll_velocity, moby->rot.x, roll, g_frame_time_sq * DEG(60),
+                moby->rot.x = SpringTurn(moby->rot.x, roll, &vars->roll_velocity, g_frame_time_sq * DEG(60),
                                          g_frame_time_sq * DEG(120), g_frame_time * DEG(90));
             }
             break;
+        /* The pilot falls out, it explodes and gives its bolts. */
         case HELI_BREAKS: {
             int i;
             step.q = 0;
@@ -1645,6 +1668,7 @@ void helicopter_update(Moby *moby) {
             moby->state = HELI_DEAD;
             return;
         }
+        /* It is not saved as dead. When the hero is no longer Giant Clank it starts anew. */
         case HELI_DEAD:
             moby->collision = 0;
             moby->flags = (moby->flags | (MOBY_HIDDEN | MOBY_NO_ANIM)) & ~MOBY_IS_TARGET & 0xFFFF;
@@ -1667,6 +1691,7 @@ void helicopter_update(Moby *moby) {
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, quartu_camera_pos) < 40.0f) {
         set_ground_height_band(moby);
     }
+    /* It cannot go up or down faster than 10 metres a second. */
     if (moby->state != HELI_HIDDEN) {
         float dz = absolute_float(moby->pos.z - old_pos.f[2]);
         float limit = g_frame_time * 10.0f;
@@ -1678,6 +1703,7 @@ void helicopter_update(Moby *moby) {
             }
         }
     }
+    /* Up and down in the air. */
     {
         float z = moby->pos.z - helicopter_bob_amplitude * FastCos(vars->bob);
         float arg = helicopter_bob_period * 60.0f;
@@ -1685,6 +1711,7 @@ void helicopter_update(Moby *moby) {
         vars->bob = FastAddRots(vars->bob, DEG(360) / scale_frames(arg));
     }
     moby->pos.z += helicopter_bob_amplitude * FastCos(vars->bob);
+    /* The pilot sits in it. */
     if (vars->pilot != 0) {
         *(VecQuad *)&vars->pilot->pos = *(VecQuad *)&moby->pos;
         *(VecQuad *)&vars->pilot->rot = *(VecQuad *)&moby->rot;
@@ -1692,6 +1719,7 @@ void helicopter_update(Moby *moby) {
         ((void (*)(void *))moby_build_matrix_v)(vars->pilot);
         vars->pilot->flags |= MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
     }
+    /* The gun points at the target, or at its spark while that flies. */
     if (vars->shot == 0 || vars->shot->oclass != MOBY_CLASS_HELICOPTER_SPARK || vars->shot->state == MOBY_FREE ||
         vars->shot->state == MOBY_DELETED) {
         moby_point_position(moby, 0, &gun);
@@ -1700,10 +1728,10 @@ void helicopter_update(Moby *moby) {
         matrix_from_basis_rows(&step, &moby->rot_row0);
         transform_vector(&to_goal, &to_goal, &step);
         yaw = fast_atan2(to_goal.f[0], to_goal.f[1]);
-        vars->gun_yaw = SpringTurn(&vars->gun_yaw_velocity, vars->gun_yaw, yaw, g_frame_time_sq * DEG(360),
+        vars->gun_yaw = SpringTurn(vars->gun_yaw, yaw, &vars->gun_yaw_velocity, g_frame_time_sq * DEG(360),
                                    g_frame_time_sq * DEG(720), g_frame_time * DEG(360));
         yaw = fast_atan2(vector_length_xy(&to_goal), to_goal.f[2]);
-        vars->gun_pitch = SpringTurn(&vars->gun_pitch_velocity, vars->gun_pitch, -yaw, g_frame_time_sq * DEG(180),
+        vars->gun_pitch = SpringTurn(vars->gun_pitch, -yaw, &vars->gun_pitch_velocity, g_frame_time_sq * DEG(180),
                                      g_frame_time_sq * DEG(360), g_frame_time * DEG(90));
         build_axis_rotation_quaternion(&vars->gun_turn.quat, 2, vars->gun_yaw);
         build_axis_rotation_quaternion(&vars->gun_tilt.quat, 2, vars->gun_pitch);
@@ -1715,10 +1743,10 @@ void helicopter_update(Moby *moby) {
         matrix_from_basis_rows(&step, &moby->rot_row0);
         transform_vector(&to_goal, &to_goal, &step);
         yaw = fast_atan2(to_goal.f[0], to_goal.f[1]);
-        vars->gun_yaw = SpringTurn(&vars->gun_yaw_velocity, vars->gun_yaw, yaw, g_frame_time_sq * DEG(360),
+        vars->gun_yaw = SpringTurn(vars->gun_yaw, yaw, &vars->gun_yaw_velocity, g_frame_time_sq * DEG(360),
                                    g_frame_time_sq * DEG(720), g_frame_time * DEG(360));
         yaw = fast_atan2(vector_length_xy(&to_goal), to_goal.f[2]);
-        vars->gun_pitch = SpringTurn(&vars->gun_pitch_velocity, vars->gun_pitch, -yaw, g_frame_time_sq * DEG(180),
+        vars->gun_pitch = SpringTurn(vars->gun_pitch, -yaw, &vars->gun_pitch_velocity, g_frame_time_sq * DEG(180),
                                      g_frame_time_sq * DEG(360), g_frame_time * DEG(90));
         build_axis_rotation_quaternion(&vars->gun_turn.quat, 2, vars->gun_yaw);
         build_axis_rotation_quaternion(&vars->gun_tilt.quat, 2, vars->gun_pitch);
@@ -1856,7 +1884,7 @@ float compute_ultramech_flocking_steering_point(void *moby_, void *out, float si
     int nearest = 1;
     float gap;
     Moby *other;
-    FindNearestTargetMoby(moby, &lock, sight);
+    FindNearestTargetMoby(moby, sight, &lock);
     dist = vec_distance_xy(&moby->pos, &lock);
     clear_vector(out);
     for (other = (Moby *)quartu_updated_mobys; other != 0; other = other->next) {
@@ -1903,11 +1931,6 @@ float compute_ultramech_flocking_steering_point(void *moby_, void *out, float si
 extern void process_ultramech_hits_and_update_target(void *);
 extern float compute_ultramech_flocking_steering_point(void *, void *, float);
 
-/* KEPT: the headers have the arguments of these in another order, and then they are loaded in another order too. */
-extern float SteerAngleWithVelocity_v(void *, float, void *, float, float, float) __asm__("func_L00_0025CE58");
-extern void make_hit_descriptor_v(void *, void *, int, void *, float) __asm__("func_L00_0025A8C0");
-extern void coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("func_L00_001F2BE8");
-
 extern float frame_scale MACRO_ADDR;
 extern float ultramech_path_horizontal_speed_gp SDATA(ultramech_path_horizontal_speed_gp); /* 12 a second */
 extern float ultramech_path_gravity_gp SDATA(ultramech_path_gravity_gp); /* 10 */
@@ -1940,6 +1963,7 @@ void ultramech_unlimited_update(Moby *moby) {
     vars = (UltramechVars *)moby->pvars;
     process_ultramech_hits_and_update_target(moby);
     target = vars->lock.moby;
+    /* It is only there while the hero is Giant Clank. */
     if (moby->state != MECH_STARTS && moby->state != MECH_DEAD && hero_vehicle_mode[0] != HERO_AS_GIANT_CLANK) {
         moby->collision = 0;
         moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
@@ -1957,8 +1981,9 @@ void ultramech_unlimited_update(Moby *moby) {
         moby->state = MECH_HIDDEN;
         return;
     }
-    apply_big_head_cheat(2.5f, (int)moby, 6, &vars->size);
+    apply_big_head_cheat(moby, 6, &vars->size, 2.5f);
     switch (moby->state) {
+        /* Once: its values. Then it hides at the start of its entry path. */
         case MECH_STARTS:
             vars->info.health = 12.0f;
             vars->info.max_health = 12;
@@ -1990,6 +2015,8 @@ void ultramech_unlimited_update(Moby *moby) {
                 MobyBlendAnimation(moby, MECH_ANIM_STAND, 0, 5);
             }
             break;
+        /* Hidden until the group before it is dead or the hero is in wake_cuboid. Then it flies in when it has a
+           target. */
         case MECH_HIDDEN:
             if (vars->after_group != -1 || is_point_in_cuboid(&g_hero.motion.pos, vars->wake_cuboid)) {
                 if (vars->after_group != -1 && count_active_moby_group_members(vars->after_group, MECH_DEAD)) {
@@ -2064,7 +2091,7 @@ void ultramech_unlimited_update(Moby *moby) {
             if (piece + 1 < path->count - 8) {
                 float yaw =
                     fast_atan2(path->points[piece + 1].x - moby->pos.x, path->points[piece + 1].y - moby->pos.y);
-                moby->rot.z = SpringTurn(&vars->turn_velocity, moby->rot.z, yaw, 0.01f, 0.3f, 0.1f);
+                moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->turn_velocity, 0.01f, 0.3f, 0.1f);
             }
             FastVecSub(&vec_a, &vec_b, &moby->pos);
             length = FastVecLength(&vec_a);
@@ -2076,6 +2103,7 @@ void ultramech_unlimited_update(Moby *moby) {
             FastVecAdd(&moby->pos, &moby->pos, &vec_a);
             break;
         }
+        /* Flies in an arc to the point, and stands when it lands. */
         case MECH_JUMPS:
             if (moby->next_seq == MECH_ANIM_JUMP && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 MobyBlendAnimation(moby, MECH_ANIM_FLY, 0, scale_ticks(6));
@@ -2103,15 +2131,16 @@ void ultramech_unlimited_update(Moby *moby) {
             }
             jets = 1;
             break;
+        /* Turns to the target. After a short wait it walks to it when it is near, or fires. */
         case MECH_STANDS:
             if (moby->next_seq != MECH_ANIM_STAND && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 MobyBlendAnimation(moby, MECH_ANIM_STAND, 0, scale_ticks(20));
             }
             if (vars->lock.result != LOCK_NONE) {
-                SteerAngleWithVelocity_v(&moby->rot.z,
-                                         fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                         &vars->turn_velocity, g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500),
-                                         g_frame_time * DEG(720));
+                SteerAngleWithVelocity(&moby->rot.z,
+                                       fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                       &vars->turn_velocity, g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500),
+                                       g_frame_time * DEG(720));
                 if (fast_dec_timer(&vars->timer)) {
                     if (vars->only_fires == 0 &&
                         vec_distance_xy(&moby->pos, &target->pos) < ultramech_approach_target_range_gp) {
@@ -2136,6 +2165,8 @@ void ultramech_unlimited_update(Moby *moby) {
                 }
             }
             break;
+        /* Raises its gun and fires. After 6 rockets it pauses. Between two it walks or jumps, as the comment above
+           the function says. */
         case MECH_FIRES:
             if (moby->next_seq == MECH_ANIM_RAISE_GUN && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 MobyBlendAnimation(moby, MECH_ANIM_FIRE, 0, scale_ticks(5));
@@ -2143,10 +2174,10 @@ void ultramech_unlimited_update(Moby *moby) {
             }
             if (vars->lock.result != LOCK_NONE) {
                 int fire = -1;
-                SteerAngleWithVelocity_v(&moby->rot.z,
-                                         fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                         &vars->turn_velocity, g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500),
-                                         g_frame_time * DEG(720));
+                SteerAngleWithVelocity(&moby->rot.z,
+                                       fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                       &vars->turn_velocity, g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500),
+                                       g_frame_time * DEG(720));
                 if (moby->next_seq == MECH_ANIM_FIRE) {
                     if (moby_anim_passes_frame((char *)moby, 0.0f)) {
                         fire = 1;
@@ -2217,12 +2248,14 @@ void ultramech_unlimited_update(Moby *moby) {
                 }
             }
             break;
+        /* Turns to the target. Jumps on to the next point when the target is within 8. After the pause it fires
+           again. */
         case MECH_PAUSES:
             if (vars->lock.result != LOCK_NONE) {
-                SteerAngleWithVelocity_v(&moby->rot.z,
-                                         fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                         &vars->turn_velocity, g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500),
-                                         g_frame_time * DEG(720));
+                SteerAngleWithVelocity(&moby->rot.z,
+                                       fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                       &vars->turn_velocity, g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500),
+                                       g_frame_time * DEG(720));
                 if (vars->only_fires == 0 && vec_distance_xy(&moby->pos, &target->pos) < 8.0f && vars->no_jumps == 0 &&
                     vars->point <
                         quartu_paths[((MechJumpPaths *)((char *)vars + 384))->number[vars->side]]->count - 1) {
@@ -2258,6 +2291,8 @@ void ultramech_unlimited_update(Moby *moby) {
                 }
             }
             break;
+        /* Walks to the target, but not into the others, and punches when it is near. It stands when it can go no
+           further. */
         case MECH_WALKS: {
             float yaw = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
             if (vars->lock.result != LOCK_NONE) {
@@ -2274,14 +2309,14 @@ void ultramech_unlimited_update(Moby *moby) {
                     MobyBlendAnimation(moby, MECH_ANIM_STAND, 0, scale_ticks(20));
                 }
             }
-            MobySpringTurn((char *)moby, &vars->turn_velocity, yaw, g_frame_time_sq * DEG(60),
+            MobySpringTurn((char *)moby, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(60),
                            g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
             qcopy(&vec_a, &moby->pos);
             FastVecSub(&vec_c, &vec_b, &moby->pos);
             vec_b.q = vec_c.q;
             vec_scale_to_length(&vec_b, &vec_b, g_frame_time * 6.5f);
             add_vectors(&vec_c, &vec_b, &moby->pos);
-            if (!move_moby_xy_with_collision_constraints(moby, &vec_a, &vec_b, 1, 2.25f, 1.75f, 0.5f, DEG(30)) ||
+            if (!move_moby_xy_with_collision_constraints(moby, &vec_a, &vec_b, 2.25f, 1.75f, 0.5f, DEG(30), 1) ||
                 /* BUG: `side` is not the number of a path but of one of jump_paths. This tests path 0 or 1. */
                 point_in_path_xy(&vec_a, quartu_paths[vars->side]->points, quartu_paths[vars->side]->count)) {
                 qcopy(&moby->pos, &vec_a);
@@ -2294,10 +2329,11 @@ void ultramech_unlimited_update(Moby *moby) {
             }
             break;
         }
+        /* One punch after the other. After each it jumps on when the target is still near, or stands when it is not. */
         case MECH_PUNCHES:
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500),
-                                     g_frame_time * DEG(720));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500),
+                                   g_frame_time * DEG(720));
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 if (vec_distance_xy(&moby->pos, &target->pos) < ultramech_melee_range_gp && vars->no_jumps == 0 &&
                     vars->point <
@@ -2335,8 +2371,8 @@ void ultramech_unlimited_update(Moby *moby) {
                     push.f[0] = FastCos(moby->rot.z);
                     push.f[1] = FastSin(moby->rot.z);
                     push.f[2] = 1.0f;
-                    make_hit_descriptor_v(&vec_a, moby, HIT_FROM_MOBY | 7, &push, 4.0f);
-                    coll_sphere_mobys_v(&hand, COLL_NO_LEVEL | COLL_ONLY_HIT_TAKERS, moby, &vec_a, 2.5f);
+                    make_hit_descriptor(&vec_a, moby, HIT_FROM_MOBY | 7, 4.0f, &push);
+                    coll_sphere_mobys(&hand, 2.5f, COLL_NO_LEVEL | COLL_ONLY_HIT_TAKERS, moby, &vec_a);
                     coll_line(&shoulder, &hand, 0, moby, &vec_a);
                     sweep_line_hits(&shoulder, &hand, &shoulder, &vars->old_hand, moby, &vec_a, 5);
                     Profile_Mark(&shoulder, &hand);
@@ -2344,6 +2380,7 @@ void ultramech_unlimited_update(Moby *moby) {
                 }
             }
             break;
+        /* Thrown by a hit. Then it jumps to its other path, or stands when it has none. */
         case MECH_THROWN: {
             int motion = 0;
             if (vars->only_fires == 0) {
@@ -2377,6 +2414,7 @@ void ultramech_unlimited_update(Moby *moby) {
             }
             break;
         }
+        /* Falls into pieces. */
         case MECH_BREAKS:
             FastVecScale(&vec_a, &moby->rot_row0, ultramech_pieces_forward_speed * frame_scale);
             vec_a.f[2] += ultramech_pieces_rise_speed * frame_scale;
@@ -2389,6 +2427,7 @@ void ultramech_unlimited_update(Moby *moby) {
             spawn_moby_break_fragments(moby, 1961, 1, 1961, 2, 4, 2);
             moby->state = MECH_DEAD;
             return;
+        /* Hidden, and not saved as killed, so that it is back in the next fight. */
         case MECH_DEAD:
             moby->collision = 0;
             moby->flags = (moby->flags | (MOBY_HIDDEN | MOBY_NO_ANIM)) & ~MOBY_IS_TARGET & 0xFFFF;
@@ -2407,7 +2446,7 @@ void ultramech_unlimited_update(Moby *moby) {
         if (voice_is_playing(moby, vars->voice)) {
             goto spawn;
         }
-        vars->voice = Moby_PlaySound(7, 4, (int)moby);
+        vars->voice = Moby_PlaySound(7, 4, moby);
     } else {
         voice = vars->voice;
         if (voice != -1) {
@@ -2419,6 +2458,7 @@ void ultramech_unlimited_update(Moby *moby) {
         }
         vars->voice = -1;
     }
+    /* The smoke and flames of its jets, while it flies. */
     if (jets) {
         int i;
         int j;
@@ -2441,6 +2481,7 @@ void ultramech_unlimited_update(Moby *moby) {
                                        scale_ticks(is_flame ? random_int_between(10, 15) : random_int_between(20, 30)));
             }
         }
+        /* On the ground: it falls and hits. */
     } else if (moby->state > MECH_HIDDEN && moby->state != MECH_DEAD) {
         float z;
         vars->walk.fall_speed += g_frame_time_sq * 30.0f;
@@ -2456,15 +2497,11 @@ void ultramech_unlimited_update(Moby *moby) {
     }
 }
 
-extern void InitKnockback_v(float, void *, void *, int, int, int) __asm__("func_L00_0025D5B0");
-extern int Sound_PlayClassSound_r(int, int, void *, int) __asm__("func_L00_0028EF68");
-
 extern float ultramech_hit_check_scale SDATA(ultramech_hit_check_scale);
 extern float ultramech_knockback_gravity_gp SDATA(ultramech_knockback_gravity_gp);
 extern float ultramech_knockback_horizontal_speed_gp SDATA(ultramech_knockback_horizontal_speed_gp);
 extern float ultramech_knockback_vertical_speed_gp SDATA(ultramech_knockback_vertical_speed_gp);
 extern float ultramech_scale SDATA(ultramech_scale);
-
 
 /* Reads the hits, takes the damage and starts to throw or break it; then finds its target. Hits that the hero sends are
    dropped unless Giant Clank made them, and so are the sparks of the helicopters. Giant Clank's missiles do not throw
@@ -2558,8 +2595,8 @@ void process_ultramech_hits_and_update_target(void *moby_) {
                 *(VecQuad *)&push = hit->push.q;
                 yaw = away;
                 split_hit_push(&push, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_v(yaw, moby, &vars->knock, MECH_ANIM_THROWN, 1, 0);
-                Sound_PlayClassSound_r(0, 0, moby, MOBY_CLASS_BOMB_121);
+                InitKnockback(moby, &vars->knock, yaw, MECH_ANIM_THROWN, 1, 0);
+                Sound_PlayClassSound(0, 0, moby, MOBY_CLASS_BOMB_121);
                 moby->state = MECH_THROWN;
                 vars->color_fade.color[0] = 120;
                 break;
@@ -2571,7 +2608,7 @@ void process_ultramech_hits_and_update_target(void *moby_) {
                 moby_point_position(moby, 7, &place);
                 spawn_explosion(moby, &push, &place, 0.0f, 0.0f, 20, 6, 32, 16.0f, 8.0f, 9.0f, 4.0f, -1, 32.0f, 1, 16,
                                 -1, 0);
-                Sound_PlayClassSound_r(0, 0, moby, MOBY_CLASS_BOMB_121);
+                Sound_PlayClassSound(0, 0, moby, MOBY_CLASS_BOMB_121);
                 moby->state = MECH_BREAKS;
                 vars->color_fade.color[0] = 240;
                 SetDeathBits(moby, 512, -1);
@@ -2596,7 +2633,7 @@ void process_ultramech_hits_and_update_target(void *moby_) {
         } else {
             vars->sight = vars->fight_sight;
         }
-        FindNearestTargetMoby(moby, &vars->lock, vars->sight);
+        FindNearestTargetMoby(moby, vars->sight, &vars->lock);
     } else {
         LevelPath *area;
         vars->sight = vars->fight_sight;
@@ -2720,10 +2757,6 @@ extern int g_hero_moby;
 extern float poison_vessel_fall_accel SDATA(poison_vessel_fall_accel); /* 20 a second, each second */
 extern char *quartu_coll_sphere_moby_hits[];
 
-/* KEPT: the aliases of these two have the arguments in another order than the headers. */
-extern int Sound_PlayClassSound_r(int, int, void *, int) __asm__("func_L00_0028EF68");
-extern int coll_sphere_mobys_r(void *, int, void *, void *, float) __asm__("func_L00_001F2BE8");
-
 /* Falls until it lies on something that carries it, a conveyor belt, and rides on that. It explodes
    when it touches any other moby, as the hero, when the hero hits it, or when it reaches the ground with more than 9.8
    metres a second. */
@@ -2739,7 +2772,7 @@ void poison_vessel_update(Moby *moby) {
 
     old_pos.q = *(VecQuad *)&moby->pos;
     clear_vector(&bounce);
-    if (coll_sphere(0.5f, &moby->pos, COLL_NO_LEVEL, moby)) {
+    if (coll_sphere(&moby->pos, 0.5f, COLL_NO_LEVEL, moby)) {
         if (quartu_coll_hit_moby == 0 || get_moby_ride(quartu_coll_hit_moby) == 0) {
             moby->command = POISON_VESSEL_BREAKS;
         }
@@ -2796,8 +2829,8 @@ void poison_vessel_update(Moby *moby) {
 
     if (moby->command != 0) {
         spawn_explosion(moby, vars, 0, 0.0f, 0.0f, 3, 3, 5, 2.0f, 1.0f, 4.0f, 1.0f, -1, 7.0f, 0, 1, -1, 0);
-        Sound_PlayClassSound_r(0, 0, moby, MOBY_CLASS_BOMB_121);
-        count = coll_sphere_mobys_r(&moby->pos, COLL_BOTH_SIDES, moby, 0, 2.0f);
+        Sound_PlayClassSound(0, 0, moby, MOBY_CLASS_BOMB_121);
+        count = coll_sphere_mobys(&moby->pos, 2.0f, COLL_BOTH_SIDES, moby, 0);
         v.q = *(VecQuad *)&moby->pos;
         SendRadialMessageToMobys(moby, &v, quartu_coll_sphere_moby_hits, count, 0, HIT_FROM_HERO | HIT_HURTS_HERO,
                                  HIT_KIND_BOMB, 1, 1.0f, 1.0f, 1.0f);
@@ -3209,8 +3242,6 @@ void draw_quartu_cutscene_messages(void) {
 
 /* ---- Bubbles (1425) ---- */
 
-/* KEPT: the header has the arguments in another order, and then they are loaded in another order too. */
-extern void spawn_bubble_particle_v(float, float, char *, float *) __asm__("func_L00_0026FF20");
 extern int l15_bubble_emission_random_range SDATA(l15_bubble_emission_random_range); /* 3 */
 extern float quartu_bubble_rise_speed SDATA(quartu_bubble_rise_speed); /* 6 metres a second */
 
@@ -3224,7 +3255,7 @@ void bubble_emitter_update(Moby *moby) {
         char *pos = (char *)&moby->pos;
         clear_vector(velocity);
         velocity[2] = random_float_between(0.75f, 1.5f) * quartu_bubble_rise_speed * g_frame_time;
-        spawn_bubble_particle_v(random_float_between(0.06f, 0.12f) * 210000.0f, *data, pos, velocity);
+        spawn_bubble_particle(pos, velocity, random_float_between(0.06f, 0.12f) * 210000.0f, *data);
     }
 }
 

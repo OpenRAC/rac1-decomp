@@ -32,6 +32,9 @@ class CanonTests(unittest.TestCase):
                          "func_00123456 func_L00_00123456 func_00123458 "
                          "Draw1 1Draw _Draw_ DrawLonger Other")
 
+    def test_a_second_c_name_keeps_its_suffix(self):
+        self.assertEqual(srcnames.canon("void Draw_r(void) { Draw_v(); }"), "void func_00123456_r(void) { Draw_v(); }")
+
     def test_punctuation_comments_and_lines_keep_legacy_behavior(self):
         source = 'Draw();\n/* DrawLong */\n"_Draw";\r\n'
         result = srcnames.canon(source)

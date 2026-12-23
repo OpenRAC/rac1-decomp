@@ -1,7 +1,19 @@
 /* Mobys of Hoven (level 12): the squares of water, the anklebiters, the floating platforms, the miner and Edwina, the
    Blarg troopers, the Blarg helicopters, the small helicopters in the background, and the crane arms.
    docs/game/hoven.md tells how they belong together. Each update function is called by the moby's class, once a frame.
-   Starts at 0x002C0310 (was vendor_002C0310.c). */
+   Starts at 0x002C0310 (was vendor_002C0310.c).
+
+   In this file, in order:
+     Water: hoven_water_tile_update
+     Anklebiters: process_hoven_anklebiter_suck_cannon_suction
+     Flying platforms: emit_platform_exhaust_effects
+     The miner: miner_update
+     The trigger for the reflecting surfaces: effects_draw_trigger_update
+     Blarg troopers: spawn_blarg_trooper_death_effects
+     The Blarg helicopters: blarg_helicopter_326_update
+     Edwina: edwina_update
+     The small helicopters: process_helicopter_hits_and_reactivation
+     The crane arms: crane_arm_update */
 #include "common.h"
 #include "enums/item_id.h"
 #include "enums/text_id.h"
@@ -84,7 +96,7 @@ extern float g_frame_time MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern int hoven_frame_count MACRO_ADDR;
 extern char hoven_camera_pos[];
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
 /* An animation that does not play yet starts, blended in */
 #define BLEND_TO(moby, anim, frames)               \
@@ -227,7 +239,7 @@ void hoven_water_tile_update(Moby *moby) {
             }
             moby->command = 1;
             if (vars->rises != 0) {
-                ApproachWithVelocity(&moby->pos.z, &vars->speed, vars->goal_z, g_frame_time_sq * 4.0f,
+                ApproachWithVelocity(&moby->pos.z, vars->goal_z, &vars->speed, g_frame_time_sq * 4.0f,
                                      g_frame_time_sq * 4.0f, g_frame_time * 4.0f);
                 Group_CopyZToTableSlots(moby);
             }
@@ -481,8 +493,6 @@ int cancel_hoven_anklebiter_suck_cannon_suction(Moby *moby) {
 }
 
 extern void process_hoven_anklebiter_damage_and_alerts(struct Moby *moby);
-extern float probe_ground_height_order(float, void *, int) __asm__("func_00214358");
-extern void ApproachValue_order(float, float, void *) __asm__("func_00214D28");
 
 /* Moves an anklebiter towards the height of the ground under it. */
 void ease_hoven_anklebiter_height_to_ground(Moby *moby) {
@@ -490,8 +500,8 @@ void ease_hoven_anklebiter_height_to_ground(Moby *moby) {
     float ground;
     qcopy(&probe, &moby->pos);
     probe.z += 0.5f;
-    ground = probe_ground_height_order(0.5f, &probe, 0);
-    ApproachValue_order(ground, g_frame_time_sq * 27.0f, &moby->pos.z);
+    ground = probe_ground_height(&probe, 0, 0.5f);
+    ApproachValue(&moby->pos.z, ground, g_frame_time_sq * 27.0f);
 }
 
 /* One of the animations for running. BUG: the number is 0 or 1, so the third one is never chosen. */
@@ -560,11 +570,11 @@ void spawn_anklebiter_snow_spray(void *pos) {
             random_float_between(anklebiter_snow_end_rise_speed_min, anklebiter_snow_end_rise_speed_max) * g_frame_time;
         velocity[3] = anklebiter_snow_start_size;
         end_velocity[3] = anklebiter_snow_end_size;
-        ticks1 = truncate_float_to_s32_r(
+        ticks1 = truncate_float_to_s32(
             random_float_between((float)anklebiter_snow_in_ticks_min, (float)anklebiter_snow_in_ticks_max));
-        ticks2 = truncate_float_to_s32_r(
+        ticks2 = truncate_float_to_s32(
             random_float_between((float)anklebiter_snow_mid_ticks_min, (float)anklebiter_snow_mid_ticks_max));
-        ticks3 = truncate_float_to_s32_r(
+        ticks3 = truncate_float_to_s32(
             random_float_between((float)anklebiter_snow_out_ticks_min, (float)anklebiter_snow_out_ticks_max));
         PartType02Spawn(start, velocity, end_velocity, anklebiter_snow_start_color, anklebiter_snow_end_color, ticks1,
                         ticks2, ticks3, anklebiter_snow_texture);
@@ -575,7 +585,6 @@ extern float anklebiter_drop_speed SDATA(anklebiter_drop_speed); /* 7 metres per
 extern float anklebiter_drop_gravity SDATA(anklebiter_drop_gravity); /* 28: gravity while it drops */
 extern u8 anklebiter_suck_anims SDATA(anklebiter_suck_anims); /* its animations in the Suck Cannon (SuckRecord.anims) */
 
-extern void InitKnockback_v(float, Moby *, Knockback *, int, int, int) __asm__("func_L00_0025D5B0");
 extern int move_hoven_anklebiter_toward_heading(Moby *moby, float yaw);
 extern int CarriedMobyUpdate(void *, void *);
 extern void spawn_hoven_anklebiter_death_sparks(struct Moby *);
@@ -603,7 +612,7 @@ void hoven_anklebiter_update(Moby *m) {
     int n, first, blocked, motion;
     process_hoven_anklebiter_damage_and_alerts(m);
     set_joint_turn_cheat_scale(&vars->head, 2.2f);
-    FindNearestTargetMoby(m, &work.lock, vars->range);
+    FindNearestTargetMoby(m, vars->range, &work.lock);
     target = work.lock.moby;
     if (!target)
         target = g_hero.moby;
@@ -612,6 +621,7 @@ void hoven_anklebiter_update(Moby *m) {
         return;
     }
     switch (m->state) {
+        /* Once: it is buried, waits above when its data have a home, or wanders. */
         case BITER_STARTS:
             if (vars->is_buried) {
                 qcopy(&vars->home, &m->pos);
@@ -660,6 +670,7 @@ void hoven_anklebiter_update(Moby *m) {
                 vars->suck.anims = &anklebiter_suck_anims;
             }
             break;
+        /* Near its home. Notices a target within its range, or goes along with its group. */
         case BITER_WANDERS: {
             float distance, yaw, off;
             distance = fast_vec_dist(&target->pos, &vars->home);
@@ -690,6 +701,8 @@ void hoven_anklebiter_update(Moby *m) {
             }
             break;
         }
+        /* Digs itself out when a target is near, or some time after its group was told. One with is_limited stays
+           when the hero is right above it or MAX_ANKLEBITERS_OUT of the group are out. */
         case BITER_IS_BURIED:
             if (vars->is_limited) {
                 if (vec_distance_xy(&m->pos, &target->pos) < 2.0f)
@@ -701,7 +714,7 @@ void hoven_anklebiter_update(Moby *m) {
                     while (other) {
                         if ((s8)other->state >= 0 && other->state != BITER_IS_BURIED)
                             n++;
-                        get_next_moby_in_group((int *)&other, (int)other, 0, 0);
+                        get_next_moby_in_group((int *)&other, other, 0, 0);
                     }
                     *vars->out_count = n;
                 }
@@ -721,12 +734,13 @@ void hoven_anklebiter_update(Moby *m) {
             *(long long *)work.v.b = *(long long *)&m->pos;
             spawn_anklebiter_snow_spray(work.v.b);
             break;
+        /* Then it chases. */
         case BITER_DIGS_OUT: {
             int collision = m->pclass->collision;
             m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
             m->collision = collision;
             angle = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
-            MobySpringTurn(m, &vars->turn_velocity, angle, 0.03f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(m, angle, &vars->turn_velocity, 0.03f, 0.3f, g_frame_time * DEG(360));
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 START_WEAVE
                 m->state = BITER_CHASES;
@@ -736,9 +750,10 @@ void hoven_anklebiter_update(Moby *m) {
             }
             break;
         }
+        /* Turns to its home. Jumps down there when a target is near, and tells the group to do the same. */
         case BITER_WAITS_ABOVE:
             angle = fast_atan2(vars->home.x - m->pos.x, vars->home.y - m->pos.y);
-            MobySpringTurn(m, &vars->turn_velocity, angle, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(m, angle, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             FastVecSub(work.v.a, &target->pos, &vars->home);
             if ((FastVecLength(work.v.a) < vars->range && absolute_float(vars->home.z - target->pos.z) < 8.0f) ||
                 m->command == BITER_DROP_NOW) {
@@ -752,7 +767,7 @@ void hoven_anklebiter_update(Moby *m) {
                                                              -anklebiter_drop_gravity);
                 vars->knock.flags = KNOCK_NO_TURN | 1;
                 vars->knock.unk_3D = 0;
-                InitKnockback_v(m->rot.z, m, &vars->knock, BITER_ANIM_DROP, 1, 0);
+                InitKnockback(m, &vars->knock, m->rot.z, BITER_ANIM_DROP, 1, 0);
                 vars->knock.top_anim_time = 5.0f;
                 vars->knock.land_anim_time = 10.0f;
                 m->state = BITER_DROPS_IN;
@@ -760,6 +775,7 @@ void hoven_anklebiter_update(Moby *m) {
                 m->collision = m->pclass->collision;
             }
             break;
+        /* Until it lands. */
         case BITER_DROPS_IN:
             if (step_moby_motion(m, &vars->knock) & KNOCK_HIT_GROUND) {
                 m->state = BITER_LANDS;
@@ -772,6 +788,7 @@ void hoven_anklebiter_update(Moby *m) {
                 return;
             }
             break;
+        /* Then it chases. */
         case BITER_LANDS:
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 m->state = BITER_CHASES;
@@ -780,15 +797,18 @@ void hoven_anklebiter_update(Moby *m) {
                 select_hoven_anklebiter_pursuit_animation(m);
             }
             break;
+        /* Turns to the target, then chases. */
         case BITER_NOTICES:
             angle = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
-            MobySpringTurn(m, &vars->turn_velocity, angle, 0.03f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(m, angle, &vars->turn_velocity, 0.03f, 0.3f, g_frame_time * DEG(360));
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 m->state = BITER_CHASES;
                 vars->stuck_ticks = 0;
                 select_hoven_anklebiter_pursuit_animation(m);
             }
             break;
+        /* Runs to the target from side to side. Bites within 1.5. Goes home when the way is blocked, or when the
+           target is too far from its home and the group has nothing. */
         case BITER_CHASES: {
             float yaw, look, limit;
             yaw = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
@@ -820,11 +840,12 @@ void hoven_anklebiter_update(Moby *m) {
             m->command = 0;
             break;
         }
+        /* Hurts at frame 13. Chases again when the target is 2 away or more. */
         case BITER_BITES:
             /* BUG: this makes the animation of the hero faster, not its own (assumed). */
             g_hero.moby->anim_speed = 1.3f;
             angle = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
-            MobySpringTurn(m, &vars->turn_velocity, angle, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(m, angle, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             if (m->seq == m->next_seq && moby_anim_passes_frame(m, 13.0f) &&
                 absolute_float(m->pos.z - target->pos.z) < 0.5f && vec_distance_xy(&m->pos, &target->pos) < 2.0f &&
                 FastDiffRots(fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y), m->rot.z) < DEG(15)) {
@@ -841,6 +862,8 @@ void hoven_anklebiter_update(Moby *m) {
                 select_hoven_anklebiter_pursuit_animation(m);
             }
             break;
+        /* Runs home. Chases again when the target is in range after a while, or when the group is told, but only
+           while the hero is in its area. */
         case BITER_GOES_HOME: {
             float distance;
             move_hoven_anklebiter_toward_heading(m, fast_atan2(vars->home.x - m->pos.x, vars->home.y - m->pos.y));
@@ -872,6 +895,7 @@ void hoven_anklebiter_update(Moby *m) {
             m->command = 0;
             break;
         }
+        /* Thrown by a hit. Gets up when it lands. */
         case BITER_IS_HIT:
             ALERT_GROUP(m, BITER_TARGET_IS_NEAR)
             if (step_moby_motion(m, &vars->knock) & KNOCK_HIT_GROUND) {
@@ -885,6 +909,7 @@ void hoven_anklebiter_update(Moby *m) {
                 return;
             }
             break;
+        /* The Suck Cannon has it. When that is over it goes home. */
         case BITER_IN_CANNON:
             if (CarriedMobyUpdate(m, &vars->knock)) {
                 m->state = BITER_GOES_HOME;
@@ -892,6 +917,7 @@ void hoven_anklebiter_update(Moby *m) {
                 vars->suck.state = SUCK_FREE;
             }
             break;
+        /* After frame 29 it chases. */
         case BITER_GETS_UP:
             if (get_moby_anim_frame(m) > 29.0f) {
                 m->state = BITER_CHASES;
@@ -900,6 +926,7 @@ void hoven_anklebiter_update(Moby *m) {
                 return;
             }
             break;
+        /* Thrown by the last hit. Gives its bolts, then bursts. */
         case BITER_DIES:
             motion = step_moby_motion(m, &vars->knock);
             if ((motion & KNOCK_ANIM_ENDED) || (get_moby_anim_frame(m) > 37.0f && m->seq == m->next_seq)) {
@@ -916,6 +943,7 @@ void hoven_anklebiter_update(Moby *m) {
             } else if (motion & KNOCK_HIT_GROUND)
                 spawn_ground_puff_near_moby((char *)m);
             break;
+        /* One frame: snow, sparks, and it is gone. */
         case BITER_BURSTS:
             spawn_ground_puff_near_moby((char *)m);
             spawn_hoven_anklebiter_death_sparks(m);
@@ -950,7 +978,7 @@ int move_hoven_anklebiter_toward_heading(Moby *moby, float yaw) {
     vars = (AnklebiterVars *)moby->pvars;
     *(VecQuad *)old_pos = *(VecQuad *)&moby->pos;
     ease_hoven_anklebiter_height_to_ground(moby);
-    MobySpringTurn(moby, &vars->turn_velocity, yaw, back, 0.3f, 0.2f);
+    MobySpringTurn(moby, yaw, &vars->turn_velocity, back, 0.3f, 0.2f);
     ahead[0] = FastCos(moby->rot.z) * 2;
     ahead[1] = FastSin(moby->rot.z) * 2;
     ahead[2] = 0;
@@ -1018,7 +1046,7 @@ void spawn_hoven_anklebiter_death_sparks(struct Moby *mp) {
     int ticks2, ticks1, end_color, color, ticks3;
     vars = (AnklebiterVars *)moby->pvars;
     if (moby->state == BITER_BURSTS) {
-        n = truncate_float_to_s32_r((float)n * 1.5f);
+        n = truncate_float_to_s32((float)n * 1.5f);
     }
     for (i = 0; i < n; i++) {
         {
@@ -1068,7 +1096,7 @@ void spawn_hoven_anklebiter_death_sparks(struct Moby *mp) {
             r = random_float_between((float)(l12_anklebiter_spark_out_ticks_base) * 0.5f,
                                      (float)(l12_anklebiter_spark_out_ticks_base) * 2.5f);
             r = scale_frames(r);
-            ticks3 = truncate_float_to_s32_r(r);
+            ticks3 = truncate_float_to_s32(r);
             PartType02Spawn(start, velocity, end_velocity, color, end_color, ticks1, ticks2, ticks3, -1);
         }
     }
@@ -1077,8 +1105,6 @@ void spawn_hoven_anklebiter_death_sparks(struct Moby *mp) {
 extern f32 anklebiter_hit_rise_speed SDATA(anklebiter_hit_rise_speed); /* 7.5 metres per second: up, after a hit */
 extern f32 anklebiter_hit_speed SDATA(anklebiter_hit_speed); /* 3.8: away */
 extern s32 g_hero_moby;
-
-extern void InitKnockback_v2(struct Moby *, void *, s32, s32, s32, f32) __asm__("func_L00_0025D5B0");
 
 /* The part of an anklebiter's frame that is the same in all states: a Taunter lets it see 20 metres far instead of 12
    for four seconds, unless it is still hidden; one with gives_up that has been up for 15 seconds hits itself now and
@@ -1138,7 +1164,7 @@ void process_hoven_anklebiter_damage_and_alerts(struct Moby *moby) {
                 vars->knock.rise_speed = g_frame_time * 10.0f;
                 v.q = hit->push.q;
                 split_hit_push(&v, &death_yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_v2(moby, &vars->knock, BITER_ANIM_DIE, 1, 0, death_yaw);
+                InitKnockback(moby, &vars->knock, death_yaw, BITER_ANIM_DIE, 1, 0);
                 vars->knock.top_anim_time = 11.0f;
                 vars->knock.land_anim_time = 18.0f;
                 moby->state = BITER_DIES;
@@ -1147,7 +1173,7 @@ void process_hoven_anklebiter_damage_and_alerts(struct Moby *moby) {
             } else {
                 v.q = hit->push.q;
                 split_hit_push(&v, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_v2(moby, &vars->knock, BITER_ANIM_HIT, 1, 0, yaw);
+                InitKnockback(moby, &vars->knock, yaw, BITER_ANIM_HIT, 1, 0);
                 vars->knock.land_anim_time = vars->knock.top_anim_time = -1.0f;
                 moby->state = BITER_IS_HIT;
                 vars->fade.color[0] = 250;
@@ -1306,9 +1332,6 @@ void compute_platform_target_tilt(char *m, float *rot, int hero_is_on) {
         rot[1] = 0;
     }
 }
-
-extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
-                              float, int, int, int, int) __asm__("func_L00_0025F4A8");
 
 /* Steers a platform to `target`, leaning to the hero when they stand on it. */
 #define STEER_PLATFORM(rot_, target, brakes)                         \
@@ -1492,8 +1515,8 @@ void HovenPlatformUpdate(Moby *moby) {
         case PLATFORM_FALLS:
             FastVecAdd(&moby->pos, &moby->pos, &vars->info.velocity);
             if (coll_point_query_stub(&moby->pos, 1536, 0, moby, 0) && vars->walk.path == 0) {
-                spawn_explosion_v(moby, &vars->info.velocity, 0, 2.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, -1, 1.0f,
-                                  15.0f, 1, 1, -1, 0);
+                spawn_explosion(moby, &vars->info.velocity, 0, 2.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f,
+                                1, 1, -1, 0);
                 DeleteMoby(moby);
                 return;
             }
@@ -1624,7 +1647,7 @@ void miner_update(Moby *m) {
         /* A new place in front of them, every 3 to 5 seconds. */
         if (fast_dec_timer(&vars->idle_look_timer)) {
             float yaw;
-            vars->idle_look_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 300.0f)));
+            vars->idle_look_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));
             yaw = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(vars->idle_target, 6.0f, yaw, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(vars->idle_target, vars->idle_target, &m->pos);
@@ -1789,8 +1812,6 @@ extern void set_blarg_trooper_aim_yaw_offsets(char *moby, float *pos);
 extern void ease_blarg_trooper_height_to_ground(char *moby);
 extern void remove_blarg_trooper_and_attachment();
 extern void update_blarg_trooper_attachment(unsigned char *moby);
-extern int coll_sphere_mobys_v(void *, int, void *, int, float) __asm__("func_L00_001F2BE8");
-extern int truncate_float_to_s32(float);
 
 /* A moby and what belongs to it, `with`, are drawn and animated, or not. */
 #define SHOW_BOTH(moby_, with)                                                     \
@@ -1846,6 +1867,8 @@ void blarg_trooper_294_update(char *m) {
     if (hoven_game_mode == GAME_MODE_CUTSCENE) {
         goto hide;
     }
+    /* What takes it away: a scene, a teleporter that puts the hero down near it, a camera out of its cuboid, and the
+       Morph-o-Ray. */
     if (moby->state >= TROOPER_CHASES) {
         SHOW_BOTH(moby, vars->gun)
     }
@@ -1870,7 +1893,7 @@ void blarg_trooper_294_update(char *m) {
     }
 
     process_blarg_trooper_damage_and_alerts((char *)moby);
-    FindNearestTargetMoby(moby, &lock, vars->range);
+    FindNearestTargetMoby(moby, vars->range, &lock);
     target = lock.moby;
     if (target == 0) {
         Hero *hero = (Hero *)VIA_BASE(g_hero);
@@ -1879,6 +1902,7 @@ void blarg_trooper_294_update(char *m) {
     }
 
     switch (moby->state) {
+        /* Once: its values, and which way it weaves. */
         case TROOPER_STARTS:
             f = vars->range;
             vars->info.wrench_sound = 1;
@@ -1938,6 +1962,8 @@ void blarg_trooper_294_update(char *m) {
             moby->state = TROOPER_WAITS;
             break;
 
+        /* Waits for its target or for a command of its group. Then it tells the group and comes, along its path if
+           it has one. */
         case TROOPER_WAITS:
             if (fast_vec_dist(&moby->pos, VIA_BASE(hero_pos)) > 64.0f) {
                 return;
@@ -1984,6 +2010,7 @@ void blarg_trooper_294_update(char *m) {
             moby->state = TROOPER_FOLLOWS_PATH;
             break;
 
+        /* Runs from point to point of its path. Chases at the end of it, or when the target is near enough. */
         case TROOPER_FOLLOWS_PATH:
             if (fast_dec_timer(&vars->path_wait) == 0) {
                 break;
@@ -2009,12 +2036,14 @@ void blarg_trooper_294_update(char *m) {
             }
             break;
 
+        /* Runs to the target, a bit to one side. Aims within 5.5, or when it cannot get on. An ambush breaks the
+           crates in its way. */
         case TROOPER_CHASES:
             if (vars->is_ambush == 1) {
                 qcopy(v, &moby->pos);
                 v[0] = v[0] + FastCos(moby->rot.z);
                 v[1] = v[1] + FastSin(moby->rot.z);
-                n = coll_sphere_mobys_v(v, 0, moby, 0, 1.5f);
+                n = coll_sphere_mobys(v, 1.5f, 0, moby, 0);
                 if (n != 0) {
                     qcopy(way, hoven_zero_vec);
                     if (n > 0) {
@@ -2058,6 +2087,7 @@ void blarg_trooper_294_update(char *m) {
             TROOPER_BLEND_TO(TROOPER_ANIM_RUN, 11)
             goto end;
 
+        /* Raises its gun, then shoots. */
         case TROOPER_AIMS:
             if (vars->normal_range < 8.0f) {
                 vars->normal_range = 8.0f;
@@ -2071,6 +2101,7 @@ void blarg_trooper_294_update(char *m) {
             }
             break;
 
+        /* The shot leaves at the start of the animation. */
         case TROOPER_SHOOTS:
             set_blarg_trooper_aim_yaw_offsets((char *)moby, (float *)&target->pos);
             ease_blarg_trooper_height_to_ground((char *)moby);
@@ -2096,6 +2127,7 @@ void blarg_trooper_294_update(char *m) {
             }
             break;
 
+        /* Rests. By chance it aims again; it chases when the target is more than 10.5 away or too far to the side. */
         case TROOPER_RESTS:
             set_blarg_trooper_aim_yaw_offsets((char *)moby, (float *)&target->pos);
             ease_blarg_trooper_height_to_ground((char *)moby);
@@ -2116,6 +2148,7 @@ void blarg_trooper_294_update(char *m) {
             }
             break;
 
+        /* Runs home and waits there. */
         case TROOPER_GOES_HOME:
             steer_blarg_trooper_toward_point(moby, (float *)&vars->home, 0.0f, 0.0f);
             f = vars->turn_velocity * 30.0f;
@@ -2131,6 +2164,7 @@ void blarg_trooper_294_update(char *m) {
             }
             goto end;
 
+        /* Thrown by a hit. Aims when the target is near and before it, else chases. Out of the level it is deleted. */
         case TROOPER_IS_HIT:
             moby->flags = moby->flags & (0xFFFF ^ (MOBY_HIDDEN | MOBY_NO_ANIM));
             r = step_moby_motion(moby, &vars->knock);
@@ -2150,6 +2184,7 @@ void blarg_trooper_294_update(char *m) {
             }
             goto remove;
 
+        /* Thrown by the last hit. Gives its bolts and bursts. */
         case TROOPER_DIES:
             r = step_moby_motion(moby, &vars->knock);
             if (r & (KNOCK_ANIM_ENDED | KNOCK_NEVER)) {
@@ -2353,7 +2388,7 @@ void ease_blarg_trooper_height_to_ground(char *m) {
 }
 
 #define TROOPER_TURN_TO(goal)                                                                                        \
-    SteerAngleWithVelocity(turned, &vars->turn_velocity, goal, g_frame_time_sq *DEG(900), g_frame_time_sq *DEG(720), \
+    SteerAngleWithVelocity(turned, goal, &vars->turn_velocity, g_frame_time_sq *DEG(900), g_frame_time_sq *DEG(720), \
                            g_frame_time *DEG(1440));
 
 /* Turns a trooper to `target`, or `weave` to the side of it while it is farther than 6.5 metres, and lets it run on.
@@ -2381,7 +2416,7 @@ void steer_blarg_trooper_toward_point(struct Moby *moby, float *target, float we
     if (distance > 6.5f && weave != 0.0f) {
         yaw = fast_atan2(target[0] - moby->pos.x, target[1] - moby->pos.y);
         yaw = FastAddRots(yaw, weave);
-        SteerAngleWithVelocity(&moby->rot.z, &vars->turn_velocity, yaw, g_frame_time_sq * DEG(900),
+        SteerAngleWithVelocity(&moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(900),
                                g_frame_time_sq * DEG(720), g_frame_time * DEG(1440));
     } else {
         float *turned = &moby->rot.z;
@@ -2527,11 +2562,11 @@ void blarg_helicopter_326_update(char *m) {
     if (hoven_game_mode == GAME_MODE_CUTSCENE) {
         return;
     }
-    FindNearestTargetMoby(moby, &lock, 70.0f);
+    FindNearestTargetMoby(moby, 70.0f, &lock);
     {
         Moby *pilot = vars->pilot;
         if (pilot != 0 && (s8)pilot->state >= 0) {
-            apply_big_head_cheat(2.7f, pilot, 0, &vars->pilot_head);
+            apply_big_head_cheat((void *)pilot, 0, &vars->pilot_head, 2.7f);
         }
     }
     process_blarg_helicopter_hits((char *)moby);
@@ -2590,6 +2625,7 @@ void blarg_helicopter_326_update(char *m) {
     }
 
     switch (moby->state) {
+        /* Once, and again after a burst: its values, the pilot, and the start of its path. */
         case GUNSHIP_STARTS:
             vars->info.max_health = 6;
             vars->info.health = 6.0f;
@@ -2634,6 +2670,8 @@ void blarg_helicopter_326_update(char *m) {
             moby->state = GUNSHIP_WAITS;
             break;
 
+        /* Hidden until the hero is in its cuboid. One for the turret comes when its time is over and the hero is in
+           the turret. */
         case GUNSHIP_WAITS: {
             int comes = 0;
             int cuboid;
@@ -2659,6 +2697,7 @@ void blarg_helicopter_326_update(char *m) {
             break;
         }
 
+        /* Flies along its path, and shoots when it stands at the end. */
         case GUNSHIP_COMES:
             if (vars->is_for_turret == 0) {
                 CameraSystem *camera = &l12_camera;
@@ -2686,6 +2725,8 @@ void blarg_helicopter_326_update(char *m) {
             }
             break;
 
+        /* Turns to its target and fires, from its two guns in turn. After four shots it changes its place; at the
+           turret it takes three after some attempts. */
         case GUNSHIP_SHOOTS: {
             char *hero_pos;
             float yaw;
@@ -2714,10 +2755,10 @@ void blarg_helicopter_326_update(char *m) {
             if ((distance < 40.0f && moby->pos.z - lock.pos.f[2] > -2.0f) || vars->is_for_turret != 0) {
                 float flat;
                 yaw = fast_atan2(lock.pos.f[0] - moby->pos.x, lock.pos.f[1] - moby->pos.y);
-                moby->rot.z = SpringTurn(&vars->yaw_velocity, moby->rot.z, yaw, 0.004f, 0.3f, g_frame_time * DEG(45));
+                moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->yaw_velocity, 0.004f, 0.3f, g_frame_time * DEG(45));
                 flat = vec_distance_xy(&lock, &moby->pos);
                 yaw = fast_atan2(flat, moby->pos.z - lock.pos.f[2]);
-                moby->rot.y = SpringTurn(&vars->pitch_velocity, moby->rot.y, yaw, 0.004f, 0.3f, g_frame_time * DEG(45));
+                moby->rot.y = SpringTurn(moby->rot.y, yaw, &vars->pitch_velocity, 0.004f, 0.3f, g_frame_time * DEG(45));
                 clear_vector(&vars->velocity);
                 update_blarg_helicopter_motion_tilt((char *)moby);
                 if (FastDecTimer(&vars->shot_timer) != 0) {
@@ -2740,7 +2781,7 @@ void blarg_helicopter_326_update(char *m) {
                     yaw = fast_atan2(way[0], way[1]);
                     ticks = scale_ticks(130);
                     SpawnHovenShot(way, gun, moby, ticks, yaw, g_frame_time * 15.0f, 0.0f);
-                    Moby_PlaySound(GUNSHIP_SHOT_SOUND, 0, (int)moby);
+                    Moby_PlaySound(GUNSHIP_SHOT_SOUND, 0, moby);
                     vec_scale_to_length(way, way, 0.5f);
                     FastVecAdd(gun, gun, way);
                     for (i = 24; i >= 0; i--) {
@@ -2781,11 +2822,12 @@ void blarg_helicopter_326_update(char *m) {
             break;
         }
 
+        /* Flies to the other end of its second path and shoots there. */
         case GUNSHIP_CHANGES_PLACE: {
             LevelPath *path;
             float yaw;
             yaw = fast_atan2(lock.pos.f[0] - moby->pos.x, lock.pos.f[1] - moby->pos.y);
-            moby->rot.z = SpringTurn(&vars->yaw_velocity, moby->rot.z, yaw, 0.004f, 0.3f, g_frame_time * DEG(45));
+            moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->yaw_velocity, 0.004f, 0.3f, g_frame_time * DEG(45));
             path = hoven_paths[vars->fight_path];
             if (vars->is_at_end != 0) {
                 FastVecSub(gun, path->points, &moby->pos);
@@ -2809,6 +2851,7 @@ void blarg_helicopter_326_update(char *m) {
             break;
         }
 
+        /* Pushed back by a hit. */
         case GUNSHIP_IS_PUSHED: {
             float f;
             if (FastDecTimer(&vars->push_timer) != 0) {
@@ -2828,6 +2871,7 @@ void blarg_helicopter_326_update(char *m) {
             break;
         }
 
+        /* The pilot falls out and it explodes. One for the turret comes back after a while. */
         case GUNSHIP_BURSTS: {
             {
                 CameraSystem *camera = &l12_camera;
@@ -2842,8 +2886,8 @@ void blarg_helicopter_326_update(char *m) {
                     vars->pilot = 0;
                 }
             }
-            spawn_explosion_v(moby, hoven_zero_vec, &moby->pos, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, 2, 3.0f,
-                              15.0f, 1, 1, -1, 0);
+            spawn_explosion(moby, hoven_zero_vec, &moby->pos, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, 3.0f, 2,
+                            15.0f, 1, 1, -1, 0);
             if (vars->is_for_turret == 0) {
                 SetDeathBits(moby, 0, -1);
             }
@@ -2875,6 +2919,7 @@ void blarg_helicopter_326_update(char *m) {
         f = FastCos(vars->bob);
         moby->pos.z = moby->pos.z + f * height;
     }
+    /* The pilot sits in it. */
     if (vars->pilot != 0) {
         Moby *pilot = vars->pilot;
         *(VecQuad *)&pilot->pos = *(VecQuad *)&moby->pos;
@@ -2911,14 +2956,13 @@ void update_blarg_helicopter_motion_tilt(char *m) {
     pitch_pull = g_frame_time_sq * DEG(30);
     pitch_damping = g_frame_time_sq * DEG(60);
     pitch_max = g_frame_time * DEG(45);
-    pitch = SpringTurn(&vars->pitch_velocity, moby->rot.y, goal_pitch, pitch_pull, pitch_damping, pitch_max);
+    pitch = SpringTurn(moby->rot.y, goal_pitch, &vars->pitch_velocity, pitch_pull, pitch_damping, pitch_max);
     roll_pull = g_frame_time_sq * DEG(60);
     roll_damping = g_frame_time_sq * DEG(120);
     roll_max = g_frame_time * DEG(70);
     moby->rot.y = pitch;
-    moby->rot.x = SpringTurn(&vars->roll_velocity, moby->rot.x, goal_roll, roll_pull, roll_damping, roll_max);
+    moby->rot.x = SpringTurn(moby->rot.x, goal_roll, &vars->roll_velocity, roll_pull, roll_damping, roll_max);
 }
-void update_blarg_helicopter_motion_tilt_r(struct Moby *moby) __asm__("func_L12_002EC180");
 
 /* Flies a helicopter along a path. In the last 5 metres it turns to its target and slows down; returns 1 when it
    stands.
@@ -2936,12 +2980,12 @@ int follow_blarg_helicopter_path(struct Moby *moby, int number) {
     if (left > 5.0f) {
         yaw =
             fast_atan2(path->points[vars->path_point].x - moby->pos.x, path->points[vars->path_point].y - moby->pos.y);
-        moby->rot.z = SpringTurn(&vars->yaw_velocity, moby->rot.z, yaw, 0.004f, 0.3f, g_frame_time * DEG(45));
+        moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->yaw_velocity, 0.004f, 0.3f, g_frame_time * DEG(45));
         ApproachValue(&vars->speed, g_frame_time * GUNSHIP_SPEED, g_frame_time_sq * 7.0f);
     } else {
-        FindNearestTargetMoby(moby, &lock, 48.0f);
+        FindNearestTargetMoby(moby, 48.0f, &lock);
         yaw = fast_atan2(lock.pos.f[0] - moby->pos.x, lock.pos.f[1] - moby->pos.y);
-        moby->rot.z = SpringTurn(&vars->yaw_velocity, moby->rot.z, yaw, 0.004f, 0.3f, g_frame_time * DEG(45));
+        moby->rot.z = SpringTurn(moby->rot.z, yaw, &vars->yaw_velocity, 0.004f, 0.3f, g_frame_time * DEG(45));
         ApproachValue(&vars->speed, 0.0f, g_frame_time_sq * 9.0f);
         left = vars->speed;
         if (left == 0.0f)
@@ -2955,7 +2999,7 @@ int follow_blarg_helicopter_path(struct Moby *moby, int number) {
         if (path->count - 1 < vars->path_point)
             vars->path_point = path->count - 1;
     }
-    update_blarg_helicopter_motion_tilt_r(moby);
+    update_blarg_helicopter_motion_tilt(moby);
     return 0;
 }
 
@@ -2982,7 +3026,7 @@ void process_blarg_helicopter_hits(char *m) {
         health = vars->info.health - damage;
         vars->info.health = health;
         if (response == HIT_KILLS || health <= 0.0f) {
-            Moby_PlaySound(GUNSHIP_BURST_SOUND, 0, (int)moby);
+            Moby_PlaySound(GUNSHIP_BURST_SOUND, 0, moby);
             moby->state = GUNSHIP_BURSTS;
         } else if (response != HIT_IGNORED) {
             vars->fade.color[0] = 180;
@@ -3004,7 +3048,7 @@ void process_blarg_helicopter_hits(char *m) {
                 vars->push_timer = scale_ticks(60);
                 moby->command = moby->state;
                 moby->state = GUNSHIP_IS_PUSHED;
-                Moby_PlaySound(GUNSHIP_HIT_SOUND, 0, (int)moby);
+                Moby_PlaySound(GUNSHIP_HIT_SOUND, 0, moby);
             }
         }
     }
@@ -3119,7 +3163,7 @@ void edwina_update(Moby *moby) {
                 float yaw;
                 float pitch;
                 float ticks = random_float_between(180.0f, 300.0f);
-                vars->idle_look_timer = truncate_float_to_s32_r(scale_frames(ticks));
+                vars->idle_look_timer = truncate_float_to_s32(scale_frames(ticks));
                 yaw = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(vars->idle_target, 6.0f, yaw, pitch);
@@ -3266,8 +3310,7 @@ void process_helicopter_hits_and_reactivation(char *m, int is_out_of_sight) {
         clear_vector(velocity);
         spawn_randomized_bolt_drop(moby, 31, 74, 2, -1);
         vars->gone_timer = scale_ticks(500);
-        spawn_explosion_v(moby, velocity, pos, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, -1, 3.0f, 15.0f, 1, 1, -1,
-                          0);
+        spawn_explosion(moby, velocity, pos, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, 3.0f, -1, 15.0f, 1, 1, -1, 0);
     }
     moby->hit_slot = MOBY_NO_HIT;
     if (planetbuster_engaged != 0 && is_out_of_sight != 0) {

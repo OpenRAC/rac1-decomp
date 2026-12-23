@@ -30,7 +30,7 @@ int _close_r(int *errOut, int fd) {
  * loop -- estimate the digit q from the top limbs, subtract q*S from b
  * (trimming b's leading zero limbs), then bump q by one more if b is
  * still >= S (the estimate can undershoot by 1), subtracting S again. */
-extern int __mcmp_v(void *, void *) __asm__("func_00115CE8"); /* cmp */
+extern int __mcmp(void *, void *);
 
 #define STOREINC(xc, hi, lo) \
     (((unsigned short *)(xc))[1] = (unsigned short)(hi), ((unsigned short *)(xc))[0] = (unsigned short)(lo), (xc)++)
@@ -71,7 +71,7 @@ int dtoa_quorem(Bigint_1154D0 *b, Bigint_1154D0 *S) {
             b->wds = n;
         }
     }
-    if (__mcmp_v(b, S) >= 0) {
+    if (__mcmp(b, S) >= 0) {
         q++;
         borrow = 0;
         carry = 0;
@@ -147,10 +147,8 @@ extern _Bigint *__i2b(struct _reent *, s32);
 extern _Bigint *__multiply(struct _reent *, _Bigint *, _Bigint *);
 extern _Bigint *__pow5mult(struct _reent *, _Bigint *, s32);
 extern _Bigint *__lshift(struct _reent *, _Bigint *, s32);
-extern s32 __mcmp(_Bigint *, _Bigint *);
 extern _Bigint *__mdiff(struct _reent *, _Bigint *, _Bigint *);
 extern _Bigint *__multadd(struct _reent *, _Bigint *, s32, s32);
-extern s32 dtoa_quorem_r(_Bigint *, _Bigint *) __asm__("func_001124C0");
 extern void *libc_memcpy(void *, const void *, u32);
 
 /* dtoa for IEEE arithmetic (dmg): convert double to ASCII string. Inspired by "How to Print Floating-Point Numbers
@@ -635,7 +633,7 @@ char *_dtoa_r(struct _reent *ptr, f64 _d, s32 mode, s32 ndigits, s32 *decpt, s32
         }
 
         for (i = 1;; i++) {
-            dig = dtoa_quorem_r(b, S) + '0';
+            dig = dtoa_quorem(b, S) + '0';
             /* Do we yet have the shortest decimal string
        * that will round to d?
        */
@@ -689,7 +687,7 @@ char *_dtoa_r(struct _reent *ptr, f64 _d, s32 mode, s32 ndigits, s32 *decpt, s32
         }
     } else
         for (i = 1;; i++) {
-            *s++ = dig = dtoa_quorem_r(b, S) + '0';
+            *s++ = dig = dtoa_quorem(b, S) + '0';
             if (i >= ilim)
                 break;
             b = __multadd(ptr, b, 10, 0);

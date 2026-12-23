@@ -50,7 +50,6 @@ LINKER_REMNANT("asm/overlays", func_L02_0021A2E0);
 
 extern float g_frame_time MACRO_ADDR;
 extern HeroSpeedStep aridia_hero_speed_steps[];
-extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 
 /* The speed the stick asks for, as update_hero_target_speed_from_stick but without the speed for wading: in magnet
    boots 3.5 a second times the stick, at least 2; else that of a walk or a run, by how far the stick is pushed.

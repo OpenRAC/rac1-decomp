@@ -1,5 +1,7 @@
-/* Only in the US and PAL v1.00 versions, with the code of src/game/ui/menu.c. */
-void func_E1_00208310(void) {
+#include "versions/pal_v1.h"
+/* Menu_RunStateHandler as the US and PAL v1.00 versions have it: it runs the handler of the step, and does not look for
+   a failed save or load first. */
+void Menu_RunStateHandler_v1(void) {
     int old = mode_freeze_state;
 
     menu_state_handlers[old]();

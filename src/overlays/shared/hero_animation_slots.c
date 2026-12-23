@@ -1,7 +1,20 @@
 /* The hero's basic parts, that all the states share. In the order of the file: looking for ledges and rails; the item
    slots, and picking a target; the animations of an item in use; the mobys of the items, and changing them; playing as
    Clank or somebody else; hits; the frame of the hero; and moving: stick, turning, speed, walls, ground and gravity.
-   How the items work as a whole is in docs/game/hero_items.md. Starts at 0x0020CDF0 (was help_0020CDF0.c). */
+   How the items work as a whole is in docs/game/hero_items.md. Starts at 0x0020CDF0 (was help_0020CDF0.c).
+
+   In this file, in order:
+     Ledges and rails: circle_offset
+     Item slots, and what the hero aims at: hero_slot_moby
+     Animations over the hero's own one: select_hero_condition_animation_id
+     The mobys of the items: spawn_hero_item_mobies
+     Changing items: clear_hero_item_slot
+     Who the player plays as: enter_hero_vehicle_mode
+     Hits: hero_knockback
+     The frame of the hero: update_hero_collision_capsule_dimensions
+     Stick, turning and speed: clear_hero_target_and_ground_speeds
+     Walls and the ground: correct_hero_airborne_wall_velocity
+     Speed and gravity: build_scaled_hero_move_impulse */
 #include "common.h"
 #include "callees.h"
 #include "include_asm.h"
@@ -838,7 +851,6 @@ void create_missing_hero_item_slot_animations(int old_mode, int new_mode) {
 }
 extern s32 hero_slot_item_id(s32);
 
-
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui_help_0020c758.c, FUN_L00_0020e4c8. */
 /* The hero uses the item in slot 0: starts its animation. A hero who stands still uses the whole body for it, unless a
@@ -1560,7 +1572,6 @@ void update_hero_item_mobys(void) {
 }
 extern char hero_globals_base[];
 
-
 /* ---- Changing items ---- */
 
 /* Empties slot i and deletes its moby. A moby that does not know yet that it goes away runs once more first, with the
@@ -1792,7 +1803,6 @@ void exit_hero_vehicle_mode(void){
 #undef HERO_LEVEL
 }
 
-
 /* ---- Hits ---- */
 
 /* Makes a push v as strong as it should be. When it came with a strength of its own (HIT_PUSH_MARK) that is multiplied
@@ -1817,10 +1827,6 @@ extern u8 hero_pos[];
 extern f32 g_frame_time MACRO_ADDR;
 extern u8 hero_velocity[];
 s32 truncate_float_to_s32(f32);
-
-void func_L00_00217570_113A0(s32, s32) __asm__("func_L00_00217570");
-
-void func_L00_00211338_113A0(void *, s32, f32, f32) __asm__("func_L00_00211338");
 
 /* Looks for a hit on the hero and answers it: takes the health of a vehicle, pushes the hero away and starts the hurt
    state. Returns 1 when hurt. With arg 0 it only counts the hit and takes the health of Giant Clank. On a rail it
@@ -1882,8 +1888,7 @@ void update_hero_collision_capsule_dimensions(void){
 #undef HERO_LEVEL
 }
 
-extern float get_capped_hero_stick_magnitude_a(void) __asm__("func_L00_00211EE8");
-
+extern float get_capped_hero_stick_magnitude(void);
 
 /* Whether a button is held, 0 or 1. bit is its number in PadState.raw_held: 12 up, 13 right, 14 down, 15 left. */
 #define RAW_HELD_BIT(raw, bit) (((raw) >> (bit)) & 1)
@@ -1898,7 +1903,7 @@ void hero_update(void) {
     int y;
 
     g_hero.gravity_mode = resolve_hero_gravity_mode();
-    g_hero.stick_magnitude = get_capped_hero_stick_magnitude_a();
+    g_hero.stick_magnitude = get_capped_hero_stick_magnitude();
     g_hero.moby_ahead = 0;
     g_hero.stick_x = g_controller_state.analog[2];
     g_hero.stick_y = g_controller_state.analog[3];
@@ -1966,7 +1971,6 @@ void clear_hero_target_and_ground_speeds(void) {
     hero->ground_speed = 0.0f;
 }
 extern float camera_yaw;
-
 
 /* How stick_target reads the stick. Our names. */
 enum StickMode {
@@ -2074,7 +2078,6 @@ void apply_hero_rotation_offset(float x, float y, float z) {
     multiply_matrix(hero, hero, turn);
     matrix_to_euler(hero, hero_motion_rotation_for_local_pivot);
 }
-extern float spring_angle_v(char *, char *, int, float, float, float, float) __asm__("func_L00_0025CCF0");
 
 /* Turns the hero toward move_dir where gravity is not down: the angle is taken in the plane the hero stands on. */
 void turn_hero_toward_transformed_move_direction(int mode, float stiffness, float damping, float max_speed) {
@@ -2087,7 +2090,7 @@ void turn_hero_toward_transformed_move_direction(int mode, float stiffness, floa
     yaw = fast_atan2(local_dir.f[0], local_dir.f[1]);
     turned.f[0] = zero;
     *(float *)(move_dir + 24 /* yaw_error */) =
-        spring_angle_v((char *)&turned, move_dir + 20 /* yaw_rate */, mode, yaw, stiffness, damping, max_speed);
+        spring_angle((char *)&turned, yaw, move_dir + 20 /* yaw_rate */, mode, stiffness, damping, max_speed);
     apply_hero_rotation_offset(zero, zero, turned.f[0]);
 }
 extern void turn_hero_toward_transformed_move_direction(int, float, float, float);
@@ -2097,8 +2100,8 @@ void turn_to(int mode, float stiffness, float damping, float max_speed) {
     if (hero->gravity_mode != HERO_GRAVITY_WORLD_DOWN) {
         turn_hero_toward_transformed_move_direction(mode, stiffness, damping, max_speed);
     } else {
-        hero->motion.yaw_error = spring_angle_v((char *)&hero->motion.rot.f[2], (char *)&hero->motion.yaw_rate, mode,
-                                                hero->motion.move_yaw, stiffness, damping, max_speed);
+        hero->motion.yaw_error = spring_angle((char *)&hero->motion.rot.f[2], hero->motion.move_yaw,
+                                              (char *)&hero->motion.yaw_rate, mode, stiffness, damping, max_speed);
     }
 }
 extern float g_frame_time MACRO_ADDR;
@@ -2249,7 +2252,6 @@ void hero_get_collision_ray_endpoints(Vec4 *start, Vec4 *end, int along_gravity,
 }
 extern s32 g_current_level_index MACRO_ADDR;
 
-
 /* Finds the ground under the hero and everything about it: how far, how steep, what it is made of, the moby it
    belongs to, and whether the hero stands on it. Then the height and slope under each foot, for the leg poses.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -2260,8 +2262,6 @@ void update_hero_ground_contact_and_surface_slopes(void){
 #include "overlays/shared/hero_ground_contact.inc"
 #undef HERO_LEVEL
 }
-
-extern float Spring_r(float *p, float t, float *v, float u1, float u2, float eps) __asm__("func_L00_0025C918");
 
 /* Lifts a hero who is in the ground back onto it: at once when they are no deeper than one frame of falling and not
    close to a wall, else with a spring, so that a step up looks smooth. When walking on walls it is the other way round:
@@ -2308,8 +2308,8 @@ void correct_hero_ground_penetration(void) {
                     hero->motion.pos.f[2] = hero->ground_z.f;
                     return;
                 }
-                Spring_r(&hero->motion.pos.f[2], hero->ground_z.f, &hero->ground_spring_velocity,
-                         g_frame_scale_sq * 0.057f, g_frame_scale_sq * 0.3f, g_frame_time * 2.0f);
+                Spring(&hero->motion.pos.f[2], hero->ground_z.f, &hero->ground_spring_velocity,
+                       g_frame_scale_sq * 0.057f, g_frame_scale_sq * 0.3f, g_frame_time * 2.0f);
             } else {
                 float fell = hero->motion.displacement.f[2];
 
@@ -2321,8 +2321,8 @@ void correct_hero_ground_penetration(void) {
                     if (ground_z < z_before)
                         hero->motion.pos.f[2] = ground_z;
                 }
-                Spring_r(&g_hero.motion.pos.f[2], g_hero.ground_z.f, &g_hero.ground_spring_velocity,
-                         g_frame_scale_sq * 0.057f, g_frame_scale_sq * 0.3f, g_frame_time + g_frame_time);
+                Spring(&g_hero.motion.pos.f[2], g_hero.ground_z.f, &g_hero.ground_spring_velocity,
+                       g_frame_scale_sq * 0.057f, g_frame_scale_sq * 0.3f, g_frame_time + g_frame_time);
             }
         } else {
             struct Hero *hero = &g_hero;
@@ -2331,7 +2331,6 @@ void correct_hero_ground_penetration(void) {
     }
 }
 extern char hero_globals_base[];
-
 
 /* ---- Speed and gravity ---- */
 

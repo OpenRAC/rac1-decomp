@@ -1,6 +1,12 @@
 /* Enemies of Gaspar (level 9) and of the levels that use the same code: the seeker (class SEEKER) that hovers after the
    hero and blows itself up, the chomper (CHOMPER_193) that lives on the ground, the spawner (SPAWNER_1885) that throws
-   eggs (SPAWNER_EGG) with enemies in them, and the shot of a turret (class 1258). Starts at 0x002C6B30. */
+   eggs (SPAWNER_EGG) with enemies in them, and the shot of a turret (class 1258). Starts at 0x002C6B30.
+
+   In this file, in order:
+     Seeker: seeker_update
+     Chomper: chomper_update_l09
+     Shot of a turret: spawn_turret_shot
+     Spawner: respawn_spawner_child */
 #include "common.h"
 #include "structs/hit_message.h"
 #include "include_asm.h"
@@ -91,35 +97,19 @@ enum SeekerAnim { SEEKER_ANIM_WAIT = 1, SEEKER_ANIM_WAIT_2 = 2, SEEKER_ANIM_LIGH
 
 extern Hero g_hero;
 extern u8 voice_pool[];
-extern f32 frame_scale_r __asm__("D_0015EE60") MACRO_ADDR;
-extern f32 g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
-extern f32 g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
+extern f32 frame_scale MACRO_ADDR;
+extern f32 g_frame_time MACRO_ADDR;
+extern f32 g_frame_time_sq MACRO_ADDR;
 extern s32 gaspar_game_mode MACRO_ADDR;
-extern Vec4f gaspar_camera_pos_r __asm__("D_L09_00166FC0");
+extern Vec4f gaspar_camera_pos;
 extern u8 seeker_invalid_bound_path_format[];
 
+/* KEPT: other argument types. */
 extern void STUB_printf_r(void *, s16) __asm__("func_001E9730");
 
-extern void clear_vector_r(Vec4 *) __asm__("func_001F9BC0");
-extern f32 FastVecLength_r(Vec4 *) __asm__("func_001F9CB8");
+extern int truncate_float_to_s32(float);
 
-extern s32 truncate_float_to_s32_r(f32) __asm__("func_001FA898");
-extern void DeleteMoby_r(struct Moby *) __asm__("func_0020D678");
-extern void MobyBlendAnimation_r(struct Moby *, s32, s32, s32) __asm__("func_00213DE0");
-
-extern s32 Moby_PlaySound_r(s32, s32, struct Moby *) __asm__("func_0022ED80");
-extern void SetDeathBits_r(struct Moby *, s32, s32) __asm__("func_L00_002584A8");
-
-extern void MoveMobyWithCollision_v(struct Moby *, Vec4 *, s32, f32, f32, f32) __asm__("func_L00_00259868");
-extern void set_ground_height_band_r(struct Moby *) __asm__("func_L00_0025B178");
-extern void SteerAngleWithVelocity_v(f32 *, f32, f32 *, f32, f32, f32) __asm__("func_L00_0025CE58");
-extern s32 step_moby_motion_r(struct Moby *, Vec4 *) __asm__("func_L00_0025D6F0");
-extern void spawn_explosion_v(struct Moby *, Vec4 *, void *, s32, f32, f32, f32, f32, f32, f32, f32, s32, s32, s32, s32,
-                              s32, s32, s32) __asm__("func_L00_0025F4A8");
-
-extern void apply_big_head_cheat_r(struct Moby *, s32, void *, f32) __asm__("func_L00_00264B40");
-
-extern void update_seeker_damage_and_target_r(struct Moby *) __asm__("func_L09_002C73D0");
+extern void update_seeker_damage_and_target(struct Moby *);
 
 /* Seeker: one frame. It hovers and waits until there is a target in its place. Then it comes, 0.8 above the feet of the
    hero, and within 6 it lights a fuse: 180 ticks (scaled) later it blows up, wherever it is. A hit that does not kill
@@ -138,11 +128,11 @@ void seeker_update(struct Moby *moby) {
     f32 diff;
     VoicePoolRow *slot;
 
-    update_seeker_damage_and_target_r(moby);
+    update_seeker_damage_and_target(moby);
     target = vars->target.moby;
-    apply_big_head_cheat_r(moby, 0, &vars->size_manip, 2.7f);
-    if (moby->visible != 0 && fast_vec_dist(&moby->pos, &gaspar_camera_pos_r) < 29.0f) {
-        set_ground_height_band_r(moby);
+    apply_big_head_cheat(moby, 0, &vars->size_manip, 2.7f);
+    if (moby->visible != 0 && fast_vec_dist(&moby->pos, &gaspar_camera_pos) < 29.0f) {
+        set_ground_height_band(moby);
         moby->shadow_range = 23;
     }
     mode = gaspar_game_mode;
@@ -158,33 +148,33 @@ void seeker_update(struct Moby *moby) {
             vars->info.look_range = 8;
             if (vars->path == -1) {
                 STUB_printf_r(seeker_invalid_bound_path_format, moby->save_id);
-                DeleteMoby_r(moby);
+                DeleteMoby(moby);
                 break;
             }
             MoveCtl_Init(&vars->walk);
             vars->walk.max_step_up = 0.5f;
             vars->walk.max_step_down = 0.5f;
-            vars->walk.radius = truncate_float_to_s32_r(512.0f);
-            vars->walk.max_speed = g_frame_time_r * 7.75f;
+            vars->walk.radius = truncate_float_to_s32(512.0f);
+            vars->walk.max_speed = g_frame_time * 7.75f;
             moby->state = SEEKER_WAITS;
             if (moby->next_seq != SEEKER_ANIM_WAIT) {
-                MobyBlendAnimation_r(moby, SEEKER_ANIM_WAIT, 0, scale_ticks(10));
+                MobyBlendAnimation(moby, SEEKER_ANIM_WAIT, 0, scale_ticks(10));
             }
             vars->voice = -1;
             break;
         case SEEKER_WAITS:
             moby->pos.z += (probe_ground_height(&moby->pos, 0, 0.5f) + 0.5f - moby->pos.z) * 0.1f;
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq_r * DEG(500), g_frame_time_sq_r * DEG(500),
-                                     g_frame_time_r * DEG(720));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500),
+                                   g_frame_time * DEG(720));
             /* One time in 19 it plays the second waiting animation. */
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 if (random_integer_below(19) == 0) {
                     if (moby->next_seq != SEEKER_ANIM_WAIT_2) {
-                        MobyBlendAnimation_r(moby, SEEKER_ANIM_WAIT_2, 0, random_int_between(7, 12));
+                        MobyBlendAnimation(moby, SEEKER_ANIM_WAIT_2, 0, random_int_between(7, 12));
                     }
                 } else if (moby->next_seq != SEEKER_ANIM_WAIT) {
-                    MobyBlendAnimation_r(moby, SEEKER_ANIM_WAIT, 0, random_int_between(7, 14));
+                    MobyBlendAnimation(moby, SEEKER_ANIM_WAIT, 0, random_int_between(7, 14));
                 }
                 moby->anim_speed = random_float_between(0.95f, 1.05f);
             }
@@ -193,7 +183,7 @@ void seeker_update(struct Moby *moby) {
                     set_group_command(moby->group, COMMAND_ALARM);
                 }
                 if (vars->voice == -1) {
-                    vars->voice = Moby_PlaySound_r(1, 4, moby);
+                    vars->voice = Moby_PlaySound(1, 4, moby);
                 }
                 vars->moves = 1;
                 moby->state = SEEKER_COMES;
@@ -207,10 +197,10 @@ void seeker_update(struct Moby *moby) {
                 vars->moves = 1;
                 moby->state = SEEKER_CHASES;
                 if (vars->voice == -1) {
-                    vars->voice = Moby_PlaySound_r(1, 4, moby);
+                    vars->voice = Moby_PlaySound(1, 4, moby);
                 }
                 if (moby->next_seq != SEEKER_ANIM_CHASE) {
-                    MobyBlendAnimation_r(moby, SEEKER_ANIM_CHASE, 0, scale_ticks(10));
+                    MobyBlendAnimation(moby, SEEKER_ANIM_CHASE, 0, scale_ticks(10));
                 }
                 if (vars->fuse_timer == 0) {
                     vars->fuse_timer = scale_ticks(SEEKER_FUSE);
@@ -220,9 +210,9 @@ void seeker_update(struct Moby *moby) {
         case SEEKER_COMES:
         case SEEKER_CHASES:
             z = moby->pos.z;
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq_r * DEG(500), g_frame_time_sq_r * DEG(500),
-                                     g_frame_time_r * DEG(720));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * DEG(500), g_frame_time_sq * DEG(500),
+                                   g_frame_time * DEG(720));
             /* It stops within 1.4 of the target, and goes on when that is 1.9 away. */
             dist = vec_distance_xy(&moby->pos, &target->pos);
             if (dist > 1.9f) {
@@ -242,16 +232,16 @@ void seeker_update(struct Moby *moby) {
                     diff *= 0.05f;
                 }
                 step.f[2] += diff;
-                limit = frame_scale_r * 0.3f;
+                limit = frame_scale * 0.3f;
                 if (step.f[2] > limit) {
                     step.f[2] = limit;
                 } else {
-                    limit = frame_scale_r * -0.3f;
+                    limit = frame_scale * -0.3f;
                     if (step.f[2] < limit) {
                         step.f[2] = limit;
                     }
                 }
-                MoveMobyWithCollision_v(moby, &step, 0, 0.0f, 0.5f, 0.0f);
+                MoveMobyWithCollision((int)moby, (int)&step, 0.0f, 0.5f, 0.0f, 0);
             } else {
                 qzero(&step);
                 diff = g_hero.motion.pos.f[2] + 0.2f - z;
@@ -261,33 +251,33 @@ void seeker_update(struct Moby *moby) {
                     diff *= 0.05f;
                 }
                 step.f[2] += diff;
-                limit = frame_scale_r * 0.3f;
+                limit = frame_scale * 0.3f;
                 if (step.f[2] > limit) {
                     step.f[2] = limit;
                 } else {
-                    limit = frame_scale_r * -0.3f;
+                    limit = frame_scale * -0.3f;
                     if (step.f[2] < limit) {
                         step.f[2] = limit;
                     }
                 }
-                MoveMobyWithCollision_v(moby, &step, 0, 0.0f, 0.5f, 0.0f);
+                MoveMobyWithCollision((int)moby, (int)&step, 0.0f, 0.5f, 0.0f, 0);
             }
             if (dist < 6.0f && moby->state == SEEKER_COMES) {
                 moby->state = SEEKER_LIGHTS_FUSE;
                 if (moby->next_seq != SEEKER_ANIM_LIGHT) {
-                    MobyBlendAnimation_r(moby, SEEKER_ANIM_LIGHT, 0, scale_ticks(10));
+                    MobyBlendAnimation(moby, SEEKER_ANIM_LIGHT, 0, scale_ticks(10));
                 }
             }
             break;
         case SEEKER_THROWN:
             /* The hit moves it over the ground only. */
             height = moby->pos.z;
-            step_moby_motion_r(moby, &vars->knockback.velocity);
+            step_moby_motion(moby, &vars->knockback.velocity);
             moby->pos.z = height;
             vars->knockback.velocity.f[2] = 0.0f;
-            if (FastVecLength_r(&vars->knockback.velocity) < g_frame_time_r * 2.0f) {
+            if (FastVecLength(&vars->knockback.velocity) < g_frame_time * 2.0f) {
                 if (vars->voice == -1) {
-                    vars->voice = Moby_PlaySound_r(1, 4, moby);
+                    vars->voice = Moby_PlaySound(1, 4, moby);
                 }
                 vars->moves = 1;
                 moby->state = SEEKER_CHASES;
@@ -305,13 +295,13 @@ void seeker_update(struct Moby *moby) {
                 }
             }
             vars->voice = -1;
-            if (step_moby_motion_r(moby, &vars->knockback.velocity) & (KNOCK_HIT_GROUND | KNOCK_NEVER | KNOCK_LOST)) {
+            if (step_moby_motion(moby, &vars->knockback.velocity) & (KNOCK_HIT_GROUND | KNOCK_NEVER | KNOCK_LOST)) {
                 spawn_small_explosion(moby, &moby->pos, 0, 0.5f, 13.0f);
-                DeleteMoby_r(moby);
+                DeleteMoby(moby);
             }
             break;
         case SEEKER_BLOWS_UP:
-            SetDeathBits_r(moby, 0, -1);
+            SetDeathBits(moby, 0, -1);
             voice = vars->voice;
             if (voice != -1) {
                 slot = (VoicePoolRow *)(voice_pool + voice * sizeof(((VoicePoolRow *)0)->before_slot));
@@ -320,19 +310,14 @@ void seeker_update(struct Moby *moby) {
                 }
             }
             vars->voice = -1;
-            clear_vector_r(&step);
-            spawn_explosion_v(moby, &step, &moby->pos, 10, 2.0f, 1.0f, 4.0f, 2.0f, 9.0f, 1.0f, 15.0f, 3, 16, 0, 0, 0,
-                              -1, 0);
-            DeleteMoby_r(moby);
+            clear_vector(&step);
+            spawn_explosion(moby, &step, &moby->pos, 2.0f, 1.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, 0, 15.0f, 0, 0, -1,
+                            0);
+            DeleteMoby(moby);
             break;
     }
 }
-extern int truncate_float_to_s32(float);
 
-extern int FindNearestEligibleMoby_r(void *, void *, float, int, int, void *, int) __asm__("func_L00_00260FB0");
-
-extern float g_frame_time_sq_r2 __asm__("D_0015EE70") MACRO_ADDR;
-extern float g_frame_time_r2 __asm__("D_0015EE6C") MACRO_ADDR;
 extern LevelPath *gaspar_paths[];
 extern float seeker_scale_v SDATA(D_L09_00161494);
 extern float seeker_knockback_gravity_scale_v SDATA(D_L09_00161480);
@@ -380,8 +365,8 @@ void update_seeker_damage_and_target(Moby *m) {
             response = HIT_KILLS;
         }
         d->knockback.radius = truncate_float_to_s32(512.0f);
-        d->knockback.gravity = seeker_knockback_gravity_scale_v * g_frame_time_sq_r2;
-        d->knockback.drag = g_frame_time_sq_r2 * 30.0f;
+        d->knockback.gravity = seeker_knockback_gravity_scale_v * g_frame_time_sq;
+        d->knockback.drag = g_frame_time_sq * 30.0f;
         d->knockback.height = 0.0f;
         d->knockback.flags = 1; /* not known what this does */
         d->knockback.unk_3D = 0;
@@ -400,7 +385,7 @@ void update_seeker_damage_and_target(Moby *m) {
             case HIT_SHAKES_UP:
                 d->knockback.top_anim_time = 3.0f;
                 d->knockback.land_anim_time = 6.0f;
-                d->knockback.speed = seeker_hurt_knockback_xy_scale_v * g_frame_time_r2;
+                d->knockback.speed = seeker_hurt_knockback_xy_scale_v * g_frame_time;
                 d->knockback.rise_speed = 0.0f;
                 yaw = fast_atan2(m->pos.x - ((Moby *)hit->source)->pos.x, m->pos.y - ((Moby *)hit->source)->pos.y);
                 *(VecQuad *)push = hit->push.q;
@@ -415,9 +400,9 @@ void update_seeker_damage_and_target(Moby *m) {
             case HIT_KILLS:
             case HIT_KILLS_AND_THROWS:
                 m->flags &= ~MOBY_IS_TARGET;
-                d->knockback.gravity = seeker_knockback_gravity_scale_v * g_frame_time_sq_r2;
-                d->knockback.speed = seeker_fatal_knockback_xy_scale_v * g_frame_time_r2;
-                d->knockback.rise_speed = seeker_fatal_knockback_z_scale_v * g_frame_time_r2;
+                d->knockback.gravity = seeker_knockback_gravity_scale_v * g_frame_time_sq;
+                d->knockback.speed = seeker_fatal_knockback_xy_scale_v * g_frame_time;
+                d->knockback.rise_speed = seeker_fatal_knockback_z_scale_v * g_frame_time;
                 d->knockback.top_anim_time = 14.0f;
                 d->knockback.land_anim_time = 28.0f;
                 dead_yaw = fast_atan2(m->pos.x - ((Moby *)hit->source)->pos.x, m->pos.y - ((Moby *)hit->source)->pos.y);
@@ -448,14 +433,14 @@ void update_seeker_damage_and_target(Moby *m) {
         if (d->alarm_timer != 0) {
             d->range = 24.0f;
             target = &d->target;
-            result = FindNearestTargetMoby(m, target, 24.0f);
+            result = FindNearestTargetMoby(m, 24.0f, target);
             none = LOCK_NONE;
         } else {
             LevelPath *place;
             d->range = 12.0f;
             place = gaspar_paths[d->path];
             target = &d->target;
-            result = FindNearestEligibleMoby_r(m, target, 12.0f, 0, 0, place->points, place->count);
+            result = FindNearestEligibleMoby(12.0f, m, target, 0, 0, place->points, place->count);
             none = LOCK_NONE;
         }
         if (result != none && d->alarm_timer == 0) {
@@ -552,18 +537,10 @@ enum ChomperAnim {
     if (m->next_seq != (anim)) \
     MobyBlendAnimation(m, anim, 0, scale_ticks(random_int_between(10, 13)))
 
-extern float gaspar_camera_pos_r2[] __asm__("D_L09_00166FC0");
 extern Moby *gaspar_updated_mobys MACRO_ADDR;
 extern float chomper_hit_rise_v SDATA(D_L09_00161948);
 extern float chomper_hit_speed_v SDATA(D_L09_0016194C);
 extern unsigned char chomper_suck_anims_v SDATA(D_L09_00161958);
-
-/* KEPT: here with the float first. */
-extern void apply_big_head_cheat_v(float, Moby *, int, void *) __asm__("func_L00_00264B40");
-
-
-extern void MobySpringTurn_v(Moby *, float, void *, float, float, float) __asm__("func_L00_002592B0");
-
 
 /* Chomper: one frame. It waits at home until a target comes near, turns to it, and runs after it in curves; near
    enough, it bites. It goes home when the target is too far from there or cannot be reached. It tells its group when it
@@ -601,8 +578,8 @@ void chomper_update_l09(Moby *m) {
                 set_group_command(m->group, COMMAND_ALARM);
             if (hit->damage != 0.0f) {
                 float health = d->info.health - hit->damage;
-                float speed = chomper_hit_speed_v * g_frame_time_r2;
-                float rise_speed = chomper_hit_rise_v * g_frame_time_r2;
+                float speed = chomper_hit_speed_v * g_frame_time;
+                float rise_speed = chomper_hit_rise_v * g_frame_time;
                 d->knockback.flags = 9;
                 d->knockback.gravity = 0.008f;
                 d->knockback.drag = 0.0005f;
@@ -611,8 +588,8 @@ void chomper_update_l09(Moby *m) {
                 d->knockback.rise_speed = rise_speed;
                 d->knockback.unk_3D = 0;
                 if (health <= 0.0f) {
-                    float dead_speed = g_frame_time_r2 * 8.0f;
-                    float dead_rise_speed = g_frame_time_r2 * 10.0f;
+                    float dead_speed = g_frame_time * 8.0f;
+                    float dead_rise_speed = g_frame_time * 10.0f;
                     m->flags &= ~MOBY_IS_TARGET;
                     d->knockback.speed = dead_speed;
                     d->knockback.rise_speed = dead_rise_speed;
@@ -649,8 +626,8 @@ void chomper_update_l09(Moby *m) {
             }
         }
         m->hit_slot = MOBY_NO_HIT;
-        apply_big_head_cheat_v(2.1f, m, 0, &d->size_manip);
-        if (m->visible != 0 && fast_vec_dist(&m->pos, gaspar_camera_pos_r2) < 38.0f) {
+        apply_big_head_cheat(m, 0, &d->size_manip, 2.1f);
+        if (m->visible != 0 && fast_vec_dist(&m->pos, &gaspar_camera_pos) < 38.0f) {
             set_ground_height_band(m);
             m->shadow_range = 30;
         }
@@ -676,12 +653,13 @@ void chomper_update_l09(Moby *m) {
             d->range = CHOMPER_RANGE;
         else
             d->range = CHOMPER_TAUNTED_RANGE;
-        found = FindNearestTargetMoby(m, &lock, d->range);
+        found = FindNearestTargetMoby(m, d->range, &lock);
     }
     qcopy(&previous, &m->pos);
     expired = fast_dec_timer(&d->think_timer) != 0;
     ground = -1.0f;
     switch (m->state) {
+        /* Once: its home and its values. */
         case CHOMPER_STARTS:
             qcopy(&d->home, &m->pos);
             m->state = CHOMPER_WAITS;
@@ -695,13 +673,14 @@ void chomper_update_l09(Moby *m) {
             MoveCtl_Init(&d->walk);
             d->walk.radius = 909;
             d->walk.max_step_down = d->walk.max_step_up = 2.0f;
-            d->walk.max_speed = d->max_speed * g_frame_time_r2;
+            d->walk.max_speed = d->max_speed * g_frame_time;
             if (rand() & 1)
                 m->flags |= MOBY_MIRRORED;
             d->suck.anims = &chomper_suck_anims_v;
             CHOMPER_PLAY(CHOMPER_ANIM_WAIT);
             ground = m->pos.z = probe_ground_height(&m->pos, 0, 0.5f);
             break;
+        /* Waits. Notices a target that is near, or joins the chase of its group. */
         case CHOMPER_WAITS:
             FastVecSub(&step, &lock, &m->pos);
             if ((found < LOCK_NONE || FastVecLength(&step) < d->range + 4.0f) &&
@@ -718,12 +697,13 @@ void chomper_update_l09(Moby *m) {
                 m->command = 0;
             }
             break;
+        /* Turns to the target. After a short time by chance it tells the group and chases. */
         case CHOMPER_NOTICES:
         case CHOMPER_NOTICES_8:
         case CHOMPER_NOTICES_10:
         case CHOMPER_NOTICES_11:
-            MobySpringTurn_v(m, fast_atan2(lock.pos.f[0] - m->pos.x, lock.pos.f[1] - m->pos.y), &d->turn_velocity,
-                             0.02f, 0.3f, 0.1f);
+            MobySpringTurn(m, fast_atan2(lock.pos.f[0] - m->pos.x, lock.pos.f[1] - m->pos.y), &d->turn_velocity, 0.02f,
+                           0.3f, 0.1f);
             FastVecSub(&step, &lock, &m->pos);
             if ((found < LOCK_NONE || FastVecLength(&step) < d->range) &&
                 absolute_float(m->pos.z - lock.pos.f[2]) < 8.0f && !random_integer_below(19)) {
@@ -748,6 +728,8 @@ void chomper_update_l09(Moby *m) {
             if (m->next_seq == CHOMPER_ANIM_NOTICE && (m->anim_flags & MOBY_ANIM_LOOPED))
                 MobyBlendAnimation(m, CHOMPER_ANIM_WAIT, 0, scale_ticks(random_int_between(10, 13)));
             break;
+        /* Runs to the target, or along its path to it, a bit to one side. Bites within 1.5. Goes home when it is
+           stuck, the way is too steep, or the target is far from its home and the group does not chase. */
         case CHOMPER_CHASES: {
             int flags;
             float steep;
@@ -757,8 +739,8 @@ void chomper_update_l09(Moby *m) {
                 select_list_point_toward_target(m, gaspar_paths[d->path], &lock, &goal);
             else
                 qcopy(&goal, &lock);
-            MobySpringTurn_v(m, fast_atan2(goal.x - m->pos.x, goal.y - m->pos.y) + d->side_angle, &d->turn_velocity,
-                             0.05f, 0.3f, 0.2f);
+            MobySpringTurn(m, fast_atan2(goal.x - m->pos.x, goal.y - m->pos.y) + d->side_angle, &d->turn_velocity,
+                           0.05f, 0.3f, 0.2f);
             step.x = 2.0f * FastCos(m->rot.z);
             step.y = 2.0f * FastSin(m->rot.z);
             step.z = 0.0f;
@@ -772,7 +754,7 @@ void chomper_update_l09(Moby *m) {
             if ((flags & WALK_ARRIVED) || (vec_distance_xy(&m->pos, &lock) < 1.5f && !(flags & WALK_BLOCKED))) {
                 m->state = CHOMPER_BITES;
                 CHOMPER_PLAY(CHOMPER_ANIM_BITE);
-            } else if (d->walk.speed < g_frame_time_r2 || 1.0f < steep || (flags & WALK_BLOCKED)) {
+            } else if (d->walk.speed < g_frame_time || 1.0f < steep || (flags & WALK_BLOCKED)) {
                 d->think_timer = scale_ticks(50);
                 m->state = CHOMPER_GOES_HOME;
             } else if (FastVecLength(&away) < d->range + 4.0f && absolute_float(m->pos.z - lock.pos.f[2]) < 8.0f) {
@@ -784,9 +766,10 @@ void chomper_update_l09(Moby *m) {
             m->command = 0;
             break;
         }
+        /* Bites until the target is more than 1.5 away, then chases. */
         case CHOMPER_BITES:
-            MobySpringTurn_v(m, fast_atan2(lock.pos.f[0] - m->pos.x, lock.pos.f[1] - m->pos.y), &d->turn_velocity,
-                             0.05f, 0.3f, 0.2f);
+            MobySpringTurn(m, fast_atan2(lock.pos.f[0] - m->pos.x, lock.pos.f[1] - m->pos.y), &d->turn_velocity, 0.05f,
+                           0.3f, 0.2f);
             if (m->seq == m->next_seq && get_moby_anim_frame(m) == CHOMPER_BITE_FRAME &&
                 absolute_float(m->pos.z - lock.pos.f[2]) < 0.5f && vec_distance_xy(&m->pos, &lock) < 2.0f &&
                 FastDiffRots(fast_atan2(lock.pos.f[0] - m->pos.x, lock.pos.f[1] - m->pos.y), m->rot.z) < DEG(15)) {
@@ -802,20 +785,22 @@ void chomper_update_l09(Moby *m) {
                 CHOMPER_PLAY(CHOMPER_ANIM_RUN);
             }
             ground = probe_ground_height(&m->pos, 0, 0.5f);
-            d->walk.fall_speed = d->walk.fall_speed - g_frame_time_sq_r2 * 9.8f;
+            d->walk.fall_speed = d->walk.fall_speed - g_frame_time_sq * 9.8f;
             m->pos.z = m->pos.z + d->walk.fall_speed;
             if (m->pos.z < ground) {
                 d->walk.fall_speed = 0.0f;
                 m->pos.z = ground;
             }
             break;
+        /* Runs home and waits there. Chases again when the target comes near its home or the group does, but not in
+           the first 50 ticks after it was stuck. */
         case CHOMPER_GOES_HOME: {
             int flags;
             if (d->path != -1)
                 select_list_point_toward_target(m, gaspar_paths[d->path], &d->home, &goal);
             else
                 qcopy(&goal, &d->home);
-            MobySpringTurn_v(m, fast_atan2(goal.x - m->pos.x, goal.y - m->pos.y), &d->turn_velocity, 0.02f, 0.3f, 0.1f);
+            MobySpringTurn(m, fast_atan2(goal.x - m->pos.x, goal.y - m->pos.y), &d->turn_velocity, 0.02f, 0.3f, 0.1f);
             step.x = 2.0f * FastCos(m->rot.z);
             step.y = 2.0f * FastSin(m->rot.z);
             step.z = 0.0f;
@@ -843,6 +828,7 @@ void chomper_update_l09(Moby *m) {
             m->command = 0;
             break;
         }
+        /* Thrown by a hit that did not kill. Gets up when it lands. */
         case CHOMPER_THROWN:
             if (step_moby_motion(m, &d->knockback) & KNOCK_HIT_GROUND) {
                 m->state = CHOMPER_GETS_UP;
@@ -854,6 +840,7 @@ void chomper_update_l09(Moby *m) {
                 return;
             }
             break;
+        /* The Suck Cannon has it. When that is over it waits. */
         case CHOMPER_SUCKED:
             if (CarriedMobyUpdate(m, &d->knockback)) {
                 m->state = CHOMPER_WAITS;
@@ -862,6 +849,7 @@ void chomper_update_l09(Moby *m) {
                 d->suck.state = SUCK_FREE;
             }
             break;
+        /* After frame 29 it chases. */
         case CHOMPER_GETS_UP:
             if (get_moby_anim_frame(m) > 29.0f) {
                 m->state = CHOMPER_CHASES;
@@ -869,6 +857,7 @@ void chomper_update_l09(Moby *m) {
                 return;
             }
             break;
+        /* Thrown by the last hit. It explodes when that is over. */
         case CHOMPER_DEAD:
             if (step_moby_motion(m, &d->knockback) & KNOCK_ANIM_ENDED) {
                 clear_vector(&step);
@@ -881,6 +870,7 @@ void chomper_update_l09(Moby *m) {
                 return;
             }
             break;
+        /* Tries to go home. Bites a target that is near, goes on when the way is free, and gives up after a while. */
         case CHOMPER_BLOCKED: {
             int flags;
             float steep;
@@ -890,7 +880,7 @@ void chomper_update_l09(Moby *m) {
                 select_list_point_toward_target(m, gaspar_paths[d->path], &d->home, &goal);
             else
                 qcopy(&goal, &d->home);
-            MobySpringTurn_v(m, fast_atan2(goal.x - m->pos.x, goal.y - m->pos.y), &d->turn_velocity, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(m, fast_atan2(goal.x - m->pos.x, goal.y - m->pos.y), &d->turn_velocity, 0.05f, 0.3f, 0.2f);
             step.x = 2.0f * FastCos(m->rot.z);
             step.y = 2.0f * FastSin(m->rot.z);
             step.z = 0.0f;
@@ -919,8 +909,8 @@ void chomper_update_l09(Moby *m) {
             Moby *o;
             if (m->seq != CHOMPER_ANIM_RUN && m->next_seq != CHOMPER_ANIM_RUN)
                 MobyBlendAnimation(m, CHOMPER_ANIM_RUN, 0, scale_ticks(random_int_between(10, 13)));
-            step.x = FastCos(m->rot.z) * (d->max_speed * g_frame_time_r2);
-            step.y = FastSin(m->rot.z) * (d->max_speed * g_frame_time_r2);
+            step.x = FastCos(m->rot.z) * (d->max_speed * g_frame_time);
+            step.y = FastSin(m->rot.z) * (d->max_speed * g_frame_time);
             step.z = 0.0f;
             FastVecAdd(&goal, &m->pos, &step);
             for (o = gaspar_updated_mobys; o != 0; o = o->next) {
@@ -931,7 +921,7 @@ void chomper_update_l09(Moby *m) {
                         float z = m->pos.z;
                         float a = fast_atan2(o->pos.x - m->pos.x, o->pos.y - m->pos.y);
                         float dl = FastSubRots(m->rot.z, a);
-                        float t = g_frame_time_r2 * DEG(90);
+                        float t = g_frame_time * DEG(90);
                         if (!(dl > 0.0f))
                             t = -t;
                         m->rot.z = FastAddRots(m->rot.z, t);
@@ -944,7 +934,7 @@ void chomper_update_l09(Moby *m) {
             }
             qcopy(&m->pos, &goal);
             ground = probe_ground_height(&m->pos, 0, 0.5f);
-            d->walk.fall_speed = d->walk.fall_speed - g_frame_time_sq_r2 * 9.8f;
+            d->walk.fall_speed = d->walk.fall_speed - g_frame_time_sq * 9.8f;
             m->pos.z = m->pos.z + d->walk.fall_speed;
             if (m->pos.z < ground) {
                 d->walk.fall_speed = 0.0f;
@@ -958,6 +948,7 @@ void chomper_update_l09(Moby *m) {
             break;
         }
     }
+    /* Hot ground kills it. */
     if (ground == -1.0f)
         ground = probe_ground_height(&m->pos, 0, 0.5f);
     if (ground != 0.0f && m->pos.z - ground < 0.1f && CollType() == GROUND_BURNING) {
@@ -987,9 +978,6 @@ typedef struct TurretShotVars {
 
 extern Vec4 hero_pos;
 
-extern f32 fast_vec_dist_r2(Vec4 *, Vec4 *) __asm__("func_001F9D10");
-extern u8 *spawn_glow_on_moby_particle_v(f32, struct Moby *, u32, s32, s32) __asm__("func_L00_0026E940");
-
 /* Makes a shot with its place, its velocity per frame and its life in frames, and two lights on it. 0: no room.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/vendor/00307ba8.c, FUN_L09_00307ba8. */
@@ -1018,34 +1006,25 @@ struct Moby *spawn_turret_shot(void *owner, Vec4 *pos, Vec4 *vel, s32 life) {
         m->rot.z = fast_atan2(v.f[0], vp->f[1]);
         qcopy(&m->pos, pp);
         qcopy(&vars->velocity, vp);
-        max_spin = g_frame_time_r * DEG(90);
+        max_spin = g_frame_time * DEG(90);
         vars->spin = random_float_between(-max_spin, max_spin);
         vars->unk_14 = 0;
         vars->life = life;
         vars->life_max = life;
-        vars->hero_distance = fast_vec_dist_r2((Vec4 *)&m->pos, &hero_pos);
+        vars->hero_distance = fast_vec_dist((Vec4 *)&m->pos, &hero_pos);
         vars->came_nearer = 0;
         vars->passed = 0;
         glow_life = life * 5 / 4; /* until the end of SHOT_FADES */
         m->flags |= MOBY_BLENDS_ADD;
         m->alpha = 64;
-        spawn_glow_on_moby_particle_v(400000.0f, m, 0x2F7F4F4F, glow_life, -1);
-        spawn_glow_on_moby_particle_v(160000.0f, m, 0x4F7F7F7F, glow_life, -1);
+        spawn_glow_on_moby_particle(400000.0f, m, 0x2F7F4F4F, glow_life, -1);
+        spawn_glow_on_moby_particle(160000.0f, m, 0x4F7F7F7F, glow_life, -1);
         moby_build_matrix(m);
     }
     return m;
 }
-extern Vec4 gaspar_camera_pos_r3 __asm__("D_L09_00166FC0");
 extern Vec4 gaspar_coll_hit_point;
 extern u8 gaspar_coll_hit_normal[];
-
-extern s32 Moby_PlaySound_r3(s32, s32, void *) __asm__("func_0022ED80");
-extern void DeleteMoby_r2(struct Moby *) __asm__("func_0020D678");
-extern s32 FastDecTimer_r(s16 *) __asm__("func_001F9938");
-extern s32 coll_line_r(void *, void *, s32, void *, HitInfo *) __asm__("func_L00_001EFFF0");
-
-extern void spawn_explosion_r(void *, void *, void *, f32, f32, s32, s32, s32, f32, f32, f32, s32, f32, f32, s32, s32,
-                              s32, s32) __asm__("func_L00_0025F4A8");
 
 /* Moby.command of the shot */
 enum TurretShotCommand { SHOT_HARMS = 0, SHOT_FADES = 1 };
@@ -1069,15 +1048,15 @@ void turret_shot_update(struct Moby *m) {
     qcopy(&old, &m->pos);
     FastVecAdd(&m->pos, &m->pos, &vars->velocity);
     if (vars->passed == 0 && vars->came_nearer != 0 && vars->hero_distance < distance && distance < 3.0f) {
-        Moby_PlaySound_r3(0, 0, m);
+        Moby_PlaySound(0, 0, m);
         vars->passed = 1;
     }
     if (distance < vars->hero_distance)
         vars->came_nearer = 1;
     vars->hero_distance = distance;
     if (m->pos.x < 2.0f || 1021.0f < m->pos.x || m->pos.y < 2.0f || 1021.0f < m->pos.y || m->pos.z < 2.0f ||
-        1021.0f < m->pos.z || 255.0f < vec_distance_xy(&m->pos, &gaspar_camera_pos_r3)) {
-        DeleteMoby_r2(m);
+        1021.0f < m->pos.z || 255.0f < vec_distance_xy(&m->pos, &gaspar_camera_pos)) {
+        DeleteMoby(m);
         return;
     }
 
@@ -1097,14 +1076,14 @@ void turret_shot_update(struct Moby *m) {
         info.strength = 3;
         info.source_class = m->oclass;
     }
-    if (FastDecTimer_r(&vars->life) && m->command == SHOT_HARMS) {
+    if (FastDecTimer(&vars->life) && m->command == SHOT_HARMS) {
         m->command = SHOT_FADES;
         vars->life = vars->life_max / 4;
     } else if (vars->life <= 0 && m->command != SHOT_HARMS) {
-        DeleteMoby_r2(m);
+        DeleteMoby(m);
         return;
     }
-    if (coll_line_r(&old, &m->pos, 0, vars->owner, hit) == 0)
+    if (coll_line(&old, &m->pos, 0, vars->owner, hit) == 0)
         return;
 
     qcopy(&m->pos, &gaspar_coll_hit_point);
@@ -1119,21 +1098,20 @@ void turret_shot_update(struct Moby *m) {
             reflect_vector(&back, vars, gaspar_coll_hit_normal);
             vec_scale_to_length(&spark, &spark, FastVecLength(&back) * 0.5f);
             FastVecAdd(&spark, &back, &spark);
-            vec_scale_to_length(&spark, &spark, random_float_between(g_frame_time_r * 3.0f, g_frame_time_r * 6.0f));
+            vec_scale_to_length(&spark, &spark, random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
             spawn_fading_particle(&m->pos, &spark, 0x7F2F4F6F, random_int_between(scale_ticks(10), scale_ticks(15)),
                                   60000.0f);
         }
     }
-    spawn_explosion_r(m, vars, 0, 0.0f, 0.0f, 4, 3, 6, 1.1f, 0.6f, 1.0f, -1, 0.9f, 0.0f, 0, 1, -1, 0);
-    coll_sphere_mobys(1.1f, &m->pos, COLL_BOTH_SIDES, m, hit);
-    DeleteMoby_r2(m);
+    spawn_explosion(m, vars, 0, 0.0f, 0.0f, 4, 3, 6, 1.1f, 0.6f, 1.0f, 0.9f, -1, 0.0f, 0, 1, -1, 0);
+    coll_sphere_mobys(&m->pos, 1.1f, COLL_BOTH_SIDES, m, hit);
+    DeleteMoby(m);
 }
 
-
+/* KEPT: called with 3 arguments here. */
 extern void STUB_printf_r2(char *, s32, s32) __asm__("func_001E9730");
 extern char gaspar_spawner_no_respawn_moby_fmt[];
 extern s32 gaspar_frame_count MACRO_ADDR;
-
 
 /* ---- Spawner ---- */
 
@@ -1304,10 +1282,6 @@ int refresh_spawner_population_and_find_free_slot(int moby, char *vars) {
     return free_slot;
 }
 
-
-extern int FindNearestEligibleMoby_r2(void *, void *, float, void *, int, void *, int) __asm__("func_L00_00260FB0");
-
-
 /* How much of a frame the drawing and the CPU needed (gaspar_draw_frame_load, gaspar_cpu_frame_load). Only below 0.85
    in both a spawner throws one more egg while it has something out. */
 extern float effect_load_2 SDATA(D_L09_0015F6B8);
@@ -1361,7 +1335,7 @@ void spawner_1885_update(Moby *moby) {
                     point_count = place->count;
                     points = place->points;
                 }
-                FindNearestEligibleMoby_r2(moby, &d->target, d->range, cuboids, cuboids_end, points, point_count);
+                FindNearestEligibleMoby(d->range, moby, &d->target, (int)cuboids, cuboids_end, points, point_count);
             } else {
                 Moby *target = d->target.moby;
                 if (target != 0 && MOBY_IS_THERE(target)) {
@@ -1451,13 +1425,13 @@ void spawner_1885_update(Moby *moby) {
                 FastVecSub(way, landing, &moby->pos);
                 {
                     float len = FastVecLength(way);
-                    float speed = len * (g_frame_time_r2 * SPAWNER_EGG_SPEED);
+                    float speed = len * (g_frame_time * SPAWNER_EGG_SPEED);
                     vec_scale_to_length(way, way, speed);
                     moby_point_position(moby, 0, start);
                     vec_scale_to_length(offset, way, 0.05f);
                     add_random_offset_to_vector_xyz(offset, 0.025f);
                     FastVecAdd(start, start, offset);
-                    way[2] = get_jump_rise_speed(start, landing, 0, speed, -(g_frame_time_sq_r2 * 9.8f));
+                    way[2] = get_jump_rise_speed(start, landing, 0, speed, -(g_frame_time_sq * 9.8f));
                 }
                 d->eggs[free_slot] = spawn_spawner_egg((int)moby, start, way, d->child_grows, (unsigned char)free_slot);
                 d->egg_timer = scale_ticks(d->egg_ticks);
@@ -1520,8 +1494,6 @@ void remove_spawner_egg(void *moby, char *vars) {
     DeleteMoby(moby);
 }
 
-extern f32 frame_scale MACRO_ADDR;
-extern f32 g_frame_time_sq MACRO_ADDR;
 extern CollisionHit gaspar_coll_hit;
 
 extern struct Moby *respawn_spawner_child(struct Moby *, Vec4 *);
@@ -1586,7 +1558,7 @@ void spawner_egg_update(struct Moby *moby) {
                 FastVecAdd(&moby->pos, &moby->pos, &step);
                 bounce_egg(moby, vars);
             }
-            if (coll_sphere(0.2f, &moby->pos, COLL_MOVES, moby) != 0) {
+            if (coll_sphere(&moby->pos, 0.2f, COLL_MOVES, moby) != 0) {
                 FastVecSub(&step, &gaspar_coll_hit.point, gaspar_coll_hit.pushed.f);
                 vec_scale_to_length(&step, &step, 0.015f);
                 FastVecAdd(&moby->pos, gaspar_coll_hit.pushed.f, &step);

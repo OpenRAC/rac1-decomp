@@ -13,8 +13,6 @@ LINKER_REMNANT("asm/overlays", func_L01_002649C8);
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
 typedef f32 sceVu0FVECTOR[4] __attribute__((aligned(16)));
 
-extern void scale_vector_v(float scale, void *out, void *joint) __asm__("func_001F9C48");
-
 #define SHAPE_UNIT 0.0009765625f /* 1 / 1024 */
 
 /* The place of a joint of the moby, 16 bytes each, after moby_joints_to_scratchpad. */
@@ -72,8 +70,8 @@ int get_collision_shape_in_world(Moby *moby, int index, unsigned int *type, floa
             moby_joints_to_scratchpad(moby, joint_count, 0);
         }
         joints = shape->at.joints;
-        scale_vector_v(scale, first, JOINT_PLACE(joints[0]));
-        scale_vector_v(scale, second, JOINT_PLACE(joints[1]));
+        scale_vector(first, JOINT_PLACE(joints[0]), scale);
+        scale_vector(second, JOINT_PLACE(joints[1]), scale);
         if (first[2] < second[2]) {
             qcopy(place, first);
         } else {

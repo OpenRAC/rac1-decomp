@@ -343,6 +343,7 @@ void Camera_CaptureTransform(Camera *from) {
 }
 extern int camera_collision_mask SDATA(camera_collision_mask);
 extern int gCamSphereMaskBaseLvl MACRO_ADDR;
+/* KEPT: its address is made in another way here. */
 extern int gCamSphereMaskLvl_w __asm__("D_L00_0015F05C") MACRO_ADDR;
 extern int gCamSphereMaskLvl_gp SDATA(D_L00_0015F05C);
 
@@ -533,12 +534,11 @@ void compute_position_from_spherical_offset(float *out, float *polar, void *orig
 }
 typedef float AlignedVec[4] __attribute__((aligned(16)));
 
-extern void FastVecSub_3(float *, float *, float *) __asm__("func_001F9BF0");
 /* polar = (yaw, pitch, distance) of pos as seen from origin. */
 int compute_spherical_offset_from_positions(float *polar, float *pos, float *origin) {
     AlignedVec offset;
     float yaw;
-    FastVecSub_3(offset, pos, origin);
+    FastVecSub(offset, pos, origin);
     polar[1] = fast_atan2(vector_length_xy(offset), offset[2]);
     yaw = fast_atan2(offset[0], offset[1]);
     /* BUG: the result is dropped, so the yaw jumps by a full turn where it wraps. */
@@ -547,9 +547,7 @@ int compute_spherical_offset_from_positions(float *polar, float *pos, float *ori
     polar[2] = FastVecLength(offset);
     return 0;
 }
-extern void FastVecSub_3(float *, float *, float *) __asm__("func_001F9BF0");
 
-extern int coll_sphere_v(void *, int, void *, float) __asm__("func_L00_001F10E0");
 extern AlignedVec level_coll_resolved_pos;
 extern int gCamSphereMaskLvl SDATA(gCamSphereMaskLvl);
 
@@ -577,7 +575,7 @@ void resolve_camera_movement_collisions(float *pos, float radius) {
         camera->snap = 0;
         return;
     }
-    FastVecSub_3(step, pos, start);
+    FastVecSub(step, pos, start);
     steps = truncate_float_to_s32(FastVecLength(step) / (radius * 0.9f)) + 1;
     divide_vector_xyz(step, step, IntToFloat(steps));
     qcopy(pos, start);
@@ -586,7 +584,7 @@ void resolve_camera_movement_collisions(float *pos, float radius) {
         FastVecAdd(pos, pos, step);
         hero = &g_hero;
         /* Each hit pushes the sphere out, which can push it into another wall; six tries at most. */
-        for (tries = 0; tries < 6 && coll_sphere_v(pos, gCamSphereMaskLvl, *(void **)&hero->moby, radius); tries++) {
+        for (tries = 0; tries < 6 && coll_sphere(pos, radius, gCamSphereMaskLvl, *(void **)&hero->moby); tries++) {
             qcopy(pos, pushed);
             {
                 Camera *current = gCameraLvl.current;

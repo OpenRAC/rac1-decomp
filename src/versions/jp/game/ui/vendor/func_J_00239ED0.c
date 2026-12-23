@@ -1,5 +1,7 @@
-/* Only in JP, with the code of src/game/ui/vendor.c. */
-void func_J_00239ED0(unsigned char *src) {
+#include "versions/jp.h"
+/* set_scrolling_status_message as the JP version has it: the text that scrolls over the vendor starts again with SRC,
+   after 36 spaces. A letter after a "b" gets a colour of its own, and other colour codes are left out. */
+void set_scrolling_status_message_jp(unsigned char *src) {
     VendorState *vendor = &vendor_state;
     VendorState *same_vendor;
     unsigned char *d;

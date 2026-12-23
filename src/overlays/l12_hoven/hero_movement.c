@@ -69,9 +69,6 @@ extern f32 frame_scale MACRO_ADDR;
 extern f32 g_frame_scale_sq MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
 
-f32 func_00214D28_33130(f32, f32, f32 *) __asm__("func_00214D28");
-void func_L00_0025C918_33130(f32 *, f32 *, f32, f32, f32, f32) __asm__("func_L00_0025C918");
-
 /* Sets how large the hero's collision capsule should be, by body and by what they do, and eases to it: 0.2 lower at
    the bottom while falling, cut off at the top while crouching, without height while swimming.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:

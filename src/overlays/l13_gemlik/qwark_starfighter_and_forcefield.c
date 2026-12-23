@@ -7,7 +7,21 @@
    rocket of the Blarg fighter that hovers, a shot, the poison vessel, the Blarg space commando with its shock wave, the
    water, the lift, and a moby that waits until groups of enemies are beaten.
 
-   docs/game/gemlik_starfighter.md tells how the fight goes, docs/game/gemlik.md has the rest of the level. */
+   docs/game/gemlik_starfighter.md tells how the fight goes, docs/game/gemlik.md has the rest of the level.
+
+   In this file, in order:
+     Qwark's starfighter: draw_starfighter_tractor_beam
+     The starfighter itself: qwarks_starfighter_update
+     Its parts: spawn_moby_joint_attachment
+     Force fields: hurt_mobys_at_forcefield
+     Help, switches and gates: tower_help_update
+     The rocket of the Blarg fighter that hovers: create_attached_rocket
+     The shot of the turrets: spawn_gemlik_projectile
+     The poison vessel: spawn_poison_vessel_destruction_effects
+     The Blarg space commando: BlargSpaceCommandoUpdate
+     Water: gemlik_bobbing_pool_tile_update
+     The lift: Lift1270Update
+     Groups of enemies: count_live_mobys_in_list */
 #include "common.h"
 #include "enums/text_id.h"
 #include "structs/hit_message.h"
@@ -319,7 +333,7 @@ void update_qwarks_starfighter_attack_commands(Moby *moby, StarfighterVars *vars
                     vars->beam_timer = scale_ticks(600);
                     vars->timer = scale_ticks(120);
                     moby->state = STARFIGHTER_FLIES_AND_FIRES;
-                    Moby_PlaySound(5, 0, (int)moby);
+                    Moby_PlaySound(5, 0, moby);
                     return;
                 }
                 if (vars->timer != 0 || vars->beam_has_jet != 1) {
@@ -438,6 +452,8 @@ void qwarks_starfighter_update(Moby *moby) {
     }
 
     switch (moby->state) {
+        /* Once: makes its parts, goes to the start of its first path and hides. It goes away when the mission is
+           done. */
         case STARFIGHTER_STARTS: {
             int j;
             if (moby->mission != MISSION_NONE &&
@@ -487,6 +503,8 @@ void qwarks_starfighter_update(Moby *moby) {
             moby->flags |= MOBY_NO_ANIM | MOBY_HIDDEN;
             break;
         }
+        /* Hidden until the hero rides in the jet. Then its health is lowered if the fight has taken long already,
+           and it arrives. */
         case STARFIGHTER_WAITS: {
             Hero *hero = HERO;
             if (hero->state.current == HERO_STATE_RIDE && hero->ship_moby != 0) {
@@ -518,6 +536,8 @@ void qwarks_starfighter_update(Moby *moby) {
             }
             break;
         }
+        /* Along its first path, with its health on the screen. At the end the first stage of the fight begins, on
+           the path of the stages. */
         case STARFIGHTER_ARRIVES: {
             {
                 Hero *hero = HERO;
@@ -551,6 +571,7 @@ void qwarks_starfighter_update(Moby *moby) {
             }
             break;
         }
+        /* Follows its path, away from the hero. update_qwarks_starfighter_attack_commands picks the attacks. */
         case STARFIGHTER_FLIES:
         case STARFIGHTER_FLIES_AND_FIRES:
             vars->health_meter = show_hud_element(
@@ -583,6 +604,7 @@ void qwarks_starfighter_update(Moby *moby) {
                 StepColorFade(moby, &vars->color_fade);
             }
             break;
+        /* The beam grows until it has the jet, then the starfighter turns to the jet and pulls it. */
         case STARFIGHTER_PULLS: {
             float hero_distance;
             vars->health_meter = show_hud_element(
@@ -598,7 +620,7 @@ void qwarks_starfighter_update(Moby *moby) {
                 }
             }
             vars->beam_sound = -1;
-            vars->beam_sound = Moby_PlaySound(4, VOICE_LOOPS, (int)moby);
+            vars->beam_sound = Moby_PlaySound(4, VOICE_LOOPS, moby);
         pulling:
             if (vars->beam_has_jet == 0) { /* the beam grows towards the jet, 40 m a second */
                 {
@@ -719,6 +741,7 @@ void qwarks_starfighter_update(Moby *moby) {
             }
             break;
         }
+        /* Flies on, and says one of its four lines. */
         case STARFIGHTER_HAS_WON: {
             struct MusicStreamState *music;
             if (HERO->ship_moby != 0 && HERO->ship_moby->oclass == MOBY_CLASS_FIGHTER_JET_69) {
@@ -738,6 +761,7 @@ void qwarks_starfighter_update(Moby *moby) {
             }
             break;
         }
+        /* Spins, gets smaller and slower, and has small explosions. At the end of the path it explodes. */
         case STARFIGHTER_FALLS: {
             float target_yaw, target_pitch;
             if (HERO->ship_moby != 0 && HERO->ship_moby->oclass == MOBY_CLASS_FIGHTER_JET_69) {
@@ -745,7 +769,7 @@ void qwarks_starfighter_update(Moby *moby) {
             }
             if (vars->timer == 1) {
                 detach_starfighter_part(moby, vars, 8);
-                Moby_PlaySound(7, 0, (int)moby);
+                Moby_PlaySound(7, 0, moby);
             }
             fast_dec_timer(&vars->timer);
             if (advance_moby_along_selected_path(moby, vars, vars->path, 0) != 0 ||
@@ -774,9 +798,9 @@ void qwarks_starfighter_update(Moby *moby) {
                     -fast_atan2(flat_distance, path2->points[(i2 + 3 >= point_count - 1) ? point_count - 1 : i2 + 3].z -
                                                    path2->points[i2].z);
             }
-            MobySpringTurn(moby, &vars->yaw_speed, target_yaw, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
+            MobySpringTurn(moby, target_yaw, &vars->yaw_speed, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
                            g_frame_time * DEG(360));
-            moby->rot.y = SpringTurn(&vars->pitch_speed, moby->rot.y, target_pitch, g_frame_time_sq * DEG(180),
+            moby->rot.y = SpringTurn(moby->rot.y, target_pitch, &vars->pitch_speed, g_frame_time_sq * DEG(180),
                                      g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
             moby->scale *= 0.99925f;
             vars->speed *= 0.9992f;
@@ -806,6 +830,7 @@ void qwarks_starfighter_update(Moby *moby) {
             }
             break;
         }
+        /* Three seconds of effects, with the big explosion half a second before the end. Then the mission is over. */
         case STARFIGHTER_EXPLODES: {
             if (HERO->ship_moby != 0 && HERO->ship_moby->oclass == MOBY_CLASS_FIGHTER_JET_69) {
                 HERO->ship_moby->command = JET_IS_FREE;
@@ -833,6 +858,7 @@ void qwarks_starfighter_update(Moby *moby) {
             }
             break;
         }
+        /* Takes away all its parts, sounds and lights, clears its variables and starts again. */
         case STARFIGHTER_RESETS: {
             LevelPath *path;
             Moby **parts;
@@ -917,6 +943,7 @@ void qwarks_starfighter_update(Moby *moby) {
 
     KEEP_IN_LEVEL(moby->pos, 22.0f, 1001.0f)
 
+    /* The shield bubble and its sound, only in the stage with the shield. */
     if (moby->command == STAGE_SHIELD) {
         if (vars->shield == 0) {
             vars->shield = spawn_qwarks_starfighter_shield(moby);
@@ -930,7 +957,7 @@ void qwarks_starfighter_update(Moby *moby) {
             }
         }
         vars->shield_sound = -1;
-        vars->shield_sound = Moby_PlaySound(6, VOICE_LOOPS, (int)moby);
+        vars->shield_sound = Moby_PlaySound(6, VOICE_LOOPS, moby);
     humming:;
     } else {
         if (vars->shield != 0) {
@@ -957,6 +984,7 @@ void qwarks_starfighter_update(Moby *moby) {
         }
     }
 
+    /* From the arrival on: its parts, the engine sound and the light. */
     if (moby->state >= STARFIGHTER_ARRIVES) {
         update_moby_joint_attachments(moby, vars);
         if (moby->state != STARFIGHTER_EXPLODES || scale_ticks(120) < vars->timer) {
@@ -969,7 +997,7 @@ void qwarks_starfighter_update(Moby *moby) {
             }
         }
         vars->engine_sound = -1;
-        vars->engine_sound = Moby_PlaySound(0, VOICE_LOOPS, (int)moby);
+        vars->engine_sound = Moby_PlaySound(0, VOICE_LOOPS, moby);
     engine_on:
         transform_vector_by_basis(offset, starfighter_light_offset, &moby->rot_row0);
         vec_scale_to_length(offset, offset, 7.0f);
@@ -984,6 +1012,7 @@ void qwarks_starfighter_update(Moby *moby) {
     }
     vars->fighters_firing = 0;
 
+    /* The jet is gone: it has won. */
     {
         Moby *jet_moby = &gemlik_mobys[vars->jet];
         if (moby->state != STARFIGHTER_HAS_WON) {
@@ -1000,6 +1029,7 @@ void qwarks_starfighter_update(Moby *moby) {
         }
     }
 
+    /* A line that was asked for plays when it is loaded. Else it may taunt the hero when the jet was hit. */
     if (vars->line_waits != 0) {
         if (dialogue_playback_phase == STREAM_READY) {
             continue_audio_stream_if_ready();
@@ -1021,6 +1051,7 @@ void qwarks_starfighter_update(Moby *moby) {
     }
     FastDecTimer(&vars->taunt_timer);
     FastDecTimer(&vars->line_timer);
+    /* The hero left the jet: start again. */
     if (moby->state >= STARFIGHTER_ARRIVES && moby->state <= STARFIGHTER_PULLS && (HERO->ship_flags & SHIP_IS_LEFT)) {
         moby->state = STARFIGHTER_RESETS;
     }
@@ -1081,7 +1112,7 @@ void qwarks_starfighter_part_update(Moby *moby) {
         case PART_FLIES_OFF:
             FastVecAdd(&moby->pos, &moby->pos, &vars->velocity);
             FastVecScale(&vars->velocity, &vars->velocity, 0.995f);
-            if (coll_sphere(2.0f, &moby->pos, 0, moby)) {
+            if (coll_sphere(&moby->pos, 2.0f, 0, moby)) {
                 CollisionHit *hit = &gemlik_coll_hit;
                 Moby *other = (Moby *)hit->moby;
                 if (other == 0 || !IS_STARFIGHTER(other->oclass)) {
@@ -1134,8 +1165,6 @@ enum ForcefieldState { FORCEFIELD_STARTS = 0, FORCEFIELD_IS_ON = 1, FORCEFIELD_F
 
 #define HERO_RADIUS 0.7f /* what comes this near to a force field touches it (assumed: as wide as the hero) */
 
-/* KEPT: coll_sphere_mobys with its arguments in this order. */
-extern int coll_sphere_mobys_b(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
 extern Moby *gemlik_coll_sphere_moby_hits[]; /* what coll_sphere_mobys found */
 
 /* Hurts what touches the force field: of each moby near it, takes the nearest point of the field, and when the moby is
@@ -1161,7 +1190,7 @@ void hurt_mobys_at_forcefield(Moby *moby, ForcefieldVars *vars) {
     center[2] = radius;
     transform_vector_by_basis(center, center, axes);
     FastVecAdd(center, center, &moby->pos);
-    count = coll_sphere_mobys_b(center, radius, COLL_BOTH_SIDES, moby, 0);
+    count = coll_sphere_mobys(center, radius, COLL_BOTH_SIDES, moby, 0);
     if (count == 0) {
         return;
     }
@@ -1198,7 +1227,7 @@ void hurt_mobys_at_forcefield(Moby *moby, ForcefieldVars *vars) {
         nearest[1] = 0.0f;
         transform_vector_by_basis(nearest, nearest, axes);
         FastVecAdd(nearest, nearest, &moby->pos);
-        touching = coll_sphere_mobys_b(nearest, HERO_RADIUS, COLL_BOTH_SIDES, moby, 0);
+        touching = coll_sphere_mobys(nearest, HERO_RADIUS, COLL_BOTH_SIDES, moby, 0);
         for (j = 0; j < touching; j++) {
             if (gemlik_coll_sphere_moby_hits[j] == other) {
                 post_hit_message_without_push(1.0f, other, moby, HIT_FROM_MOBY | 1, nearest);
@@ -1287,7 +1316,6 @@ typedef struct TowerHelpVars {
     s32 tower; /* 0x04 in umbris_mobys, -1 none */
     s32 air_cuboid; /* 0x08 in here the hero needs no O2 Mask */
 } TowerHelpVars;
-
 
 extern int gemlik_help_popup_state[] NOT_SDA;
 extern int gemlik_game_mode MACRO_ADDR;
@@ -1930,7 +1958,7 @@ void gemlik_projectile_update(Moby *moby) {
     {
         Moby *other = (Moby *)gemlik_coll_hit.moby;
         if (other != 0 && other->oclass == 0) { /* the hero */
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
         }
     }
 remove:
@@ -2164,7 +2192,7 @@ void poison_vessel_1261_update(Moby *moby) {
                     vars->timer = 0;
                     spawn_poison_vessel_destruction_effects(moby, vars);
                     spawn_ground_puff_near_moby(moby);
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                     moby->state = POISON_VESSEL_BLASTS;
                 } else {
                     info->health = info->health - hit->damage;
@@ -2190,7 +2218,7 @@ void poison_vessel_1261_update(Moby *moby) {
             elapsed = IntToFloat(vars->timer);
             whole = IntToFloat(scale_ticks(poison_vessel_blast_ticks));
             radius = lerp_float(poison_vessel_blast_radius_start, poison_vessel_blast_radius_end, elapsed / whole);
-            hits = coll_sphere_mobys(radius, pos, COLL_BOTH_SIDES, moby, 0);
+            hits = coll_sphere_mobys(pos, radius, COLL_BOTH_SIDES, moby, 0);
             SendRadialMessageToMobys(moby, pos, gemlik_coll_sphere_moby_hits, hits, 0, HIT_FROM_HERO | HIT_HURTS_HERO,
                                      HIT_KIND_BOMB, 1, poison_vessel_blast_damage, one, one);
             frames = (float)vars->timer;
@@ -2300,11 +2328,6 @@ extern void update_commando_wave(Moby *);
 extern void spawn_point_table_sparks(Moby *);
 extern char draw_space_commando_wave[]; /* draws the shock wave */
 
-/* KEPT: these with the float arguments in another place; the order in which the registers are set depends on it. */
-extern void SteerAngleWithVelocity_v(float *, float, float *, float, float, float) __asm__("func_L00_0025CE58");
-extern void MobySpringTurn_v(Moby *, float, float *, float, float, float) __asm__("func_L00_002592B0");
-extern void push_point_out_of_path_v(int, void *, void *, float) __asm__("func_L00_00262DF0");
-
 extern float blarg_commando_scale SDATA(blarg_commando_scale); /* 2.5 */
 extern int blarg_commando_attack_ticks SDATA(blarg_commando_attack_ticks); /* 90, between two waves */
 extern float blarg_commando_engage_range SDATA(blarg_commando_engage_range); /* 4 m: from here on it strikes */
@@ -2336,7 +2359,7 @@ void BlargSpaceCommandoUpdate(Moby *moby) {
 
     update_blarg_space_commando_damage_targeting_and_ground_motion(moby);
     target = vars->lock.moby;
-    apply_big_head_cheat(2.5f, moby, 1, &vars->manip);
+    apply_big_head_cheat((void *)moby, 1, &vars->manip, 2.5f);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, gemlik_camera_pos) < 28.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 22;
@@ -2360,9 +2383,9 @@ void BlargSpaceCommandoUpdate(Moby *moby) {
             moby->state = COMMANDO_STANDS;
             break;
         case COMMANDO_STANDS:
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                                     g_frame_time * DEG(180));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(180));
             if (vars->lock.result != LOCK_NONE) {
                 f32 dist = vec_distance_xy(&moby->pos, &target->pos);
                 if (blarg_commando_engage_range < dist) {
@@ -2405,9 +2428,9 @@ void BlargSpaceCommandoUpdate(Moby *moby) {
             }
             break;
         case COMMANDO_WAITS_TO_FIRE:
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                                     g_frame_time * DEG(180));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(180));
             if (fast_dec_timer(&vars->timer) != 0) {
                 moby->state = COMMANDO_FIRES;
                 start_commando_wave(moby);
@@ -2422,9 +2445,9 @@ void BlargSpaceCommandoUpdate(Moby *moby) {
             }
             break;
         case COMMANDO_STRIKES:
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                                     g_frame_time * DEG(180));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_speed, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(180));
             moby_point_position(moby, 0, &way);
             qcopy(&other, &moby->pos);
             other.f[2] += 0.3f;
@@ -2456,7 +2479,7 @@ void BlargSpaceCommandoUpdate(Moby *moby) {
             }
             break;
         case COMMANDO_COMES:
-            MobySpringTurn_v(
+            MobySpringTurn(
                 moby,
                 FastAddRots(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), vars->side_turn),
                 &vars->turn_speed, 0.05f, 0.3f, g_frame_time * DEG(360));
@@ -2470,7 +2493,7 @@ void BlargSpaceCommandoUpdate(Moby *moby) {
             } else {
                 vars->side_turn = 0.0f;
             }
-            push_point_out_of_path_v(vars->border_path, &moby->pos, &moby->pos, 0.75f);
+            push_point_out_of_path(vars->border_path, 0.75f, &moby->pos, &moby->pos);
             /* At the border of its area it stops and fires from there. */
             at_border_2 = 0;
             if (find_path_crossing(vars->border_path, &moby->pos, &target->pos, &point) != 0 &&
@@ -2493,13 +2516,13 @@ void BlargSpaceCommandoUpdate(Moby *moby) {
             break;
         case COMMANDO_IS_CALLED:
             at_border = 0;
-            MobySpringTurn_v(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                             &vars->turn_speed, 0.05f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                           &vars->turn_speed, 0.05f, 0.3f, g_frame_time * DEG(360));
             way.f[0] = 2.0f * FastCos(moby->rot.z);
             way.f[1] = 2.0f * FastSin(moby->rot.z);
             way.f[2] = 0.0f;
             MobySteerToward(moby, &vars->walk, &way, &other, 1.0f);
-            push_point_out_of_path_v(vars->border_path, &moby->pos, &moby->pos, 0.75f);
+            push_point_out_of_path(vars->border_path, 0.75f, &moby->pos, &moby->pos);
             if (find_path_crossing(vars->border_path, &moby->pos, &target->pos, &point) != 0 &&
                 fast_vec_dist(&moby->pos, &point) < 0.8f) {
                 at_border = 1;
@@ -2540,15 +2563,15 @@ void BlargSpaceCommandoUpdate(Moby *moby) {
             }
             break;
         case COMMANDO_GOES_HOME:
-            MobySpringTurn_v(moby, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y),
-                             &vars->turn_speed, 0.05f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y), &vars->turn_speed,
+                           0.05f, 0.3f, g_frame_time * DEG(360));
             way.f[0] = 2.0f * FastCos(moby->rot.z);
             way.f[1] = 2.0f * FastSin(moby->rot.z);
             way.f[2] = 0.0f;
             if (FastDiffRots(moby->rot.z, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y)) <
                 DEG(45)) {
                 MobySteerToward(moby, &vars->walk, &way, &other, 1.0f);
-                push_point_out_of_path_v(vars->border_path, &moby->pos, &moby->pos, 0.75f);
+                push_point_out_of_path(vars->border_path, 0.75f, &moby->pos, &moby->pos);
             }
             if (fast_vec_dist(&vars->home, &moby->pos) < 1.0f) {
                 moby->state = COMMANDO_STANDS;
@@ -3178,7 +3201,7 @@ void Lift1270Update(Moby *moby) {
             break;
         case LIFT_TAKES_CAMERA: {
             float old_blend = vars->camera_blend.f;
-            ApproachWithVelocity(&vars->camera_blend.f, &vars->camera_blend_speed, 1.0f, g_frame_time_sq * 4.0f,
+            ApproachWithVelocity(&vars->camera_blend.f, 1.0f, &vars->camera_blend_speed, g_frame_time_sq * 4.0f,
                                  g_frame_time_sq * 4.0f, g_frame_time * 4.0f);
             if (vars->camera_blend.f < 1.0f) {
                 /* What is left of the way, as a part of what was left in the last frame. */
@@ -3204,7 +3227,7 @@ void Lift1270Update(Moby *moby) {
         case LIFT_GOES_DOWN: {
             float target;
             if (!voice_is_playing(moby, vars->sound)) {
-                vars->sound = Moby_PlaySound(0, VOICE_LOOPS, (int)moby);
+                vars->sound = Moby_PlaySound(0, VOICE_LOOPS, moby);
             }
             if (moby->command != LIFT_WITHOUT_HERO) {
                 compute_lift_mount_transform(moby, camera_pos, camera_rot);
@@ -3216,7 +3239,7 @@ void Lift1270Update(Moby *moby) {
             } else {
                 target = vars->bottom;
             }
-            ApproachWithVelocity(&moby->pos.z, &vars->speed, target, g_frame_time_sq * 8.0f, g_frame_time_sq * 8.0f,
+            ApproachWithVelocity(&moby->pos.z, target, &vars->speed, g_frame_time_sq * 8.0f, g_frame_time_sq * 8.0f,
                                  g_frame_time * 40.0f);
             if (absolute_float(moby->pos.z - target) == 0.0f) {
                 vars->timer = scale_ticks(70);

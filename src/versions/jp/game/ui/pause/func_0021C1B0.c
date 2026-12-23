@@ -1,5 +1,6 @@
-extern void func_J_001F6EE8(s32, s32, u64, char *, s32, s64, u8 *);
-extern int func_J_001F6B60(char *, int, void *);
+#include "versions/jp.h"
+extern void FontPrint_jp(s32, s32, u64, char *, s32, s64, u8 *);
+extern int measure_text_width_jp(char *, int, void *);
 
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
 s32 render_localized_ui_entry_list(MenuScreen *menu) {
@@ -66,7 +67,7 @@ s32 render_localized_ui_entry_list(MenuScreen *menu) {
             entry_index = 0;
             selection_index = 0;
             do {
-                text_width = func_J_001F6B60(msg_string(scan_entry[entry_index].text), -1, glyphs);
+                text_width = measure_text_width_jp(msg_string(scan_entry[entry_index].text), -1, glyphs);
                 entry_index++;
                 selection_index++;
                 maximum_text_width = (maximum_text_width < text_width) ? (text_width) : (maximum_text_width);
@@ -113,33 +114,33 @@ s32 render_localized_ui_entry_list(MenuScreen *menu) {
             if (menu->data.list.items[entry_index].action == LIST_REFUSES) {
                 text = msg_string(TEXT_UNKNOWN_NAME);
             }
-            x = half_width - (func_J_001F6B60(text, -1, glyphs) >> 1);
+            x = half_width - (measure_text_width_jp(text, -1, glyphs) >> 1);
             if (menu->data.list.flags & LIST_LEFT) {
                 x = 4;
             } else if (menu->data.list.flags & LIST_LEFT_IN_MIDDLE) {
                 x = half_width - (maximum_text_width >> 1);
             }
             disable_font_color_codes();
-            func_J_001F6EE8(x + text_shadow_x, y + text_shadow_y, MENU_SHADOW_COLOUR, text, -1,
-                            GetEffectTex(font_texture_index), glyphs);
+            FontPrint_jp(x + text_shadow_x, y + text_shadow_y, MENU_SHADOW_COLOUR, text, -1,
+                         GetEffectTex(font_texture_index), glyphs);
             enable_font_color_codes();
             if (menu->data.list.flags & LIST_PLAIN) {
                 disable_font_color_codes();
             }
-            func_J_001F6EE8(x, y, color, text, -1, GetEffectTex(font_texture_index), glyphs);
+            FontPrint_jp(x, y, color, text, -1, GetEffectTex(font_texture_index), glyphs);
             y += row_height;
             if (menu->data.list.items[entry_index].subtext != 0) {
                 disable_font_color_codes();
                 shadow_x = x + text_shadow_x;
                 shadow_y = y + text_shadow_y;
                 secondary_text = msg_string(menu->data.list.items[entry_index].subtext);
-                func_J_001F6EE8(shadow_x, shadow_y, MENU_SHADOW_COLOUR, secondary_text, -1,
-                                GetEffectTex(font_texture_index), glyphs);
+                FontPrint_jp(shadow_x, shadow_y, MENU_SHADOW_COLOUR, secondary_text, -1,
+                             GetEffectTex(font_texture_index), glyphs);
                 if (!(menu->data.list.flags & LIST_PLAIN)) {
                     enable_font_color_codes();
                 }
-                func_J_001F6EE8(x, y, color, msg_string(menu->data.list.items[entry_index].subtext), -1,
-                                GetEffectTex(font_texture_index), glyphs);
+                FontPrint_jp(x, y, color, msg_string(menu->data.list.items[entry_index].subtext), -1,
+                             GetEffectTex(font_texture_index), glyphs);
                 y += row_height;
             }
             if (menu->data.list.flags & LIST_PLAIN) {

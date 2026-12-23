@@ -148,14 +148,14 @@ void transition_load_wad(void) {
     for (k = 0; k < LANGUAGES; k++) {
         load_help_message_group(k);
         j = 0;
-        if (g_help_state_t.count > 0) {
+        if (g_help_state.count > 0) {
             text = help_msgs_load;
             adj = ((s32)text) - 8;
             {
                 do {
                     text[j].text += adj;
                     j++;
-                } while (j < g_help_state_t.count);
+                } while (j < g_help_state.count);
             }
         }
     }

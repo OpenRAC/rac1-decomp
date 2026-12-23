@@ -50,52 +50,48 @@
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
 #include "structs/gs_packet.h"
+#include "game/system/stub.h"
 extern char item_available[];
 extern char map_coverage_pages[];
 
 /* KEPT: the names that end in _r, with the symbol given apart. The compiler sorts the addresses by the spelling of the
    symbol, and the plain names give other registers in run_level_main_loop. */
-extern char level_bss_end_r[] __asm__("D_L00_001660B0");
-extern char level_bss_start_r[] __asm__("D_L00_00161F00");
-extern char level_bss_unaligned_msg_r[] __asm__("D_L00_0015FD70");
-extern char level_main_loop_profile_label_r[] __asm__("D_L00_0015FD78");
+extern char level_bss_end[];
+extern char level_bss_start[];
+extern char level_bss_unaligned_msg[];
+extern char level_main_loop_profile_label[];
+/* KEPT: with one name the code is not the same. */
 extern struct MusicStreamState cd_read_state_r __asm__("D_001517D0");
 extern DebugMenu gDebugFreeCamLvl_r __asm__("D_L00_0016C158");
 extern MenuSystem level_menu_system;
 extern Hero g_hero;
-extern unsigned char level_available_base_r[] __asm__("D_0013DE4B"); /* level_available + 3 */
+extern unsigned char level_available_base[]; /* level_available + 3 */
 extern unsigned char special_item_8[] __asm__("D_0013D498"); /* gSpecialItems[SPECIAL_ITEM_MET_CLANK_ON_VELDIN] */
 #define VELDIN_MUSIC_FLAG special_item_8[0]
-extern unsigned char level_visit_state_r[] __asm__("D_0013DE60");
-extern MoveUsage item_usage_r[] __asm__("D_00141780");
+extern unsigned char level_visit_state[];
+extern MoveUsage item_usage[];
 extern short cutscene_unk50 __asm__("D_L00_0016C9B0") NOT_SDA; /* cutscene_state.unk50 */
 extern int memory_card_op_status MACRO_ADDR; /* memory_card_state.state */
 extern MemoryCardState memory_card_state;
-extern int pal_mode_r __asm__("D_0015EE80") MACRO_ADDR;
-extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
-extern int gameplay_event_frame_count_r __asm__("D_0015EFA4") MACRO_ADDR;
-extern long frm_clock_time_r __asm__("D_0015EE40") MACRO_ADDR;
-extern int rendered_frame_count_r __asm__("D_L00_0015F4F8") MACRO_ADDR;
-extern int level_loop_exit_requested_r __asm__("D_L00_0015F650") MACRO_ADDR;
-extern int level_game_clock_paused_r __asm__("D_L00_0015F690") MACRO_ADDR;
-extern float level_game_clock_paused_f __asm__("D_L00_0015F690") MACRO_ADDR;
-extern int level_game_mode_r __asm__("D_L00_0015F6A8") MACRO_ADDR;
-extern int level_game_mode_frames_r __asm__("D_L00_0015F6AC") MACRO_ADDR;
-extern float cpu_frame_load_r __asm__("D_L00_0015F6B4") MACRO_ADDR;
-extern int skip_frame_r __asm__("D_L00_0015F6BC") MACRO_ADDR;
+extern int pal_mode MACRO_ADDR;
+extern int g_current_level_index MACRO_ADDR;
+extern int gameplay_event_frame_count MACRO_ADDR;
+extern long frm_clock_time MACRO_ADDR;
+extern int rendered_frame_count MACRO_ADDR;
+extern int level_loop_exit_requested MACRO_ADDR;
+extern int level_game_clock_paused MACRO_ADDR;
+extern float level_game_clock_paused_f __asm__("D_L00_0015F690") MACRO_ADDR; /* KEPT: one store of 0 is a float store */
+extern int level_game_mode MACRO_ADDR;
+extern int level_game_mode_frames MACRO_ADDR;
+extern float cpu_frame_load MACRO_ADDR;
+extern int skip_frame MACRO_ADDR;
 
-extern int STUB_printf_r() __asm__("func_001E9730");
-
-extern void initialize_level_map_archive_r(void) __asm__("func_L00_00246EC0");
+extern void initialize_level_map_archive(void);
 
 /* An empty function; a profiler of the developers was here (assumed). There are several equal ones in a level, so this
    gives the address of the one that is called. */
 
-extern void Profile_MarkL00_end() __asm__("func_L00_001F7110");
-
-extern void Menu_RunStateHandler_r(void) __asm__("func_00209070");
-
-extern void draw_rotated_sprite_r(float, float, int, int, long, float, float, float) __asm__("func_00200E38");
+extern void Profile_MarkL00_a();
 
 #define PLAY_TIME_UNIT 600 /* USAGE_TIME_UNIT, with the same bug */
 #define USAGE_COUNT_MAX 65535
@@ -123,73 +119,73 @@ void run_level_main_loop(void) {
 #endif
 
     /* Clears the variables of the level that start at 0: 16 bytes at a time when they are aligned. */
-    if (((level_bss_end_r - level_bss_start_r) & 0xF) == 0 && ((unsigned int)level_bss_start_r & 0xF) == 0) {
-        FastMemZero16(level_bss_start_r, level_bss_end_r - level_bss_start_r);
+    if (((level_bss_end - level_bss_start) & 0xF) == 0 && ((unsigned int)level_bss_start & 0xF) == 0) {
+        FastMemZero16(level_bss_start, level_bss_end - level_bss_start);
     } else {
-        STUB_printf_r(level_bss_unaligned_msg_r);
-        for (i = 0; i < level_bss_end_r - level_bss_start_r; i++) {
-            level_bss_start_r[i] = 0;
+        STUB_printf(level_bss_unaligned_msg);
+        for (i = 0; i < level_bss_end - level_bss_start; i++) {
+            level_bss_start[i] = 0;
         }
     }
     init_stash();
-    level_game_mode_frames_r = 0;
-    level_game_mode_r = GAME_MODE_SPACE;
+    level_game_mode_frames = 0;
+    level_game_mode = GAME_MODE_SPACE;
     one = 1; /* KEPT: a variable, for the registers */
     init_level_runtime_state();
     cd_read_state_r.primary.track = 0;
     start_level_from_files(1, 0);
     gDebugFreeCamLvl_r.run_flags = DEBUG_RUN_ALL;
-    gDebugFreeCamLvl_r.television_mode = pal_mode_r;
+    gDebugFreeCamLvl_r.television_mode = pal_mode;
     gDebugFreeCamLvl_r.scene = -1;
     gDebugFreeCamLvl_r.column = one;
     gDebugFreeCamLvl_r.actuator = one;
     reset_draw_config();
-    initialize_level_map_archive_r();
+    initialize_level_map_archive();
     init_hud();
     load_misc_animations_into_stash();
     prepare_level_entry_transition();
-    rendered_frame_count_r = 0;
+    rendered_frame_count = 0;
     sce_gs_sync_v(0);
     PutDispBuffer();
     music_StartTrack(cd_read_state_r.primary.track, 1, MUSIC_VOLUME_FULL);
     /* The music waits for the end of the flight; but not on Novalis until Kerwan is open, and not on the first planet
        once the hero has met Clank there. */
-    if ((g_current_level_index_r == one && level_available_base_r[0] == 0) ||
-        (g_current_level_index_r == LEVEL_VELDIN1 && VELDIN_MUSIC_FLAG != 0)) {
+    if ((g_current_level_index == one && level_available_base[0] == 0) ||
+        (g_current_level_index == LEVEL_VELDIN1 && VELDIN_MUSIC_FLAG != 0)) {
         music_Unpause();
     } else {
         music_Pause(0);
     }
-    if (level_visit_state_r[g_current_level_index_r] == 0) {
-        level_visit_state_r[g_current_level_index_r] = 1;
+    if (level_visit_state[g_current_level_index] == 0) {
+        level_visit_state[g_current_level_index] = 1;
     }
     /* The visits are counted in the table of the items: the row of the item with the number of this level. */
-    if (item_usage_r[g_current_level_index_r].count < USAGE_COUNT_MAX) {
-        item_usage_r[g_current_level_index_r].count++;
+    if (item_usage[g_current_level_index].count < USAGE_COUNT_MAX) {
+        item_usage[g_current_level_index].count++;
     }
     per = PLAY_TIME_UNIT;
-    if (scale_ticks(gameplay_event_frame_count_r) / per > item_usage_r[g_current_level_index_r].last_time) {
-        item_usage_r[g_current_level_index_r].last_time = scale_ticks(gameplay_event_frame_count_r) / PLAY_TIME_UNIT;
+    if (scale_ticks(gameplay_event_frame_count) / per > item_usage[g_current_level_index].last_time) {
+        item_usage[g_current_level_index].last_time = scale_ticks(gameplay_event_frame_count) / PLAY_TIME_UNIT;
     }
-    item_usage_r[g_current_level_index_r].level_mask =
-        item_usage_r[g_current_level_index_r].level_mask | (1 << g_current_level_index_r) | USAGE_ANYWHERE;
+    item_usage[g_current_level_index].level_mask =
+        item_usage[g_current_level_index].level_mask | (1 << g_current_level_index) | USAGE_ANYWHERE;
     snd_hold_command_batches();
 
-    while (level_loop_exit_requested_r == 0) {
+    while (level_loop_exit_requested == 0) {
         /* The picture that the functions of the last frame put together is drawn while this frame is worked out. */
         reload = 0;
         respawn = 0;
-        frm_clock_time_r += (unsigned int)EE_TIMER1_COUNT;
+        frm_clock_time += (unsigned int)EE_TIMER1_COUNT;
         EE_TIMER1_COUNT = 0;
         frame_roll_counter();
-        skip_frame_r = 0;
+        skip_frame = 0;
         VU1_sendChain();
         VU1_swapChain();
         PutDrawBufferSmall();
         make_small_picture_of_level();
         PutDrawBufferLarge();
         snd_FlushSoundCommands();
-        game_mode = level_game_mode_r;
+        game_mode = level_game_mode;
         switch (game_mode) {
             case GAME_MODE_DEBUG_MENU:
                 UpdatePadL00();
@@ -235,19 +231,19 @@ void run_level_main_loop(void) {
                 draw_framebuffer_with_timed_text();
                 break;
         }
-        if (level_game_mode_r != game_mode) {
-            level_game_mode_frames_r = 0;
+        if (level_game_mode != game_mode) {
+            level_game_mode_frames = 0;
         } else {
-            level_game_mode_frames_r = level_game_mode_frames_r + 1;
+            level_game_mode_frames = level_game_mode_frames + 1;
         }
-        if (skip_frame_r != 0) {
+        if (skip_frame != 0) {
             /* nothing was drawn in this frame */
             VU1_syncChain(1);
             VU1_initChain();
             continue;
         }
         memcard_update_state();
-        Menu_RunStateHandler_r();
+        Menu_RunStateHandler();
         /* While something is written on the card, a turning icon shows it. US and PAL v1.00 show it for every job. */
 #if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
         card_state = memory_card_op_status;
@@ -274,30 +270,30 @@ void run_level_main_loop(void) {
                 VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_ALWAYS);
                 frame = GetIconFrame(HUD_ICON_CONTINUE, 0);
                 draw_hud_sprite(frame, 50, 300, 64, 64, 128);
-                angle = (float)(rendered_frame_count_r % turn_frames) * -DEG(360) / (float)turn_frames;
-                draw_rotated_sprite_r(1312.0f, 5312.0f, 64, 64, GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)), size,
-                                      size, angle);
+                angle = (float)(rendered_frame_count % turn_frames) * -DEG(360) / (float)turn_frames;
+                draw_rotated_sprite(1312.0f, 5312.0f, size, size, angle, 64, 64,
+                                    (long)GetFrameTex(GetIconFrame(HUD_ICON_CONTINUE, 1)));
                 DoGifPaging();
             }
         }
         level_menu_system.card_icon_hidden = 0;
         flush_debug_text_queue();
-        Profile_MarkL00_b(level_main_loop_profile_label_r, 16);
-        Profile_MarkL00_c(level_main_loop_profile_label_r, 16);
+        Profile_MarkL00_b(level_main_loop_profile_label, 16);
+        Profile_MarkL00_c(level_main_loop_profile_label, 16);
         VU1_syncChain(1);
         /* how much of the frame the work took; 1 is all */
-        cpu_frame_load_r =
-            IntToFloat(EE_TIMER1_COUNT) / (pal_mode_r != 0 ? (float)FRAME_TICKS_50HZ : (float)FRAME_TICKS_60HZ);
-        if (level_game_mode_r == GAME_MODE_PLAY && gDebugFreeCamLvl_r.profiler_mode != 0) {
-            Profile_MarkL00_end();
+        cpu_frame_load =
+            IntToFloat(EE_TIMER1_COUNT) / (pal_mode != 0 ? (float)FRAME_TICKS_50HZ : (float)FRAME_TICKS_60HZ);
+        if (level_game_mode == GAME_MODE_PLAY && gDebugFreeCamLvl_r.profiler_mode != 0) {
+            Profile_MarkL00_a();
         }
         if (g_hero.fall_fade_pending == 0) {
-            int now = level_game_mode_r;
+            int now = level_game_mode;
 
             if (now == GAME_MODE_PLAY || now == GAME_MODE_CUTSCENE) {
                 int frame_ticks = FRAME_TICKS_60HZ;
 
-                if (pal_mode_r != 0) {
+                if (pal_mode != 0) {
                     frame_ticks = FRAME_TICKS_50HZ;
                 }
                 /* The frame took too long: runs the game once more without drawing, to keep its speed. */
@@ -311,18 +307,18 @@ void run_level_main_loop(void) {
                     }
                 }
                 sce_gs_sync_v(0);
-                rendered_frame_count_r = rendered_frame_count_r + 1;
+                rendered_frame_count = rendered_frame_count + 1;
                 count_play_time();
-                level_game_clock_paused_r = 0;
+                level_game_clock_paused = 0;
             } else {
                 sce_gs_sync_v(0);
-                rendered_frame_count_r = rendered_frame_count_r + 1;
+                rendered_frame_count = rendered_frame_count + 1;
                 count_play_time();
                 level_game_clock_paused_f = 0.0f;
             }
         }
         ResetGsRegistersPr();
-        if (level_game_mode_r == GAME_MODE_PLAY && g_hero.fall_fade_pending != 0) {
+        if (level_game_mode == GAME_MODE_PLAY && g_hero.fall_fade_pending != 0) {
             reload = 1;
             respawn = 1;
         }
@@ -334,14 +330,13 @@ void run_level_main_loop(void) {
             sound_StopAllSounds();
             music_Stop();
             start_level_from_files(0, respawn);
-            level_game_mode_r = GAME_MODE_PLAY;
+            level_game_mode = GAME_MODE_PLAY;
             music_StartTrack(cd_read_state_r.primary.track, 1, MUSIC_VOLUME_FULL);
             init_hud();
         }
         per = PLAY_TIME_UNIT;
-        if (scale_ticks(gameplay_event_frame_count_r) / per > item_usage_r[g_current_level_index_r].last_time) {
-            item_usage_r[g_current_level_index_r].last_time =
-                scale_ticks(gameplay_event_frame_count_r) / PLAY_TIME_UNIT;
+        if (scale_ticks(gameplay_event_frame_count) / per > item_usage[g_current_level_index].last_time) {
+            item_usage[g_current_level_index].last_time = scale_ticks(gameplay_event_frame_count) / PLAY_TIME_UNIT;
         }
     }
     DoSpaceTransition();
@@ -395,7 +390,7 @@ void initialize_level_map_archive(void) {
             map_menu_state.pan_y[i] = map_parameter_pair_defaults[i * 2 + 1];
         }
     }
-    level = g_current_level_index_r;
+    level = g_current_level_index;
     map_menu_state.stash_address = -1;
     map_menu_state.level = level >= LEVEL_COUNT ? 0 : level;
     {
@@ -474,9 +469,7 @@ void initialize_level_map_archive(void) {
     }
 }
 
-extern s32 g_current_level_index MACRO_ADDR;
 extern u8 gHaveMapOMatic NOT_SDA;
-void Profile_Mark_v(void) __asm__("func_001E9768");
 
 void start_audio_stream_read(s32, s32, s32);
 void update_audio_stream_until_idle(s32);
@@ -493,7 +486,7 @@ void open_map_memory(void) {
     s32 level;
     MapState *maps = &map_menu_state;
 
-    Profile_Mark_v();
+    Profile_Mark();
     update_map_icons(maps->level, 1);
     memory = level_menu_system.free_memory;
     memory2 = level_menu_system.free_memory_2;

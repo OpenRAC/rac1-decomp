@@ -62,8 +62,6 @@ extern void set_up_hoverboard_race(Moby *);
 
 extern int truncate_float_to_s32(float);
 
-extern void update_joint_turn_v(float, float, void *, void *, int) __asm__("func_L00_00263950");
-
 extern unsigned char items_acquired_from_21[], item_available[];
 #define ITEMS_ACQUIRED_FROM_BASE (-21) /* items_acquired is there */
 
@@ -125,7 +123,6 @@ enum CeoStep { CEO_OFFERS_RACE = 2, CEO_STARTS_RACE = 3, CEO_GIVES_PRIZE = 4 };
 /* From Hero.motion.pos to two other fields. KEPT: the code has only the address of the place there. */
 #define DISPLACEMENT_FROM_POS 128
 #define CONTROL_MODE_FROM_POS 8204
-
 
 #define SKILL_POINT_GRINDRAIL 25 /* the grindrail without running into something */
 #define SKILL_POINT_KALEBO3_RACE 26 /* 4500 points in the race */
@@ -358,8 +355,8 @@ void gadgetron_ceo_update(Moby *m) {
     if (gCheats[CHEAT_BIG_HEAD_NPCS]) {
         vars->head.scale = 2.75f;
     }
-    update_joint_turn_v(rate * g_frame_scale_sq, damping * g_frame_scale_sq, m, &vars->head, 0);
-    update_joint_turn_v(rate * g_frame_scale_sq, damping * g_frame_scale_sq, m, &vars->body, 1);
+    update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+    update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
 /* For the race: the crates on the track appear, the traffic goes, the hero may fall down to 74, and the music of the
@@ -448,7 +445,6 @@ void grindrail_skill_point_update(Moby *moby) {
 
 extern void initialize_flying_car_group(Moby *);
 extern void emit_flying_car_trail(Moby *, void *);
-extern void sample_camera_path_v(void *, float, int, void *, float *, int) __asm__("func_00215CA8");
 
 extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
@@ -495,7 +491,7 @@ void flying_car_update_l16(Moby *m) {
     path = kalebo3_paths[vars->path];
     if ((((unsigned short)m->oclass ^ 1) & 1) != 0) {
         if (voice_is_playing(m, vars->voice) == 0) {
-            vars->voice = Moby_PlaySound(0, 4, (int)m);
+            vars->voice = Moby_PlaySound(0, 4, m);
         } else {
             is_heard = 1;
         }
@@ -520,7 +516,7 @@ void flying_car_update_l16(Moby *m) {
                folded away and does not do it. */
             char heard = is_heard;
 
-            sample_camera_path_v(path, vars->at, 0, &m->pos, (float *)(&m->rot), 0);
+            sample_camera_path(vars->at, path, 0, &m->pos, (float *)(&m->rot), 0);
             acceleration = kalebo3_flying_car_acceleration * g_frame_time_sq;
             m->pos.z += vars->height;
             vars->at += vars->speed;
@@ -553,7 +549,7 @@ void flying_car_update_l16(Moby *m) {
                     if (next < 0.0f) {
                         next += vars->path_length;
                     }
-                    sample_camera_path_v(path, next, 0, next_pos, rotation, 1);
+                    sample_camera_path(next, path, 0, next_pos, rotation, 1);
                     next_pos[2] += height;
                     next_pos[3] = 2.0f;
                     /* Only to where the camera does not see it. */
@@ -826,10 +822,10 @@ void ring_lift_update(Moby *m) {
                 if (vec_distance_xy(hero_place, &((LevelCuboid *)SHAFT(vars))->pos) > 2.25f ||
                     absolute_float(m->pos.z - hero_place[2] - 2.0f) > 1.0f || m->pos.z < vars->goal) {
                     moved = ApproachWithVelocity(
-                        &m->pos.z, &vars->speed, vars->goal, elevator_height_acceleration * g_frame_time_sq,
+                        &m->pos.z, vars->goal, &vars->speed, elevator_height_acceleration * g_frame_time_sq,
                         elevator_height_acceleration * g_frame_time_sq, LIFT_FLOAT(elevator_max_speed) * g_frame_time);
                 } else {
-                    moved = ApproachWithVelocity(&m->pos.z, &vars->speed, m->pos.z,
+                    moved = ApproachWithVelocity(&m->pos.z, m->pos.z, &vars->speed,
                                                  elevator_height_acceleration * 4.0f * g_frame_time_sq,
                                                  elevator_height_acceleration * 4.0f * g_frame_time_sq,
                                                  LIFT_FLOAT(elevator_max_speed) * g_frame_time);
@@ -839,7 +835,7 @@ void ring_lift_update(Moby *m) {
                 get_moby_ride_from_poses(&vars->ride, end.v, &m->rot, &m->rot);
                 if (end.v[2] != 0.0f) {
                     if (!voice_is_playing(m, vars->voice)) {
-                        vars->voice = Moby_PlaySound(0, 4, (int)m);
+                        vars->voice = Moby_PlaySound(0, 4, m);
                     }
                 } else if (voice_is_playing(m, vars->voice)) {
                     Sound_StopSlot(vars->voice);

@@ -23,8 +23,7 @@
 extern struct MusicStreamState cd_read_state;
 extern struct DiscTable disc_table;
 extern s32 g_game_language MACRO_ADDR;
-extern int gHelpDeskVoice_v __asm__("D_0015EF1C")
-    MACRO_ADDR; /* a byte; KEPT: as an int, for the address that retail uses */
+extern int gHelpDeskVoice MACRO_ADDR;
 extern s32 dialogue_track_table_by_lang[][150]; /* by language: where the help voices are on the disc */
 extern struct MusicStreamChannel music_player_dialogue; /* cd_read_state.secondary */
 
@@ -188,7 +187,7 @@ void music_start_help_voice(int track, int flags, int volume) {
     music->secondary.remaining_time = STREAM_TIME_UNKNOWN;
     music->secondary.volume = volume;
     music->secondary.crossfade_enabled = 0;
-    snd_PlayVAGStreamByLocEx_CB(*stream, 0, 0, 0, *(u8 *)&gHelpDeskVoice_v ? volume : 0, 0, STREAM_GROUP_SPEECH, 0,
+    snd_PlayVAGStreamByLocEx_CB(*stream, 0, 0, 0, *(u8 *)&gHelpDeskVoice ? volume : 0, 0, STREAM_GROUP_SPEECH, 0,
                                 STREAM_FROM_CD | STREAM_START_PAUSED, music_secondary_start_callback,
                                 (long)(unsigned int)&music_player_dialogue);
 }

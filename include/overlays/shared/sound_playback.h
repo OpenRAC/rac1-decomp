@@ -6,7 +6,7 @@
 #include "common.h"
 
 extern int voice_is_playing(void *, int);
-extern int Sound_PlayClassSound(int, int, int, int);
+extern int Sound_PlayClassSound(int, int, void *, int);
 extern int Sound_SetPitchBend(int, int);
 /* On many levels a twin comes before it, which sets VoicePoolRow.volume. They differ only in that offset, so the
    project counts them as one function and gives them one symbol. This name says where the game calls the twin; the byte

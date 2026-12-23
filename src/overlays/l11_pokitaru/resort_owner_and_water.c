@@ -1,7 +1,25 @@
 /* Mobys of Pokitaru (level 11): the resort owner and the two boats, Bob, the inventor Fred, the teleporters, the
    bridges and doors that open by themselves, the water of the sewers, the tilting platforms, the Psytcopus, and the
    crates that the hero collects in the jet. docs/game/pokitaru.md tells how they belong together.
-   Starts at 0x002CC828 (was vendor_002CC828.c). */
+   Starts at 0x002CC828 (was vendor_002CC828.c).
+
+   In this file, in order:
+     The O2 Mask, and the curved door by Bob's shop: pokitaru_pickup_update
+     Bob: bob_update
+     The resort owner: resort_owner_update
+     Fred, the inventor in the sewers: fred_pokitaru_update
+     Teleporters: teleporter_318_update
+     The path the hero may not leave: hero_path_constraint_trigger_update
+     The rocket of the jet: spawn_ship_rocket
+     The two boats: pokitaru_boat_update
+     The bridge that builds itself: self_building_bridge_update
+     The fan bridge: fan_bridge_update
+     The water of the sewers: water_tile_update
+     The doors of the sewers: sewer_door_update
+     Tilting platforms: seesaw_platform_update
+     The curved gate: curved_gate_update
+     Crates for the jet: spawn_ship_crate
+     Psytcopus: psytcopus_update */
 #include "common.h"
 #include "enums/game_mode.h"
 #include "enums/item_id.h"
@@ -145,9 +163,6 @@ void pokitaru_pickup_update(char *moby) {
     }
 }
 
-extern float SteerAngleWithVelocity_v(float *p, float a, float *v, float b, float c,
-                                      float d) __asm__("func_L00_0025CE58");
-
 /* One leaf of the curved door (MOBY_CLASS_CURVED_DOOR). The level has one; that one makes the other, mirrored. */
 #define CURVED_DOOR_ANGLE 0.20769417f /* how far a leaf turns: 11.9 degrees. KEPT: DEG(11.9) is a bit more */
 
@@ -187,8 +202,8 @@ void curved_door_update(char *moby) {
                 open_yaw = FastAddRots(vars->shut_yaw, CURVED_DOOR_ANGLE);
             else
                 open_yaw = FastSubRots(vars->shut_yaw, CURVED_DOOR_ANGLE);
-            if (SteerAngleWithVelocity_v(&m->rot.z, open_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(20),
-                                         g_frame_time_sq * DEG(20), g_frame_time * DEG(45)) == 0.0f)
+            if (SteerAngleWithVelocity(&m->rot.z, open_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(20),
+                                       g_frame_time_sq * DEG(20), g_frame_time * DEG(45)) == 0.0f)
                 m->state = CURVED_DOOR_OPEN;
             break;
         }
@@ -217,7 +232,7 @@ void open_curved_door(char *moby) {
 
 /* ---- Bob ---- */
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
 /* Vars of Bob. Which joint a JointTurn moves: 0 has the scale of the big head cheat, so it is the head. */
 typedef struct BobVars {
@@ -302,7 +317,7 @@ void bob_update(char *m) {
                 float yaw;
                 float pitch;
                 float ticks = random_float_between(180.0f, 300.0f);
-                vars->idle_look_timer = truncate_float_to_s32_r(scale_frames(ticks));
+                vars->idle_look_timer = truncate_float_to_s32(scale_frames(ticks));
                 yaw = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(vars->idle_target, 6.0f, yaw, pitch);
@@ -435,6 +450,8 @@ extern void update_resort_owner_state_actions(char *);
 extern void apply_resort_owner_movement(void *);
 extern void update_resort_owner_state_transitions(void *);
 
+extern void update_resort_owner_look_tracking(Moby *);
+
 /* The resort owner: their shadow, how they move in their state, the step itself, then the next state and the head. */
 void resort_owner_update(unsigned char *moby) {
     attach_big_head_cheat_manipulator_to_matching_moby(moby);
@@ -476,8 +493,8 @@ void update_resort_owner_state_actions(char *m) {
         case OWNER_LEAVES_BOAT: {
             float *yaw = &owner->rot.z;
             float goal = fast_atan2(vars->target[0] - owner->pos.x, vars->target[1] - owner->pos.y);
-            SteerAngleWithVelocity_v(yaw, goal, &vars->turn_velocity, g_frame_time_sq * DEG(720),
-                                     g_frame_time_sq * DEG(1440), g_frame_time * DEG(720));
+            SteerAngleWithVelocity(yaw, goal, &vars->turn_velocity, g_frame_time_sq * DEG(720),
+                                   g_frame_time_sq * DEG(1440), g_frame_time * DEG(720));
             vars->velocity[0] = FastCos(owner->rot.z) * vars->speed;
             {
                 float y = FastSin(owner->rot.z);
@@ -544,16 +561,16 @@ void apply_resort_owner_movement(void *mp) {
     MoveMobyWithCollision((int)moby, (int)step, 0.5f, 0.3f, 0.0f, 16);
     if ((moby->state >= OWNER_WALKS && moby->state <= OWNER_GOES_ON) ||
         (moby->state == OWNER_JUMPS && vars->next_state == OWNER_STANDS)) {
-        push_point_out_of_path(0.3f, vars->land_paths[vars->area], &moby->pos, &moby->pos);
+        push_point_out_of_path(vars->land_paths[vars->area], 0.3f, &moby->pos, &moby->pos);
         switch (vars->area) {
             case 2:
-                push_point_out_of_path(0.3f, vars->hole_paths[0], &moby->pos, &moby->pos);
-                push_point_out_of_path(0.3f, vars->hole_paths[1], &moby->pos, &moby->pos);
-                push_point_out_of_path(0.3f, vars->hole_paths[2], &moby->pos, &moby->pos);
+                push_point_out_of_path(vars->hole_paths[0], 0.3f, &moby->pos, &moby->pos);
+                push_point_out_of_path(vars->hole_paths[1], 0.3f, &moby->pos, &moby->pos);
+                push_point_out_of_path(vars->hole_paths[2], 0.3f, &moby->pos, &moby->pos);
                 break;
             case 3:
-                push_point_out_of_path(0.3f, vars->hole_paths[0], &moby->pos, &moby->pos);
-                push_point_out_of_path(0.3f, vars->hole_paths[1], &moby->pos, &moby->pos);
+                push_point_out_of_path(vars->hole_paths[0], 0.3f, &moby->pos, &moby->pos);
+                push_point_out_of_path(vars->hole_paths[1], 0.3f, &moby->pos, &moby->pos);
                 break;
         }
     }
@@ -561,6 +578,7 @@ void apply_resort_owner_movement(void *mp) {
 }
 
 extern void send_boat_to_end(Moby *arg);
+/* KEPT: other argument types. */
 extern void set_resort_owner_state_r(void *, int) __asm__("func_L11_002D3248");
 
 extern unsigned char special_item_81[]; /* gSpecialItems + 81 */
@@ -924,6 +942,7 @@ int try_update_resort_owner_path_target(Moby *moby, char *place) {
 }
 
 extern int pokitaru_moby_group_count SDATA(pokitaru_moby_group_count);
+/* KEPT: its address is made in another way here. */
 extern int pokitaru_moby_group_count_m __asm__("D_L11_00160074") MACRO_ADDR;
 
 /* Whether enemies of this piece of land are left, and one of them is within 10 of the owner. Of the Puffoids only those
@@ -1009,15 +1028,12 @@ typedef struct LookScratch {
     float delta[4];
 } LookScratch;
 
-extern void update_joint_turn_r2(float, float, void *, void *, int) __asm__("func_L00_00263950");
 extern char hero_pos[];
-
-void func_L11_002D3970_r(Moby *m) __asm__("func_L11_002D3970");
 
 /* Turns the head and body of the resort owner to the hero, but not on the way to the end of an area or on a boat.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l11/gameplay/entities/002cb668.c, FUN_L11_002d27b0. */
-void func_L11_002D3970_r(Moby *m) {
+void update_resort_owner_look_tracking(Moby *m) {
     LookScratch scratch;
     ResortOwnerVars *vars = (ResortOwnerVars *)m->pvars;
     float rate;
@@ -1065,8 +1081,8 @@ void func_L11_002D3970_r(Moby *m) {
     }
     if (gCheats[CHEAT_BIG_HEAD_NPCS])
         vars->head.scale = 2.75f;
-    update_joint_turn_r2(rate * g_frame_scale_sq, damping * g_frame_scale_sq, m, &vars->head, 0);
-    update_joint_turn_r2(rate * g_frame_scale_sq, damping * g_frame_scale_sq, m, &vars->body, 1);
+    update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+    update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
 /* ---- Fred, the inventor in the sewers ---- */
@@ -1079,7 +1095,6 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 #define GOT_PERSUADER items_acquired_from_21[14] /* items_acquired[ITEM_PERSUADER] */
 extern unsigned char items_acquired_from_21[];
 extern unsigned char special_items_base[];
-
 
 /* Vars of Fred here. The Fred of the Blarg station has others (fred_and_commando.c). */
 typedef struct FredVars {
@@ -1201,7 +1216,7 @@ void fred_pokitaru_update(char *m) {
         }
         if (fast_dec_timer(&vars->idle_look_timer)) {
             float yaw;
-            vars->idle_look_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 300.0f)));
+            vars->idle_look_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));
             yaw = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(vars->idle_target, 6.0f, yaw, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(vars->idle_target, vars->idle_target, (char *)&moby->pos);
@@ -1361,11 +1376,11 @@ void teleporter_318_update(struct Moby *moby) {
             int pose = get_hero_target_pose_status();
             if (vars->arms_out < 1.0f) {
                 ApproachWithVelocity(
-                    &vars->arms_out, &vars->arms_out_velocity, 1.0f, (pokitaru_teleporter_accel)*g_frame_time_sq,
+                    &vars->arms_out, 1.0f, &vars->arms_out_velocity, (pokitaru_teleporter_accel)*g_frame_time_sq,
                     (pokitaru_teleporter_decel)*g_frame_time_sq, (pokitaru_teleporter_max_speed)*g_frame_time);
             } else if (vars->arms_up < 1.0f) {
                 ApproachWithVelocity(
-                    &vars->arms_up, &vars->arms_up_velocity, 1.0f, (pokitaru_teleporter_accel)*g_frame_time_sq,
+                    &vars->arms_up, 1.0f, &vars->arms_up_velocity, (pokitaru_teleporter_accel)*g_frame_time_sq,
                     (pokitaru_teleporter_decel)*g_frame_time_sq, (pokitaru_teleporter_max_speed)*g_frame_time);
             } else if (pokitaru_help_message_owner != TELEPORTER_PROMPT || !(vars->arms_out > 0.25f)) {
                 /* 2: the hero stands in the middle; 0: they no longer walk there */
@@ -1424,11 +1439,11 @@ void teleporter_318_update(struct Moby *moby) {
                 ApproachValue(&vars->ring_radius, TELEPORTER_RING_RADIUS, g_frame_time * 4.0f);
             } else if (0.0f < vars->arms_up) {
                 ApproachWithVelocity(
-                    &vars->arms_up, &vars->arms_out_velocity, 0.0f, (pokitaru_teleporter_accel)*g_frame_time_sq,
+                    &vars->arms_up, 0.0f, &vars->arms_out_velocity, (pokitaru_teleporter_accel)*g_frame_time_sq,
                     (pokitaru_teleporter_decel)*g_frame_time_sq, (pokitaru_teleporter_max_speed)*g_frame_time);
             } else if (0.0f < vars->arms_out) {
                 ApproachWithVelocity(
-                    &vars->arms_out, &vars->arms_up_velocity, 0.0f, (pokitaru_teleporter_accel)*g_frame_time_sq,
+                    &vars->arms_out, 0.0f, &vars->arms_up_velocity, (pokitaru_teleporter_accel)*g_frame_time_sq,
                     (pokitaru_teleporter_decel)*g_frame_time_sq, (pokitaru_teleporter_max_speed)*g_frame_time);
             } else {
                 moby->state = TELEPORTER_WAITS;
@@ -1581,7 +1596,6 @@ void hero_path_constraint_trigger_update(Moby *moby) {
 
 /* ---- The rocket of the jet ---- */
 
-
 /* Fires a rocket from `pos` along `rot`, and warns its target that a missile comes. It starts one step ahead. */
 unsigned char *spawn_ship_rocket(char *owner, char *pos, char *target, char *rot, int ticks, float speed) {
     Moby *moby = CreateMoby(MOBY_CLASS_ROCKET_1034);
@@ -1624,8 +1638,6 @@ unsigned char *spawn_ship_rocket(char *owner, char *pos, char *target, char *rot
 extern void update_pokitaru_boat_rotors_and_bubbles(Moby *moby);
 
 /* ---- The two boats ---- */
-
-extern float SteerAngleWithVelocity_r(float *, float, float *, float, float, float) __asm__("func_L00_0025CE58");
 
 extern char voice_pool[];
 extern float boat_top_speed SDATA(boat_top_speed); /* 6: the speed, per second */
@@ -1767,10 +1779,10 @@ void pokitaru_boat_update(Moby *m) {
                 }
                 m->state = BOAT_WAITS_FOR_PUFFOIDS;
             }
-            SteerAngleWithVelocity_r(&m->rot.z, fast_atan2(w.v.goal.x - m->pos.x, w.v.goal.y - m->pos.y),
-                                     &vars->turn_velocity, boat_turn_accel * DEG_TO_RAD * g_frame_time_sq,
-                                     boat_turn_accel * DEG_TO_RAD * g_frame_time_sq,
-                                     boat_turn_speed * DEG_TO_RAD * g_frame_time);
+            SteerAngleWithVelocity(&m->rot.z, fast_atan2(w.v.goal.x - m->pos.x, w.v.goal.y - m->pos.y),
+                                   &vars->turn_velocity, boat_turn_accel * DEG_TO_RAD * g_frame_time_sq,
+                                   boat_turn_accel * DEG_TO_RAD * g_frame_time_sq,
+                                   boat_turn_speed * DEG_TO_RAD * g_frame_time);
             if (vars->camera_is_far != 0) {
                 follow_camera_set_distance(boat_camera_distance, 0.003f, 0);
                 follow_camera_set_height(boat_camera_height, 0.003f);
@@ -1795,7 +1807,7 @@ void pokitaru_boat_update(Moby *m) {
             break;
         case BOAT_RISES:
             qcopy(&w.v.goal, &vars->path->points[vars->next_point]);
-            ApproachWithVelocity(&m->pos.z, &vars->speed, w.v.goal.z + 6.0f, g_frame_time_sq, g_frame_time_sq,
+            ApproachWithVelocity(&m->pos.z, w.v.goal.z + 6.0f, &vars->speed, g_frame_time_sq, g_frame_time_sq,
                                  g_frame_time);
             if (w.v.goal.z + 5.9000001f <= m->pos.z)
                 m->state = BOAT_AT_END;
@@ -1805,10 +1817,10 @@ void pokitaru_boat_update(Moby *m) {
             qcopy(&w.v.goal, &vars->path->points[vars->next_point]);
             if (vars->rises != 0) {
                 if (g_hero.motion.pos.f[2] < m->pos.z) {
-                    ApproachWithVelocity(&m->pos.z, &vars->speed, w.v.goal.z + 1.0f, g_frame_time_sq, g_frame_time_sq,
+                    ApproachWithVelocity(&m->pos.z, w.v.goal.z + 1.0f, &vars->speed, g_frame_time_sq, g_frame_time_sq,
                                          g_frame_time);
                 } else {
-                    ApproachWithVelocity(&m->pos.z, &vars->speed, w.v.goal.z + 8.0f, g_frame_time_sq, g_frame_time_sq,
+                    ApproachWithVelocity(&m->pos.z, w.v.goal.z + 8.0f, &vars->speed, g_frame_time_sq, g_frame_time_sq,
                                          g_frame_time);
                 }
             }
@@ -1846,7 +1858,7 @@ int try_start_pokitaru_boat(unsigned char *moby) {
     return 1;
 }
 
-
+/* KEPT: its address is made in another way here. */
 extern int pokitaru_frame_count_r __asm__("D_L11_0015F6B0") MACRO_ADDR;
 
 /* Turns the four rotors of the boat (joints 0 to 3), and blows bubbles out behind them while it is in the water.
@@ -1979,7 +1991,6 @@ typedef struct BridgeProgress {
 } BridgeProgress;
 
 extern void update_child_set_poses(void *);
-
 
 extern Moby *building_bridge_arch_mobys[6]; /* the arches */
 extern Moby *building_bridge_second_mobys[4] MACRO_ADDR; /* the struts */
@@ -2137,17 +2148,17 @@ void self_building_bridge_update(Moby *moby) {
             break;
         case BRIDGE_IS_BUILT:
             if (building_bridge_fold_rotation_x_progress < 1.0f) {
-                ApproachWithVelocity(&building_bridge_fold_rotation_x_progress,
-                                     &building_bridge_fold_rotation_x_progress_step, 1.0f, g_frame_time_sq,
-                                     g_frame_time_sq, g_frame_time);
+                ApproachWithVelocity(&building_bridge_fold_rotation_x_progress, 1.0f,
+                                     &building_bridge_fold_rotation_x_progress_step, g_frame_time_sq, g_frame_time_sq,
+                                     g_frame_time);
             }
             if (building_bridge_fold_rotation_x_progress > 0.9f && building_bridge_left_swing_progress == 0.0f) {
                 Moby_PlaySound(1, 0, moby);
             }
             if (building_bridge_fold_rotation_x_progress > 0.9f && building_bridge_left_swing_progress < 1.0f) {
-                ApproachWithVelocity(&building_bridge_left_swing_progress,
-                                     &building_bridge_odd_source_child_rotation_x_progress_step, 1.0f,
-                                     g_frame_time_sq * 2.0f, g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
+                ApproachWithVelocity(&building_bridge_left_swing_progress, 1.0f,
+                                     &building_bridge_odd_source_child_rotation_x_progress_step, g_frame_time_sq * 2.0f,
+                                     g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
             }
             if (building_bridge_left_swing_progress > 0.5f &&
                 building_bridge_even_source_child_rotation_x_progress == 0.0f) {
@@ -2155,26 +2166,26 @@ void self_building_bridge_update(Moby *moby) {
             }
             if (building_bridge_left_swing_progress > 0.5f &&
                 building_bridge_even_source_child_rotation_x_progress < 1.0f) {
-                ApproachWithVelocity(&building_bridge_even_source_child_rotation_x_progress,
-                                     &building_bridge_even_source_child_rotation_x_progress_step, 1.0f,
+                ApproachWithVelocity(&building_bridge_even_source_child_rotation_x_progress, 1.0f,
+                                     &building_bridge_even_source_child_rotation_x_progress_step,
                                      g_frame_time_sq * 2.0f, g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
             }
             if (building_bridge_left_swing_progress >= 1.0f && building_bridge_odd_turn_progress < 1.0f) {
-                ApproachWithVelocity(&building_bridge_odd_turn_progress,
-                                     &building_bridge_odd_attached_child_rotation_y_progress_step, 1.0f,
+                ApproachWithVelocity(&building_bridge_odd_turn_progress, 1.0f,
+                                     &building_bridge_odd_attached_child_rotation_y_progress_step,
                                      g_frame_time_sq * 2.0f, g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
             }
             if (building_bridge_even_source_child_rotation_x_progress >= 1.0f &&
                 building_bridge_even_attached_child_rotation_y_progress < 1.0f) {
-                ApproachWithVelocity(&building_bridge_even_attached_child_rotation_y_progress,
-                                     &building_bridge_even_attached_child_rotation_y_progress_step, 1.0f,
+                ApproachWithVelocity(&building_bridge_even_attached_child_rotation_y_progress, 1.0f,
+                                     &building_bridge_even_attached_child_rotation_y_progress_step,
                                      g_frame_time_sq * 2.0f, g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
             }
             if (building_bridge_even_attached_child_rotation_y_progress > 0.9f &&
                 building_bridge_final_child_axis0_spacing_progress < 1.0f) {
-                ApproachWithVelocity(&building_bridge_final_child_axis0_spacing_progress,
-                                     &building_bridge_final_child_axis0_spacing_progress_step, 1.0f,
-                                     g_frame_time_sq * 2.0f, g_frame_time_sq * 4.0f, g_frame_time * 2.0f);
+                ApproachWithVelocity(&building_bridge_final_child_axis0_spacing_progress, 1.0f,
+                                     &building_bridge_final_child_axis0_spacing_progress_step, g_frame_time_sq * 2.0f,
+                                     g_frame_time_sq * 4.0f, g_frame_time * 2.0f);
             }
             update_child_set_poses(moby);
             if (((BridgeProgress *)gSpecialItems)->is_built != 0 && pad0_pressed != 0) {
@@ -2186,8 +2197,8 @@ void self_building_bridge_update(Moby *moby) {
                 ApproachValue(&vars->fade, 1.0f, g_frame_time * 4.0f);
             }
             pokitaru_fade_level = vars->fade;
-            ApproachWithVelocity(&building_bridge_camera_pose_blend_progress,
-                                 &building_bridge_camera_pose_blend_progress_step, 1.0f, g_frame_time_sq * 0.2f,
+            ApproachWithVelocity(&building_bridge_camera_pose_blend_progress, 1.0f,
+                                 &building_bridge_camera_pose_blend_progress_step, g_frame_time_sq * 0.2f,
                                  g_frame_time_sq * 0.2f, g_frame_time * 0.2f);
             lerp_vector(place, &pokitaru_cuboids[vars->first_camera].pos, &pokitaru_cuboids[vars->last_camera].pos,
                         building_bridge_camera_pose_blend_progress);
@@ -2424,7 +2435,7 @@ void fan_bridge_update(char *m) {
                 moby->state = FAN_BRIDGE_SCENE_STARTS;
                 vars->fade = -1.0f;
                 fan_bridge_cleared_word = 0;
-                Moby_PlaySound(0, 0, (int)m);
+                Moby_PlaySound(0, 0, m);
             } else if (button->command == BUTTON_PRESSED_BEFORE) {
                 vars->progress = 1.0f;
                 moby->state = FAN_BRIDGE_IS_OUT;
@@ -2458,7 +2469,7 @@ void fan_bridge_update(char *m) {
             decel = fan_bridge_camera_decel * distance;
             max_speed = fan_bridge_camera_max_speed * g_frame_time;
             vars->last_progress = vars->progress;
-            ApproachWithVelocity(&vars->progress, &vars->progress_velocity, 1.0f, accel, decel, max_speed);
+            ApproachWithVelocity(&vars->progress, 1.0f, &vars->progress_velocity, accel, decel, max_speed);
             lerp_vector(&pos, &pokitaru_cuboids[vars->first_camera].pos, &pokitaru_cuboids[vars->last_camera].pos,
                         vars->progress);
             clear_vector(&rot);
@@ -2726,7 +2737,7 @@ void water_tile_update(struct Moby *m) {
             }
             m->command = POOL_IS_LOW;
             if (vars->moves != 0) {
-                ApproachWithVelocity(&m->pos.z, &vars->speed, SEWER_WATER_LOW_Z, g_frame_time_sq * 4.0f,
+                ApproachWithVelocity(&m->pos.z, SEWER_WATER_LOW_Z, &vars->speed, g_frame_time_sq * 4.0f,
                                      g_frame_time_sq * 4.0f, g_frame_time * 4.0f);
                 Group_CopyZToTableSlots(m);
             }
@@ -2745,7 +2756,7 @@ void water_tile_update(struct Moby *m) {
             }
             m->command = POOL_IS_HIGH;
             if (vars->moves != 0) {
-                ApproachWithVelocity(&m->pos.z, &vars->speed, SEWER_WATER_HIGH_Z, g_frame_time_sq * 4.0f,
+                ApproachWithVelocity(&m->pos.z, SEWER_WATER_HIGH_Z, &vars->speed, g_frame_time_sq * 4.0f,
                                      g_frame_time_sq * 4.0f, g_frame_time * 4.0f);
                 Group_CopyZToTableSlots(m);
             }
@@ -2847,7 +2858,6 @@ typedef struct SewerDoorProgress {
     char is_open;
 } SewerDoorProgress;
 
-
 /* A sliding door of the sewers. The level places one half; it makes the other one, upside down, so that the two move
    apart. */
 void sewer_door_update(unsigned char *m) {
@@ -2893,7 +2903,7 @@ void sewer_door_update(unsigned char *m) {
             }
             break;
         case SEWER_DOOR_OPENS:
-            ApproachWithVelocity(&vars->opened, &vars->speed, vars->width, g_frame_time_sq, g_frame_time_sq,
+            ApproachWithVelocity(&vars->opened, vars->width, &vars->speed, g_frame_time_sq, g_frame_time_sq,
                                  g_frame_time + g_frame_time);
             vec_scale_to_length(step, &moby->rot_row1, -vars->speed);
             FastVecAdd(&moby->pos, &moby->pos, step);
@@ -2998,7 +3008,7 @@ void curved_gate_update(char *m) {
                 if (pokitaru_frame_count > 10) {
                     special_item_pokitaru_curved_gate_open = state; /* 1 */
                     moby->state = CURVED_GATE_OPENS;
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                 } else {
                     moby->state = CURVED_GATE_OPEN;
                     moby->rot.z = FastAddRots(vars->shut_yaw, CURVED_GATE_ANGLE);
@@ -3007,8 +3017,8 @@ void curved_gate_update(char *m) {
             break;
         case CURVED_GATE_OPENS: {
             float open_yaw = FastAddRots(vars->shut_yaw, CURVED_GATE_ANGLE);
-            if (SteerAngleWithVelocity_v(&moby->rot.z, open_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(20),
-                                         g_frame_time_sq * DEG(20), g_frame_time * DEG(45)) == 0.0f)
+            if (SteerAngleWithVelocity(&moby->rot.z, open_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(20),
+                                       g_frame_time_sq * DEG(20), g_frame_time * DEG(45)) == 0.0f)
                 moby->state = CURVED_GATE_OPEN;
             break;
         }
@@ -3127,7 +3137,7 @@ void ship_crate_update(struct Moby *crate) {
     Vec4f v;
 
     moby_point_position(crate, 0, &v);
-    if (coll_sphere(0.55f, &v, 0, crate)) {
+    if (coll_sphere(&v, 0.55f, 0, crate)) {
         struct Moby *other = pokitaru_coll_hit_moby;
         if (other != 0 && IS_FIGHTER_JET(other)) {
             hits_jet = 1;
@@ -3155,7 +3165,7 @@ void ship_crate_update(struct Moby *crate) {
                 case MOBY_CLASS_SHIP_CRATE_MISSILES:
                     g_hero.ship_ammo += 5;
                     if (IS_THERE(g_hero.ship_moby)) {
-                        Moby_PlaySound(4, 0, (int)g_hero.ship_moby);
+                        Moby_PlaySound(4, 0, g_hero.ship_moby);
                     }
                     if (g_hero.ship_ammo_max < g_hero.ship_ammo) {
                         g_hero.ship_ammo = g_hero.ship_ammo_max;
@@ -3165,7 +3175,7 @@ void ship_crate_update(struct Moby *crate) {
                 case MOBY_CLASS_SHIP_CRATE_HEALTH:
                     g_hero.ship_hp += g_hero.ship_hp_max * 0.25f;
                     if (IS_THERE(g_hero.ship_moby)) {
-                        Moby_PlaySound(5, 0, (int)g_hero.ship_moby);
+                        Moby_PlaySound(5, 0, g_hero.ship_moby);
                     }
                     if (g_hero.ship_hp_max < g_hero.ship_hp) {
                         g_hero.ship_hp = g_hero.ship_hp_max;
@@ -3280,16 +3290,13 @@ struct Moby *spawn_ship_pickup_child(struct Moby *crate) {
     return moby;
 }
 
-
 extern char parachute_hit_fmt[];
-
-void func_L11_00311318_r(struct Moby *m, unsigned char *vars, float *health) __asm__("func_L11_00311318");
 
 /* Hits on a parachute: it flashes, and one that takes the last of its health folds it and lets the crate fall. `vars`
    is its ParachuteVars, `health` its info.health.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l11/gameplay/vendor/0030c788.c, FUN_L11_0030fe50. */
-void func_L11_00311318_r(struct Moby *m, unsigned char *vars, float *health) {
+void handle_owner_linked_moby_hits(struct Moby *m, unsigned char *vars, float *health) {
     int result;
     struct HitMessage *hit;
     if (m->state != PARACHUTE_GOES) {
@@ -3432,9 +3439,6 @@ enum PsytcopusAnim {
 /* What step_moby_motion returns: it lies on the ground again, or fell out of the level. */
 #define KNOCK_OVER (KNOCK_ANIM_ENDED | KNOCK_HIT_GROUND)
 
-extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
-extern float SteerAngleWithVelocity_r2(float *p, float a, float *v, float b, float c,
-                                       float d) __asm__("func_L00_0025CE58");
 extern float psytcopus_sphere_offset_forward SDATA(psytcopus_sphere_offset_forward); /* 2: to its sphere */
 extern float psytcopus_sphere_offset_up SDATA(psytcopus_sphere_offset_up); /* 1 */
 
@@ -3448,7 +3452,7 @@ void psytcopus_update(Moby *moby) {
 
     handle_psytcopus_hits(moby);
     target = vars->lock.moby;
-    apply_big_head_cheat(2.5f, moby, 0, &vars->head);
+    apply_big_head_cheat((void *)moby, 0, &vars->head, 2.5f);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, pokitaru_camera_pos) < 28.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 22;
@@ -3459,8 +3463,8 @@ void psytcopus_update(Moby *moby) {
             vars->info.health = 3.0f;
             vars->info.weight = 2;
             vars->info.radius = 6;
-            vars->info.look_range = truncate_float_to_s32_r2(8.0f);
-            vars->info.look_height = truncate_float_to_s32_r2(8.0f);
+            vars->info.look_range = truncate_float_to_s32(8.0f);
+            vars->info.look_height = truncate_float_to_s32(8.0f);
             moby->state = PSYTCOPUS_WATCHES;
             if (moby->next_seq != PSYTCOPUS_ANIM_STAND) {
                 MobyBlendAnimation(moby, PSYTCOPUS_ANIM_STAND, 0, scale_ticks(10));
@@ -3479,7 +3483,7 @@ void psytcopus_update(Moby *moby) {
         case PSYTCOPUS_STATE_2:
             break;
         case PSYTCOPUS_WATCHES:
-            SteerAngleWithVelocity_r2(
+            SteerAngleWithVelocity(
                 &moby->rot.z, fast_atan2(g_hero.moby->pos.x - moby->pos.x, g_hero.moby->pos.y - moby->pos.y),
                 &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
             if (vars->lock.result == LOCK_NONE)
@@ -3490,9 +3494,9 @@ void psytcopus_update(Moby *moby) {
             }
             break;
         case PSYTCOPUS_MAKES_SPHERE:
-            SteerAngleWithVelocity_r2(
-                &moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             if (moby_anim_passes_frame(moby, 15.0f)) {
                 vec_scale_to_length(v, &moby->rot_row0, psytcopus_sphere_offset_forward);
                 FastVecAdd(v, v, &moby->pos);
@@ -3508,9 +3512,9 @@ void psytcopus_update(Moby *moby) {
             }
             break;
         case PSYTCOPUS_THROWS:
-            SteerAngleWithVelocity_r2(
-                &moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(360));
             /* straight ahead, 30 per second */
             if (vars->sphere != 0 && moby_anim_passes_frame(moby, 33.0f)) {
                 vec_scale_to_length(v, &moby->rot_row0, g_frame_time * 30.0f);
@@ -3574,7 +3578,6 @@ extern float psytcopus_death_knockback_base_horizontal_speed_gp
    for DeleteMoby. */
 #define delete_level_moby call_through_wrapper
 extern void delete_level_moby(struct Moby *);
-extern int truncate_float_to_s32_r3(float) __asm__("func_001FA898");
 
 /* The part of each frame that is the same in all states of a Psytcopus: keeps the energy sphere in its hands, takes
    hits (it is thrown back, or dies), and looks for the hero or a decoy. */
@@ -3604,7 +3607,7 @@ void handle_psytcopus_hits(Moby *moby) {
         if (vars->info.health <= 0.0f) {
             response = HIT_KILLS;
         }
-        vars->knock.radius = truncate_float_to_s32_r3(512.0f);
+        vars->knock.radius = truncate_float_to_s32(512.0f);
         vars->knock.height = 0.5f;
         vars->knock.gravity = psytcopus_knockback_base_gravity_gp * g_frame_time_sq;
         vars->knock.drag = 0.0005f;

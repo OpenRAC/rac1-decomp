@@ -6,13 +6,15 @@
 #include "common.h"
 
 extern int AddDrawCallback(void *, void *);
+/* KEPT: AddDrawCallback as the void function that it is. With the int above, the code of some callers changes. */
+extern void AddDrawCallback_void(void *, void *) __asm__("func_001F49B0");
 extern void DoGifPaging(void);
 extern void draw_whole_frame(void);
 extern void DrawTexturedQuad(int, int, int, int, int, int, int, int, long, long);
 extern void DrawUIFrame(int, int, int, int, int);
 extern void FadeToBlack(int);
 extern int FontPrintCenter(int, int, long, void *, int);
-extern int FontPrintCenterLarge(int a, int b, int c, int d, int e);
+extern int FontPrintCenterLarge(int, int, unsigned long, void *, int);
 extern int FontPrintCenterSmall(int, int, long, void *, int);
 extern void FontPrintNormal(int, int, long, void *, int);
 extern void FontPrintSmall(int, int, long, void *, int);
@@ -37,7 +39,7 @@ extern void draw_outlined_rect(int, int, int, int, int);
 extern void emit_rgba_draw_packet(int, int, int, int);
 extern void enable_font_color_codes(void);
 extern void add_draw_callback_after_particles(void *, void *);
-extern void font_print_right(int, int, int, void *, int);
+extern void font_print_right(int, int, unsigned long, void *, int);
 extern void font_print_right_large(int, int, unsigned long, void *, int);
 extern void font_print_right_small(int, int, long, void *, int);
 extern void font_print_window_regular(void *, long, void *, int);

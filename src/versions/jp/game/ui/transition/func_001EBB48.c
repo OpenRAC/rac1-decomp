@@ -1,7 +1,8 @@
-extern s32 D_J_0015F050 MACRO_ADDR;
-extern s32 D_J_0015F054 MACRO_ADDR;
-extern s32 D_J_0015F058 MACRO_ADDR;
-extern s32 D_J_0015F05C MACRO_ADDR;
+#include "versions/jp.h"
+extern s32 intro_overlay_alpha_jp MACRO_ADDR;
+extern s32 language_intro_overlay_alpha_jp MACRO_ADDR;
+extern s32 intro_overlay_timer_jp MACRO_ADDR;
+extern s32 intro_lower_pictures_alpha_jp MACRO_ADDR;
 /* The JP version. The shared one, in src/game/ui/transition.c, says what it does. */
 void transition_do_transition(void) {
     CommonArchive *hdr;
@@ -52,7 +53,7 @@ void transition_do_transition(void) {
     snd_release_command_batches();
     while (snd_FlushSoundCommands() != 0) {
     }
-    D_J_0015F05C = 128;
+    intro_lower_pictures_alpha_jp = 128;
     snd_hold_command_batches();
     level = 1;
     wait = 0;
@@ -105,14 +106,14 @@ void transition_do_transition(void) {
             render_sequence.frame = 0;
             render_sequence.chunk = 0;
             parse_space_scene_chunk(0);
-            D_J_0015F050 = 0;
-            D_J_0015F05C = 128;
-            D_J_0015F054 = 0;
-            D_J_0015F058 = 0;
+            intro_overlay_alpha_jp = 0;
+            intro_lower_pictures_alpha_jp = 128;
+            language_intro_overlay_alpha_jp = 0;
+            intro_overlay_timer_jp = 0;
             VU1_initChain();
             continue;
         }
-        if (requested_video_mode_byte != pal_mode) {
+        if ((u8)requested_video_mode != pal_mode) {
             pal_mode = pal_mode == 0;
             FadeToBlack(4);
             sceGsResetPath();

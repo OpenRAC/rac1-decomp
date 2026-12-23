@@ -1,6 +1,21 @@
 /* Batalia (level 8): the heavy gunship, the doors that rise and the big gates that a bolt crank turns, the mines on the
    grind rail, the fires, the commando, the deserter and the plumber who talk to the hero, the hints of the level, and
-   some moving surfaces. See docs/game/batalia.md. */
+   some moving surfaces. See docs/game/batalia.md.
+
+   In this file, in order:
+     Heavy gunship: heavy_gunship_update
+     Doors and gates that a bolt crank moves: lift_door_update
+     First moving surface: draw_moving_surface
+     Mine of the grind rail: landmine_update
+     Fire: get_fire_noise
+     Commando: commando_update
+     Deserter: give_deserter_big_head
+     Plumber: give_plumber_big_head
+     Helpdesk hints, and a skill point: help_hints_update_l08
+     Sparks of the Infobot: infobot_sparks_update_l08
+     Steam vent: steam_vent_update
+     Second moving surface: queue_batalia_eight_textured_batches
+     Thing that breaks: BreakableL08_Update */
 #include "common.h"
 #include "enums/item_id.h"
 #include "enums/text_id.h"
@@ -67,20 +82,16 @@ extern s32 heavy_gunship_updates_disabled_gp SDATA(heavy_gunship_updates_disable
 extern f32 heavy_gunship_path_speed_gp SDATA(heavy_gunship_path_speed_gp);
 #define HEAVY_GUNSHIP_SPEED heavy_gunship_path_speed_gp
 #define PATROL_ROCKET_FRAMES scale_frames(random_float_between(300.0f, 600.0f))
-extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
-extern s32 g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
+extern float g_frame_time MACRO_ADDR;
+extern s32 g_current_level_index MACRO_ADDR;
 extern u8 saved_mission_state[];
 extern LevelPath *batalia_paths[];
+/* KEPT: as another type here. */
 extern struct Moby *batalia_mobys_r __asm__("D_L08_00160058") MACRO_ADDR;
 
-extern s32 voice_is_playing_r(struct Moby *, s32) __asm__("func_L00_0028EB98");
-extern s32 Moby_PlaySound_r(s32, s32, struct Moby *) __asm__("func_0022ED80");
+extern int truncate_float_to_s32(float);
 
-extern s32 truncate_float_to_s32_r(f32) __asm__("func_001FA898");
-
-extern s32 fast_dec_timer_r(s32 *) __asm__("func_001F9908");
-
-extern void MobySpringTurn_r(struct Moby *, f32, f32 *, f32, f32, f32) __asm__("func_L00_002592B0");
+/* ---- Heavy gunship ---- */
 
 /* Update of the heavy gunship. It patrols the city and fires rockets that turn to a random way, until the cannon calls
    it to attack; then it flies round the cannon and fires at it. The small ones do the same (small_gunship_update,
@@ -112,18 +123,18 @@ void heavy_gunship_update(Moby *moby) {
     if (heavy_gunship_updates_disabled_gp != 0) {
         return;
     }
-    if (!voice_is_playing_r(moby, vars->sound)) {
-        vars->sound = Moby_PlaySound_r(3, 4, moby);
+    if (!voice_is_playing(moby, vars->sound)) {
+        vars->sound = Moby_PlaySound(3, 4, moby);
     }
     switch (moby->state) {
         case SHIP_STARTS:
-            if (saved_mission_state[moby->mission + g_current_level_index_r * 16] == MISSION_DONE) {
+            if (saved_mission_state[moby->mission + g_current_level_index * 16] == MISSION_DONE) {
                 DeleteMoby(moby);
                 return;
             }
             vars->attack.walk.path = batalia_paths[vars->attack.walk.path_number];
             vars->patrol.walk.path = batalia_paths[vars->patrol.walk.path_number];
-            vars->fire_timer = truncate_float_to_s32_r(PATROL_ROCKET_FRAMES);
+            vars->fire_timer = truncate_float_to_s32(PATROL_ROCKET_FRAMES);
             moby->flags |= MOBY_TAKES_HITS;
             qcopy(&moby->pos, &vars->patrol.walk.path->points[0]);
             spawn_heavy_gunship_parts(moby);
@@ -135,17 +146,17 @@ void heavy_gunship_update(Moby *moby) {
             to = (vars->attack.walk.point + vars->attack.walk.path->count + vars->attack.walk.state) %
                  vars->attack.walk.path->count;
             cannon = &batalia_mobys_r[vars->cannon];
-            MobySpringTurn_r(moby,
-                             fast_atan2(vars->attack.walk.path->points[to].x - moby->pos.x,
-                                        vars->attack.walk.path->points[to].y - moby->pos.y),
-                             &vars->turn_velocity, 0.004f, 0.3f, 0.02f);
+            MobySpringTurn(moby,
+                           fast_atan2(vars->attack.walk.path->points[to].x - moby->pos.x,
+                                      vars->attack.walk.path->points[to].y - moby->pos.y),
+                           &vars->turn_velocity, 0.004f, 0.3f, 0.02f);
             qcopy(&point, &vars->attack.walk.path->points[to]);
             if (fast_vec_dist(&moby->pos, &point) < 0.5f) {
                 vars->attack.walk.point = to;
             }
             FastVecSub(&step, &point, &moby->pos);
-            if (FastVecLength(&step) > HEAVY_GUNSHIP_SPEED * g_frame_time_r) {
-                vec_scale_to_length(&step, &step, HEAVY_GUNSHIP_SPEED * g_frame_time_r);
+            if (FastVecLength(&step) > HEAVY_GUNSHIP_SPEED * g_frame_time) {
+                vec_scale_to_length(&step, &step, HEAVY_GUNSHIP_SPEED * g_frame_time);
             }
             FastVecAdd(&moby->pos, &moby->pos, &step);
             process_heavy_gunship_part_hits(moby);
@@ -163,7 +174,7 @@ void heavy_gunship_update(Moby *moby) {
             } else if (yaw <= 0.0f && yaw > -0.34f) {
                 yaw = -0.34f;
             }
-            vec_scale_to_length(&velocity, &step, (HEAVY_GUNSHIP_SPEED + HEAVY_GUNSHIP_SPEED) * g_frame_time_r);
+            vec_scale_to_length(&velocity, &step, (HEAVY_GUNSHIP_SPEED + HEAVY_GUNSHIP_SPEED) * g_frame_time);
             rocket = spawn_rocket_435_projectile(&muzzle, cannon, &velocity, pitch, yaw);
             rocket->scale = rocket->pclass->scale / 5.0f;
             cannon_vars = (BataliaCannonVars *)cannon->pvars;
@@ -191,19 +202,19 @@ void heavy_gunship_update(Moby *moby) {
                 vars->patrol.walk.point = next;
             }
             FastVecSub(&step, &point, &moby->pos);
-            if (FastVecLength(&step) > HEAVY_GUNSHIP_SPEED * g_frame_time_r) {
-                vec_scale_to_length(&step, &step, HEAVY_GUNSHIP_SPEED * g_frame_time_r);
+            if (FastVecLength(&step) > HEAVY_GUNSHIP_SPEED * g_frame_time) {
+                vec_scale_to_length(&step, &step, HEAVY_GUNSHIP_SPEED * g_frame_time);
             }
             FastVecAdd(&moby->pos, &moby->pos, &step);
             update_heavy_gunship_parts(moby);
-            if (!fast_dec_timer_r(&vars->fire_timer)) {
+            if (!fast_dec_timer(&vars->fire_timer)) {
                 break;
             }
-            vars->fire_timer = truncate_float_to_s32_r(PATROL_ROCKET_FRAMES);
+            vars->fire_timer = truncate_float_to_s32(PATROL_ROCKET_FRAMES);
             moby_point_position(vars->parts[4].moby, 1, &muzzle);
             pitch = random_float_between(-DEG(30), -DEG(15));
             yaw = random_angle_radians();
-            vec_scale_to_length(&velocity, &step, (HEAVY_GUNSHIP_SPEED + HEAVY_GUNSHIP_SPEED) * g_frame_time_r);
+            vec_scale_to_length(&velocity, &step, (HEAVY_GUNSHIP_SPEED + HEAVY_GUNSHIP_SPEED) * g_frame_time);
             rocket_ahead = spawn_rocket_435_projectile(&muzzle, 0, &velocity, pitch, yaw);
             if (rocket_ahead != 0) {
                 rocket_ahead->rot.z = vars->parts[4].moby->rot.z;
@@ -228,7 +239,7 @@ void heavy_gunship_update(Moby *moby) {
                     Vec4 *drift = (Vec4 *)part->pvars;
                     spawn_small_explosion(moby, &part->pos, -1, 3.0f, 13.0f);
                     FastVecSub(drift, &part->pos, &moby->pos);
-                    vec_scale_to_length(drift, drift, g_frame_time_r * 5.0f);
+                    vec_scale_to_length(drift, drift, g_frame_time * 5.0f);
                     part->state = SHIP_PART_FALLS;
                     vars->parts[i].moby = 0;
                 }
@@ -238,6 +249,8 @@ void heavy_gunship_update(Moby *moby) {
             break;
     }
 }
+
+/* ---- Doors and gates that a bolt crank moves ---- */
 
 /* Entries of gSpecialItems that belong to Batalia */
 enum BataliaSpecialItem {
@@ -270,6 +283,7 @@ enum LiftDoorState { LIFT_DOOR_STARTS = 0, LIFT_DOOR_FOLLOWS = 1, LIFT_DOOR_OPEN
    KEPT: addresses made as numbers. */
 void lift_door_update(Moby *moby) {
     extern unsigned char special_items_base[];
+    /* KEPT: ApproachValue, called through its address. */
     extern char ApproachValue_b[] __asm__("func_00214D28");
     LiftDoorVars *vars = (LiftDoorVars *)moby->pvars;
     Moby *driver;
@@ -325,17 +339,17 @@ void lift_door_update(Moby *moby) {
                     break;
                 special_items_2 = VIA_BASE(gSpecialItems);
                 special_items_2[SPECIAL_PAD_DOOR_OPEN] = 1;
-                Moby_PlaySound_r(0, 0, moby);
+                Moby_PlaySound(0, 0, moby);
                 moby->state = LIFT_DOOR_OPENS;
             } else {
                 ((void (*)(char *, float, float))(void *)ApproachValue_b)(
                     (char *)moby + 24, (vars->top_z - vars->base_z) * *((float *)driver->pvars) + vars->base_z,
-                    g_frame_time_r * 10.0f);
+                    g_frame_time * 10.0f);
             }
             break;
         case LIFT_DOOR_OPENS:
             ((void (*)(char *, float, float))(void *)ApproachValue_b)((char *)moby + 24, vars->top_z,
-                                                                      g_frame_time_r * 10.0f);
+                                                                      g_frame_time * 10.0f);
             break;
     }
 }
@@ -419,6 +433,8 @@ void crank_gate_update(Moby *moby) {
     }
 }
 
+/* ---- First moving surface ---- */
+
 extern int batalia_moving_surface_unscaled_fixed_alpha SDATA(batalia_moving_surface_unscaled_fixed_alpha);
 extern int batalia_moving_surface_mesh11_first_pass_fixed_alpha
     SDATA(batalia_moving_surface_mesh11_first_pass_fixed_alpha);
@@ -466,8 +482,6 @@ void draw_moving_surface(void) {
     VU1_addGSregister(GS_REG_ALPHA, (long)batalia_moving_surface_mesh8_fixed_alpha << 32 | GS_BLEND_ADD);
     draw_eight_entry_scrolled_texture_batch(0);
 }
-
-extern int truncate_float_to_s32_v(float) __asm__("func_001FA898");
 
 extern void draw_moving_surface(void);
 
@@ -553,7 +567,7 @@ void moving_surface_update(Moby *moby) {
                         *(unsigned char *)&batalia_moving_surface_fade_alpha = 255;
                     } else if (distance < MESH_FADE_END) {
                         *(char *)&batalia_moving_surface_fade_alpha =
-                            truncate_float_to_s32_v((1.0f - (distance - MESH_FADE_START) * (1.0f / 64.0f)) * 255.0f);
+                            truncate_float_to_s32((1.0f - (distance - MESH_FADE_START) * (1.0f / 64.0f)) * 255.0f);
                     } else {
                         *(char *)&batalia_moving_surface_fade_alpha = 0;
                     }
@@ -566,12 +580,11 @@ void moving_surface_update(Moby *moby) {
             break;
     }
 }
-extern f32 g_frame_time MACRO_ADDR;
+
+/* ---- Mine of the grind rail ---- */
 
 extern char hero_pos[];
 extern f32 batalia_zero_vec[] MACRO_ADDR;
-
-extern void MobySpringTurn_v(Moby *, f32, f32 *, f32, f32, f32) __asm__("func_L00_002592B0");
 
 extern f32 landmine_spin_rate_degrees_gp SDATA(landmine_spin_rate_degrees_gp);
 
@@ -646,7 +659,7 @@ void landmine_update(Moby *moby) {
                 return;
             }
             to = (vars->route.point + vars->route.path->count + vars->route.state) % vars->route.path->count;
-            MobySpringTurn_v(
+            MobySpringTurn(
                 moby,
                 fast_atan2(vars->route.path->points[to].x - moby->pos.x, vars->route.path->points[to].y - moby->pos.y),
                 &vars->turn_velocity, 0.01f, 0.3f, 0.1f);
@@ -683,7 +696,8 @@ void landmine_update(Moby *moby) {
         }
     }
 }
-extern int truncate_float_to_s32_v(float) __asm__("func_001FA898");
+
+/* ---- Fire ---- */
 
 typedef float VecA[4] __attribute__((aligned(16)));
 
@@ -751,7 +765,7 @@ typedef char fire_vars_size[(sizeof(FireVars) == 0x160) ? 1 : -1];
 /* The noise of a fire at x, which goes 0 to 1 round the ring: between the two values next to it. */
 float get_fire_noise(float x, FireVars *data) {
     float place = x * 8.0f;
-    int index = truncate_float_to_s32_v(place);
+    int index = truncate_float_to_s32(place);
     float part = place - IntToFloat(index);
     char *noise;
     int next;
@@ -765,8 +779,6 @@ float get_fire_noise(float x, FireVars *data) {
 extern int batalia_rendered_frame_count MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 extern PointLight batalia_point_lights[];
-
-extern int truncate_float_to_s32(float);
 
 extern float get_fire_noise(float, FireVars *);
 
@@ -1067,10 +1079,6 @@ extern char flickering_mesh_texture_height_tile_limit_warning[];
 extern char flickering_mesh_texture_height_zero_message[];
 extern char flickering_mesh_texture_width_tile_limit_warning[];
 
-
-extern void AddDrawCallback_r(void *, void *) __asm__("func_001F49B0"); /* KEPT: one that returns nothing */
-extern int FastBSphereCheck_r(char *, float) __asm__("func_L00_00200290"); /* KEPT: it takes a char * here */
-
 /* Update of a fire. Checks its vars and fills the noise once; then asks to be drawn when it can be seen, weaker near
    the end of the draw distance, and makes or removes its light.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l08/gameplay/entities/002e9b70.c, FUN_L08_002f70a0. */
@@ -1132,8 +1140,8 @@ void fire_update(Moby *moby) {
     }
     pos.q = *(u128_2F8560 *)at;
     pos.f[3] = IntToFloat(data->light_radius);
-    if ((moby->visible != 0 || FastBSphereCheck_r((char *)&pos, 255.0f) != -1) && !hidden) {
-        AddDrawCallback_r(draw_fire, moby);
+    if ((moby->visible != 0 || FastBSphereCheck((char *)&pos, 255.0f) != -1) && !hidden) {
+        AddDrawCallback_void(draw_fire, moby);
         if (data->flags & FIRE_HAS_LIGHT) {
             if (data->light == -1) {
                 data->light = allocate_float_color_point_light_slot(
@@ -1155,6 +1163,8 @@ void fire_update(Moby *moby) {
     data->flags |= FIRE_MAKES_PARTICLES;
 }
 
+/* ---- Commando ---- */
+
 #define BIG_HEAD_SCALE 2.75f /* with the cheat for big heads */
 #define EYE_HEIGHT 1.0f
 #define NPC_NEAR 8.0f /* the hero is near */
@@ -1168,7 +1178,6 @@ extern int commando_height_probe_distance_limit_gp SDATA(commando_height_probe_d
 extern char *batalia_cuboids MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
-extern s32 g_current_level_index MACRO_ADDR;
 extern unsigned char level_available_base[] NOT_SDA;
 extern unsigned char special_item_blarg_trespasser_used[] NOT_SDA;
 extern unsigned char help_stats_base[] NOT_SDA; /* for VIA_BASE */
@@ -1301,7 +1310,7 @@ void commando_update(char *m) {
                 float heading;
                 float pitch;
                 float frames = random_float_between(180.0f, 300.0f);
-                vars->look_timer = truncate_float_to_s32_v(scale_frames(frames));
+                vars->look_timer = truncate_float_to_s32(scale_frames(frames));
                 heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(vars->look_target, 6.0f, heading, pitch);
@@ -1343,6 +1352,9 @@ void commando_update(char *m) {
         update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
     }
 }
+
+/* ---- Deserter ---- */
+
 extern CutsceneState batalia_cutscene_state;
 extern float batalia_big_head_cutscene_fov_scale MACRO_ADDR;
 extern float batalia_big_head_cutscene_camera_pullback MACRO_ADDR;
@@ -1475,7 +1487,7 @@ void batalia_deserter_update(char *m) {
                 float heading;
                 float pitch;
                 float frames = random_float_between(180.0f, 300.0f);
-                vars->look_timer = truncate_float_to_s32_v(scale_frames(frames));
+                vars->look_timer = truncate_float_to_s32(scale_frames(frames));
                 heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(vars->look_target, 6.0f, heading, pitch);
@@ -1517,6 +1529,9 @@ void batalia_deserter_update(char *m) {
         update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
     }
 }
+
+/* ---- Plumber ---- */
+
 extern float batalia_deserter_big_head_scale SDATA(batalia_deserter_big_head_scale);
 
 /* As give_deserter_big_head, for the plumber, in three shots of scene 6. */
@@ -1651,7 +1666,7 @@ void the_plumber_batalia_update(Moby *moby) {
                 float heading;
                 float pitch;
                 float frames = random_float_between(180.0f, 300.0f);
-                vars->look_timer = truncate_float_to_s32_v(scale_frames(frames));
+                vars->look_timer = truncate_float_to_s32(scale_frames(frames));
                 heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(vars->look_target, 6.0f, heading, pitch);
@@ -1719,6 +1734,9 @@ void tell_plumber_result(Moby *moby, int mode) {
 respawn:
     count_hero_death();
 }
+
+/* ---- Helpdesk hints, and a skill point ---- */
+
 typedef int u128_p __attribute__((mode(TI)));
 
 /* Vars of the hints: numbers of cuboids in the level */
@@ -1731,7 +1749,6 @@ typedef struct HelpHintsVars {
 } HelpHintsVars;
 
 enum GrindSkillState { SKILL_NOT_ON_RAIL = 0, SKILL_ON_RAIL = 1 };
-
 
 #define SKILL_POINT_GRIND 11 /* the whole rail without a collision */
 #define HINT_NEVER -1
@@ -1747,7 +1764,6 @@ extern unsigned char item_available[] NOT_SDA;
 extern unsigned char gSpecialItems[] NOT_SDA;
 extern MoveUsage help_records[] NOT_SDA;
 extern int gameplay_event_frame_count MACRO_ADDR;
-extern int g_current_level_index MACRO_ADDR;
 
 /* Update of the Helpdesk hints of the level, and of the skill point for the grind rail. They tell the hero to get the
    Grindboots or the Magneboots where these are needed, or to use them. The hint to use them does not come when they are
@@ -1852,6 +1868,8 @@ check_use:
         gSpecialItems[SPECIAL_GRIND_RAIL_DONE] = 1;
 }
 
+/* ---- Sparks of the Infobot ---- */
+
 /* Moby.state */
 enum InfobotSparksState { SPARKS_START = 0, SPARKS_RUN = 1 };
 
@@ -1882,7 +1900,7 @@ void infobot_sparks_update_l08(Moby *moby) {
     }
 }
 
-extern float g_frame_time MACRO_ADDR;
+/* ---- Steam vent ---- */
 
 /* Vars of a steam vent. Speeds are for a second. */
 typedef struct SteamVentVars {
@@ -1921,30 +1939,31 @@ void steam_vent_update(Moby *moby) {
     }
 }
 
-extern int batalia_textured_scrolled_uvs_r[] __asm__("D_L08_001F8820");
+/* ---- Second moving surface ---- */
+
+extern int batalia_textured_scrolled_uvs[];
 extern int batalia_eight_batch_uv_tables[];
-extern int batalia_eight_batch_vertex_counts_r[] __asm__("D_L08_001F4F20");
-extern int batalia_textured_mesh8_scroll_offset_r[] __asm__("D_L08_001F8808");
+extern int batalia_eight_batch_vertex_counts[];
+extern IntPair batalia_textured_mesh8_scroll_offset[];
 extern int batalia_eight_batch_position_tables[];
-extern int batalia_eight_batch_colour_tables_r[] __asm__("D_L08_001F87E8");
+extern int batalia_eight_batch_colour_tables[];
 
 /* Draws the eight parts of the first model, with its texture moved by scroll offset `pass`. */
 void queue_batalia_eight_textured_batches(int pass) {
     int i;
     for (i = 7; i >= 0; i--) {
-        add_uv_scroll_offset(batalia_textured_scrolled_uvs_r, batalia_eight_batch_uv_tables[7 - i],
-                             batalia_eight_batch_vertex_counts_r[7 - i],
-                             (char *)batalia_textured_mesh8_scroll_offset_r + pass * 8);
-        draw_env_overlay_mesh(batalia_eight_batch_vertex_counts_r[7 - i], batalia_eight_batch_position_tables[7 - i],
-                              batalia_eight_batch_colour_tables_r[7 - i], batalia_textured_scrolled_uvs_r, 1);
+        add_uv_scroll_offset(batalia_textured_scrolled_uvs, batalia_eight_batch_uv_tables[7 - i],
+                             batalia_eight_batch_vertex_counts[7 - i],
+                             (char *)((int *)batalia_textured_mesh8_scroll_offset) + pass * 8);
+        draw_env_overlay_mesh(batalia_eight_batch_vertex_counts[7 - i], batalia_eight_batch_position_tables[7 - i],
+                              batalia_eight_batch_colour_tables[7 - i], batalia_textured_scrolled_uvs, 1);
     }
 }
-extern char batalia_textured_scrolled_uvs[];
 extern int batalia_six_batch_uv_tables[];
-extern int batalia_six_batch_vertex_counts_r[] __asm__("D_L08_001F0488");
+extern int batalia_six_batch_vertex_counts[];
 extern int batalia_six_batch_position_tables[];
-extern int batalia_six_batch_colour_tables_r[] __asm__("D_L08_001F4F08");
-extern long batalia_textured_mesh6_scroll_offset_r[] __asm__("D_L08_00162488") MACRO_ADDR;
+extern int batalia_six_batch_colour_tables[];
+extern long batalia_textured_mesh6_scroll_offset[] MACRO_ADDR;
 
 /* The six parts of the second model */
 void queue_batalia_six_textured_batches(int pass) {
@@ -1952,9 +1971,9 @@ void queue_batalia_six_textured_batches(int pass) {
 
     for (i = 0; i < 6; i++) {
         add_uv_scroll_offset(batalia_textured_scrolled_uvs, batalia_six_batch_uv_tables[i],
-                             batalia_six_batch_vertex_counts_r[i], &batalia_textured_mesh6_scroll_offset_r[pass]);
-        draw_env_overlay_mesh(batalia_six_batch_vertex_counts_r[i], batalia_six_batch_position_tables[i],
-                              batalia_six_batch_colour_tables_r[i], batalia_textured_scrolled_uvs, 1);
+                             batalia_six_batch_vertex_counts[i], &batalia_textured_mesh6_scroll_offset[pass]);
+        draw_env_overlay_mesh(batalia_six_batch_vertex_counts[i], batalia_six_batch_position_tables[i],
+                              batalia_six_batch_colour_tables[i], batalia_textured_scrolled_uvs, 1);
     }
 }
 
@@ -2018,16 +2037,8 @@ void draw_second_moving_surface(void) {
     queue_batalia_offset_textured_batches(0);
 }
 
-extern int truncate_float_to_s32_v(float) __asm__("func_001FA898");
-
 extern void draw_second_moving_surface(void);
-extern char batalia_eight_batch_colour_tables[];
-extern char batalia_eight_batch_vertex_counts[];
-extern char batalia_six_batch_colour_tables[];
-extern char batalia_six_batch_vertex_counts[];
-extern IntPair batalia_textured_mesh8_scroll_offset[];
 extern char batalia_effect_sine_offsets[];
-extern IntPair batalia_textured_mesh6_scroll_offset[] MACRO_ADDR;
 extern float batalia_effect_reference_position_x SDATA(batalia_effect_reference_position_x);
 extern float batalia_effect_reference_position_y MACRO_ADDR;
 extern float batalia_effect_reference_position_z MACRO_ADDR;
@@ -2060,8 +2071,8 @@ void second_moving_surface_update(Moby *moby) {
                 batalia_textured_mesh2_scroll_offset[1].b = 0;
             }
             for (i = 0; i < 2; i++) {
-                batalia_textured_mesh6_scroll_offset[i].a = 0;
-                *(float *)&batalia_textured_mesh6_scroll_offset[i].b = i * 0.4f;
+                ((IntPair *)batalia_textured_mesh6_scroll_offset)[i].a = 0;
+                *(float *)&((IntPair *)batalia_textured_mesh6_scroll_offset)[i].b = i * 0.4f;
             }
             for (i = 0; i < 1; i++) {
                 batalia_textured_mesh2_scroll_offset[i].a = 0;
@@ -2089,7 +2100,7 @@ void second_moving_surface_update(Moby *moby) {
                         *(unsigned char *)&batalia_textured_effect_fade_alpha = 255;
                     } else if (distance < MESH_FADE_END) {
                         *(char *)&batalia_textured_effect_fade_alpha =
-                            truncate_float_to_s32_v((1.0f - (distance - MESH_FADE_START) * (1.0f / 64.0f)) * 255.0f);
+                            truncate_float_to_s32((1.0f - (distance - MESH_FADE_START) * (1.0f / 64.0f)) * 255.0f);
                     } else {
                         *(char *)&batalia_textured_effect_fade_alpha = 0;
                     }
@@ -2102,6 +2113,8 @@ void second_moving_surface_update(Moby *moby) {
             break;
     }
 }
+
+/* ---- Thing that breaks ---- */
 
 /* Moby.state */
 enum BreakableState { BREAKABLE_STARTS = 0, BREAKABLE_WAITS = 1, BREAKABLE_BREAKS = 2 };
@@ -2126,7 +2139,7 @@ void BreakableL08_Update(char *m) {
                 moby->state = BREAKABLE_BREAKS;
             break;
         case BREAKABLE_BREAKS:
-            Moby_PlaySound(0, 0, (int)m);
+            Moby_PlaySound(0, 0, m);
             spawn_proximity_gated_bolts(m);
             spawn_moby_break_fragments(m, CLASS_PIECE_A, 1, CLASS_PIECE_B, 1, 1, 2);
             spawn_moby_from_placement(m, CLASS_BROKEN_BASE);

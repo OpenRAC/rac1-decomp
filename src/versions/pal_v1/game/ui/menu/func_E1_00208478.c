@@ -1,5 +1,6 @@
-/* Only in the US and PAL v1.00 versions, with the code of src/game/ui/menu.c. */
-void func_E1_00208478(void) {
+#include "versions/pal_v1.h"
+/* CardMenu_State03ClearSlots as the US and PAL v1.00 versions have it. */
+void CardMenu_State03ClearSlots_v1(void) {
     MemoryCardState *b = (MemoryCardState *)memory_card_state;
 
     b->job = -1;

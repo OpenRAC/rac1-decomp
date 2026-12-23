@@ -1,7 +1,24 @@
 /* Objects of level 03 (Kerwan): the mine layers and their mines, the taxis and the lift, the sign of the Robo Shack,
    the homing rockets, the moving ramps, the people who talk (Helga, Big Al, Robot Qwark), the hints of the Helpdesk,
    the effects of the scenes, the lampposts and one camera. See docs/game/kerwan.md.
-   Starts at 0x002CB280 (was vendor_002CB280.c). */
+   Starts at 0x002CB280 (was vendor_002CB280.c).
+
+   In this file, in order:
+     Mine layer: mine_layer_update
+     Mine of the mine layer: mine_layer_mine_update
+     Taxi: is_kerwan_taxi_busy
+     Sign of the Robo Shack: robo_shack_sign_update
+     Homing rocket: spawn_homing_rocket
+     Helga: apply_helga_big_head_cutscene_adjustments
+     Helga: helga_update
+     Moving ramps: path_mover_update
+     Big Al: has_heli_pack
+     Robot Qwark: robot_qwark_update
+     Lift: is_rail_lift_started
+     Hints of the Helpdesk: TutorialHintTriggerUpdate
+     Effects of the scenes: kerwan_cutscene_effects_update
+     Lamppost: lightpost_update
+     Camera with a fixed direction (camera id 14): fixed_view_camera_place */
 #include "common.h"
 #include "enums/cheat.h"
 #include "enums/game_mode.h"
@@ -121,8 +138,6 @@ extern f32 kerwan_mine_layer_scale_factor SDATA(kerwan_mine_layer_scale_factor);
 extern f32 kerwan_mine_layer_mine_forward_speed SDATA(kerwan_mine_layer_mine_forward_speed); /* 2.0 to the side */
 extern f32 kerwan_mine_layer_mine_up_speed SDATA(kerwan_mine_layer_mine_up_speed); /* 6.0 */
 
-extern void apply_big_head_cheat_v(struct Moby *, int, void *, f32) __asm__("func_L00_00264B40");
-extern void MobySpringTurn_v(f32, f32, f32, f32, struct Moby *, void *) __asm__("func_L00_002592B0");
 void handle_mine_layer_damage(struct Moby *m);
 Moby *spawn_mine_layer_projectile(Moby *parent, void *pos, float *launch_velocity);
 
@@ -159,9 +174,9 @@ void mine_layer_update(struct Moby *m) {
     s32 point;
     s32 i;
 
-    FindNearestTargetMoby(m, &target, 100.0f);
+    FindNearestTargetMoby(m, 100.0f, &target);
     sight = 14.0f;
-    apply_big_head_cheat_v(m, 0, &vars->big_head, 4.5f);
+    apply_big_head_cheat(m, 0, &vars->big_head, 4.5f);
     handle_mine_layer_damage(m);
     if (vars->info.taunter) {
         vars->info.taunter = 0;
@@ -196,8 +211,8 @@ void mine_layer_update(struct Moby *m) {
             }
             break;
         case MINE_LAYER_WAITS:
-            MobySpringTurn_v(fast_atan2(target.pos.f[0] - m->pos.x, target.pos.f[1] - m->pos.y), 0.01f, 0.3f, 0.1f, m,
-                             &vars->turn_velocity);
+            MobySpringTurn(m, fast_atan2(target.pos.f[0] - m->pos.x, target.pos.f[1] - m->pos.y), &vars->turn_velocity,
+                           0.01f, 0.3f, 0.1f);
             if (vec_distance_xy(&m->pos, &target.pos) < sight && absolute_float(target.pos.f[2] - m->pos.z) < 4.0f) {
                 m->state = MINE_LAYER_SETS_OFF;
                 if (m->next_seq != MINE_LAYER_ANIM_SETS_OFF) {
@@ -302,8 +317,6 @@ extern f32 mine_layer_hit_height SDATA(mine_layer_hit_height); /* 1.5 high */
 extern f32 mine_layer_kill_distance SDATA(mine_layer_kill_distance); /* 6 far */
 extern f32 mine_layer_kill_height SDATA(mine_layer_kill_height); /* 2.5 high */
 
-extern void InitKnockback_r(f32, struct Moby *, void *, s32, s32, s32) __asm__("func_L00_0025D5B0");
-
 #define YAW_FROM_HERO(m) fast_atan2((m)->pos.x - g_hero.motion.pos.f[0], (m)->pos.y - g_hero.motion.pos.f[1])
 
 /* Throws the mine layer away from the hero with one animation, which is at `top` at the highest point and at `land`
@@ -315,7 +328,7 @@ extern void InitKnockback_r(f32, struct Moby *, void *, s32, s32, s32) __asm__("
     (vars)->knock.flags = 9;                                                      \
     push = *(Vec4 *)&hit->push;                                                   \
     split_hit_push(&push, &yaw, &(vars)->knock.speed, &(vars)->knock.rise_speed); \
-    InitKnockback_r(YAW_FROM_HERO(m), m, &(vars)->knock, anim, 1, 0);             \
+    InitKnockback(m, &(vars)->knock, YAW_FROM_HERO(m), anim, 1, 0);               \
     (vars)->knock.top_anim_time = top;                                            \
     (vars)->knock.land_anim_time = land;
 
@@ -407,14 +420,8 @@ extern char kerwan_thrown_mine_list[];
 extern float frame_scale MACRO_ADDR;
 extern s32 truncate_float_to_s32(f32);
 
-/* KEPT: these names for DeleteMoby, coll_sphere_mobys, Moby_PlaySound and FastTweenColor: with other arguments, or with
-   the float in another place, the code is different. */
-extern s32 fast_dec_timer_r2(s32 *) __asm__("func_001F9908");
-extern void Moby_PlaySound_r(int, int, struct Moby *) __asm__("func_0022ED80");
-extern int coll_sphere_mobys_v(void *, int, struct Moby *, void *, f32) __asm__("func_L00_001F2BE8");
 /* The level's own function that only calls FastTweenColor. (Each level keeps such small functions apart; in the
    listing they all have the name of the first one.) */
-extern int blend_color_l03(int color, int to, f32 part) __asm__("func_L00_00237B70");
 
 void handle_mine_hit(Moby *mine);
 
@@ -463,12 +470,12 @@ void mine_layer_mine_update(struct Moby *m) {
             FastVecAdd(&m->pos, &m->pos, work);
             break;
         case LAYER_MINE_LIES:
-            fast_dec_timer_r2(&vars->arm_timer);
+            fast_dec_timer(&vars->arm_timer);
             layer = vars->layer;
             if (layer != 0 && layer->state != MOBY_FREE && layer->state != MOBY_DELETED &&
                 vec_distance_xy(&m->pos, &layer->pos) < 3.0f && vars->arm_timer == 0) {
                 m->state = LAYER_MINE_GOES_BACK;
-                Moby_PlaySound_r(2, 0, m);
+                Moby_PlaySound(2, 0, m);
             }
             if (scale_ticks(3600) < vars->age &&
                 (vars->layer == 0 || vars->layer->state == MOBY_FREE || vars->layer->state == MOBY_DELETED ||
@@ -480,7 +487,7 @@ void mine_layer_mine_update(struct Moby *m) {
                 m->state = LAYER_MINE_BURSTS;
                 break;
             }
-            count = coll_sphere_mobys_v(&m->pos, COLL_BOTH_SIDES, m, 0, 1.0f);
+            count = coll_sphere_mobys(&m->pos, 1.0f, COLL_BOTH_SIDES, m, 0);
             for (k = 0; k < count; k++) {
                 struct Moby *near = kerwan_coll_sphere_moby_hits[k];
 
@@ -494,7 +501,7 @@ void mine_layer_mine_update(struct Moby *m) {
             int debris;
 
             distance = vec_distance_xy(&m->pos, kerwan_camera_pos);
-            count = coll_sphere_mobys_v(&m->pos, COLL_BOTH_SIDES, m, 0, 2.0f);
+            count = coll_sphere_mobys(&m->pos, 2.0f, COLL_BOTH_SIDES, m, 0);
             *(Vec4 *)work = *(Vec4 *)&m->pos;
             SendRadialMessageToMobys(m, work, kerwan_coll_sphere_moby_hits, count, 0, HIT_FROM_BLAST | HIT_HURTS_HERO,
                                      HIT_KIND_4, 1, 3.0f, 0.25f, 1.5f);
@@ -539,8 +546,8 @@ void mine_layer_mine_update(struct Moby *m) {
                                                   150000.0f, random_int_between(scale_ticks(30), scale_ticks(45)), 2);
                             break;
                         case 3: {
-                            int color = blend_color_l03(0x7F000000, 0x7F182030, random_float_between(0.25f, 1.0f));
-                            int color_end = blend_color_l03(0, 0x5F5F5F, random_float_between(0.5f, 1.0f));
+                            int color = call_through_wrapper(random_float_between(0.25f, 1.0f), 0x7F000000, 0x7F182030);
+                            int color_end = call_through_wrapper(random_float_between(0.5f, 1.0f), 0, 0x5F5F5F);
 
                             BuildSphericalOffset(velocity, random_float_between(0.0f, 1.0f) * g_frame_time, angle,
                                                  random_angle_radians());
@@ -552,7 +559,7 @@ void mine_layer_mine_update(struct Moby *m) {
                     }
                 }
             }
-            Moby_PlaySound_r(0, 0, m);
+            Moby_PlaySound(0, 0, m);
             l03_camera.shake[0].amplitude = BLAST_SHAKE(distance, 0.050000012f);
             l03_camera.shake[0].frames = scale_ticks(25);
             spawn_flash_light(&flash, &m->pos, 0, 0);
@@ -585,8 +592,6 @@ void handle_mine_hit(Moby *mine) {
 
 extern float g_frame_scale_sq MACRO_ADDR;
 
-extern void InitKnockback_v(void *, void *, int, int, int, float) __asm__("func_L00_0025D5B0");
-
 /* Throws a mine from `pos` with a velocity per frame. Returns it, or 0.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l03/gameplay/entities/002c9eb8.c, FUN_L03_002cc888. */
@@ -618,7 +623,7 @@ Moby *spawn_mine_layer_projectile(Moby *parent, void *pos, float *launch_velocit
     vars->knock.end_speed = 0.01f;
     vars->knock.unk_3D = 0;
     vars->knock.flags = 1;
-    InitKnockback_v(mine, &vars->knock, 0, 1, 0, fast_atan2(launch_velocity[0], launch_velocity[1]));
+    InitKnockback(mine, &vars->knock, fast_atan2(launch_velocity[0], launch_velocity[1]), 0, 1, 0);
     vars->layer = parent;
     vars->age = 0;
     mine->state = LAYER_MINE_FLIES;
@@ -716,9 +721,6 @@ extern CheckpointState kerwan_checkpoint_level_state;
 extern u32 pad0_pressed;
 extern s32 kerwan_help_message_owner SDATA(kerwan_help_message_owner);
 
-extern void request_hero_target_pose_v(void *, float, int) __asm__("func_L00_00234768");
-extern f32 SteerAngleWithVelocity_v(f32 *, f32, f32 *, f32, f32, f32) __asm__("func_L00_0025CE58");
-
 int advance_moby_along_rail_path(Moby *moby, int path_number, int *voice);
 void update_taxi_bobbing_and_rocking(Moby *m);
 
@@ -751,14 +753,13 @@ void request_taxi_return_help_message(void *unused, int question) {
     (m)->rot.z = fast_atan2((path)->points[1].x - (m)->pos.x, (path)->points[1].y - (m)->pos.y);
 
 /* Turns the taxi level again while it stands. */
-#define LEVEL_TAXI(m, vars)                                                                   \
-    SteerAngleWithVelocity_v(&(m)->rot.y, 0.0f, &(vars)->flight.pitch_velocity,               \
-                             kerwan_rail_taxi_pitch_accel_deg * DEG_TO_RAD * g_frame_time_sq, \
-                             kerwan_rail_taxi_pitch_accel_deg * DEG_TO_RAD * g_frame_time_sq, \
-                             g_frame_time * DEG(720));                                        \
-    SteerAngleWithVelocity_v(&(m)->rot.x, 0.0f, &(vars)->flight.roll_velocity,                \
-                             kerwan_rail_taxi_roll_accel_deg * DEG_TO_RAD * g_frame_time_sq,  \
-                             kerwan_rail_taxi_roll_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
+#define LEVEL_TAXI(m, vars)                                                                                           \
+    SteerAngleWithVelocity(&(m)->rot.y, 0.0f, &(vars)->flight.pitch_velocity,                                         \
+                           kerwan_rail_taxi_pitch_accel_deg * DEG_TO_RAD * g_frame_time_sq,                           \
+                           kerwan_rail_taxi_pitch_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720)); \
+    SteerAngleWithVelocity(&(m)->rot.x, 0.0f, &(vars)->flight.roll_velocity,                                          \
+                           kerwan_rail_taxi_roll_accel_deg * DEG_TO_RAD * g_frame_time_sq,                            \
+                           kerwan_rail_taxi_roll_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
 
 /* Taxi back to the ship: comes when the hero is at its stop, takes them along its path when they press Triangle, and
    flies off once they have left it.
@@ -834,7 +835,7 @@ void rail_taxi_update(struct Moby *m) {
             if (g_hero.ground_moby == m && g_hero.air_frames.s == 0) {
                 request_taxi_return_help_message(m, vars->question[m->command]);
                 if ((pad0_pressed & PAD_TRIANGLE) && kerwan_help_message_owner == HELP_ASKS_TAXI) {
-                    request_hero_target_pose_v(&m->pos, m->rot.z, 0);
+                    request_hero_target_pose(&m->pos, 0, m->rot.z);
                     m->state = TAXI_SEATS_HERO;
                     vars->flight.point = 1;
                 }
@@ -901,7 +902,7 @@ int advance_moby_along_rail_path(Moby *moby, int path_number, int *voice) {
     }
     distance = fast_vec_dist(pos, &(*path)->points[(*path)->count - 1]);
     accel = kerwan_rail_taxi_speed_accel * g_frame_time_sq;
-    ApproachWithVelocity(&velocity, &vars->flight.speed, distance, accel, accel,
+    ApproachWithVelocity(&velocity, distance, &vars->flight.speed, accel, accel,
                          kerwan_rail_taxi_max_speed * g_frame_time);
     vec_scale_to_length(&move, &move, vars->flight.speed);
     FastVecAdd(pos, &move, pos);
@@ -911,19 +912,19 @@ int advance_moby_along_rail_path(Moby *moby, int path_number, int *voice) {
     } else if (pitch < -TAXI_MAX_PITCH) {
         pitch = -TAXI_MAX_PITCH;
     }
-    SteerAngleWithVelocity_v(&moby->rot.y, pitch, &vars->flight.pitch_velocity,
-                             kerwan_rail_taxi_pitch_accel_deg * DEG_TO_RAD * g_frame_time_sq,
-                             kerwan_rail_taxi_pitch_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
-    SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(goal.x - moby->pos.x, goal.y - moby->pos.y),
-                             &vars->flight.yaw_velocity, kerwan_rail_taxi_yaw_accel_deg * DEG_TO_RAD * g_frame_time_sq,
-                             kerwan_rail_taxi_yaw_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
-    SteerAngleWithVelocity_v(
-        &moby->rot.x, vars->flight.yaw_velocity * vars->flight.speed * kerwan_rail_taxi_turn_roll_factor,
-        &vars->flight.roll_velocity, kerwan_rail_taxi_roll_accel_deg * DEG_TO_RAD * g_frame_time_sq,
-        kerwan_rail_taxi_roll_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
+    SteerAngleWithVelocity(&moby->rot.y, pitch, &vars->flight.pitch_velocity,
+                           kerwan_rail_taxi_pitch_accel_deg * DEG_TO_RAD * g_frame_time_sq,
+                           kerwan_rail_taxi_pitch_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
+    SteerAngleWithVelocity(&moby->rot.z, fast_atan2(goal.x - moby->pos.x, goal.y - moby->pos.y),
+                           &vars->flight.yaw_velocity, kerwan_rail_taxi_yaw_accel_deg * DEG_TO_RAD * g_frame_time_sq,
+                           kerwan_rail_taxi_yaw_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
+    SteerAngleWithVelocity(&moby->rot.x,
+                           vars->flight.yaw_velocity * vars->flight.speed * kerwan_rail_taxi_turn_roll_factor,
+                           &vars->flight.roll_velocity, kerwan_rail_taxi_roll_accel_deg * DEG_TO_RAD * g_frame_time_sq,
+                           kerwan_rail_taxi_roll_accel_deg * DEG_TO_RAD * g_frame_time_sq, g_frame_time * DEG(720));
     if (arrived == 0) {
         if (voice_is_playing(moby, *voice) == 0) {
-            *voice = Sound_PlayClassSound(0, VOICE_LOOPS, (int)moby, MOBY_CLASS_TAXI_816);
+            *voice = Sound_PlayClassSound(0, VOICE_LOOPS, moby, MOBY_CLASS_TAXI_816);
         }
     } else {
         if (*voice != -1) {
@@ -1048,7 +1049,7 @@ void homing_rocket_update(struct Moby *m) {
         case HOMING_ROCKET_FLIES:
             pos = &m->pos;
             range = IntToFloat(vars->timer * 2) * vars->speed;
-            FindNearestTargetMoby(m, &target, range);
+            FindNearestTargetMoby(m, range, &target);
             qcopy(&old_pos, pos);
             FastVecAdd(pos, pos, vars);
             carry.q = g_hero_platform_carry.q;
@@ -1072,11 +1073,11 @@ void homing_rocket_update(struct Moby *m) {
                                          scale_ticks(random_int_between(30, 60)), 40, random_int_between(50, 75), 0);
             if (target.moby != 0) {
                 pitch = -fast_atan2(vec_distance_xy(pos, &target.ground_point), target.ground_point.f[2] - m->pos.z);
-                m->rot.y = SpringTurn(&vars->pitch_velocity, m->rot.y, pitch, g_frame_time_sq * DEG(45),
+                m->rot.y = SpringTurn(m->rot.y, pitch, &vars->pitch_velocity, g_frame_time_sq * DEG(45),
                                       g_frame_time_sq * DEG(180), g_frame_time * DEG(30));
                 m->pos.z += FastSin(-m->rot.y) * vars->speed;
             }
-            if (coll_line(pos, &old_pos, 0, vars->owner, 0) != 0 || coll_sphere(0.2f, pos, 0, vars->owner) != 0) {
+            if (coll_line(pos, &old_pos, 0, vars->owner, 0) != 0 || coll_sphere(pos, 0.2f, 0, vars->owner) != 0) {
                 touched = (CollisionHit *)kerwan_coll_hit;
                 if (touched->moby != 0) {
                     make_hit_descriptor(&hit, m, HIT_FROM_MOBY | HIT_HURTS_HERO, 1.0f, vars);
@@ -1914,7 +1915,7 @@ void rail_lift_update(struct Moby *m) {
             } else if (vars->ready && is_hero_on_moby(m)) {
                 update_rail_lift_help_and_hud(m, vars->question[m->command ^ 1]);
                 if ((pad0_pressed & PAD_TRIANGLE) && kerwan_help_message_owner == HELP_ASKS_TAXI) {
-                    request_hero_target_pose_v(&m->pos, m->rot.z, 0);
+                    request_hero_target_pose(&m->pos, 0, m->rot.z);
                     m->command ^= 1;
                     vars->flight.point = 1;
                     vars->ready = 0;
@@ -2322,7 +2323,7 @@ void lightpost_update(Moby *m) {
             }
             break;
         case LAMPPOST_BREAKS:
-            Moby_PlaySound(0, 0, (int)m);
+            Moby_PlaySound(0, 0, m);
             spawn_proximity_gated_bolts(m);
             spawn_moby_break_fragments(m, MOBY_CLASS_LAMPPOST_PIECE, 1, MOBY_CLASS_LAMPPOST_PIECE, 1, 1, 2);
             spawn_moby_from_placement(m, MOBY_CLASS_LAMPPOST_STUMP);

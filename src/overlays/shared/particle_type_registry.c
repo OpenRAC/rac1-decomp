@@ -10,8 +10,8 @@
 #include "overlays/shared/moby_path_and_manipulators.h"
 
 extern void update_growing_particle();
-extern void update_falling_particle_r() __asm__("func_L00_00269BE8");
-extern void update_ground_splash_particle_r() __asm__("func_L00_00269E88");
+extern void update_falling_particle();
+extern void update_ground_splash_particle();
 extern void update_three_phase_particle();
 extern void update_wind_dust_particle();
 extern void update_growing_spark_particle();
@@ -94,8 +94,8 @@ extern void *effect_handlers[];
 
 /* Types 7, 17 and 63 have functions of their own that are the same as those of 5, of an empty one, and of 33. */
 void register_part_types(void) {
-    effect_handlers[PART_TYPE_FALLING] = update_falling_particle_r;
-    effect_handlers[PART_TYPE_GROUND_SPLASH] = update_ground_splash_particle_r;
+    effect_handlers[PART_TYPE_FALLING] = update_falling_particle;
+    effect_handlers[PART_TYPE_GROUND_SPLASH] = update_ground_splash_particle;
     effect_handlers[PART_TYPE_THREE_PHASE] = update_three_phase_particle;
     effect_handlers[PART_TYPE_WIND_DUST] = update_wind_dust_particle;
     effect_handlers[PART_TYPE_GROWING_SPARK] = update_growing_spark_particle;
@@ -187,7 +187,6 @@ typedef struct {
 } ParticleClearance;
 extern ParticleClearance particle_clearance MACRO_ADDR;
 extern f32 particle_min_ground MACRO_ADDR;
-
 
 /* Type 0: a drop of rain that falls with the wind until it is in the ground. Its lower end is tested when that comes
    over another square of the height map, its upper end in every frame.

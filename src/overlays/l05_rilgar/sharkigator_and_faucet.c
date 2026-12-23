@@ -2,7 +2,17 @@
    platforms, boxes and water. docs/game/rilgar.md says how they work.
    KEPT marks code that looks odd because a cleaner form gives other bytes than the game has. The update of the faucet
    itself is in src/overlays/shared/trigger_switches_and_hoverboard.c.
-   Starts at 0x002D28D0 (was vendor_002D28D0.c). */
+   Starts at 0x002D28D0 (was vendor_002D28D0.c).
+
+   In this file, in order:
+     Sharkigator: shark_attack_delay
+     Scenery ship: draw_group_moby_glow_quads
+     Amoeboids on the race course: amoeboid_update
+     Extermibot: extermibot_update
+     Extermitank: extermitank_update
+     Hoverboard racers: copy_racer_path_node
+     Floating platform and box: floating_platform_update
+     Water: WaterSurfaceUpdate */
 #include "common.h"
 #include "enums/item_id.h"
 #include "structs/hit_message.h"
@@ -71,7 +81,7 @@
 extern Hero g_hero;
 extern int hero_control_mode;
 
-/* ---- Sharkigator */
+/* ---- Sharkigator ---- */
 
 enum SharkState {
     SHARK_STARTS = 0,
@@ -109,10 +119,7 @@ extern float shark_water_place[4] MACRO_ADDR; /* the hero's place, with z at the
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int truncate_float_to_s32(float);
-/* KEPT: ApproachWithVelocity with its arguments in this order. */
-extern float ApproachWithVelocity_v(void *, float, void *, float, float, float) __asm__("func_00214D88");
-extern char rilgar_water_surface_z[] MACRO_ADDR; /* z of shark_water_place */
-extern float rilgar_water_surface_z_m __asm__("D_L05_001613A8") MACRO_ADDR; /* the same as a float */
+extern float rilgar_water_surface_z MACRO_ADDR; /* the same as a float */
 extern char rilgar_zero_vec[] MACRO_ADDR;
 
 /* How many frames the hero may swim before the ambusher comes. */
@@ -169,7 +176,7 @@ void rilgar_sharkigator_update(Moby *moby) {
             qcopy(v, &path->points[vars->path_point]);
             yaw = &moby->rot.z;
             goal_yaw = fast_atan2(v[0] - moby->pos.x, v[1] - moby->pos.y);
-            SteerAngleWithVelocity(yaw, &vars->turn_velocity, goal_yaw, g_frame_time_sq * DEG(180),
+            SteerAngleWithVelocity(yaw, goal_yaw, &vars->turn_velocity, g_frame_time_sq * DEG(180),
                                    g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
             vec_scale_to_length(w, &moby->rot_row0, g_frame_time * 3.0f);
             FastVecAdd(&moby->pos, &moby->pos, w);
@@ -191,8 +198,8 @@ void rilgar_sharkigator_update(Moby *moby) {
                     spawn_sharkigator_surface_effects(moby);
                 }
             }
-            ApproachWithVelocity_v(&moby->pos.z, goal_z, &vars->z_velocity, g_frame_time_sq + g_frame_time_sq,
-                                   g_frame_time_sq + g_frame_time_sq, g_frame_time + g_frame_time);
+            ApproachWithVelocity(&moby->pos.z, goal_z, &vars->z_velocity, g_frame_time_sq + g_frame_time_sq,
+                                 g_frame_time_sq + g_frame_time_sq, g_frame_time + g_frame_time);
             return;
         case SHARK_LURKS: {
             fast_dec_timer(&vars->attack_timer);
@@ -273,7 +280,7 @@ void rilgar_sharkigator_update(Moby *moby) {
                     if (speed < turn_over_speed) {
                         /* Near the top it turns over, nose down, round its middle and not round its feet. */
                         vec_scale_to_length(v, &moby->rot_row2, l05_sharkigator_position_offset_distance);
-                        SteerAngleWithVelocity(&moby->rot.y, &vars->turn_velocity, DEG(89), g_frame_time_sq * DEG(720),
+                        SteerAngleWithVelocity(&moby->rot.y, DEG(89), &vars->turn_velocity, g_frame_time_sq * DEG(720),
                                                g_frame_time_sq * DEG(720), g_frame_time * DEG(1440));
                         euler_rotation_basis(&moby->rot_row0, &moby->rot);
                         vec_scale_to_length(w, &moby->rot_row2, l05_sharkigator_position_offset_distance);
@@ -317,14 +324,14 @@ void spawn_sharkigator_surface_effects(Moby *moby) {
         i = 0;
         sideways = &moby->rot_row1;
         pos = &moby->pos;
-        surface_z = rilgar_water_surface_z;
+        surface_z = &rilgar_water_surface_z;
         for (; i < 2; i++) {
             /* The game works this angle out and does not use it. */
             angle = FastAddRots(FastAddRots(moby->rot.z, DEG(180)),
                                 random_float_between(-0.78539801f, 0.78539801f) /* 45 degrees */);
             FastVecScale(v, sideways, random_float_between(-0.5f, 0.5f));
             FastVecAdd(v, v, pos);
-            v[2] = rilgar_water_surface_z_m + 0.05f;
+            v[2] = rilgar_water_surface_z + 0.05f;
             ring = spawn_splash_particle(v, rilgar_zero_vec, surface_z, random_float_between(0.7f, 1.0f),
                                          i == 0 ? 2.0f : -2.0f);
             if (ring != 0) {
@@ -346,7 +353,7 @@ void spawn_sharkigator_splash_effects(int unused, char *place) {
     if (burst) {
         burst->alpha = 112;
     }
-    surface_z = rilgar_water_surface_z;
+    surface_z = &rilgar_water_surface_z;
     for (i = 15; i >= 0; i--) {
         float angle = random_angle_radians();
         float speed = random_float_between(g_frame_time * 0.0f, g_frame_time * 3.0f);
@@ -361,7 +368,7 @@ void spawn_sharkigator_splash_effects(int unused, char *place) {
         Particle *ring;
         random_vector(v, 1.0f, 1.0f);
         FastVecAdd(v, v, place);
-        v[2] = rilgar_water_surface_z_m + 0.05f;
+        v[2] = rilgar_water_surface_z + 0.05f;
         ring = spawn_splash_particle(v, rilgar_zero_vec, surface_z, random_float_between(0.7f, 1.0f),
                                      i == 0 ? 2.0f : -2.0f);
         if (ring) {
@@ -370,7 +377,7 @@ void spawn_sharkigator_splash_effects(int unused, char *place) {
     }
 }
 
-/* ---- Scenery ship */
+/* ---- Scenery ship ---- */
 
 enum SceneryShipState { SHIP_STARTS = 0, SHIP_FLIES = 1, SHIP_BREAKS = 2 };
 
@@ -418,7 +425,7 @@ void draw_group_moby_glow_quads(Moby *moby) {
                 }
             }
         }
-        get_next_moby_in_group(&ship, ship, 0, 0);
+        get_next_moby_in_group(&ship, (void *)ship, 0, 0);
     }
 }
 
@@ -544,7 +551,7 @@ void scenery_ship_update(Moby *moby) {
                                               l05_scenery_ship_glow_pulse_end_color, (wave + 1.0f) * 0.5f);
             advance_scenery_ship_along_path(moby, rilgar_paths[vars->path]);
             if (voice_is_playing(moby, vars->voice) == 0) {
-                vars->voice = Moby_PlaySound(1, 4, (int)moby);
+                vars->voice = Moby_PlaySound(1, 4, moby);
             }
             /* The newest point of each trail goes with its engine; every fourth frame it stays and a new one begins. */
             if ((rilgar_frame_count & 3) == 0) {
@@ -594,7 +601,7 @@ void scenery_ship_update(Moby *moby) {
             break;
         }
         case SHIP_BREAKS: {
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             /* `left` is the push of the pieces here: forwards and up */
             FastVecScale(&left, &moby->rot_row0, rilgar_scenery_ship_wreck_push * frame_scale);
             left.f[2] = left.f[2] + rilgar_scenery_ship_wreck_lift * frame_scale;
@@ -623,7 +630,7 @@ void advance_scenery_ship_along_path(Moby *moby, LevelPath *path) {
     if ((float)path->count < vars->path_pos) {
         vars->path_pos = vars->path_pos - (float)path->count;
     }
-    sample_camera_path(path, 1, &moby->pos, &moby->rot, 0, vars->path_pos);
+    sample_camera_path(vars->path_pos, path, 1, &moby->pos, &moby->rot, 0);
     moby->rot.x = moby->rot.w; /* sample_camera_path gives the w of the points there */
 }
 
@@ -640,7 +647,7 @@ extern short l05_scenery_ship_trail_fade_start_color;
 extern short l05_scenery_ship_trail_fade_end_color;
 extern short *rilgar_moby_groups[]; /* the mobys of each group: their numbers, the last one with the highest bit */
 #define MOBY_LIST_INDEX 0x7FFF
-extern int rilgar_mobys MACRO_ADDR; /* the mobys of the level; a number, for the address arithmetic */
+extern Moby *rilgar_mobys MACRO_ADDR; /* rilgar_mobys as an array */
 #define SHIP_TRAIL_BLEND_A (*(int *)&l05_scenery_ship_trail_blend_a_selector)
 #define SHIP_TRAIL_BLEND_B (*(int *)&l05_scenery_ship_trail_blend_b_selector)
 #define SHIP_TRAIL_BLEND_C (*(int *)&l05_scenery_ship_trail_blend_c_selector)
@@ -701,7 +708,7 @@ void draw_group_scenery_ship_trails(Moby *moby) {
     edge[1][2] = -0.15f;
     list = rilgar_moby_groups[moby->group];
     do {
-        ship = (Moby *)(((*list & MOBY_LIST_INDEX) << 8) + rilgar_mobys);
+        ship = (Moby *)(((*list & MOBY_LIST_INDEX) << 8) + (int)rilgar_mobys);
         if (ship->oclass == MOBY_CLASS_SCENERY_SHIP && ship->state == SHIP_FLIES) {
             int piece;
             vars = (SceneryShipVars *)ship->pvars;
@@ -727,7 +734,7 @@ void draw_group_scenery_ship_trails(Moby *moby) {
         }
     } while (*list++ >= 0);
 }
-/* ---- Amoeboids on the race course */
+/* ---- Amoeboids on the race course ---- */
 
 /* Moby.state of an amoeboid. This one (MOBY_CLASS_AMOEBOID) is small prey on the race course; the enemies are in
    src/overlays/shared/water_pool_and_sand_mouse.c. */
@@ -774,7 +781,7 @@ void amoeboid_update(Moby *moby) {
             LevelPath *path = (LevelPath *)rilgar_paths[vars->path];
             float yaw = fast_atan2(path->points[vars->path_point].x - moby->pos.x,
                                    path->points[vars->path_point].y - moby->pos.y);
-            SteerAngleWithVelocity(&moby->rot.z, &vars->turn_velocity, yaw, g_frame_time_sq * DEG(60),
+            SteerAngleWithVelocity(&moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(60),
                                    g_frame_time_sq * DEG(60), g_frame_time * DEG(180));
             direction[0] = FastCos(moby->rot.z);
             direction[1] = FastSin(moby->rot.z);
@@ -813,7 +820,7 @@ void handle_amoeboid_hits(Moby *moby) {
         moby->collision = 0;
         moby->flags |= MOBY_HIDDEN;
         spawn_amoeboid_hit_sparks(moby, step);
-        Moby_PlaySound(0, 0, (int)moby);
+        Moby_PlaySound(0, 0, moby);
         source = (Moby *)hit->source;
         if (source != 0 && source->oclass == MOBY_CLASS_RATCHET) {
             int boost = scale_ticks(60);
@@ -911,7 +918,7 @@ Moby *spawn_racer_hoverboard(Moby *racer) {
     return board;
 }
 
-/* ---- Extermibot */
+/* ---- Extermibot ---- */
 
 enum ExtermibotState {
     BOT_STARTS = 0,
@@ -984,9 +991,6 @@ typedef char extermibot_vars_size[(sizeof(ExtermibotVars) == 736) ? 1 : -1];
 extern void handle_extermibot_hits_and_update_targeting(Moby *moby);
 extern void move_extermibot_along_path(Moby *moby, s32 place, f32 side_angle);
 
-/* KEPT: push_point_out_of_path with its arguments in this order. */
-extern void push_point_out_of_path_v(int, void *, void *, float) __asm__("func_L00_00262DF0");
-
 extern int rilgar_game_mode MACRO_ADDR;
 
 extern float extermibot_scale SDATA(extermibot_scale);
@@ -1007,7 +1011,6 @@ extern int extermibot_timer0_stamp SDATA(extermibot_timer0_stamp);
 #define BOT_SPEED 6.0f /* per second */
 #define BOT_REACH 3.0f
 #define BOT_RADIUS (extermibot_scale * 0.4f)
-
 
 /* An Extermibot stands or wanders at its home until it has a target: the hero, a Decoy or a Morph-o-Ray chicken inside
    of its part of the level (target_path), or an amoeboid of its group, wherever that is. It walks there a bit from the
@@ -1044,6 +1047,7 @@ void extermibot_update(Moby *moby) {
     target = vars->lock.moby;
     moby->scale = moby->pclass->scale * extermibot_scale;
     switch (moby->state) {
+        /* Once: its values. It is hidden, or waits for its button or volume, or stands. */
         case BOT_STARTS:
             moby->flags |= MOBY_IS_TARGET;
             qcopy(&vars->home, &moby->pos);
@@ -1088,6 +1092,8 @@ void extermibot_update(Moby *moby) {
             /* which points of walk_path see each other, for follow_path */
             find_straight_ways_between_path_points(&vars->edge_path, 1, vars->walk_path);
             break;
+        /* Decides: chases a target that it can get to, answers a taunt, or now and then wanders while the camera
+           sees it. */
         case BOT_STANDS:
             if (vars->lock.result != LOCK_NONE && random_integer_below(9) == 0) {
                 if (follow_path(&vars->edge_path, 1, vars->walk_path, &moby->pos, &target->pos, direction,
@@ -1127,11 +1133,12 @@ void extermibot_update(Moby *moby) {
                 }
             }
             break;
+        /* Walks to a place near its home until it is there or 3 seconds are over, then goes on with Moby.command. */
         case BOT_WANDERS:
             yaw_now = &moby->rot.z;
             pos = &moby->pos;
             yaw = fast_atan2(vars->goal.x - moby->pos.x, vars->goal.y - moby->pos.y);
-            SteerAngleWithVelocity(yaw_now, &vars->turn_velocity, yaw, g_frame_time_sq * DEG(360),
+            SteerAngleWithVelocity(yaw_now, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(360),
                                    g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
             if (FastDiffRots(moby->rot.z, fast_atan2(vars->goal.x - moby->pos.x, vars->goal.y - moby->pos.y)) <
                 DEG(90)) {
@@ -1139,7 +1146,7 @@ void extermibot_update(Moby *moby) {
                 direction[1] = FastSin(moby->rot.z) * 2.0f;
                 direction[2] = 0.0f;
                 MobySteerToward(moby, &vars->walk, direction, step, 1.0f);
-                push_point_out_of_path_v(vars->edge_path, pos, pos, BOT_RADIUS);
+                push_point_out_of_path(vars->edge_path, BOT_RADIUS, pos, pos);
             }
             vars->wander_frames++;
             if ((vec_distance_xy(pos, &vars->goal) < 1.0f && vars->wander_frames > scale_ticks(60)) ||
@@ -1150,13 +1157,14 @@ void extermibot_update(Moby *moby) {
                 }
             }
             break;
+        /* Walks straight to its target and aims when it is in reach. Stops 1.5 before its edge. */
         case BOT_ANSWERS_TAUNT: {
             int near;
             yaw_now = &moby->rot.z;
             pos = &moby->pos;
             ApproachValue(&vars->walk.max_speed, g_frame_time * BOT_SPEED, g_frame_time_sq * 6.0f);
             yaw = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-            SteerAngleWithVelocity(yaw_now, &vars->turn_velocity, yaw, g_frame_time_sq * DEG(360),
+            SteerAngleWithVelocity(yaw_now, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(360),
                                    g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
             if (FastDiffRots(moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y)) <
                 DEG(90)) {
@@ -1164,7 +1172,7 @@ void extermibot_update(Moby *moby) {
                 direction[1] = FastSin(moby->rot.z) * 2.0f;
                 direction[2] = 0.0f;
                 MobySteerToward(moby, &vars->walk, direction, step, 1.0f);
-                push_point_out_of_path_v(vars->edge_path, pos, pos, BOT_RADIUS);
+                push_point_out_of_path(vars->edge_path, BOT_RADIUS, pos, pos);
             }
             /* `gun` is the place where the edge crosses its way */
             near = 0; /* KEPT: a flag, for the match */
@@ -1189,6 +1197,7 @@ void extermibot_update(Moby *moby) {
             }
             break;
         }
+        /* Goes home when the taunt is over. Aims when the target is in reach. */
         case BOT_STOPS_AT_EDGE:
             if (vars->taunt_timer == 0) {
                 vars->walk.max_speed = 0.0f;
@@ -1204,8 +1213,9 @@ void extermibot_update(Moby *moby) {
                 }
             }
             break;
+        /* Until its button is pressed or the hero is in its volume. It wanders a bit meanwhile. */
         case BOT_WAITS:
-            if ((vars->wake_moby != -1 && ((Moby *)rilgar_mobys)[vars->wake_moby].command != 0) ||
+            if ((vars->wake_moby != -1 && ((Moby *)(int)rilgar_mobys)[vars->wake_moby].command != 0) ||
                 (vars->wake_volume != -1 && is_point_in_cuboid(&g_hero.motion.pos, vars->wake_volume) != 0)) {
                 moby->draw_dist = 64;
                 moby->flags |= MOBY_IS_TARGET;
@@ -1226,6 +1236,7 @@ void extermibot_update(Moby *moby) {
                 }
             }
             break;
+        /* Walks to the target, a bit from the side, and aims when it is in reach and before it. */
         case BOT_CHASES: {
             float dist = vec_distance_xy(&moby->pos, &target->pos);
             move_extermibot_along_path(moby, (s32)&target->pos, vars->side_angle);
@@ -1242,10 +1253,11 @@ void extermibot_update(Moby *moby) {
             }
             break;
         }
+        /* Turns to the target with its gun up. When the time is over it sprays. */
         case BOT_AIMS:
             yaw_now = &moby->rot.z;
             yaw = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-            SteerAngleWithVelocity(yaw_now, &vars->turn_velocity, yaw, g_frame_time_sq * DEG(720),
+            SteerAngleWithVelocity(yaw_now, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(720),
                                    g_frame_time_sq * DEG(720), g_frame_time * DEG(1440));
             if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq == BOT_ANIM_RAISE_GUN) {
                 MobyBlendAnimation(moby, BOT_ANIM_AIM, 0, scale_ticks(5));
@@ -1310,6 +1322,7 @@ void extermibot_update(Moby *moby) {
                 }
             }
             break;
+        /* Only the first frames of the animation hurt. */
         case BOT_STRIKES: {
             float yaw = FastAddRots(moby->rot.z, 0.0f);
             if (get_moby_anim_frame(moby) < 1.5f &&
@@ -1335,6 +1348,7 @@ void extermibot_update(Moby *moby) {
             }
             break;
         }
+        /* Then it aims again, or chases when the target is out of reach or to the side. */
         case BOT_RESTS_AFTER_STRIKE:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 if (vec_distance_xy(&moby->pos, &target->pos) < BOT_REACH &&
@@ -1354,6 +1368,7 @@ void extermibot_update(Moby *moby) {
                 }
             }
             break;
+        /* On the way it still reacts to a target and to a taunt. */
         case BOT_GOES_HOME:
             move_extermibot_along_path(moby, (s32)&vars->home, 0.0f);
             if (vec_distance_xy(&moby->pos, &vars->home) < 1.0f) {
@@ -1390,6 +1405,7 @@ void extermibot_update(Moby *moby) {
                 return;
             }
             break;
+        /* Stands after its animation. */
         case BOT_13:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = BOT_STANDS;
@@ -1398,6 +1414,7 @@ void extermibot_update(Moby *moby) {
                 }
             }
             break;
+        /* Thrown by the last hit. Then it explodes and leaves its helmet, its gun and its tank. */
         case BOT_DIES:
             if (step_moby_motion(moby, &vars->knock) & (KNOCK_NEVER | KNOCK_ANIM_ENDED)) {
                 spawn_small_explosion(moby, &moby->pos, -1, 0.5f, 13.0f);
@@ -1603,8 +1620,6 @@ void handle_extermibot_hits_and_update_targeting(Moby *moby) {
     update_joint_turn(moby, &vars->waist, 2, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f);
 }
 
-extern float SteerAngleWithVelocity_v(float *angle, float goal, float *velocity, float, float, float) __asm__(
-    "func_L00_0025CE58"); /* KEPT: SteerAngleWithVelocity with its arguments in this order */
 extern int test_extermibot_offset_path_clearance(Moby *moby, float *goal, float distance);
 extern f32 push_point_from_path(s32 path, void *from, void *to, f32 distance);
 
@@ -1630,12 +1645,12 @@ void move_extermibot_along_path(Moby *moby, s32 place, f32 side_angle) {
     if (distance > 5.0f && side_angle != 0.0f &&
         test_extermibot_offset_path_clearance(moby, (float *)&goal, BOT_RADIUS)) {
         yaw = FastAddRots(fast_atan2(goal.x - moby->pos.x, goal.y - moby->pos.y), side_angle);
-        SteerAngleWithVelocity_v(&moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(720),
-                                 g_frame_time_sq * DEG(720), g_frame_time * DEG(1440));
+        SteerAngleWithVelocity(&moby->rot.z, yaw, &vars->turn_velocity, g_frame_time_sq * DEG(720),
+                               g_frame_time_sq * DEG(720), g_frame_time * DEG(1440));
     } else {
-        SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(goal.x - moby->pos.x, goal.y - moby->pos.y),
-                                 &vars->turn_velocity, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
-                                 g_frame_time * DEG(1440));
+        SteerAngleWithVelocity(&moby->rot.z, fast_atan2(goal.x - moby->pos.x, goal.y - moby->pos.y),
+                               &vars->turn_velocity, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
+                               g_frame_time * DEG(1440));
     }
     if (FastDiffRots(moby->rot.z, fast_atan2(goal.x - moby->pos.x, goal.y - moby->pos.y)) < DEG(90) &&
         distance > 3.0f) {
@@ -1677,8 +1692,6 @@ int test_extermibot_offset_path_clearance(Moby *moby, float *goal, float distanc
     return line_crosses_path(vars->edge_path, aside, start) == 0;
 }
 
-extern Moby *rilgar_mobys_m __asm__("D_L05_00160098") MACRO_ADDR; /* rilgar_mobys as an array */
-
 /* The nearest moby of a group that is a target, within 120; 0 when there is none. A burst amoeboid (AMOEBOID_AWAY)
    still counts: nothing here takes MOBY_IS_TARGET from it. */
 Moby *find_nearest_extermibot_group_target(Moby *self, int group) {
@@ -1691,12 +1704,12 @@ Moby *find_nearest_extermibot_group_target(Moby *self, int group) {
     {
         do {
             int i = *(unsigned short *)list & MOBY_LIST_INDEX;
-            if (rilgar_mobys_m[i].flags & MOBY_IS_TARGET) {
-                if (rilgar_mobys_m[i].state < MOBY_GONE - 1) { /* not deleted or free */
-                    float distance = fast_vec_dist(&rilgar_mobys_m[i].pos, &self->pos);
+            if (rilgar_mobys[i].flags & MOBY_IS_TARGET) {
+                if (rilgar_mobys[i].state < MOBY_GONE - 1) { /* not deleted or free */
+                    float distance = fast_vec_dist(&rilgar_mobys[i].pos, &self->pos);
                     if (distance < nearest) {
                         nearest = distance;
-                        found = (Moby *)(rilgar_mobys + (i << 8));
+                        found = (Moby *)((int)rilgar_mobys + (i << 8));
                     }
                 }
             }
@@ -1773,7 +1786,7 @@ f32 push_point_from_path(s32 path_index, void *input, void *output, f32 distance
     }
     return best;
 }
-/* ---- Extermitank */
+/* ---- Extermitank ---- */
 
 enum ExtermitankState {
     TANK_STARTS = 0,
@@ -1852,7 +1865,6 @@ extern float extermitank_spray2_mid_ticks_min SDATA(extermitank_spray2_mid_ticks
 extern float extermitank_spray2_out_ticks_min SDATA(extermitank_spray2_out_ticks_min);
 extern int extermitank_spray2_color_start SDATA(extermitank_spray2_color_start);
 extern int extermitank_spray2_color_end SDATA(extermitank_spray2_color_end);
-
 
 /* KEPT: PartType02Spawn with the times as long, for the stack slots. */
 typedef Particle *(*SpawnThreePhase)(void *, void *, void *, int, int, long, long, long, int);
@@ -2287,9 +2299,6 @@ void handle_extermitank_hits_and_sync_children(Moby *moby) {
     StepColorFade(moby, &vars->fade);
 }
 
-/* KEPT: coll_sphere_mobys with its arguments in this order. */
-extern int coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("func_L00_001F2BE8");
-
 /* The particles of the spray that can hurt hit the hero where they touch them, unless they wear the O2 Mask. Others get
    the hit too, but it does nothing to those that only look for HIT_HURTS_ENEMIES. */
 void process_extermitank_particle_hits(Moby *moby) {
@@ -2325,12 +2334,12 @@ void process_extermitank_particle_hits(Moby *moby) {
     hit.kind = HIT_KIND_WRENCH;
     for (j = 0; j < TANK_SPRAYS_KEPT; j++) {
         if (sprays[j] != 0) {
-            coll_sphere_mobys_v(&sprays[j]->pos, 0, moby, &hit, 0.75f);
+            coll_sphere_mobys(&sprays[j]->pos, 0.75f, 0, moby, &hit);
         }
     }
 }
 
-/* ---- Hoverboard racers */
+/* ---- Hoverboard racers ---- */
 
 enum RacerState {
     RACER_STARTS = 0,
@@ -2699,7 +2708,7 @@ void SkidMcMarxUpdate(Moby *moby) {
                 FastVecAdd(&vars->pos, &vars->pos, step);
                 FastVecScale(ahead, step, 4.0f);
                 FastVecAdd(ahead, ahead, &vars->pos);
-                found = coll_sphere_mobys_v(ahead, 0, moby, 0, 1.0f);
+                found = coll_sphere_mobys(ahead, 1.0f, 0, moby, 0);
                 if (found != 0) {
                     FastVecScale(push, step, 7.0f);
                     for (j = 0; j < found; j++) {
@@ -2791,7 +2800,7 @@ void SkidMcMarxUpdate(Moby *moby) {
     }
 }
 
-/* ---- Floating platform and box */
+/* ---- Floating platform and box ---- */
 
 typedef struct FloatingPlatformVars {
     MobyBlocks blocks; /* 0x00 */
@@ -2877,7 +2886,7 @@ void box_update(Moby *moby) {
         case MOBY_STARTS: /* starts, and stays here without a carrier */
             vars->ride.flags = MOBY_RIDE_LEDGE;
             if (vars->carrier >= 0) {
-                pose_to_moby_space(moby, (Moby *)rilgar_mobys + vars->carrier, &moby->pos, &moby->rot,
+                pose_to_moby_space(moby, (Moby *)(int)rilgar_mobys + vars->carrier, &moby->pos, &moby->rot,
                                    &vars->carrier_pos, &vars->carrier_rot);
                 moby->state = MOBY_RUNS;
             }
@@ -2885,15 +2894,15 @@ void box_update(Moby *moby) {
         case MOBY_RUNS: /* rides */
             qcopy(&old_pos, &moby->pos);
             qcopy(&old_rot, &moby->rot);
-            pose_from_moby_space(moby, (Moby *)rilgar_mobys + vars->carrier, &vars->carrier_pos, &vars->carrier_rot,
-                                 &moby->pos, &moby->rot);
+            pose_from_moby_space(moby, (Moby *)(int)rilgar_mobys + vars->carrier, &vars->carrier_pos,
+                                 &vars->carrier_rot, &moby->pos, &moby->rot);
             FastVecSub(&step, &moby->pos, &old_pos);
             get_moby_ride_from_poses(&vars->ride, &step, &old_rot, &moby->rot);
             break;
     }
 }
 
-/* ---- Water */
+/* ---- Water ---- */
 
 /* Two kinds. The pools of the Hydrodisplacer go up and down between WATER_HIGH and WATER_LOW. The sewer waits with
    low water, and floods when the hero steps on the floor button. Only the tile that leads goes to FLOOD_RISES; the
@@ -3103,7 +3112,7 @@ void WaterSurfaceUpdate(Moby *moby) {
             }
             if (vars->moves != 0) {
                 ApproachWithVelocity(
-                    &moby->pos.z, &vars->z_velocity, vars->low_z, rilgar_pool_water_accel * g_frame_time_sq,
+                    &moby->pos.z, vars->low_z, &vars->z_velocity, rilgar_pool_water_accel * g_frame_time_sq,
                     rilgar_pool_water_accel * g_frame_time_sq, rilgar_pool_water_max_speed * g_frame_time);
                 synchronize_group_water_heights(moby);
             }
@@ -3121,7 +3130,7 @@ void WaterSurfaceUpdate(Moby *moby) {
             }
             if (vars->moves != 0) {
                 ApproachWithVelocity(
-                    &moby->pos.z, &vars->z_velocity, vars->high_z, rilgar_pool_water_accel * g_frame_time_sq,
+                    &moby->pos.z, vars->high_z, &vars->z_velocity, rilgar_pool_water_accel * g_frame_time_sq,
                     rilgar_pool_water_accel * g_frame_time_sq, rilgar_pool_water_max_speed * g_frame_time);
                 if (absolute_float(moby->pos.z - vars->high_z) > 0.1f) {
                     Hero *hero = (Hero *)VIA_BASE(g_hero);
@@ -3246,7 +3255,7 @@ void WaterSurfaceUpdate(Moby *moby) {
 void synchronize_group_water_heights(Moby *moby) {
     WaterVars *vars = (WaterVars *)moby->pvars;
     short *list = rilgar_moby_groups[moby->group];
-    Moby *mobys = (Moby *)rilgar_mobys;
+    Moby *mobys = (Moby *)(int)rilgar_mobys;
     do {
         int number = *list & MOBY_LIST_INDEX;
         Moby *other = (Moby *)(number * 256 + (int)mobys); /* KEPT: the address by hand. */

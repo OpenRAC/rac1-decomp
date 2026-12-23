@@ -48,12 +48,11 @@ int __swrite(void *file, void *buf, void *n) {
 }
 
 /* __sseek returns the long itself, and its error arm comes first, as in retail. */
-extern long _lseek_r_long(int *errOut, void *a, void *b, void *c) __asm__("func_00114518");
 
 /* newlib __sseek: lseek for a FILE; keeps the offset when it worked. */
 long __sseek(void *file, void *offset, void *whence) {
     FILE_nl *s = (FILE_nl *)file;
-    long r = _lseek_r_long((int *)s->_data, (void *)(int)s->_file, offset, whence);
+    long r = (long)_lseek_r((int *)s->_data, (void *)(int)s->_file, offset, whence);
     if (r == -1) {
         s->_flags = (unsigned short)s->_flags & 0xEFFF;
     } else {

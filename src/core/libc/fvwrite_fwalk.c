@@ -58,6 +58,7 @@ struct __suio {
 #define __swsetup libc_swsetup
 #define cantwrite(fp) ((((fp)->_flags & __SWR) == 0 || (fp)->_bf._base == 0) && __swsetup(fp))
 
+/* KEPT: called with one argument here, its result is used here. */
 extern int libc_fflush_f(FILE_nl *) __asm__("func_00113968");
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -215,7 +216,6 @@ err:
 #undef MIN
 #undef COPY
 #undef GETIOV
-
 
 /* newlib's _fwalk (fwalk.c), its own text: calls FUNCTION on every FILE in use of PTR and returns the results or-ed
    together. */

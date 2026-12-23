@@ -1,5 +1,6 @@
-extern s32 D_J_0015F058 MACRO_ADDR;
-extern s64 D_J_0015F048 SDATA(D_J_0015F048);
+#include "versions/jp.h"
+extern s32 intro_overlay_timer_jp MACRO_ADDR;
+extern s64 intro_overlay_tex0_jp SDATA(D_J_0015F048);
 /* The JP version. The shared one, in src/game/ui/transition.c, says what it does. */
 void transition_load_wad(void) {
     u8 load_image[96];
@@ -26,7 +27,7 @@ void transition_load_wad(void) {
     s32 adj;
     s64 tex0_low;
     s64 tex0_palette;
-    D_J_0015F058 = 0;
+    intro_overlay_timer_jp = 0;
     i = 0;
     select_level_vu_chain();
     InitMemSlots();
@@ -113,7 +114,7 @@ void transition_load_wad(void) {
     wait_for_graphics_pipeline_idle(0, 0);
     level_resource_buffers.assets_end = ((s32)level_resource_buffers.assets) + size;
     logo = g_gs_texture_allocation_cursor;
-    D_J_0015F048 = ((logo >> 8) | 0x20010000) | (((s64)0xB800) << 19);
+    intro_overlay_tex0_jp = ((logo >> 8) | 0x20010000) | (((s64)0xB800) << 19);
     g_gs_texture_allocation_cursor = logo + 0x20000;
     g_gs_texture_allocation_start = logo + 0x20000;
     level_resource_buffers.end = (s32)initialize_level_render_state((LevelPartsHeader *)(data + hdr->parts));
@@ -142,14 +143,14 @@ void transition_load_wad(void) {
     for (k = 0; k < 1; k++) {
         load_help_message_group(k);
         j = 0;
-        if (g_help_state_t.count > 0) {
+        if (g_help_state.count > 0) {
             text = help_msgs_load;
             adj = ((s32)text) - 8;
             {
                 do {
                     text[j].text += adj;
                     j++;
-                } while (j < g_help_state_t.count);
+                } while (j < g_help_state.count);
             }
         }
     }

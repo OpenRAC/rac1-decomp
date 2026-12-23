@@ -216,6 +216,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     MatrixRowInt *shrub_row2;
     MatrixRow *shrub_row3;
 
+    /* Clears what the last level left: the hero, the camera, the grids of the mobys. */
     p = level_resource_buffers_data_end;
     FastMemSet(g_hero, 0, 8976);
     FastMemSet(&gCamera, 0, sizeof(CameraSystem));
@@ -236,6 +237,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     FastMemZero16(moby_grids, 0x10000);
     FastMemZero16(moby_grid_block_bitmap, 96);
 
+    /* The settings of the level: the background and the fog. */
     settings = (unsigned char *)hdr + hdr->settings;
     view_context.background[0] = *(int *)settings;
     settings += 4;
@@ -262,6 +264,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     part_clip_dist = 2000 * 1024;
     SetBackgroundColor(view_context.background[0], view_context.background[1], view_context.background[2]);
     VU0_loadMicroProgram(frame_vu0_micro_program);
+    /* The lights. */
     FastMemZero16(point_lights, 256);
     FastMemZero16(point_light_data, 384);
     FastMemZero16(dir_lights, 1024);
@@ -277,6 +280,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
         copy_memory_aligned(dir_lights, lights, n * 64);
     }
 
+    /* The ground (tfrags): lights all of it, one list after the other. */
     for (i0 = 0; i0 < tfrag_render_record_count; i0++) {
         tfrag_render_records[i0].point_lights = NO_POINT_LIGHTS;
     }
@@ -290,6 +294,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
         LightTfrags((void *)TFRAG_LIST);
     }
 
+    /* The ties: a record for each and a matrix, from the file. Each knows its class, and each class its first tie. */
     tie_file = (unsigned char *)hdr + hdr->ties;
     tie_count = *(int *)tie_file;
     tie_file += 16;
@@ -359,6 +364,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     *tie_list = LIST_END;
     LightTies((void *)SCRATCHPAD);
 
+    /* The shrubs, in the same way. They have a room for their colours too. */
     shrub_file = (unsigned char *)hdr + hdr->shrubs;
     shrub_count = *(int *)shrub_file;
     shrub_file += 16;
@@ -485,6 +491,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
         ((int *)&shrub_data_table[i6])[7] = (blue_sum << 16) | (green_sum << 8) | red_sum;
     }
 
+    /* Room for the mobys of the level and their data, and for the particles. */
     moby_instances = (Moby *)p;
     FastMemSet(p, 0, SCENE_MOBYS * sizeof(Moby));
     p += SCENE_MOBYS * sizeof(Moby);
@@ -499,6 +506,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     part_slot_search_start = 0;
     part_active_count = 0;
     FastMemZero16(part_slot_bitmap, 512);
+    /* Nothing is hidden by walls yet: all counts as visible from everywhere. */
     for (moby = moby_instances; moby != moby_instance_perm_end; moby++) {
         moby->occlusion = OCCLUSION_ALWAYS_VISIBLE;
     }
@@ -594,7 +602,7 @@ extern u8 menu_panel_sound_defs[];
 extern u8 level_init_cleared_block[];
 extern CutsceneState render_sequence;
 extern LevelMemory level_resource_buffers;
-extern HelpState g_help_state_t __asm__("D_001997D0"); /* KEPT: data/executable.h has it as bytes */
+extern HelpState g_help_state;
 extern u64 special_material_template[];
 extern MobyClass *moby_class_resources[];
 extern u8 resident_class_slot_by_id[];
@@ -765,14 +773,14 @@ void transition_load_wad(void) {
     for (k = 0; k < LANGUAGES; k++) {
         load_help_message_group(k);
         j = 0;
-        if (g_help_state_t.count > 0) {
+        if (g_help_state.count > 0) {
             text = help_msgs_load;
             adj = ((s32)text) - 8;
             {
                 do {
                     text[j].text += adj;
                     j++;
-                } while (j < g_help_state_t.count);
+                } while (j < g_help_state.count);
             }
         }
     }
@@ -928,8 +936,6 @@ extern u8 tie_light_data[];
 
 #define TEXTURE_PRESS_START 4 /* by language: the title screen has its own textures of the effects */
 
-extern u64 GetEffectTex_v() __asm__("func_001F4868"); /* KEPT: it gives a whole TEX0 */
-
 /* Draws a frame of the title screen: sky, level, mobys and particles, then the logo, the text to press Start and the
    fade. After that it works out the light of what it put in the list.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -987,7 +993,7 @@ void Transition_DefaultDraw(void) {
         }
         DrawTexturedQuad(160, frame_size[0] - 80, 192, 96, 0, 0, 256, 128,
                          (long)(language_intro_overlay_alpha << 24 | 0x808080),
-                         GetEffectTex_v(language + TEXTURE_PRESS_START));
+                         GetEffectTex64(language + TEXTURE_PRESS_START));
     }
     DoGifPaging();
     if (gFade > 0.0f) {
@@ -1057,7 +1063,6 @@ extern s32 g_game_language_t __asm__("D_0015EE88") MACRO_ADDR; /* KEPT: the func
 /* KEPT: the last line of transition_do_transition reads it again after the write. */
 extern volatile s32 g_gs_texture_allocation_base_v __asm__("D_0015EF8C") MACRO_ADDR;
 extern SceneSoundCue transition_sound_cues[];
-extern u8 requested_video_mode_byte __asm__("D_0016044C") MACRO_ADDR; /* KEPT: only its first byte is read */
 extern s32 game_frame_counter MACRO_ADDR;
 
 /* The title screen: loads it and the files that stay in memory, shows the logos for at least LOGO_FRAMES, and runs
@@ -1180,7 +1185,7 @@ void transition_do_transition(void) {
             VU1_initChain();
             continue;
         }
-        if (requested_video_mode_byte != pal_mode) {
+        if ((u8)requested_video_mode != pal_mode) {
             pal_mode = pal_mode == 0;
             FadeToBlack(4);
             sceGsResetPath();

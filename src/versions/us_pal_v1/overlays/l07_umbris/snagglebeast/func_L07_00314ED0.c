@@ -19,8 +19,8 @@ int update_snagglebeast_chase_movement(Moby *m, SnagglebeastVars *vars, void *go
         float dx = g->motion.pos.f[0] - m->pos.x;
         float dy = g->motion.pos.f[1] - m->pos.y;
         h = fast_atan2(dx, dy);
-        MobySpringTurn_v(m, h, &vars->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
-                         g_frame_time * DEG(120));
+        MobySpringTurn(m, h, &vars->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
+                       g_frame_time * DEG(120));
     }
     if ((umbris_frame_count & 3) == 3) {
         char *mp2 = (char *)&m->pos;

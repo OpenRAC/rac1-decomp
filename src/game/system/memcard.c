@@ -8,6 +8,12 @@
  *
  * memcard.cpp in the original source; text 0x209A60-0x20C210. Name and boundary from the NTSC split of this game,
  * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ *
+ * In this file, in order:
+ *   Start, and taking a save into the game: memcard_get_name
+ *   One step each frame: memcard_update_state
+ *   The data of a save: memcard_MakeWholeSave
+ *   Asking for a save: memcard_Save
  */
 #include "common.h"
 #include "structs/memcard.h"
@@ -27,7 +33,7 @@
 #include "enums/card_menu.h"
 #include "structs/disc.h"
 
-extern char memory_card_state[];
+extern int memory_card_state[];
 
 extern char memcard_save_dir_name[];
 extern char memcard_dir_search_path[];
@@ -35,6 +41,8 @@ extern char memcard_icon_path_a[];
 extern char memcard_icon_path_b[];
 extern char memcard_folder_named_file_path[];
 extern char memcard_slot_path_format[];
+
+/* ---- Start, and taking a save into the game ---- */
 
 /* Fills in the name of the save folder, "/BESCES-50916RATCHET", from the file SYSTEM.CNF of the disc (`record`), where
    the number of the game (SCES_509.16) is at byte 16. The third letter of that number says the region: E, P (Japan,
@@ -67,13 +75,12 @@ void memcard_get_name(void *record) {
 }
 
 extern char memcard_save_dir_name[];
-extern int memory_card_state_i[] __asm__("D_0013D390");
 
 /* KEPT: MemoryCardState as an array of int. */
-#define CARD_PORT memory_card_state_i[0]
-#define CARD_SLOT memory_card_state_i[1]
-#define CARD_COMMAND memory_card_state_i[48]
-#define CARD_RESULT memory_card_state_i[49]
+#define CARD_PORT memory_card_state[0]
+#define CARD_SLOT memory_card_state[1]
+#define CARD_COMMAND memory_card_state[48]
+#define CARD_RESULT memory_card_state[49]
 
 /* The check at the start of the game, which waits for the card. Returns CARD_CHECK_NO_CARD when there is no
    memory card for the PS2, CARD_CHECK_FULL when it has no save folder and no room for one, else CARD_CHECK_OK, also
@@ -141,6 +148,7 @@ extern void memcard_RestoreGame(int);
 extern int playback_mode MACRO_ADDR;
 extern int music_volume MACRO_ADDR;
 extern int sound_volume MACRO_ADDR;
+/* KEPT: its address is made in another way here. */
 extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
 
 extern int Load(int, int, int);
@@ -188,6 +196,8 @@ void memcard_restore_new_game(void) {
     g_current_level_index_m = 0;
 }
 
+/* ---- One step each frame ---- */
+
 /* An entry of the folder on the card. */
 typedef struct {
     u8 pad0[16];
@@ -201,6 +211,7 @@ extern char memcard_icon_path_a_filename[], memcard_icon_path_b_filename[], spec
 extern void libc_memset(void *, s32, s32);
 
 extern MemoryCardState memory_card_state_m __asm__("D_0013D390"); /* KEPT: char[] for the other functions */
+/* KEPT: disc_table, for the functions below. */
 extern struct DiscTable disc_table_m __asm__("D_00137C80");
 extern s32 memcard_data_size[] __asm__("D_00137C94"); /* KEPT: disc_table.memcard_data.size, as an array */
 extern char memcard_save_dir_name[];
@@ -212,6 +223,7 @@ extern char memcard_slot_path_format[];
 extern char memcard_game_data_buffer[];
 extern char memcard_level_data_buffer[];
 extern s16 cd_read_active[];
+/* KEPT: its address is made in another way here. */
 extern s32 g_current_level_index_s __asm__("D_0015EE84") MACRO_ADDR;
 extern s32 pause_action_list_mode MACRO_ADDR;
 extern char fmt_memcard_path[];
@@ -222,6 +234,7 @@ extern char memcard_save_file_name_buffer[];
 extern char str_memcard_deleting_folder[];
 
 extern int memcard_GetDataSize(int *p);
+/* KEPT: the names with _m are second names that the code of the other versions (src/versions) also uses. */
 extern void calculate_ring_buffer_bounds_m(s32, McTemplate **, s32 *) __asm__("func_001FDF10");
 extern void memcard_RestoreInfo_m(char *, s32, s32) __asm__("func_0020BCB0");
 extern s32 memcard_RestoreData_m(char *, s32, int *) __asm__("func_0020BD70");
@@ -251,6 +264,9 @@ void memcard_update_state(void) {
     }
     memory_card_state_m.busy = 1;
 
+    /* Each case starts one call to the card, and the next step looks at its answer. When a call fails the error and
+       the card are noted, and the next step is CARD_GET_INFO. A file that was only read or written in part is closed
+       first. */
     switch (memory_card_state_m.state) {
         case CARD_GET_INFO:
             if (memory_card_state_m.cur < 0) {
@@ -265,6 +281,7 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* Did the call work, is it another card than before? The menu learns that from `request`. */
         case CARD_GOT_INFO:
             if (memory_card_state_m.result != 0) {
                 memory_card_state_m.card[memory_card_state_m.cur].save_index = CARD_ERROR;
@@ -289,6 +306,8 @@ void memcard_update_state(void) {
             memory_card_state_m.busy = 0;
             break;
 
+        /* Starts the job that is asked for, when there is a good card. Else counts frames in `cur`, and looks at the
+           card again after CARD_CHECK_FRAMES of them, or at once when that is asked for. */
         case CARD_IDLE:
             if (memory_card_state_m.job >= 0 && memory_card_state_m.card[0].request != CARD_REQUEST_CHECK_NEXT) {
                 if (memory_card_state_m.card[0].result == 0) {
@@ -317,6 +336,7 @@ void memcard_update_state(void) {
             memory_card_state_m.busy = 0;
             break;
 
+        /* Formats a card that is not formatted; any other one is left as it is. */
         case CARD_FORMAT:
             if (memory_card_state_m.card[memory_card_state_m.cur].format == 0) {
                 if (sce_mc_format(memory_card_state_m.card[memory_card_state_m.cur].port,
@@ -339,6 +359,7 @@ void memcard_update_state(void) {
             memory_card_state_m.busy = 0;
             break;
 
+        /* The opposite, but with the same test, so nothing happens to a formatted card. */
         case CARD_UNFORMAT:
             if (memory_card_state_m.card[memory_card_state_m.cur].format == 0) {
                 if (sce_mc_unformat(memory_card_state_m.card[memory_card_state_m.cur].port,
@@ -361,6 +382,7 @@ void memcard_update_state(void) {
             memory_card_state_m.busy = 0;
             break;
 
+        /* Lists the files in the save folder. */
         case CARD_LOOK_FOR_SAVES:
             if (sce_mc_get_dir(memory_card_state_m.card[memory_card_state_m.cur].port,
                                memory_card_state_m.card[memory_card_state_m.cur].slot, memcard_dir_search_path, 0,
@@ -370,6 +392,9 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* A save folder counts only when all its files are there and together have the right size. Then reads the
+           sizes at the start of the first save, to see if the saves are from a version with other data, and goes on
+           to CARD_READ_SLOTS. */
         case CARD_CHECK_SAVES:
             switch (memory_card_state_m.sub) {
                 case LOOK_STEP_COUNT_FILES:
@@ -531,6 +556,7 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* Makes the folder with its icons and five empty saves; those come from the disc. */
         case CARD_CREATE_SAVE:
             memory_card_state_m.state = CARD_CREATING;
             memory_card_state_m.sub = CREATE_STEP_CHECK_ROOM;
@@ -592,6 +618,7 @@ void memcard_update_state(void) {
                     }
                     memory_card_state_m.busy = 0;
                     break;
+                /* Opens the next of the files; `sub` says which. */
                 case CREATE_STEP_OPEN_ICON_SYS:
                 case CREATE_STEP_OPEN_ICON:
                 case CREATE_STEP_OPEN_SAVE:
@@ -618,6 +645,7 @@ void memcard_update_state(void) {
                         memory_card_state_m.sub++;
                     }
                     break;
+                /* Writes it. The answer was the number of the file. */
                 case CREATE_STEP_WRITE_ICON_SYS:
                 case CREATE_STEP_WRITE_ICON:
                 case CREATE_STEP_WRITE_SAVE:
@@ -670,6 +698,7 @@ void memcard_update_state(void) {
                     }
                     break;
                 }
+                /* All of it written? Then closes it. */
                 case CREATE_STEP_CLOSE_ICON_SYS:
                 case CREATE_STEP_CLOSE_ICON:
                 case CREATE_STEP_CLOSE_SAVE:
@@ -703,6 +732,7 @@ void memcard_update_state(void) {
                     memory_card_state_m.cur = 0;
                     memory_card_state_m.busy = 0;
                     break;
+                /* Is it closed? Goes on to the next file, or to CREATE_STEP_NEXT_SAVE. */
                 case CREATE_STEP_ICON_SYS_CLOSED:
                 case CREATE_STEP_ICON_CLOSED:
                 case CREATE_STEP_SAVE_CLOSED:
@@ -733,6 +763,7 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* Deletes what is in the folder, one file after the other, then the folder. */
         case CARD_DELETE_SAVE:
             memory_card_state_m.state = CARD_DELETING;
             memory_card_state_m.sub = DELETE_STEP_FIND_FIRST;
@@ -813,6 +844,7 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* Reads the data of the game from each of the five saves, for the list in the menu. */
         case CARD_READ_SLOTS:
             memory_card_state_m.state = CARD_NEXT_SLOT;
             memory_card_state_m.card[memory_card_state_m.cur].slot_being_read = -1;
@@ -831,6 +863,7 @@ void memcard_update_state(void) {
                 memory_card_state_m.card[0].request = CARD_REQUEST_NONE;
             }
             break;
+        /* Loads a save: the sizes, the data of the game, then that of each level. */
         case CARD_JOB_LOAD:
             if (memory_card_state_m.card[memory_card_state_m.cur].save_index < 0) {
                 memory_card_state_m.error = CARD_ERROR_LOAD_NO_SLOT;
@@ -845,6 +878,8 @@ void memcard_update_state(void) {
             memory_card_state_m.sub = LOAD_STEP_OPEN;
             memory_card_state_m.state = CARD_LOADING;
             /* fall through */
+        /* Both read a save in the same way. CARD_READING_SLOT only takes what the menu shows, and stops after the
+           data of the game. */
         case CARD_LOADING:
         case CARD_READING_SLOT:
             switch (memory_card_state_m.sub) {
@@ -1048,6 +1083,7 @@ void memcard_update_state(void) {
             }
             break;
 
+        /* Writes the data of the game, and of one level, over those in the save. Not when the save has other sizes. */
         case CARD_SAVE_GAME:
             if (memory_card_state_m.card[memory_card_state_m.cur].outdated_parts != 0) {
                 memory_card_state_m.busy = 0;
@@ -1244,6 +1280,7 @@ void memcard_update_state(void) {
             memory_card_state_m.busy = 0;
             break;
 
+        /* Writes a whole save from MemoryCardState.buf. */
         case CARD_JOB_SAVE:
             if (memory_card_state_m.card[memory_card_state_m.cur].outdated_parts != 0) {
                 memory_card_state_m.busy = 0;
@@ -1336,6 +1373,8 @@ void memcard_update_state(void) {
             break;
     }
 }
+
+/* ---- The data of a save ---- */
 
 extern int mc_gamedata[];
 extern int mc_leveldata[];
@@ -1502,7 +1541,6 @@ struct RestoreBlock {
     int size;
     unsigned char data[1];
 };
-extern MemoryCardState memory_card_state_c __asm__("D_0013D390");
 extern int memcard_restore_mismatch_count SDATA(memcard_restore_mismatch_count);
 
 /* Puts the data of a save back where it came from, by the ids of the rows, and returns how many things were wrong:
@@ -1575,9 +1613,11 @@ int memcard_RestoreData(void *src, int slot, int *table) {
             errors++;
         }
     }
-    memory_card_state_c.card[memory_card_state_c.cur].outdated_parts = errors;
+    ((MemoryCardState *)memory_card_state)->card[((MemoryCardState *)memory_card_state)->cur].outdated_parts = errors;
     return errors;
 }
+
+/* ---- Asking for a save ---- */
 
 extern char save_clock_time[] MACRO_ADDR;
 
@@ -1606,7 +1646,7 @@ int memcard_Save(int slot, int flags) {
     copy_level_object_positions();
     save_map_coverage(map_coverage_pages + (g_current_level_index_m << 11));
     {
-        MemoryCardState *card = (MemoryCardState *)memory_card_state;
+        MemoryCardState *card = memory_card_state;
         int active = card->chosen_card;
         int requests;
 
@@ -1638,7 +1678,7 @@ int memcard_Save(int slot, int flags) {
         }
     }
     {
-        MemoryCardState *card = (MemoryCardState *)memory_card_state;
+        MemoryCardState *card = memory_card_state;
         /* KEPT: the name from a base of its own */
         char *names = card->card[0].slots[0].name.bytes;
 
@@ -1659,7 +1699,7 @@ int memcard_Save(int slot, int flags) {
         }
     }
 done: {
-    MemoryCardState *card = (MemoryCardState *)memory_card_state;
+    MemoryCardState *card = memory_card_state;
     return card->job == CARD_SAVE_GAME;
 }
 }

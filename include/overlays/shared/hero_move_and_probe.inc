@@ -45,7 +45,7 @@
                 /* Goes forward in steps of 0.1 until the hero would no longer touch the ground: how far the edge is. */
                 for (out = -0.4f; out < 0.5f; out += 0.1f) {
                     transform_hero_local_offset_to_world(&at, 1.1f + out, 0.0f, 0.0f);
-                    if (!coll_sphere(g_hero.capsule_radius, &at, COLL_NO_SHAPES, 0)) {
+                    if (!coll_sphere(&at, g_hero.capsule_radius, COLL_NO_SHAPES, 0)) {
                         g_hero.edge_ahead = 1;
                         if (!ground)
                             g_hero.edge_drop_depth = 20.0f;

@@ -2,7 +2,19 @@
    the woodcut bot, the axe of the Big Axebot, the platform and the Swingshot targets that a bolt crank moves, a leaf on
    the wind, the doors of the Trespasser locks, the Suck Cannon that lies in the level, the lieutenant at the end, the
    help hints, wood chips, the sparks of the infobot scenes, and a pipe that breaks. The other robots are in
-   big_axebot.c. See docs/game/eudora.md. Starts at 0x002CB800 (was vendor_002CB800.c). */
+   big_axebot.c. See docs/game/eudora.md. Starts at 0x002CB800 (was vendor_002CB800.c).
+
+   In this file, in order:
+     Ships of the wood works: cargo_ship_update
+     Floating platform: FloatingPlatformUpdate
+     Woodcut bot: initialize_woodcut_bot_movement_data
+     What a bolt crank moves: riding_platform_update
+     Leaf: leaf_update
+     Doors: get_door_half_speed
+     The Suck Cannon that lies in the level: suck_cannon_update
+     Lieutenant: lieutenant_update
+     Help hints: help_hints_update_l04
+     Wood chips, infobot sparks, pipe: wood_chip_update */
 #include "common.h"
 #include "enums/game_mode.h"
 #include "enums/item_id.h"
@@ -74,9 +86,6 @@
 
 extern void *libc_memset(void *, int, int);
 extern s32 truncate_float_to_s32(float);
-/* The same function with its arguments in another order: the order in which GCC 2.95 loads them depends on it. */
-extern float SpringTurn_v(float angle, float goal, float *velocity, float accel, float damping,
-                          float max) __asm__("func_L00_00259148");
 
 extern Hero g_hero;
 extern Moby *eudora_mobys MACRO_ADDR;
@@ -196,6 +205,8 @@ void cargo_ship_update(Moby *moby) {
     if (moby->oclass != MOBY_CLASS_TRANSPORT_SHIP) {
         FastDecTimer(&vars->phase_timer);
         switch (vars->phase) {
+            /* Takes up speed again after a tree. When it comes to the cuboid of one of its trees it goes there; the
+               path waits. */
             case SHIP_FOLLOWS_PATH: {
                 s32 i;
                 if (vars->speed < vars->full_speed) {
@@ -219,8 +230,9 @@ void cargo_ship_update(Moby *moby) {
                 }
                 break;
             }
+            /* Flies to the place at the tree, turned the right way. Then it saws for 5 seconds. */
             case SHIP_GOES_TO_TREE:
-                MobySpringTurn(moby, &vars->walk.ship.turn_velocity, eudora_cuboids[vars->tree].rot.f[2],
+                MobySpringTurn(moby, eudora_cuboids[vars->tree].rot.f[2], &vars->walk.ship.turn_velocity,
                                g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
                 if (vec_distance_xy(&moby->pos, &eudora_cuboids[vars->tree].pos) < 1.0f &&
                     FastDiffRots(moby->rot.z, eudora_cuboids[vars->tree].rot.f[2]) < DEG(10)) {
@@ -231,15 +243,17 @@ void cargo_ship_update(Moby *moby) {
                 vec_scale_to_length(&way, &way, SHIP_WORK_SPEED);
                 FastVecAdd(&moby->pos, &moby->pos, &way);
                 break;
+            /* Until the time is over. */
             case SHIP_SAWS:
                 if (vars->phase_timer == 0) {
                     vars->walk.ship.turn_velocity = zero;
                     vars->phase = SHIP_GOES_BACK;
                 }
                 break;
+            /* Flies back to where it left the path. Then no tree counts for 10 seconds. */
             case SHIP_GOES_BACK: {
                 float length;
-                MobySpringTurn(moby, &vars->walk.ship.turn_velocity, vars->path_yaw, g_frame_time_sq * DEG(60),
+                MobySpringTurn(moby, vars->path_yaw, &vars->walk.ship.turn_velocity, g_frame_time_sq * DEG(60),
                                g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
                 if (vec_distance_xy(&moby->pos, &vars->path_pos) < 1.0f &&
                     FastDiffRots(moby->rot.z, vars->path_yaw) < DEG(2)) {
@@ -304,6 +318,7 @@ void cargo_ship_update(Moby *moby) {
                 break;
         }
     }
+    /* What hangs below it: only these two classes move it along. */
     if (vars->cargo != -1) {
         Moby *cargo = eudora_mobys + vars->cargo;
         cargo->draw_dist = 127;
@@ -334,6 +349,7 @@ void cargo_ship_update(Moby *moby) {
                 break;
         }
     }
+    /* A hit breaks it. The tenth one gives the skill point. */
     if (MobyGetHitMessage(moby, HIT_FROM_MOBY | HIT_ELECTRIC, 0)) {
         if (++eudora_ships_shot_down >= 10 && gSkillPoints[SKILL_POINT_SHIPS] == 0) {
             gSkillPoints[SKILL_POINT_SHIPS] = 1;
@@ -341,6 +357,7 @@ void cargo_ship_update(Moby *moby) {
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         switch (moby->oclass) {
+            /* The ships with balls hurt what is within 4. */
             case MOBY_CLASS_BALL_SHIP_1:
             case MOBY_CLASS_BALL_SHIP_2: {
                 {
@@ -350,7 +367,7 @@ void cargo_ship_update(Moby *moby) {
                     blast.source = moby;
                     clear_vector(&blast.push);
                     blast.has_push = 0;
-                    coll_sphere_mobys(4.0f, &moby->pos, COLL_BOTH_SIDES, moby, &blast);
+                    coll_sphere_mobys(&moby->pos, 4.0f, COLL_BOTH_SIDES, moby, &blast);
                 }
             }
                 /* fall through */
@@ -370,9 +387,9 @@ void cargo_ship_update(Moby *moby) {
                     FastVecAdd(&way, &way, &moby->pos);
                     spawn_explosion(moby, velocity, &way, 0.0f, 0.0f, 10, 3, 4, 2, 1, 100000, 3, -1, 15, 1, 1, -1, 0);
                     if (moby->oclass == MOBY_CLASS_LOG_SHIP_CARRIER || moby->oclass == MOBY_CLASS_LOG_SHIP_END) {
-                        Moby_PlaySound(0, 0, (s32)moby);
+                        Moby_PlaySound(0, 0, moby);
                     } else if (moby->oclass != MOBY_CLASS_BALL_SHIP_2) {
-                        Moby_PlaySound(1, 0, (s32)moby);
+                        Moby_PlaySound(1, 0, moby);
                     }
                     vars->gone_timer = scale_ticks(600);
                     vars->is_gone = 1;
@@ -394,19 +411,20 @@ void cargo_ship_update(Moby *moby) {
                     spawn_small_explosion(moby, &way, -1, 1.0f, 13.0f);
                     FastVecAdd(&way, up, &moby->pos);
                     spawn_explosion(moby, velocity, &way, 0.0f, 0.0f, 20, 5, 4, 2, 1, 100000, 3, -1, 15, 1, 1, -1, 0);
-                    Moby_PlaySound(1, 0, (s32)moby);
+                    Moby_PlaySound(1, 0, moby);
                     blast.flags = HIT_FROM_BLAST;
                     blast.damage = 2;
                     blast.source = moby;
                     clear_vector(&blast.push);
                     blast.has_push = 0;
-                    coll_sphere_mobys(6.0f, &moby->pos, COLL_BOTH_SIDES, moby, &blast);
+                    coll_sphere_mobys(&moby->pos, 6.0f, COLL_BOTH_SIDES, moby, &blast);
                     vars->gone_timer = scale_ticks(600);
                     vars->is_gone = 1;
                 }
                 break;
             }
         }
+        /* The pieces, which differ by class. */
         FastVecScale(&way, &moby->rot_row0, frame_scale * 0.075f);
         way.f[2] += frame_scale * 0.08f;
         if (moby->oclass == MOBY_CLASS_SNOW_PLOW) {
@@ -452,6 +470,7 @@ void cargo_ship_update(Moby *moby) {
         }
     }
     moby->hit_slot = MOBY_NO_HIT;
+    /* Broken: hidden until its time is over and the camera looks away. */
     if (vars->is_gone) {
         if (fast_dec_timer(&vars->gone_timer) &&
             FastDiffRots(eudora_camera.rot.f[2], fast_atan2(moby->pos.x - eudora_camera.pos.f[0],
@@ -637,10 +656,6 @@ typedef struct WoodcutJumpAngles {
 extern WoodcutSawJoints eudora_woodcut_bot_joints; /* along the saw */
 extern WoodcutJumpAngles eudora_woodcut_bot_angles; /* 30, 45, 15, 60 and 0 degrees */
 
-/* coll_sphere_mobys with its arguments in another order, see SpringTurn_v. */
-extern void coll_sphere_mobys_v(void *pos, float radius, int flags, Moby *moby,
-                                HitInfo *hit) __asm__("func_L00_001F2BE8");
-
 #define WOODCUT_SAW_RANGE 3.0f
 #define WOODCUT_SEES(vars, alert, dist) ((alert) ? (dist) < (vars)->range * 2.0f : (dist) < (vars)->range)
 #define WOODCUT_CANNOT_SEE(vars, alert, dist) ((alert) ? (vars)->range * 2.0f < (dist) : (vars)->range < (dist))
@@ -737,9 +752,9 @@ void woodcut_bot_update(Moby *moby) {
     if (vars->info.taunter != 0 || vars->alert_timer != 0) {
         alert = 1;
     }
-    FindNearestTargetMoby(moby, &lock, alert ? vars->range * 2.0f : vars->range);
+    FindNearestTargetMoby(moby, alert ? vars->range * 2.0f : vars->range, &lock);
     p = &vars->head;
-    apply_big_head_cheat(2.5f, (int)moby, 6, p);
+    apply_big_head_cheat(moby, 6, p, 2.5f);
     head = p;
     pos = &moby->pos;
     if (moby->visible != 0 && fast_vec_dist(pos, &eudora_camera_pos) < 27.0f) {
@@ -891,18 +906,19 @@ void woodcut_bot_update(Moby *moby) {
             blow.has_push = 1;
             get_moby_joint_places(moby, 6, &joints, places);
             for (i = 0; i < 5; i++) {
-                coll_line(&places[i], &places[i + 1], COLL_NO_LEVEL | COLL_ONLY_HIT_TAKERS, (int)moby, (int)&blow);
+                coll_line(&places[i], &places[i + 1], COLL_NO_LEVEL | COLL_ONLY_HIT_TAKERS, moby, &blow);
             }
             FastVecAdd(middle, &places[0], &places[4]);
             FastVecScale(middle, middle, 0.5f);
-            coll_sphere_mobys_v(middle, fast_vec_dist(&places[0], &places[4]) * 0.5f, COLL_BOTH_SIDES, moby, &blow);
+            coll_sphere_mobys(middle, fast_vec_dist(&places[0], &places[4]) * 0.5f, COLL_BOTH_SIDES, moby, &blow);
             moby_point_position(moby, 17, middle);
-            coll_sphere_mobys_v(middle, 0.5f, COLL_BOTH_SIDES, moby, &blow);
+            coll_sphere_mobys(middle, 0.5f, COLL_BOTH_SIDES, moby, &blow);
         }
     }
     FastDecTimer(wait);
 
     switch (moby->state) {
+        /* Once: its values and its leg rig. It goes to work, or stands. */
         case WOODCUT_STARTS:
             vars->info.health = 2.0f;
             vars->info.max_health = 2;
@@ -926,6 +942,8 @@ void woodcut_bot_update(Moby *moby) {
                 moby->state = WOODCUT_STANDS;
             }
             break;
+        /* Swings the saw when the target is near and in front. The first time it sees a target it jumps and turns,
+           later it chases. It goes home when the target is gone and home is more than 2 away. */
         case WOODCUT_STANDS:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 if (WOODCUT_CANNOT_SEE(vars, alert, dist)) {
@@ -967,6 +985,7 @@ void woodcut_bot_update(Moby *moby) {
                 }
             }
             break;
+        /* After the animation it chases, or stands when the target is outside of its area. */
         case WOODCUT_NOTICES:
             if (moby->seq == WOODCUT_ANIM_NOTICE && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 if (alert || vars->area_path == -1 || WOODCUT_IN_AREA(vars, &lock) != 0) {
@@ -978,6 +997,7 @@ void woodcut_bot_update(Moby *moby) {
                 }
             }
             break;
+        /* Chips fly from the saw at frame 36. It leaves its work in the same way as WOODCUT_STANDS. */
         case WOODCUT_WORKS: {
             if (moby->seq != WOODCUT_ANIM_STAND && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 MobyBlendAnimation(moby, WOODCUT_ANIM_WORK, 0, scale_ticks(10));
@@ -1033,6 +1053,7 @@ void woodcut_bot_update(Moby *moby) {
             }
             break;
         }
+        /* While it is alert: saws, chases or turns to the target. Then it stands. */
         case WOODCUT_WAITS:
             if (alert) {
                 if (dist < WOODCUT_SAW_RANGE && target_angle < DEG(90)) {
@@ -1052,6 +1073,7 @@ void woodcut_bot_update(Moby *moby) {
                 moby->state = WOODCUT_STANDS;
             }
             break;
+        /* Walks to the target at 4 a second and swings the saw when it is near. */
         case WOODCUT_CHASES: {
             if (moby->command & WOODCUT_RESET_LEGS) {
                 moby->command &= ~WOODCUT_RESET_LEGS;
@@ -1090,6 +1112,8 @@ void woodcut_bot_update(Moby *moby) {
             }
             break;
         }
+        /* Walks home at 4 a second and stops there. It turns when it would leave its area, and stops when the target
+           is in it. */
         case WOODCUT_GOES_HOME:
             if (moby->command & WOODCUT_RESET_LEGS) {
                 moby->command &= ~WOODCUT_RESET_LEGS;
@@ -1130,6 +1154,7 @@ void woodcut_bot_update(Moby *moby) {
                 }
             }
             break;
+        /* Waits until the legs stand still. */
         case WOODCUT_STOPS:
             if (dist < WOODCUT_SAW_RANGE && target_angle < DEG(90)) {
                 MobyBlendAnimation(moby, WOODCUT_ANIM_SAW, 0, scale_ticks(10));
@@ -1146,6 +1171,7 @@ void woodcut_bot_update(Moby *moby) {
                 }
             }
             break;
+        /* One swing, then it stands. */
         case WOODCUT_SAWS:
             if (moby->seq == WOODCUT_ANIM_SAW && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 vars->wait = 0;
@@ -1226,18 +1252,18 @@ void woodcut_bot_update(Moby *moby) {
                         }
                         BuildSphericalOffset(step, vars->jump_speed, vars->jump_yaw, moby->rot.y);
                         FastVecAdd(pos, pos, step);
-                        moby->rot.z = SpringTurn_v(moby->rot.z,
-                                                   fast_atan2(lock.pos.f[0] - moby->pos.x, lock.pos.f[1] - moby->pos.y),
-                                                   &vars->turn_velocity, g_frame_time_sq * DEG(180),
-                                                   g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
+                        moby->rot.z = SpringTurn(moby->rot.z,
+                                                 fast_atan2(lock.pos.f[0] - moby->pos.x, lock.pos.f[1] - moby->pos.y),
+                                                 &vars->turn_velocity, g_frame_time_sq * DEG(180),
+                                                 g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
                     } else if (vars->jump_speed > 0.0f) {
                         vars->jump_speed -= g_frame_time_sq * 200.0f;
                         BuildSphericalOffset(step, vars->jump_speed, vars->jump_yaw, moby->rot.y);
                         FastVecAdd(pos, pos, step);
-                        moby->rot.z = SpringTurn_v(moby->rot.z,
-                                                   fast_atan2(lock.pos.f[0] - moby->pos.x, lock.pos.f[1] - moby->pos.y),
-                                                   &vars->turn_velocity, g_frame_time_sq * DEG(180),
-                                                   g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
+                        moby->rot.z = SpringTurn(moby->rot.z,
+                                                 fast_atan2(lock.pos.f[0] - moby->pos.x, lock.pos.f[1] - moby->pos.y),
+                                                 &vars->turn_velocity, g_frame_time_sq * DEG(180),
+                                                 g_frame_time_sq * DEG(360), g_frame_time * DEG(240));
                     } else {
                         moby->state = WOODCUT_STANDS;
                         vars->wait = 0;
@@ -1245,6 +1271,7 @@ void woodcut_bot_update(Moby *moby) {
                 }
             }
             break;
+        /* Turns while it jumps. After that it chases or goes home. */
         case WOODCUT_TURNS:
             if (moby->seq == WOODCUT_ANIM_JUMP && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 /* BUG: this reads eudora_paths[-1] when it has no area. Every one in the level has an area. */
@@ -1258,15 +1285,16 @@ void woodcut_bot_update(Moby *moby) {
                 moby->command = (moby->command | WOODCUT_RESET_LEGS) & ~WOODCUT_TURNS_HOME;
             } else if (moby->command & WOODCUT_TURNS_HOME) {
                 moby->rot.z =
-                    SpringTurn_v(moby->rot.z, fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y),
-                                 &vars->turn_velocity, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
-                                 g_frame_time * DEG(240));
+                    SpringTurn(moby->rot.z, fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y),
+                               &vars->turn_velocity, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(360),
+                               g_frame_time * DEG(240));
             } else {
                 moby->rot.z =
-                    SpringTurn_v(moby->rot.z, fast_atan2(lock.pos.f[0] - moby->pos.x, lock.pos.f[1] - moby->pos.y),
-                                 &vars->turn_velocity, 0.03f, 0.3f, g_frame_time * DEG(370));
+                    SpringTurn(moby->rot.z, fast_atan2(lock.pos.f[0] - moby->pos.x, lock.pos.f[1] - moby->pos.y),
+                               &vars->turn_velocity, 0.03f, 0.3f, g_frame_time * DEG(370));
             }
             break;
+        /* Thrown by the last hit. When that is over it breaks into three pieces. */
         case WOODCUT_DIES:
             if ((step_moby_motion(moby, &vars->knockback) & KNOCK_ANIM_ENDED) || moby->pos.z < 1.0f) {
                 emit_woodcut_bot_death_effects(moby);
@@ -1285,6 +1313,7 @@ void woodcut_bot_update(Moby *moby) {
     {
         float work[16]; /* a place, then a rotation */
 
+        /* The push of a hit and the lean of its body die away. */
         StepColorFade(moby, &vars->color);
         if (vars->push_speed > 0.0f) {
             Hero *hero = &g_hero;
@@ -1296,7 +1325,7 @@ void woodcut_bot_update(Moby *moby) {
             work[2] = 0.0f;
             FastVecAdd(work, work, pos);
             vars->push_speed += -2.0f / (scale_frames(15.0f) * scale_frames(15.0f));
-            move_moby_xy_with_collision_constraints(moby, pos, work, 1, 0.25f, 1.0f, 0.75f, DEG(50));
+            move_moby_xy_with_collision_constraints(moby, pos, work, 0.25f, 1.0f, 0.75f, DEG(50), 1);
         }
         vars->lean *= 0.96f;
         build_axis_rotation_quaternion(work, 1, vars->lean);
@@ -1621,7 +1650,7 @@ void eudora_door_half_update(Moby *moby) {
                 }
             }
             if (moby->oclass == MOBY_CLASS_UPPER_DOOR_1101 || moby->oclass == MOBY_CLASS_UPPER_DOOR_1532) {
-                Sound_PlayClassSound(0, 0, (int)moby, MOBY_CLASS_UPPER_DOOR_1101);
+                Sound_PlayClassSound(0, 0, moby, MOBY_CLASS_UPPER_DOOR_1101);
             }
             moby->state = DOOR_OPENS;
             vars->timer = scale_ticks(60);
@@ -1635,7 +1664,7 @@ void eudora_door_half_update(Moby *moby) {
                 completed_id = moby->save_id;
                 eudora_moby_killed[(s16)completed_id >> 5] |= 1 << (completed_id & 0x1F);
                 if (moby->oclass == MOBY_CLASS_UPPER_DOOR_1101) {
-                    Moby_PlaySound(1, 0, (int)moby);
+                    Moby_PlaySound(1, 0, moby);
                 }
                 moby->state = DOOR_OPEN;
             }
@@ -1845,7 +1874,6 @@ void lieutenant_update(Moby *moby) {
 }
 
 /* ---- Help hints ---- */
-
 
 #define USAGE_TIME_NOW (scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT)
 
@@ -2181,7 +2209,7 @@ void wood_chip_update(Moby *moby) {
             if (moby->pos.z < vars->floor - 3.0f) {
                 moby->state = CHIP_FADES;
             } else if (FastDecTimer(&vars->timer) != 0 && vars->bounces != 0) {
-                if (coll_sphere(vars->radius, pos, COLL_NO_SHAPES, 0) != 0) {
+                if (coll_sphere(pos, vars->radius, COLL_NO_SHAPES, 0) != 0) {
                     Vec4 *normal = &eudora_coll_hit.normal;
                     float zero;
                     if (FastVecDot(velocity, normal) < (zero = 0.0f)) {
@@ -2257,7 +2285,7 @@ void pipe_update_l04(Moby *moby) {
             }
             break;
         case PIPE_BREAKS:
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             spawn_proximity_gated_bolts(moby);
             spawn_moby_break_fragments(moby, MOBY_CLASS_PIPE_PIECE, 1, MOBY_CLASS_PIPE_PIECE, 1, 1, 2);
             spawn_moby_from_placement(moby, MOBY_CLASS_PIPE_STUMP);

@@ -25,10 +25,10 @@ LINKER_REMNANT("asm/remnants/text", func_0022BEB0);
 
 extern Sky *level_sky_effect_data MACRO_ADDR;
 extern f32 sky_shell_scroll_step SDATA(sky_shell_scroll_step);
-extern u8 sky_matrix_r[] __asm__("D_001D9A70");
-extern u8 sky_shell_translation_r[] __asm__("D_00160560") MACRO_ADDR;
+extern struct SkyMatrix sky_matrix;
+extern u8 sky_shell_translation[] MACRO_ADDR;
 
-extern void SkyDrawShell_r(s32) __asm__("func_0022C9A8");
+extern void SkyDrawShell(s32);
 
 /* Draws the sky with five shells that turn around on their own, one after the other: each turns faster than the one
    before and is made less large (3 to 1.25 times). Shell 0 stands still. */
@@ -42,7 +42,7 @@ void DrawSkyShellsScrolling(void) {
     s32 i;
 
     level_sky_effect_data->is_new = 0;
-    set_identity_matrix(sky_matrix_r);
+    set_identity_matrix(&sky_matrix);
     clear_vector(rot);
     for (i = 0; i < level_sky_effect_data->shell_count; i++) {
         shells = level_sky_effect_data->shells;
@@ -74,21 +74,21 @@ void DrawSkyShellsScrolling(void) {
                 *turn += sky_shell_scroll_step * 0.8f;
                 break;
             default:
-                set_identity_matrix(sky_matrix_r);
+                set_identity_matrix(&sky_matrix);
                 break;
         }
         if (i > 0) {
             f32 start = (f32)i * 2000.0f;
             s32 angle = (s32)(*turn + start);
             rot[2] = (f32)(angle % 10000) * DEG(0.036f) - DEG(180);
-            euler_to_matrix_ee(sky_matrix_r, rot);
-            matrix = sky_matrix_r;
+            euler_to_matrix_ee(&sky_matrix, rot);
+            matrix = &sky_matrix;
             scale_vector(matrix, matrix, scale);
             scale_vector(matrix + 16, matrix + 16, scale);
             scale_vector(matrix + 32, matrix + 32, scale);
-            qcopy(matrix + 48, sky_shell_translation_r);
+            qcopy(matrix + 48, sky_shell_translation);
         }
-        SkyDrawShell_r(i);
+        SkyDrawShell(i);
     }
 }
 
@@ -97,11 +97,8 @@ void DrawSkyShellsScrolling(void) {
 #define SKY_RADIUS 50.0f
 #define SKY_STAR_BRIGHT 0x702020F0 /* the colours of a star that twinkles: red, with more or less alpha */
 #define SKY_STAR_DARK 0x202020F0
-extern u8 sky_matrix[];
 
 extern void SkyDrawShell(s32);
-
-extern void VU1_addGSregister_r(s32, u64) __asm__("func_00234C98");
 
 /* Draws a sky with sparks and stars between its shells. The sparks stand still, but their colours change all the
    time.
@@ -125,7 +122,7 @@ void draw_sky_and_stars(void) {
     s16 *place;
 
     level_sky_effect_data->is_new = 0;
-    set_identity_matrix(sky_matrix);
+    set_identity_matrix(&sky_matrix);
     SkyDrawShell(0);
     SkyDrawShell(1);
     if (level_sky_effect_data->star_count == 0) {
@@ -211,7 +208,7 @@ void draw_sky_and_stars(void) {
         }
     }
     SkySpriteProc();
-    VU1_addGSregister_r(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
+    VU1_addGSregister(GS_REG_ALPHA, (u64)(GS_BLEND_MIX | GS_BLEND_FIXED(128)));
     SkyDrawShell(2);
     SkyDrawShell(3);
 }
@@ -221,8 +218,6 @@ struct SkyMatrix {
     f32 rows[4][4];
 };
 extern f32 sky_shell_base_rot_z SDATA(sky_shell_base_rot_z);
-extern u8 sky_shell_translation_r2[] __asm__("D_00160560") MACRO_ADDR;
-extern struct SkyMatrix sky_matrix_r2 __asm__("D_001D9A70");
 extern s32 depth_buffer_address MACRO_ADDR;
 
 /* Draws a sky with six shells that turn together, each a bit more or less than the others.
@@ -237,7 +232,7 @@ void draw_sky_shells(void) {
     i = 0;
     SetupSkyGifPaging();
     level_sky_effect_data->is_new = 0;
-    set_identity_matrix(&sky_matrix_r2);
+    set_identity_matrix(&sky_matrix);
     clear_vector(rot);
     if (level_sky_effect_data->shell_count > 0) {
         do {
@@ -273,13 +268,13 @@ void draw_sky_shells(void) {
                     scale = 2.0f;
                     break;
             }
-            euler_to_matrix_ee(&sky_matrix_r2, rot);
-            row = (u8 *)&sky_matrix_r2;
+            euler_to_matrix_ee(&sky_matrix, rot);
+            row = (u8 *)&sky_matrix;
             scale_vector(row, row, scale);
             scale_vector(row + 16, row + 16, scale);
             scale_vector(row + 32, row + 32, scale);
             row += 48;
-            qcopy(row, sky_shell_translation_r2);
+            qcopy(row, sky_shell_translation);
             SkyDrawShell(i);
             i++;
         } while (i < level_sky_effect_data->shell_count);
@@ -290,7 +285,7 @@ void draw_sky_shells(void) {
 }
 
 extern int g_render_packet_cursor MACRO_ADDR;
-extern int sky_gif_paging_tag MACRO_ADDR;
+extern int *sky_gif_paging_tag MACRO_ADDR;
 extern int g_gs_texture_allocation_start MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 extern int pending_texture_upload_count MACRO_ADDR;
@@ -304,7 +299,7 @@ void SetupSkyGifPaging(void) {
     int i;
 
     p = g_render_packet_cursor;
-    sky_gif_paging_tag = p;
+    sky_gif_paging_tag = (int *)p;
     p += 16;
     g_render_packet_cursor = p;
     profile_draw_begin(sky_textures_label, 1);
@@ -316,8 +311,8 @@ void SetupSkyGifPaging(void) {
     }
 }
 
+/* KEPT: as another type here. */
 extern int *g_render_packet_cursor_p __asm__("D_00161000") MACRO_ADDR;
-extern int *sky_gif_paging_tag_p __asm__("D_00160570") MACRO_ADDR;
 extern int *sky_gif_paging_bypass_tag MACRO_ADDR;
 
 /* Ends what SetupSkyGifPaging started: the upload of the textures comes here, and the tag at the start of the packet
@@ -328,16 +323,16 @@ void DoSkyGifPaging(void) {
     sky_gif_paging_bypass_tag = p;
     p += 4;
     g_render_packet_cursor_p = p;
-    sky_gif_paging_tag_p[0] = DMA_NEXT;
-    sky_gif_paging_tag_p[1] = (int)g_render_packet_cursor_p;
-    sky_gif_paging_tag_p[2] = 0;
-    sky_gif_paging_tag_p[3] = 0;
+    sky_gif_paging_tag[0] = DMA_NEXT;
+    sky_gif_paging_tag[1] = (int)g_render_packet_cursor_p;
+    sky_gif_paging_tag[2] = 0;
+    sky_gif_paging_tag[3] = 0;
     if (draw_config[DRAW_CONFIG_SKY_TEXTURES] != 0) {
         flush_pending_texture_uploads();
         VU1_texFlush();
     }
     g_render_packet_cursor_p[0] = DMA_NEXT;
-    g_render_packet_cursor_p[1] = (int)(sky_gif_paging_tag_p + 4);
+    g_render_packet_cursor_p[1] = (int)(sky_gif_paging_tag + 4);
     g_render_packet_cursor_p[2] = 0;
     g_render_packet_cursor_p[3] = 0;
     g_render_packet_cursor_p += 4;
@@ -356,6 +351,10 @@ LINKER_REMNANT("asm/remnants/text", func_0022C9A0);
 void SkyDrawShell(s32 number) {
     Sky *sky = level_sky_effect_data;
 
+    extern void SkyDrawShellTextured(SkyShell *);
+
+    extern void SkyDrawShellGouraud(SkyShell *);
+
     if (number < sky->shell_count) {
         SkyShell *shell = sky->shells[number];
         if (shell->has_no_texture != 0) {
@@ -366,6 +365,7 @@ void SkyDrawShell(s32 number) {
     }
 }
 
+/* KEPT: as another type here. */
 extern union PacketCursor g_render_packet_cursor_r __asm__("D_00161000") MACRO_ADDR;
 extern s32 sky_tile_spr_buffers SDATA(sky_tile_spr_buffers);
 extern s32 sky_part_buffer SDATA(D_00160510); /* which of the two is filled next */
@@ -373,10 +373,9 @@ extern u8 sky_textured_gs_block[];
 
 #define SKY_POINTS (SCRATCHPAD + 8192) /* where the corners of a part are on the screen */
 
-void func_0022CA00_r(SkyShell *shell) __asm__("func_0022CA00");
 /* Draws a shell of the sky that has textures. Two buffers in the scratchpad take turns: one is filled with the next
    part while the other one is drawn. */
-void func_0022CA00_r(SkyShell *shell) {
+void SkyDrawShellTextured(SkyShell *shell) {
     u8 is_seen[shell->part_count];
     s32 i;
     s32 data;
@@ -426,14 +425,10 @@ void func_0022CA00_r(SkyShell *shell) {
 }
 
 extern u8 sky_gouraud_gs_block[];
-extern void sky_bsphere_check_r2(SkyPart *tiles, s32 count, u8 *visibility) __asm__("func_0022D7E0");
 
-extern s32 VU1_addGSregister_r3(s32, s64) __asm__("func_00234C98");
-
-void func_0022CC40_r(SkyShell *shell) __asm__("func_0022CC40");
 /* Draws a shell of the sky that has only colours, no textures. After it the alpha test and the depths are set as
    sky_textured_gs_block has them for the shells with textures: test on, depths not written. */
-void func_0022CC40_r(SkyShell *shell) {
+void SkyDrawShellGouraud(SkyShell *shell) {
     u8 is_seen[shell->part_count];
     s32 i;
     s32 data;
@@ -445,7 +440,7 @@ void func_0022CC40_r(SkyShell *shell) {
         return;
     }
 
-    sky_bsphere_check_r2(shell->parts, shell->part_count, is_seen);
+    sky_bsphere_check(shell->parts, shell->part_count, is_seen);
 
     g_render_packet_cursor_r.words[0] = DMA_REF(7);
     g_render_packet_cursor_r.words[1] = (s32)sky_gouraud_gs_block;
@@ -481,6 +476,6 @@ void func_0022CC40_r(SkyShell *shell) {
         }
     }
 
-    VU1_addGSregister_r3(GS_REG_TEST, GS_TEST_ALPHA(128) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_ALWAYS);
-    VU1_addGSregister_r3(GS_REG_ZBUF, (depth_buffer_address >> 13) | GS_DEPTH_24_BITS | GS_DEPTH_NOT_WRITTEN);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(128) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_ALWAYS);
+    VU1_addGSregister(GS_REG_ZBUF, (depth_buffer_address >> 13) | GS_DEPTH_24_BITS | GS_DEPTH_NOT_WRITTEN);
 }

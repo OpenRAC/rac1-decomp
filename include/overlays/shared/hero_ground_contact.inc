@@ -33,7 +33,7 @@
         probe_height = g_hero.capsule_radius * 2.9f;
     }
     hero_get_collision_ray_endpoints(&probe_start, &probe_end, along_gravity, probe_height, -48.0f);
-    if (coll_line(&probe_start, &probe_end, COLL_NO_SHAPES, (s32)g_hero.moby, 0) == 0) {
+    if (coll_line(&probe_start, &probe_end, COLL_NO_SHAPES, g_hero.moby, 0) == 0) {
         goto count_frames;
     }
     sound_class = coll_sound_class();
@@ -47,7 +47,7 @@
         if (g_hero.motion.pos.f[2] < g_hero.water_surface_z && g_hero.in_water_frames <= 0) {
             g_hero.in_water_frames = 1;
         }
-        if (coll_line(&probe_start, &probe_end, COLL_SOLID, (s32)g_hero.moby, 0) == 0) {
+        if (coll_line(&probe_start, &probe_end, COLL_SOLID, g_hero.moby, 0) == 0) {
             goto gravity;
         }
         sound_class = coll_sound_class();
@@ -60,7 +60,7 @@
     if (g_hero.ground_type == GROUND_ICE_WATER) {
         g_hero.water_surface_z = coll_hit_result.point.f[2];
         probe_start.f[2] = coll_hit_result.point.f[2] - 0.01f;
-        if (coll_line(&probe_start, &probe_end, COLL_MOVES, (s32)g_hero.moby, 0) == 0) {
+        if (coll_line(&probe_start, &probe_end, COLL_MOVES, g_hero.moby, 0) == 0) {
             goto gravity;
         }
     }
@@ -69,7 +69,7 @@
     if (g_hero.ground_type == GROUND_QUICKSAND) {
         g_hero.sink_surface_z = coll_hit_result.point.f[2];
         probe_start.f[2] = coll_hit_result.point.f[2] - 0.01f;
-        if (coll_line(&probe_start, &probe_end, COLL_MOVES, (s32)g_hero.moby, 0) == 0) {
+        if (coll_line(&probe_start, &probe_end, COLL_MOVES, g_hero.moby, 0) == 0) {
             goto gravity;
         }
     }
@@ -177,7 +177,7 @@ gravity:
         transform_hero_polar_offset_to_world(&foot_start, 0.2f, side, 0.45f);
         transform_hero_polar_offset_to_world(&foot_end, 0.2f, side, -0.45f);
         /* BUG: foot_end is not used; the line goes to the end of the ground probe. */
-        if (coll_line(&foot_start, &probe_end, COLL_NO_SHAPES | COLL_SKIPS_GROUND, (s32)g_hero.moby, 0)) {
+        if (coll_line(&foot_start, &probe_end, COLL_NO_SHAPES | COLL_SKIPS_GROUND, g_hero.moby, 0)) {
             height = coll_hit_result.point.f[2] - g_hero.ground_z.f;
             g_hero.foot_height.f[i] = height;
             if (0.4f < absolute_float(height)) {

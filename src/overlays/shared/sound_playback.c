@@ -99,15 +99,14 @@ int play_voice(int sound, int flags, SoundUpdater *box, int volume) {
 }
 
 extern unsigned char footstep_sounds_by_level[];
-/* KEPT: a name of its own, for the way in which the address is made. */
-extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
+extern int g_current_level_index MACRO_ADDR;
 extern int footstep_sounds_base MACRO_ADDR;
 
 /* Plays the sound of a footstep. Each level has its own set of them: four for each kind of GROUND, one for each FOOT
    without and with the Magneboots. Returns the index of the voice, or -1. */
 int play_footstep(int ground, int foot, int magneboots, int flags, Moby *moby) {
     int sound =
-        footstep_sounds_by_level[g_current_level_index_m] + ground * 4 + foot * 2 + magneboots + footstep_sounds_base;
+        footstep_sounds_by_level[g_current_level_index] + ground * 4 + foot * 2 + magneboots + footstep_sounds_base;
     int voice;
 
     if (sound >= level_sound_slot_count) {
@@ -244,7 +243,7 @@ void update_hero_ship(Moby *ship) {
         if (vars->near_entry != 0) {
             int asked = try_set_help_message(PROMPT_SHIP, TEXT_ASK_ENTER_SHIP) != 0;
             if ((*(int *)pad0_pressed & PAD_TRIANGLE) && asked) {
-                if (g_current_level_index_m == LEVEL_ORXON && g_hero.vehicle_mode == HERO_AS_CLANK) {
+                if (g_current_level_index == LEVEL_ORXON && g_hero.vehicle_mode == HERO_AS_CLANK) {
                     ship->state = SHIP_PLAYS_SCENES;
                     ship->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                     start_scene(SCENE_CLANK_LEAVES);

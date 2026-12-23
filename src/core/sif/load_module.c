@@ -45,7 +45,7 @@ int lf_bind(void) {
 
         if (slot->server != 0) {
             sif_load_module_bind_status = 0;
-            if (sif_call_rpc(slot, 0xFF, 0, 0, 0, lf_rpc_buffer, 4, 0, 0) < 0)
+            if (sif_call_rpc(slot, 0xFF, 0, 0, 0, (int)lf_rpc_buffer, 4, 0, 0) < 0)
                 return 0xFFFEFFFF;
             memcpy(lf_iop_version, lf_rpc_buffer, 4);
             return 0;
@@ -107,7 +107,7 @@ int _sceSifLoadModuleBuffer(int addr, int arg_len, int args, void *out) {
     } else {
         SIFCMD->arg_len = 0;
     }
-    if (sif_call_rpc(&lf_rpc_client, 6, 0, lf_rpc_buffer, 0x200, lf_rpc_buffer, 8, 0, 0) < 0) {
+    if (sif_call_rpc(&lf_rpc_client, 6, 0, (int)lf_rpc_buffer, 0x200, (int)lf_rpc_buffer, 8, 0, 0) < 0) {
         return 0xFFFEFFFF;
     }
     temp = SIFCMD->addr;

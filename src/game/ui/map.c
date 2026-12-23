@@ -155,7 +155,6 @@ int get_free_map_slot(void) {
     return i;
 }
 
-
 /* Moves the map in slot b to slot a and marks b as free. */
 void move_map_entry_slot(int a, int b) {
     MapState *base = &level_map_selection;
@@ -170,7 +169,6 @@ void move_map_entry_slot(int a, int b) {
     size[a] = size[b];
     id[b] = -1;
 }
-
 
 /* Returns the slot that holds this map, or -1. id: a level, with MAP_WITH_SECRETS for the map of the Map-O-Matic. */
 int find_map_entry_slot(int id) {
@@ -385,7 +383,7 @@ extern Hero g_hero;
 extern HudState hud_state;
 extern MapIdFlags map_icon_flags_table[];
 extern u16 occl_cam_param1[];
-extern s32 g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
+extern s32 g_current_level_index MACRO_ADDR;
 extern s32 map_level_gp SDATA(D_0015EE84);
 extern unsigned char gCheats[] MACRO_ADDR;
 extern s32 is_other_map SDATA(D_0015FE20);
@@ -396,10 +394,6 @@ extern f32 shape_a_height SDATA(D_0015FE4C);
 extern f32 shape_c_width SDATA(D_0015FE50);
 extern f32 shape_c_height SDATA(D_0015FE54);
 extern u8 no_map_available_text[];
-
-extern void world_to_map_coords_r(f32 *, f32 *, s32, f32, f32) __asm__("func_00208C38");
-/* EABI places floating and integer arguments in independent register banks. */
-extern void world_to_map_coords_xy(f32, f32, f32 *, f32 *, s32) __asm__("func_00208C38");
 
 extern void *libc_memset(void *, s32, u32);
 
@@ -446,6 +440,7 @@ void draw_map_overlay(void) {
     s32 texture_id;
     s32 tile_limit;
 
+    /* A level without a map: only a line of text. */
     if (level_map_selection.available == 0) {
         u8 *font = no_map_available_text;
 
@@ -458,6 +453,8 @@ void draw_map_overlay(void) {
         return;
     }
 
+    /* Where the map is on the screen. The background is a picture that repeats, so it needs the number of whole
+       pictures to each side. */
     rx0 = 4096;
     SetupGifPaging(0);
     ry0 = 2048;
@@ -490,7 +487,7 @@ void draw_map_overlay(void) {
     g_render_packet_cursor.tag->vif0 = 0;
     g_render_packet_cursor.tag->vif1 = VIF_DIRECT(5);
     g_render_packet_cursor.tag++;
-    background_tex0 = GetFrameTex(GetIconFrame(HUD_ICON_MAP, level_map_selection.loaded));
+    background_tex0 = (long)GetFrameTex(GetIconFrame(HUD_ICON_MAP, level_map_selection.loaded));
     packet_words = (u64 *)g_render_packet_cursor.tag;
     packet_words[0] = GIF_REGLIST_END(7);
     packet_words[1] = GS_REGS_SPRITE;
@@ -506,6 +503,7 @@ void draw_map_overlay(void) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96));
 
+    /* The map itself: 8 bits a pixel, with the palette of the background. */
     palette_block = (background_tex0 >> 37) & 0x3FFF;
     g_render_packet_cursor.tag->tag = DMA_CNT(5);
     g_render_packet_cursor.tag->addr = 0;
@@ -545,6 +543,7 @@ void draw_map_overlay(void) {
         }
     }
 
+    /* First the rectangle of each icon. */
     if (level_map_selection.icons != 0) {
         icon_bounds = ((MapIconBounds *)SCRATCHPAD);
         icon_scale = (level_map_selection.zoom[level_map_selection.loaded] * 2.0f + 5.0f) / 13.0f;
@@ -658,6 +657,8 @@ void draw_map_overlay(void) {
                 } while (!(level_map_selection.icons[i + 1].flags & MAP_ICON_END));
         }
 
+        /* Then the icons: a dark ground when the icon asks for it, the picture, turned or not, and the label in a
+           frame. */
         {
             s32 i;
 
@@ -710,7 +711,7 @@ void draw_map_overlay(void) {
                                 center_x = (f32)(icon_bounds[i].x0 + icon_bounds[i].x1) * 0.5f;
                                 center_y = (f32)(icon_bounds[i].y0 + icon_bounds[i].y1) * 0.5f;
                                 draw_rotated_sprite(center_x, center_y, sprite_width, sprite_height, angle,
-                                                    texture_width, 32, GetFrameTex(GetIconFrame(id, frame)));
+                                                    texture_width, 32, (long)GetFrameTex(GetIconFrame(id, frame)));
                             } else {
                                 draw_hud_sprite_subpixel(GetIconFrame(id, frame), icon_bounds[i].x0, icon_bounds[i].y0,
                                                          icon_bounds[i].x1 - icon_bounds[i].x0,
@@ -761,9 +762,10 @@ void draw_map_overlay(void) {
     }
 
     {
+        /* The hero, when this is the map of the level that is loaded. */
         MapState *m = &level_map_selection;
 
-        if (g_current_level_index_m == m->loaded) {
+        if (g_current_level_index == m->loaded) {
             s32 image_index;
             f32 s;
             f32 angle;
@@ -777,12 +779,12 @@ void draw_map_overlay(void) {
                 angle = FastAddRots(angle, DEG(90));
             }
             if (is_other_map != 0) {
-                world_to_map_coords_r(&label_buffer.f[0], &label_buffer.f[1], g_current_level_index_m + OTHER_MAP,
-                                      g_hero.motion.pos.f[0], g_hero.motion.pos.f[1]);
+                world_to_map_coords(g_hero.motion.pos.f[0], g_hero.motion.pos.f[1], &label_buffer.f[0],
+                                    &label_buffer.f[1], g_current_level_index + OTHER_MAP);
                 angle = FastAddRots(angle, DEG(90));
             } else {
-                world_to_map_coords_xy(g_hero.motion.pos.f[0], g_hero.motion.pos.f[1], &label_buffer.f[0],
-                                       &label_buffer.f[1], map_level_gp);
+                world_to_map_coords(g_hero.motion.pos.f[0], g_hero.motion.pos.f[1], &label_buffer.f[0],
+                                    &label_buffer.f[1], map_level_gp);
             }
             label_buffer.f[0] = (f32)rx0 + label_buffer.f[0] * (f32)(rx1 - rx0);
             label_buffer.f[1] = (f32)ry0 + label_buffer.f[1] * (f32)(ry1 - ry0);
@@ -793,7 +795,7 @@ void draw_map_overlay(void) {
                 f32 size = s * 256.0f;
 
                 draw_rotated_sprite(label_buffer.f[0], label_buffer.f[1], size, size, angle, 64, 64,
-                                    GetFrameTex(image_index));
+                                    (long)GetFrameTex(image_index));
             }
         }
     }

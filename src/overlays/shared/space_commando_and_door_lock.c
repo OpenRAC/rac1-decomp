@@ -1,7 +1,16 @@
 /* The space commando of the Blargs (class BLARG_SPACE_COMMANDO_1068), an enemy of the space station (level 6) and of
    Orxon (level 10), with the wave of light that it fires; bits that break off things (classes 1085 to 1089); and from
    the station: a clock on the screen, the lock that Gadgebots open (GADGEBOT_ABSORPTION_TARGET, 1302), a thing that
-   breaks (1655), and a flash (1898). Starts at 0x002FF000. */
+   breaks (1655), and a flash (1898). Starts at 0x002FF000.
+
+   In this file, in order:
+     Space commando: blarg_space_commando_update
+     Bits that break off: falling_spinning_moby_update
+     Clock: draw_pulsing_timer_display
+     Lock for Gadgebots: draw_bot_door_lock_glow
+     Thing that breaks: station_breakable_update
+     Flash: flash_update
+     Camera: release_moby_camera_control */
 #include "common.h"
 #include "enums/text_id.h"
 #include "structs/hit_message.h"
@@ -42,7 +51,6 @@
 #include "structs/target_lock.h"
 #include "structs/world_quad.h"
 #include "enums/ground_type.h"
-
 
 /* ---- Space commando ---- */
 
@@ -136,22 +144,9 @@ extern s32 *blarg_paths[];
 extern f32 blarg_zero_vec[] MACRO_ADDR;
 
 extern s32 truncate_float_to_s32(f32);
-extern void DeleteMoby_r(struct Moby *) __asm__("func_0020D678");
-
-extern void moby_point_position_r(struct Moby *, s32, void *) __asm__("func_L00_00250800");
-extern void MobySpringTurn_v(struct Moby *, f32, f32 *, f32, f32, f32) __asm__("func_L00_002592B0");
-
-extern void make_hit_descriptor_v(HitInfo *, struct Moby *, s32, void *, f32) __asm__("func_L00_0025A8C0");
-
-extern void SteerAngleWithVelocity_v(f32 *, f32, f32 *, f32, f32, f32) __asm__("func_L00_0025CE58");
-
-extern void push_point_out_of_path_v(s32, void *, void *, f32) __asm__("func_L00_00262DF0");
-extern void apply_big_head_cheat_v(struct Moby *, s32, void *, f32) __asm__("func_L00_00264B40");
-extern void SpawnBreakFragment_r(struct Moby *, s32, void *, void *, s32, s32, f32, f32 *, f32 *,
-                                 f32 *) __asm__("func_L00_00265050");
 
 extern void update_space_commando_hits_and_target();
-extern void start_space_commando_wave_r(struct Moby *) __asm__("func_L06_00300530");
+extern void start_space_commando_wave(struct Moby *);
 
 /* The strike of its hand hurts between these frames of the animation. */
 #define STRIKE_START 9.0f
@@ -181,7 +176,7 @@ void blarg_space_commando_update(struct Moby *moby) {
 
     update_space_commando_hits_and_target(moby);
     target = vars->target.moby;
-    apply_big_head_cheat_v(moby, 1, &vars->head, 2.5f);
+    apply_big_head_cheat(moby, 1, &vars->head, 2.5f);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, &blarg_camera_pos) < 27.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 21;
@@ -216,9 +211,9 @@ void blarg_space_commando_update(struct Moby *moby) {
                     break;
                 }
             }
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                                     g_frame_time * DEG(180));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(180));
             if (vars->target.result != LOCK_NONE) {
                 if (space_commando_melee_range_v < vec_distance_xy(&moby->pos, &target->pos)) {
                     if (FastDiffRots(moby->rot.z,
@@ -250,7 +245,7 @@ void blarg_space_commando_update(struct Moby *moby) {
             dist = vec_distance_xy(&moby->pos, &place);
             if (dist < 0.25f) {
                 angle = fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y);
-                MobySpringTurn_v(moby, angle, &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(320));
+                MobySpringTurn(moby, angle, &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(320));
                 if (FastDiffRots(angle, moby->rot.z) < DEG(15)) {
                     vars->turn_velocity = 0.0f;
                     vars->wake_volume = -1;
@@ -260,8 +255,8 @@ void blarg_space_commando_update(struct Moby *moby) {
                     moby->state = SPACE_COMMANDO_WAITS;
                 }
             } else {
-                MobySpringTurn_v(moby, fast_atan2(place.f[0] - moby->pos.x, place.f[1] - moby->pos.y),
-                                 &vars->turn_velocity, 0.025f, 0.3f, g_frame_time * DEG(320));
+                MobySpringTurn(moby, fast_atan2(place.f[0] - moby->pos.x, place.f[1] - moby->pos.y),
+                               &vars->turn_velocity, 0.025f, 0.3f, g_frame_time * DEG(320));
                 if (dist > 2.0f) {
                     dist = 2.0f;
                 }
@@ -272,11 +267,11 @@ void blarg_space_commando_update(struct Moby *moby) {
             }
             break;
         case SPACE_COMMANDO_RAISES_GUN:
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                                     g_frame_time * DEG(180));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(180));
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
-                start_space_commando_wave_r(moby);
+                start_space_commando_wave(moby);
                 moby->state = SPACE_COMMANDO_FIRES;
                 if (moby->next_seq != SPACE_COMMANDO_ANIM_FIRE) {
                     MobyBlendAnimation(moby, SPACE_COMMANDO_ANIM_FIRE, 0, scale_ticks(10));
@@ -300,11 +295,11 @@ void blarg_space_commando_update(struct Moby *moby) {
             }
             break;
         case SPACE_COMMANDO_AIMS:
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                                     g_frame_time * DEG(180));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(180));
             if (fast_dec_timer(&vars->timer) != 0) {
-                start_space_commando_wave_r(moby);
+                start_space_commando_wave(moby);
                 moby->state = SPACE_COMMANDO_FIRES;
                 if (moby->next_seq != SPACE_COMMANDO_ANIM_FIRE) {
                     MobyBlendAnimation(moby, SPACE_COMMANDO_ANIM_FIRE, 0, scale_ticks(5));
@@ -322,10 +317,10 @@ void blarg_space_commando_update(struct Moby *moby) {
             }
             break;
         case SPACE_COMMANDO_STRIKES:
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                                     g_frame_time * DEG(180));
-            moby_point_position_r(moby, 0, &place);
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(180));
+            moby_point_position(moby, 0, &place);
             qcopy(&other, &moby->pos);
             other.f[2] += 0.3f;
             strike_frame = get_moby_anim_frame(moby);
@@ -337,7 +332,7 @@ void blarg_space_commando_update(struct Moby *moby) {
                 push.f[1] = FastSin(moby->rot.z);
                 push.f[2] = 1.0f;
                 push.f[3] = HIT_PUSH_MARK;
-                make_hit_descriptor_v(&info, moby, HIT_HURTS_HERO, &push, 1.0f);
+                make_hit_descriptor(&info, moby, HIT_HURTS_HERO, 1.0f, &push);
                 info.kind = HIT_KIND_WRENCH;
                 info.strength = 1;
                 info.source_class = moby->oclass;
@@ -362,13 +357,13 @@ void blarg_space_commando_update(struct Moby *moby) {
             break;
         case SPACE_COMMANDO_FOLLOWS:
             at_fence = 0;
-            MobySpringTurn_v(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                             &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                           &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
             place.f[0] = 2.0f * FastCos(moby->rot.z);
             place.f[1] = 2.0f * FastSin(moby->rot.z);
             place.f[2] = 0.0f;
             MobySteerToward(moby, &vars->walk, &place, &other, 1.0f);
-            push_point_out_of_path_v(vars->fence_path, &moby->pos, &moby->pos, 0.75f);
+            push_point_out_of_path(vars->fence_path, 0.75f, &moby->pos, &moby->pos);
             /* The target is behind the fence and it stands at it: it strikes there. */
             if (find_path_crossing(vars->fence_path, &moby->pos, &target->pos, &push) != 0 &&
                 fast_vec_dist(&moby->pos, &push) < 0.8f) {
@@ -389,7 +384,7 @@ void blarg_space_commando_update(struct Moby *moby) {
             }
             break;
         case SPACE_COMMANDO_STRIKES_ON_WAY:
-            moby_point_position_r(moby, 0, &place);
+            moby_point_position(moby, 0, &place);
             qcopy(&other, &moby->pos);
             other.f[2] += 1.5f;
             frame = get_moby_anim_frame(moby);
@@ -398,7 +393,7 @@ void blarg_space_commando_update(struct Moby *moby) {
                 push.f[1] = FastSin(moby->rot.z);
                 push.f[2] = 1.0f;
                 push.f[3] = HIT_PUSH_MARK;
-                make_hit_descriptor_v(&info, moby, HIT_HURTS_HERO, &push, 1.0f);
+                make_hit_descriptor(&info, moby, HIT_HURTS_HERO, 1.0f, &push);
                 info.kind = HIT_KIND_WRENCH;
                 info.strength = 1;
                 info.source_class = moby->oclass;
@@ -413,15 +408,15 @@ void blarg_space_commando_update(struct Moby *moby) {
             }
             break;
         case SPACE_COMMANDO_GOES_HOME:
-            MobySpringTurn_v(moby, fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y),
-                             &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y),
+                           &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
             place.f[0] = 2.0f * FastCos(moby->rot.z);
             place.f[1] = 2.0f * FastSin(moby->rot.z);
             place.f[2] = 0.0f;
             if (FastDiffRots(moby->rot.z, fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y)) <
                 DEG(45)) {
                 MobySteerToward(moby, &vars->walk, &place, &other, 1.0f);
-                push_point_out_of_path_v(vars->fence_path, &moby->pos, &moby->pos, 0.75f);
+                push_point_out_of_path(vars->fence_path, 0.75f, &moby->pos, &moby->pos);
             }
             if (fast_vec_dist(&vars->home, &moby->pos) < 1.0f) {
                 moby->state = SPACE_COMMANDO_WAITS;
@@ -438,7 +433,7 @@ void blarg_space_commando_update(struct Moby *moby) {
                     MobyBlendAnimation(moby, SPACE_COMMANDO_ANIM_WAIT, 0, scale_ticks(10));
                 }
             } else if (hit & (KNOCK_NEVER | KNOCK_LOST)) {
-                DeleteMoby_r(moby);
+                DeleteMoby(moby);
             }
             break;
         case SPACE_COMMANDO_DIES:
@@ -451,19 +446,18 @@ void blarg_space_commando_update(struct Moby *moby) {
                 spawn_explosion(moby, &vars->info.velocity, &place, 0.0f, 0.0f, 5, 2, 4, 2.0f, 1.0f, 9.0f, 1.0f, -1,
                                 15.0f, 1, 1, none, 0);
                 /* its three pieces */
-                SpawnBreakFragment_r(moby, MOBY_CLASS_SPACE_COMMANDO_PIECE_1702, &moby->pos, &moby->rot, 0, 0, 0.0f,
-                                     blarg_zero_vec, blarg_zero_vec, blarg_zero_vec);
-                SpawnBreakFragment_r(moby, MOBY_CLASS_SPACE_COMMANDO_PIECE_1703, &moby->pos, &moby->rot, 0, 0, 0.0f,
-                                     blarg_zero_vec, blarg_zero_vec, blarg_zero_vec);
-                SpawnBreakFragment_r(moby, MOBY_CLASS_SPACE_COMMANDO_PIECE_1704, &moby->pos, &moby->rot, 0, 0, 0.0f,
-                                     blarg_zero_vec, blarg_zero_vec, blarg_zero_vec);
-                DeleteMoby_r(moby);
+                SpawnBreakFragment(moby, MOBY_CLASS_SPACE_COMMANDO_PIECE_1702, &moby->pos, &moby->rot, 0, 0, 0.0f,
+                                   blarg_zero_vec, blarg_zero_vec, blarg_zero_vec);
+                SpawnBreakFragment(moby, MOBY_CLASS_SPACE_COMMANDO_PIECE_1703, &moby->pos, &moby->rot, 0, 0, 0.0f,
+                                   blarg_zero_vec, blarg_zero_vec, blarg_zero_vec);
+                SpawnBreakFragment(moby, MOBY_CLASS_SPACE_COMMANDO_PIECE_1704, &moby->pos, &moby->rot, 0, 0, 0.0f,
+                                   blarg_zero_vec, blarg_zero_vec, blarg_zero_vec);
+                DeleteMoby(moby);
             }
             break;
     }
 }
 extern void update_space_commando_wave(void *);
-
 
 extern char *spawn_spinning_moby_fragment(int unused, char *pa, char *pb);
 
@@ -751,7 +745,7 @@ void update_space_commando_wave(void *arg) {
                 if (1.0f <= from->wave[0].f[3] && 1.0f <= next->wave[0].f[3]) {
                     flags = HIT_FROM_MOBY | HIT_HURTS_HERO;
                 }
-                make_hit_descriptor_v(&info, moby, flags, point, 1.0f);
+                make_hit_descriptor(&info, moby, flags, 1.0f, point);
                 info.source_class = moby->oclass;
                 info.kind = HIT_KIND_WRENCH;
                 info.strength = 1;
@@ -776,10 +770,6 @@ extern s32 space_commando_beam_inner_color_a SDATA(space_commando_beam_inner_col
 extern s32 space_commando_beam_inner_color_b SDATA(space_commando_beam_inner_color_b);
 extern f32 beam_quad_corner_uvs[4][2];
 
-extern u64 GetEffectTex_v(s32) __asm__("func_001F4868");
-
-extern u32 FastTweenColor_r(f32, s32, s32) __asm__("func_001FA8A8");
-
 /* Draws the wave of a space commando, a draw callback. Each piece between two points is drawn twice: its inner side,
    half a unit nearer to the start, once an eighth below and once an eighth above the outer one. The texture jumps at
    random. An enemy of Gemlik uses it too.
@@ -798,8 +788,8 @@ void draw_space_commando_wave(char *moby) {
 
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(128) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     i = 0;
-    quads[0].tex0 = GetEffectTex_v((space_commando_beam_texture));
-    quads[1].tex0 = GetEffectTex_v((space_commando_beam_texture));
+    quads[0].tex0 = GetEffectTex64((space_commando_beam_texture));
+    quads[1].tex0 = GetEffectTex64((space_commando_beam_texture));
     regs = (beam_blend_minuend_selector_gp);
     regs |= (u64)(beam_blend_subtrahend_selector_gp) << 2;
     regs |= (u64)(beam_blend_alpha_multiplier_selector_gp) << 4;
@@ -828,12 +818,12 @@ void draw_space_commando_wave(char *moby) {
                 FastVecSub(corner, corner, inwards);
                 corner[2] -= 0.125f;
                 quads[0].color[j] =
-                    FastTweenColor_r(*(f32 *)(data + off + WAVE_OFFSET + 12), (space_commando_beam_inner_color_a),
-                                     (space_commando_beam_inner_color_b));
+                    (u32)FastTweenColor((space_commando_beam_inner_color_a), (space_commando_beam_inner_color_b),
+                                        *(f32 *)(data + off + WAVE_OFFSET + 12));
             } else {
                 quads[0].color[j] =
-                    FastTweenColor_r(*(f32 *)(data + off + WAVE_OFFSET + 12), (space_commando_beam_outer_color_a),
-                                     (space_commando_beam_outer_color_b));
+                    (u32)FastTweenColor((space_commando_beam_outer_color_a), (space_commando_beam_outer_color_b),
+                                        *(f32 *)(data + off + WAVE_OFFSET + 12));
             }
             quads[0].uv[j][0] = beam_quad_corner_uvs[j][0];
             quads[0].uv[j][1] = beam_quad_corner_uvs[j][1];
@@ -852,7 +842,6 @@ void draw_space_commando_wave(char *moby) {
     } while (i < WAVE_POINTS - 1);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
-
 
 /* KEPT: these are floats and numbers of 32 bits. As `short` the compiler loads them in the way the bytes need. */
 extern short space_commando_beam_spark_start_color_gp, space_commando_beam_spark_end_color_gp,
@@ -999,7 +988,6 @@ extern short timer_frame_left_x_addend_gp;
 extern short timer_frame_right_x_addend_gp;
 extern short timer_frame_alpha;
 
-
 /* KEPT: they are numbers of 32 bits, declared as `short` for the way the bytes load them. */
 #define W(x) (*(int *)&(x))
 
@@ -1029,7 +1017,7 @@ void draw_pulsing_timer_display(Moby *moby) {
     text[5] = ':';
     text[6] = data->frames % scale_ticks(60) / scale_ticks(6) + '0';
     text[7] = truncate_float_to_s32((float)random_integer_below(10)) + '0';
-    FontPrintCenterLarge(W(timer_text_center_x_gp), W(timer_text_y_gp), color, (int)text, sizeof(text));
+    FontPrintCenterLarge(W(timer_text_center_x_gp), W(timer_text_y_gp), (int)color, text, sizeof(text));
 }
 /* Sets the state of a moby to 2: a rocket of Oltanis flies then, and a shuttle of the Blarg station is armed. */
 void set_moby_state_two(char *moby) {
@@ -1094,7 +1082,7 @@ void draw_bot_door_lock_glow(char *o) {
     pk.tag[2] = 1;
     pk.tag[3] = 0x4000000044L;
     pk.tag[0] = 0;
-    pk.tag[1] = GetEffectTex_v(24);
+    pk.tag[1] = GetEffectTex64(24);
     for (i = 0; i < 4; i++) {
         transform_vector_by_basis(v[0], door_lock_glow_corner_vertices + door_lock_glow_quad_corner_indices[i][0] * 16,
                                   mat);
@@ -1130,7 +1118,7 @@ void draw_bot_door_lock_glow(char *o) {
         pk.uv[7] = door_lock_glow_corner_uvs[door_lock_glow_quad_corner_indices[i][3]][1] + data->scroll;
         draw_world_quad(&pk, 0, 1);
     }
-    pk.tag[1] = GetEffectTex_v(27);
+    pk.tag[1] = GetEffectTex64(27);
     f = data->ring + 0.01f;
     data->ring = f;
     if (1.0f < f) {
@@ -1217,7 +1205,7 @@ void activate_bot_door_lock_target(unsigned char *lock, unsigned char *target) {
         case MOBY_CLASS_FLAME_DOOR:
             if (m->state == LOCKED_DOOR_IS_SHUT) {
                 m->state = LOCKED_DOOR_OPENS;
-                Moby_PlaySound(0, 0, (int)m);
+                Moby_PlaySound(0, 0, m);
             }
             break;
         case MOBY_CLASS_DRAWBRIDGE:
@@ -1226,7 +1214,7 @@ void activate_bot_door_lock_target(unsigned char *lock, unsigned char *target) {
             break;
         case MOBY_CLASS_GUN_1346:
             m->state = LOCKED_GUN_FIRES;
-            Sound_PlayClassSound(0, 0, (int)m, 1076);
+            Sound_PlayClassSound(0, 0, m, 1076);
             m->update_dist = 255;
             mission_set_done(((Moby *)lock)->mission);
             break;
@@ -1404,7 +1392,7 @@ void station_breakable_update(Moby *moby) {
             break;
         case BREAKABLE_BREAKS:
             zero = 0.0f;
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             still = blarg_zero_vec;
             spawn_proximity_gated_bolts(moby);
             pos = (char *)&moby->pos;
@@ -1430,7 +1418,6 @@ void station_breakable_update(Moby *moby) {
 }
 
 /* ---- Flash ---- */
-
 
 extern void draw_projected_fading_quad(char *);
 
@@ -1523,7 +1510,7 @@ void draw_projected_fading_quad(char *moby) {
     uvs[1] = projected_quad_top_left_uv_gp;
     uvs[2] = projected_quad_bottom_right_uv_gp;
     uvs[3] = projected_quad_bottom_left_uv_gp;
-    color = FastTweenColor_r(fade, d->start_color, d->end_color);
+    color = (u32)FastTweenColor(d->start_color, d->end_color, fade);
     colors[3] = color;
     colors[2] = color;
     colors[1] = color;
@@ -1541,7 +1528,7 @@ void draw_projected_fading_quad(char *moby) {
     corners[2] += x + radius;
     corners[3] += (y + radius) << 16;
     corners[3] += x - radius;
-    texture = GetEffectTex_v(projected_quad_texture_gp);
+    texture = GetEffectTex64(projected_quad_texture_gp);
     draw_screen_quad(corners, uvs, colors, texture, 1);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }

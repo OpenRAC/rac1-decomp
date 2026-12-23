@@ -10,12 +10,12 @@ void update_hero_and_equipped_item_glows(void) {
         if (summoner != 0 && ((summoner->flags ^ MOBY_HIDDEN) & MOBY_HIDDEN)) {
             for (i = 0; i < 2; i++) {
                 moby_point_position(summoner, i, &v);
-                enqueue_hero_glow_quad_r(&v, 0x301EAA1E, 0.057f, 0.15f);
+                enqueue_hero_glow_quad(&v, 0x301EAA1E, 0.057f, 0.15f);
             }
         }
     }
 
-    g_hero.glow_phase = FastAddRots(g_hero.glow_phase, g_frame_time_r * DEG(130));
+    g_hero.glow_phase = FastAddRots(g_hero.glow_phase, g_frame_time * DEG(130));
     g_hero.moby->glow_color = FastTweenColor(0x806E8C6E, 0x805A3232, FastSin(g_hero.glow_phase) * 0.5f + 0.5f);
 
     item = g_hero.items[0].moby;
@@ -29,7 +29,7 @@ void update_hero_and_equipped_item_glows(void) {
             int c5;
             int x1, x2, col;
             float fr;
-            float f = FastAddRots(g_hero.items[0].glow_phase, g_frame_time_r * DEG(250));
+            float f = FastAddRots(g_hero.items[0].glow_phase, g_frame_time * DEG(250));
             c5 = 0x28C8C8C8;
             g_hero.items[0].glow_phase = f;
             if (0.0f < f && f < DEG(130))
@@ -45,28 +45,28 @@ void update_hero_and_equipped_item_glows(void) {
             g = ((unsigned char *)&item->glow_color)[1];
             fr = (float)c;
             c = ((unsigned char *)&item->glow_color)[2];
-            x1 = truncate_float_to_s32_r(fr * 0.2f);
-            x2 = truncate_float_to_s32_r((float)c * 0.2f);
+            x1 = truncate_float_to_s32(fr * 0.2f);
+            x2 = truncate_float_to_s32((float)c * 0.2f);
             col = ((g << 5) / 200) << 24;
             col |= x2 << 16;
             g <<= 8;
             col |= g;
             col |= x1;
-            enqueue_hero_glow_quad_r(&v, col, 0.15f, 0.1f);
+            enqueue_hero_glow_quad(&v, col, 0.15f, 0.1f);
             break;
         }
         case ITEM_PYROCITOR:
             if (scale_ticks(50) < g_hero.items[0].ready_frames) {
                 float k, f;
                 int r, g, b, a, col, col1, bs, gs;
-                k = g_frame_time_r * DEG(180);
+                k = g_frame_time * DEG(180);
                 if (g_hero.item_anim_active != 0)
-                    k = g_frame_time_r * DEG(270);
+                    k = g_frame_time * DEG(270);
                 f = FastAddRots(g_hero.items[0].glow_phase, k);
                 g_hero.items[0].glow_phase = f;
-                r = truncate_float_to_s32_r(FastSin(f) * 20.0f) + 30;
-                g = truncate_float_to_s32_r(FastSin(f) * 90.0f) + 150;
-                b = truncate_float_to_s32_r(FastSin(f) * 20.0f) + 30;
+                r = truncate_float_to_s32(FastSin(f) * 20.0f) + 30;
+                g = truncate_float_to_s32(FastSin(f) * 90.0f) + 150;
+                b = truncate_float_to_s32(FastSin(f) * 20.0f) + 30;
                 if (g_hero.item_anim_active != 0) {
                     int tmp = r;
                     r = g;
@@ -83,25 +83,25 @@ void update_hero_and_equipped_item_glows(void) {
                     a = 32;
                 col = (a << 24) | bs | gs | r;
                 moby_point_position(item, 1, &v);
-                enqueue_hero_glow_quad_r(&v, col, 0.15f, 0.04f);
+                enqueue_hero_glow_quad(&v, col, 0.15f, 0.04f);
             }
             break;
         case ITEM_TESLA_CLAW: {
             float k, f;
             int r, g, b, col;
-            k = g_frame_time_r * DEG(130);
+            k = g_frame_time * DEG(130);
             if (g_hero.item_anim_active != 0)
-                k = g_frame_time_r * DEG(420);
+                k = g_frame_time * DEG(420);
             f = FastAddRots(g_hero.items[0].glow_phase, k);
             g_hero.items[0].glow_phase = f;
             if (g_hero.item_anim_active != 0) {
-                r = truncate_float_to_s32_r(FastSin(f) * 30.0f) + 50;
-                g = truncate_float_to_s32_r(FastSin(f) * 30.0f) + 50;
-                b = truncate_float_to_s32_r(FastSin(f) * 90.0f) + 170;
+                r = truncate_float_to_s32(FastSin(f) * 30.0f) + 50;
+                g = truncate_float_to_s32(FastSin(f) * 30.0f) + 50;
+                b = truncate_float_to_s32(FastSin(f) * 90.0f) + 170;
             } else {
-                r = truncate_float_to_s32_r(FastSin(f) * 70.0f) + 100;
-                g = truncate_float_to_s32_r(FastSin(f) * 40.0f) + 70;
-                b = truncate_float_to_s32_r(FastSin(f) * 40.0f) + 70;
+                r = truncate_float_to_s32(FastSin(f) * 70.0f) + 100;
+                g = truncate_float_to_s32(FastSin(f) * 40.0f) + 70;
+                b = truncate_float_to_s32(FastSin(f) * 40.0f) + 70;
             }
             col = b << 16;
             col |= 0x80000000;
@@ -114,7 +114,7 @@ void update_hero_and_equipped_item_glows(void) {
             int c5;
             int x1, x2, col;
             float fr;
-            float f = FastAddRots(g_hero.items[0].glow_phase, g_frame_time_r * DEG(250));
+            float f = FastAddRots(g_hero.items[0].glow_phase, g_frame_time * DEG(250));
             c5 = 0xDCDCDC;
             g_hero.items[0].glow_phase = f;
             if (0.0f < f && f < DEG(140))
@@ -130,26 +130,26 @@ void update_hero_and_equipped_item_glows(void) {
             g = ((unsigned char *)&item->glow_color)[1];
             fr = (float)c;
             c = ((unsigned char *)&item->glow_color)[2];
-            x1 = truncate_float_to_s32_r(fr * 0.2f);
-            x2 = truncate_float_to_s32_r((float)c * 0.2f);
+            x1 = truncate_float_to_s32(fr * 0.2f);
+            x2 = truncate_float_to_s32((float)c * 0.2f);
             col = ((g << 5) / 200) << 24;
             col |= x2 << 16;
             g <<= 8;
             col |= g;
             col |= x1;
-            enqueue_hero_glow_quad_r(&v, col, 0.17f, 0.1f);
+            enqueue_hero_glow_quad(&v, col, 0.17f, 0.1f);
             break;
         }
         case ITEM_VISIBOMB: {
             int c5;
-            float f = FastAddRots(g_hero.items[0].glow_phase, g_frame_time_r * DEG(270));
+            float f = FastAddRots(g_hero.items[0].glow_phase, g_frame_time * DEG(270));
             c5 = 0x2814D214;
             g_hero.items[0].glow_phase = f;
             if (0.0f < f && f < DEG(120))
                 c5 = 0x281414D2;
-            item->glow_color = FastTweenColor(item->glow_color, c5, frame_scale_r * 0.05f);
+            item->glow_color = FastTweenColor(item->glow_color, c5, frame_scale * 0.05f);
             moby_point_position(item, 0, &v);
-            enqueue_hero_glow_quad_r(&v, item->glow_color, 0.1f, 0.03f);
+            enqueue_hero_glow_quad(&v, item->glow_color, 0.1f, 0.03f);
             break;
         }
     }

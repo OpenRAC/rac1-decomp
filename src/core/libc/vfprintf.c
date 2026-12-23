@@ -98,17 +98,17 @@ int vfprintf(FILE_nl *fp, const char *fmt0, void *ap) {
     return _vfprintf_r_int(fp->_data, fp, fmt0, ap);
 }
 
+/* KEPT: as another type here. */
 extern struct _reent_nl *_impure_ptr_d[] __asm__("D_0012F86C") __attribute__((section(".data")));
 extern s32 vfprintf_mb_cur_max[] __attribute__((section(".data")));
 extern const char vfprintf_blanks_pad[];
 extern const char vfprintf_zeroes_pad[];
 extern char **libc_localeconv(void);
 
-extern s32 __sbprintf(FILE_nl *, const char *, char *) __asm__("func_00116FE8");
-extern s32 __sprint(FILE_nl *, struct __suio *) __asm__("func_00116FA0");
+extern s32 vfprintf_sprint(FILE_nl *, struct __suio *);
 
-extern char *cvt(struct _reent_nl *, f64, s32, s32, char *, s32 *, s32, s32 *) __asm__("func_00118630");
-extern s32 exponent(char *, s32, s32) __asm__("func_001187E0");
+extern char *vfprintf_cvt(void *, double, int, int, char *, int *, int, int *);
+extern s32 vfprintf_exponent(char *, s32, s32);
 
 extern char vfprintf_inf_str[];
 extern char vfprintf_nan_str[];
@@ -157,7 +157,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
     if (((((fp)->_flags & __SWR) == 0 || (fp)->_bf._base == 0) && libc_swsetup(fp)))
         return ((-1));
     if ((fp->_flags & (__SNBF | __SWR | __SRW)) == (__SNBF | __SWR) && fp->_file >= 0)
-        return (__sbprintf(fp, fmt0, ap));
+        return (vfprintf_sbprintf(fp, fmt0, ap));
     fmt = (char *)fmt0;
     uio.uio_iov = iovp = iov;
     uio.uio_resid = 0;
@@ -179,7 +179,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                 uio.uio_resid += (m);
                 iovp++;
                 if (++uio.uio_iovcnt >= 8) {
-                    if (__sprint(fp, &uio))
+                    if (vfprintf_sprint(fp, &uio))
                         goto error;
                     iovp = iov;
                 }
@@ -312,7 +312,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                     break;
                 }
                 flags |= 0x100;
-                cp = cvt(data, _double, prec, flags, &softsign, &expt, ch, &ndig);
+                cp = vfprintf_cvt(data, _double, prec, flags, &softsign, &expt, ch, &ndig);
                 if (ch == 'g' || ch == 'G') {
                     if (expt <= -4 || expt > prec)
                         ch = (ch == 'g') ? 'e' : 'E';
@@ -321,7 +321,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                 }
                 if (ch <= 'e') {
                     --expt;
-                    expsize = exponent(expstr, expt, ch);
+                    expsize = vfprintf_exponent(expstr, expt, ch);
                     size = expsize + ndig;
                     if (ndig > 1 || flags & 0x001)
                         ++size;
@@ -463,7 +463,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (16);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -476,7 +476,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                     uio.uio_resid += (n);
                     iovp++;
                     if (++uio.uio_iovcnt >= 8) {
-                        if (__sprint(fp, &uio))
+                        if (vfprintf_sprint(fp, &uio))
                             goto error;
                         iovp = iov;
                     }
@@ -490,7 +490,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                 uio.uio_resid += (1);
                 iovp++;
                 if (++uio.uio_iovcnt >= 8) {
-                    if (__sprint(fp, &uio))
+                    if (vfprintf_sprint(fp, &uio))
                         goto error;
                     iovp = iov;
                 }
@@ -504,7 +504,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                 uio.uio_resid += (2);
                 iovp++;
                 if (++uio.uio_iovcnt >= 8) {
-                    if (__sprint(fp, &uio))
+                    if (vfprintf_sprint(fp, &uio))
                         goto error;
                     iovp = iov;
                 }
@@ -519,7 +519,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (16);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -532,7 +532,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                     uio.uio_resid += (n);
                     iovp++;
                     if (++uio.uio_iovcnt >= 8) {
-                        if (__sprint(fp, &uio))
+                        if (vfprintf_sprint(fp, &uio))
                             goto error;
                         iovp = iov;
                     }
@@ -548,7 +548,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (16);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -561,7 +561,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                     uio.uio_resid += (n);
                     iovp++;
                     if (++uio.uio_iovcnt >= 8) {
-                        if (__sprint(fp, &uio))
+                        if (vfprintf_sprint(fp, &uio))
                             goto error;
                         iovp = iov;
                     }
@@ -575,7 +575,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                 uio.uio_resid += (size);
                 iovp++;
                 if (++uio.uio_iovcnt >= 8) {
-                    if (__sprint(fp, &uio))
+                    if (vfprintf_sprint(fp, &uio))
                         goto error;
                     iovp = iov;
                 }
@@ -589,7 +589,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (1);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -601,7 +601,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                             uio.uio_resid += (1);
                             iovp++;
                             if (++uio.uio_iovcnt >= 8) {
-                                if (__sprint(fp, &uio))
+                                if (vfprintf_sprint(fp, &uio))
                                     goto error;
                                 iovp = iov;
                             }
@@ -615,7 +615,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                                         uio.uio_resid += (16);
                                         iovp++;
                                         if (++uio.uio_iovcnt >= 8) {
-                                            if (__sprint(fp, &uio))
+                                            if (vfprintf_sprint(fp, &uio))
                                                 goto error;
                                             iovp = iov;
                                         }
@@ -628,7 +628,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                                     uio.uio_resid += (n);
                                     iovp++;
                                     if (++uio.uio_iovcnt >= 8) {
-                                        if (__sprint(fp, &uio))
+                                        if (vfprintf_sprint(fp, &uio))
                                             goto error;
                                         iovp = iov;
                                     }
@@ -643,7 +643,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (1);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -654,7 +654,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (1);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -668,7 +668,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                                     uio.uio_resid += (16);
                                     iovp++;
                                     if (++uio.uio_iovcnt >= 8) {
-                                        if (__sprint(fp, &uio))
+                                        if (vfprintf_sprint(fp, &uio))
                                             goto error;
                                         iovp = iov;
                                     }
@@ -681,7 +681,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                                 uio.uio_resid += (n);
                                 iovp++;
                                 if (++uio.uio_iovcnt >= 8) {
-                                    if (__sprint(fp, &uio))
+                                    if (vfprintf_sprint(fp, &uio))
                                         goto error;
                                     iovp = iov;
                                 }
@@ -694,7 +694,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (ndig);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -706,7 +706,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (ndig);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -720,7 +720,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                                     uio.uio_resid += (16);
                                     iovp++;
                                     if (++uio.uio_iovcnt >= 8) {
-                                        if (__sprint(fp, &uio))
+                                        if (vfprintf_sprint(fp, &uio))
                                             goto error;
                                         iovp = iov;
                                     }
@@ -733,7 +733,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                                 uio.uio_resid += (n);
                                 iovp++;
                                 if (++uio.uio_iovcnt >= 8) {
-                                    if (__sprint(fp, &uio))
+                                    if (vfprintf_sprint(fp, &uio))
                                         goto error;
                                     iovp = iov;
                                 }
@@ -746,7 +746,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (1);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -758,7 +758,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (expt);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -770,7 +770,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (1);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -781,7 +781,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (ndig - expt);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -797,7 +797,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (2);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -809,7 +809,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                             uio.uio_resid += (ndig - 1);
                             iovp++;
                             if (++uio.uio_iovcnt >= 8) {
-                                if (__sprint(fp, &uio))
+                                if (vfprintf_sprint(fp, &uio))
                                     goto error;
                                 iovp = iov;
                             }
@@ -823,7 +823,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                                     uio.uio_resid += (16);
                                     iovp++;
                                     if (++uio.uio_iovcnt >= 8) {
-                                        if (__sprint(fp, &uio))
+                                        if (vfprintf_sprint(fp, &uio))
                                             goto error;
                                         iovp = iov;
                                     }
@@ -836,7 +836,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                                 uio.uio_resid += (n);
                                 iovp++;
                                 if (++uio.uio_iovcnt >= 8) {
-                                    if (__sprint(fp, &uio))
+                                    if (vfprintf_sprint(fp, &uio))
                                         goto error;
                                     iovp = iov;
                                 }
@@ -849,7 +849,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                     uio.uio_resid += (1);
                     iovp++;
                     if (++uio.uio_iovcnt >= 8) {
-                        if (__sprint(fp, &uio))
+                        if (vfprintf_sprint(fp, &uio))
                             goto error;
                         iovp = iov;
                     }
@@ -860,7 +860,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                     uio.uio_resid += (expsize);
                     iovp++;
                     if (++uio.uio_iovcnt >= 8) {
-                        if (__sprint(fp, &uio))
+                        if (vfprintf_sprint(fp, &uio))
                             goto error;
                         iovp = iov;
                     }
@@ -876,7 +876,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                         uio.uio_resid += (16);
                         iovp++;
                         if (++uio.uio_iovcnt >= 8) {
-                            if (__sprint(fp, &uio))
+                            if (vfprintf_sprint(fp, &uio))
                                 goto error;
                             iovp = iov;
                         }
@@ -889,7 +889,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                     uio.uio_resid += (n);
                     iovp++;
                     if (++uio.uio_iovcnt >= 8) {
-                        if (__sprint(fp, &uio))
+                        if (vfprintf_sprint(fp, &uio))
                             goto error;
                         iovp = iov;
                     }
@@ -898,14 +898,14 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
         };
         ret += width > realsz ? width : realsz;
         {
-            if (uio.uio_resid && __sprint(fp, &uio))
+            if (uio.uio_resid && vfprintf_sprint(fp, &uio))
                 goto error;
             uio.uio_iovcnt = 0;
             iovp = iov;
         };
     }
 done: {
-    if (uio.uio_resid && __sprint(fp, &uio))
+    if (uio.uio_resid && vfprintf_sprint(fp, &uio))
         goto error;
     uio.uio_iovcnt = 0;
     iovp = iov;

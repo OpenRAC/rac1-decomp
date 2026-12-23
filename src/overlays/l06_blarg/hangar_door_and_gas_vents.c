@@ -13,6 +13,20 @@
  * Moby.command means something else for each object: whether an iris door waits for orders, whether the sphere of an
  * energy sphere holder is gone, the sound of the extending bridge, the phase of a jammed split door, and the state that
  * the Alien Queen goes to after a bite or a roar.
+ *
+ * In this file, in order:
+ *   Hangar door: hangar_door_update
+ *   Bridge panels at the arena of the Alien Queen: bridge_panel_update
+ *   Groups of frogs: frog_drop_at
+ *   Toxic gas vent: toxic_gas_vent_update
+ *   Iris doors: iris_door_open
+ *   Extending bridge: drawbridge_update
+ *   Force field: beam_barrier_update
+ *   Alien snapper: alien_snapper_update
+ *   Alien Queen: alien_queen_update
+ *   Split door: split_door_update
+ *   Lift: CallableLiftUpdate
+ *   Mesh outside: dual_texture_mesh_update
  */
 #include "common.h"
 #include "enums/game_mode.h"
@@ -187,7 +201,7 @@ void hangar_door_update(Moby *moby) {
         vars->moves = 0;
     }
     if (vars->angle != vars->goal_angle) {
-        SteerAngleWithVelocity(&vars->angle, &vars->angle_velocity, vars->goal_angle, g_frame_time_sq * DEG(90),
+        SteerAngleWithVelocity(&vars->angle, vars->goal_angle, &vars->angle_velocity, g_frame_time_sq * DEG(90),
                                g_frame_time_sq * DEG(90), g_frame_time * DEG(90));
     }
     switch (moby->state) {
@@ -264,7 +278,7 @@ void bridge_panel_update(Moby *moby) {
         }
         case BRIDGE_PANEL_SLIDES: {
             float acceleration = g_frame_time_sq * 10.0f;
-            ApproachWithVelocity(&vars->progress, &vars->progress_velocity, vars->goal, acceleration, acceleration,
+            ApproachWithVelocity(&vars->progress, vars->goal, &vars->progress_velocity, acceleration, acceleration,
                                  g_frame_time * 20.0f);
             lerp_vector(&moby->pos, &vars->in_place, &vars->pulled_away, vars->progress);
             if (vars->progress == vars->goal)
@@ -449,7 +463,7 @@ void toxic_gas_vent_update(Moby *moby) {
             break;
         case GAS_VENT_SWINGS:
             if (voice_is_playing(moby, vars->voice) == 0) {
-                vars->voice = Moby_PlaySound(0, VOICE_LOOPS, (int)moby);
+                vars->voice = Moby_PlaySound(0, VOICE_LOOPS, moby);
             }
             emit_toxic_gas_vent_sparks(moby);
             check_oscillating_toxic_gas_vent_collisions(moby);
@@ -459,7 +473,7 @@ void toxic_gas_vent_update(Moby *moby) {
             break;
         case GAS_VENT_BLOWS:
             if (voice_is_playing(moby, vars->voice) == 0) {
-                vars->voice = Moby_PlaySound(0, VOICE_LOOPS, (int)moby);
+                vars->voice = Moby_PlaySound(0, VOICE_LOOPS, moby);
             }
             emit_toxic_gas_vent_sparks(moby);
             check_timed_toxic_gas_vent_collisions(moby);
@@ -626,7 +640,7 @@ void check_oscillating_toxic_gas_vent_collisions(Moby *moby) {
         to.z = 0.0f;
         FastVecAdd(&from, &from, pos);
         FastVecAdd(&to, &to, pos);
-        coll_line(&from, &to, 0, (int)moby, (int)&hit);
+        coll_line(&from, &to, 0, moby, &hit);
     }
 }
 
@@ -666,7 +680,7 @@ void check_timed_toxic_gas_vent_collisions(Moby *moby) {
     to[1] = FastSin(moby->rot.z) * range;
     to[2] = 0;
     FastVecAdd(to, to, from);
-    coll_line(from, to, 0, (int)moby, (int)&hit);
+    coll_line(from, to, 0, moby, &hit);
     vec_scale_to_length(from, &moby->rot_row1, -0.125f);
     FastVecAdd(from, from, &moby->pos);
     from[2] = from[2] + 0.125f;
@@ -674,7 +688,7 @@ void check_timed_toxic_gas_vent_collisions(Moby *moby) {
     to[1] = FastSin(moby->rot.z) * range;
     to[2] = 0;
     FastVecAdd(to, to, from);
-    coll_line(from, to, 0, (int)moby, (int)&hit);
+    coll_line(from, to, 0, moby, &hit);
 }
 
 /* Turns the gas vents of a group that are off on again. */
@@ -714,7 +728,7 @@ void iris_door_open(Moby *moby) {
     int i;
     moby->command = IRIS_DOOR_OBEYS;
     if (moby->state == IRIS_DOOR_SHUT) {
-        Moby_PlaySound(0, 0, (int)moby);
+        Moby_PlaySound(0, 0, moby);
         moby->state = IRIS_DOOR_OPENS;
         blade = &vars->blades[0];
         vars->turn = 0.0f;
@@ -733,7 +747,7 @@ void iris_door_close(Moby *moby) {
     moby->command = IRIS_DOOR_OBEYS;
     if (moby->state == IRIS_DOOR_OPEN) {
         unsigned short flags;
-        Moby_PlaySound(0, 0, (int)moby);
+        Moby_PlaySound(0, 0, moby);
         flags = moby->flags;
         moby->visible = 1;
         flags &= 0xFFFF & ~MOBY_HIDDEN;
@@ -824,7 +838,6 @@ extern float drawbridge_upper_fold_acceleration SDATA(drawbridge_upper_fold_acce
 extern float drawbridge_fold_start_slide SDATA(drawbridge_fold_start_slide);
 extern float drawbridge_upper_fold_start_angle SDATA(drawbridge_upper_fold_start_angle);
 
-
 /* The value of the first stage and of the other two at the end. Each plate starts to fold 45 degrees after the one
    before it and turns by 90, so 1000 is enough for the last one. */
 #define DRAWBRIDGE_OUT 20.0f
@@ -911,26 +924,26 @@ void drawbridge_update(Moby *moby) {
                                   &blarg_cuboids[vars->camera_cuboid[0]].rot, POSE_CAMERA_SNAP, 0, 0);
             } else if (1.0f <= vars->fade) {
                 moby->state = DRAWBRIDGE_EXTENDS;
-                moby->command = Moby_PlaySound(0, VOICE_LOOPS, (int)vars->posts[DRAWBRIDGE_POSTS - 1]);
+                moby->command = Moby_PlaySound(0, VOICE_LOOPS, vars->posts[DRAWBRIDGE_POSTS - 1]);
             }
             break;
         case DRAWBRIDGE_EXTENDS:
             mission_set_done(moby->mission);
             if (drawbridge_slide < DRAWBRIDGE_OUT) {
-                ApproachWithVelocity(&drawbridge_slide, &drawbridge_extension_speed, DRAWBRIDGE_OUT,
+                ApproachWithVelocity(&drawbridge_slide, DRAWBRIDGE_OUT, &drawbridge_extension_speed,
                                      drawbridge_extension_acceleration_gp * g_frame_time_sq,
                                      drawbridge_extension_acceleration_gp * g_frame_time_sq,
                                      drawbridge_extension_max_speed_gp * g_frame_time);
             }
             if (drawbridge_slide > drawbridge_fold_start_slide && drawbridge_fold_angle < DRAWBRIDGE_FOLDED) {
-                ApproachWithVelocity(&drawbridge_fold_angle, &drawbridge_fold_speed, DRAWBRIDGE_FOLDED,
+                ApproachWithVelocity(&drawbridge_fold_angle, DRAWBRIDGE_FOLDED, &drawbridge_fold_speed,
                                      drawbridge_fold_acceleration * g_frame_time_sq,
                                      drawbridge_fold_acceleration * g_frame_time_sq,
                                      drawbridge_fold_max_speed * g_frame_time);
             }
             if (drawbridge_fold_angle > drawbridge_upper_fold_start_angle &&
                 drawbridge_upper_fold_angle < DRAWBRIDGE_FOLDED) {
-                ApproachWithVelocity(&drawbridge_upper_fold_angle, &drawbridge_upper_fold_speed, DRAWBRIDGE_FOLDED,
+                ApproachWithVelocity(&drawbridge_upper_fold_angle, DRAWBRIDGE_FOLDED, &drawbridge_upper_fold_speed,
                                      drawbridge_upper_fold_acceleration * g_frame_time_sq,
                                      drawbridge_upper_fold_acceleration * g_frame_time_sq,
                                      drawbridge_upper_fold_max_speed * g_frame_time);
@@ -1063,7 +1076,7 @@ void update_drawbridge_segment_transforms(Moby *moby) {
         else if (old_angle < 0.0f)
             old_angle = 0.0f;
         if (angle != 0.0f && old_angle == 0.0f)
-            Moby_PlaySound(1, 0, (int)vars->posts[j]);
+            Moby_PlaySound(1, 0, vars->posts[j]);
 
         angle_2 = drawbridge_fold_angle * DEG_TO_RAD - (float)(j * 2) * DEG(45) - DEG(45);
         old_angle = angle_2 - drawbridge_fold_speed * DEG_TO_RAD;
@@ -1076,7 +1089,7 @@ void update_drawbridge_segment_transforms(Moby *moby) {
         else if (old_angle < 0.0f)
             old_angle = 0.0f;
         if (angle_2 != 0.0f && old_angle == 0.0f)
-            Moby_PlaySound(1, 0, (int)vars->posts_2[j]);
+            Moby_PlaySound(1, 0, vars->posts_2[j]);
 
         vars->posts[j]->rot.x = -angle;
         vars->posts_2[j]->rot.x = angle_2;
@@ -1092,7 +1105,7 @@ void update_drawbridge_segment_transforms(Moby *moby) {
         else if (old_angle < 0.0f)
             old_angle = 0.0f;
         if (angle != 0.0f && old_angle == 0.0f)
-            Moby_PlaySound(2, 0, (int)vars->posts[j]);
+            Moby_PlaySound(2, 0, vars->posts[j]);
 
         angle_2 = drawbridge_upper_fold_angle * DEG_TO_RAD - (float)(j * 2) * DEG(45) - DEG(45);
         /* BUG: angle_2 is meant. The sound of this post goes by the angle of the other row. */
@@ -1106,7 +1119,7 @@ void update_drawbridge_segment_transforms(Moby *moby) {
         else if (old_angle < 0.0f)
             old_angle = 0.0f;
         if (angle_2 != 0.0f && old_angle == 0.0f)
-            Moby_PlaySound(2, 0, (int)vars->posts_2[j]);
+            Moby_PlaySound(2, 0, vars->posts_2[j]);
 
         vars->posts[j]->rot.y = -angle;
         vars->posts_2[j]->rot.y = -angle_2;
@@ -1134,7 +1147,6 @@ enum { FORCE_FIELD_SETUP = 0, FORCE_FIELD_ON = 1, FORCE_FIELD_BURSTS = 2, FORCE_
 
 /* Moby.state of a bot door lock with the bot in it (gadgebot_absorption_target_update). */
 #define BOT_LOCK_FILLED 2
-
 
 /*
  * The field is drawn as four strands, each one a row of points that drift apart. The same strands stand at nine places
@@ -1232,7 +1244,7 @@ void beam_barrier_update(Moby *moby) {
         case FORCE_FIELD_ON: {
             FastDecTimer(&vars->cooldown);
             if (voice_is_playing(moby, vars->voice) == 0)
-                vars->voice = Moby_PlaySound(0, VOICE_LOOPS, (int)moby);
+                vars->voice = Moby_PlaySound(0, VOICE_LOOPS, moby);
             p = (float *)&moby->pos;
             animate_beam_barrier_strands(moby);
             camera_distance = fast_vec_dist(p, blarg_camera_pos);
@@ -1258,7 +1270,7 @@ void beam_barrier_update(Moby *moby) {
                 FastVecSub(work.a.line.to, work.a.line.to, work.a.line.side);
                 /* 5 is more than a snapper has. The hero loses 1: hero_change_health never takes more. */
                 make_hit_descriptor(&work.b.hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, 5.0f, work.a.line.ahead);
-                coll_line(work.a.line.from, work.a.line.to, 0, (int)moby, (int)&work.b.hit);
+                coll_line(work.a.line.from, work.a.line.to, 0, moby, &work.b.hit);
                 if (help_records[HELP_RECORD_FORCEFIELD_GENERATOR].count == 0 && vars->cooldown == 0 &&
                     blarg_coll_hit_moby == g_hero.moby)
                     COUNT_FIELD_TOUCH(vars)
@@ -1281,7 +1293,7 @@ void beam_barrier_update(Moby *moby) {
                 FastVecAdd(work.a.line.from, work.a.line.from, work.a.line.side);
                 FastVecSub(work.a.line.to, work.a.line.to, work.a.line.side);
                 make_hit_descriptor(&work.b.hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, 5.0f, work.a.line.ahead);
-                coll_line(work.a.line.from, work.a.line.to, 0, (int)moby, (int)&work.b.hit);
+                coll_line(work.a.line.from, work.a.line.to, 0, moby, &work.b.hit);
                 if (help_records[HELP_RECORD_FORCEFIELD_GENERATOR].count == 0 && vars->cooldown == 0 &&
                     blarg_coll_hit_moby == g_hero.moby)
                     COUNT_FIELD_TOUCH(vars)
@@ -1344,7 +1356,7 @@ void beam_barrier_update(Moby *moby) {
                     }
                     vars->voice = -1;
                 }
-                Moby_PlaySound(1, 0, (int)moby);
+                Moby_PlaySound(1, 0, moby);
                 /* The player knows now how it is done, but not when a bot did it. Only the count depends on that. */
                 if (no_bot)
                     COUNT_USE(help_records[HELP_RECORD_FORCEFIELD_GENERATOR])
@@ -1641,18 +1653,6 @@ extern float l06_alien_snapper_retreat_distance_limit SDATA(l06_alien_snapper_re
 extern int l06_alien_snapper_retreat_bite_override_enabled SDATA(l06_alien_snapper_retreat_bite_override_enabled);
 extern int l06_alien_snapper_retreat_bite_start_frame SDATA(l06_alien_snapper_retreat_bite_start_frame);
 
-/*
- * KEPT: MobySpringTurn, SteerAngleWithVelocity, push_point_out_of_path, apply_big_head_cheat and
- * coll_sphere_mobys with their arguments in another order than in their headers. The compiler works them out in that
- * order, and here it shows in the bytes.
- */
-extern void MobySpringTurn_v(Moby *, float yaw, float *velocity, float, float, float) __asm__("func_L00_002592B0");
-extern float SteerAngleWithVelocity_v(float *angle, float goal, float *velocity, float, float,
-                                      float) __asm__("func_L00_0025CE58");
-extern void push_point_out_of_path_v(int path, void *, void *, float) __asm__("func_L00_00262DF0");
-extern void apply_big_head_cheat_v(Moby *, int joint, float scale, Manip *) __asm__("func_L00_00264B40");
-extern int coll_sphere_mobys_v(void *place, float radius, int, Moby *, HitInfo *) __asm__("func_L00_001F2BE8");
-
 extern void update_alien_snapper_hit_response_and_targeting(Moby *moby);
 extern void alien_snapper_wake_group(Moby *moby);
 extern float compute_alien_snapper_target_gap_angle(Moby *moby);
@@ -1684,7 +1684,7 @@ void alien_snapper_update(Moby *moby) {
     float mouth[4];
 
     update_alien_snapper_hit_response_and_targeting(moby);
-    apply_big_head_cheat(2.3f, (int)moby, 1, &vars->manip);
+    apply_big_head_cheat(moby, 1, &vars->manip, 2.3f);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, blarg_camera_pos) < 27.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 21;
@@ -1692,6 +1692,7 @@ void alien_snapper_update(Moby *moby) {
     target = vars->lock.moby;
     moby->scale = moby->pclass->scale * alien_snapper_scale;
     switch (moby->state) {
+        /* Once: its values. Its data say whether it guards, hides, is awake or sleeps. */
         case SNAPPER_SETUP:
             vars->info.weight = 3;
             vars->info.wrench_sound = 1;
@@ -1733,6 +1734,7 @@ void alien_snapper_update(Moby *moby) {
                 vars->search_range = l06_alien_snapper_base_targeting_radius;
             }
             break;
+        /* Sleeps until it has a target. */
         case SNAPPER_SLEEPS:
             if (vars->lock.result != LOCK_NONE) {
                 moby->state = SNAPPER_WAKES;
@@ -1742,6 +1744,7 @@ void alien_snapper_update(Moby *moby) {
                 }
             }
             break;
+        /* Wakes, and chases a hero that is near, else it stands. */
         case SNAPPER_WAKES:
             if (moby->next_seq == SNAPPER_ANIM_SLEEP) {
                 if (vars->timer == 0) { /* another one of the group woke it */
@@ -1766,6 +1769,7 @@ void alien_snapper_update(Moby *moby) {
                 }
             }
             break;
+        /* Hides until the hero is in its cuboid. */
         case SNAPPER_HIDES:
             if (vars->hero_cuboid >= 0) {
                 if (is_point_in_cuboid(&g_hero.motion.pos, vars->hero_cuboid) != 0) {
@@ -1774,6 +1778,7 @@ void alien_snapper_update(Moby *moby) {
                 }
             }
             break;
+        /* Comes out, then jumps to its jump_cuboid, which is its home from now on. */
         case SNAPPER_LEAVES_HIDING:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 switch (moby->next_seq) {
@@ -1795,15 +1800,17 @@ void alien_snapper_update(Moby *moby) {
                 }
             }
             break;
+        /* In the air until it lands. */
         case SNAPPER_JUMPS:
             if (step_moby_motion(moby, &vars->knock) & KNOCK_HIT_GROUND) {
                 moby->state = SNAPPER_AT_HOME;
                 BLEND_TO_ANIM(moby, SNAPPER_ANIM_STAND, 0, 5)
             }
             break;
+        /* Stands and turns to the hero. Reacts to a target after a while, to the Taunter at once. */
         case SNAPPER_AT_HOME:
-            MobySpringTurn_v(moby, fast_atan2(vars->lock.pos.f[0] - moby->pos.x, vars->lock.pos.f[1] - moby->pos.y),
-                             &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(vars->lock.pos.f[0] - moby->pos.x, vars->lock.pos.f[1] - moby->pos.y),
+                           &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
             if (vars->lock.result != LOCK_NONE) {
                 moby->state = SNAPPER_SEES_TARGET;
                 vars->timer = truncate_float_to_s32(random_float_between(0.0f, (float)vars->max_wait));
@@ -1812,12 +1819,13 @@ void alien_snapper_update(Moby *moby) {
                 BLEND_TO_ANIM(moby, SNAPPER_ANIM_WALK, 0, scale_ticks(10))
             }
             break;
+        /* Runs to the Taunter and bites when it is near. Its border stops it. */
         case SNAPPER_FOLLOWS_TAUNTER: {
             int at_border;
 
             ApproachValue(&vars->walk.max_speed, vars->walk_speed * g_frame_time, g_frame_time_sq * 6.0f);
-            MobySpringTurn_v(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                             &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                           &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
             distance = vec_distance_xy(&moby->pos, &target->pos);
             if (l06_alien_snapper_bite_approach_radius < distance) {
                 distance = l06_alien_snapper_bite_approach_radius;
@@ -1835,7 +1843,7 @@ void alien_snapper_update(Moby *moby) {
             u.walk.way[2] = 0.0f;
             MobySteerToward(moby, &vars->walk, u.walk.way, u.walk.step, 1.0f);
             moby->rot.z = old_yaw;
-            push_point_out_of_path(0.5f, vars->path, &moby->pos, &moby->pos);
+            push_point_out_of_path(vars->path, 0.5f, &moby->pos, &moby->pos);
             if (find_path_crossing(vars->path, &moby->pos, &target->pos, u.walk.border_point) != 0 &&
                 fast_vec_dist(&moby->pos, u.walk.border_point) < vars->border_distance) {
                 at_border = 1;
@@ -1851,12 +1859,14 @@ void alien_snapper_update(Moby *moby) {
             }
             break;
         }
+        /* One round of an animation, then it tries again. */
         case SNAPPER_AT_BORDER:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = SNAPPER_FOLLOWS_TAUNTER;
                 BLEND_TO_ANIM(moby, SNAPPER_ANIM_WALK, 0, scale_ticks(20))
             }
             break;
+        /* A moment before it chases. */
         case SNAPPER_SEES_TARGET:
             if (fast_dec_timer(&vars->timer) != 0) {
                 moby->state = SNAPPER_CHASES;
@@ -1865,14 +1875,16 @@ void alien_snapper_update(Moby *moby) {
                 BLEND_TO_ANIM(moby, SNAPPER_ANIM_WALK, 0, scale_ticks(10))
             }
             break;
+        /* Runs to the target, each of a group from another side. Bites within reach, but not a hero who was just
+           hurt. Goes home when it is too far from there or has no target. */
         case SNAPPER_CHASES: {
             if (l06_alien_snapper_bite_approach_radius < vec_distance_xy(&moby->pos, &target->pos)) {
                 ApproachValue(&vars->walk.max_speed, vars->walk_speed * g_frame_time, g_frame_time_sq * 6.0f);
             } else {
                 ApproachValue(&vars->walk.max_speed, 0.0f, g_frame_time_sq * 20.0f);
             }
-            MobySpringTurn_v(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                             &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                           &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
             distance = vec_distance_xy(&moby->pos, &target->pos);
             if (l06_alien_snapper_bite_approach_radius < distance) {
                 distance = l06_alien_snapper_bite_approach_radius;
@@ -1889,7 +1901,7 @@ void alien_snapper_update(Moby *moby) {
             u.walk.way[2] = 0.0f;
             MobySteerToward(moby, &vars->walk, u.walk.way, u.walk.step, 1.0f);
             moby->rot.z = old_yaw;
-            push_point_out_of_path(0.5f, vars->path, &moby->pos, &moby->pos);
+            push_point_out_of_path(vars->path, 0.5f, &moby->pos, &moby->pos);
             if (l06_alien_snapper_max_home_distance < fast_vec_dist(&moby->pos, &vars->home) ||
                 vars->lock.result == LOCK_NONE) {
                 moby->state = SNAPPER_GOES_HOME;
@@ -1905,9 +1917,10 @@ void alien_snapper_update(Moby *moby) {
             }
             break;
         }
+        /* Its mouth hurts from frame 1 to 8. Then it chases. */
         case SNAPPER_BITES:
-            MobySpringTurn_v(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                             &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                           &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
             if (1.0f < get_moby_anim_frame(moby) && get_moby_anim_frame(moby) < 8.0f) {
                 u.bite.unused[0] = FastCos(moby->rot.z) * 0.2f;
                 u.bite.unused[1] = FastSin(moby->rot.z) * 0.2f;
@@ -1920,16 +1933,17 @@ void alien_snapper_update(Moby *moby) {
                 u.bite.hit.push.f[0] = FastCos(moby->rot.z);
                 u.bite.hit.push.f[1] = FastSin(moby->rot.z);
                 u.bite.hit.push.f[2] = 0.0f;
-                coll_sphere_mobys(0.5f, mouth, 0, moby, &u.bite.hit);
+                coll_sphere_mobys(mouth, 0.5f, 0, moby, &u.bite.hit);
             } else if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = SNAPPER_CHASES;
                 BLEND_TO_ANIM(moby, SNAPPER_ANIM_WALK, 0, scale_ticks(20))
             }
             break;
+        /* Runs backwards from the target for 30 ticks or until it is far enough, then bites. */
         case SNAPPER_BACKS_OFF: {
             ApproachValue(&vars->walk.max_speed, vars->walk_speed * 3.0f * g_frame_time, g_frame_time_sq * 20.0f);
-            MobySpringTurn_v(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                             &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                           &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
             old_yaw = moby->rot.z;
             /* KEPT: 3.14159f is not DEG(180). */
             moby->rot.z = FastAddRots(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), 3.14159f);
@@ -1938,7 +1952,7 @@ void alien_snapper_update(Moby *moby) {
             u.walk.way[2] = 0.0f;
             MobySteerToward(moby, &vars->walk, u.walk.way, u.walk.step, 1.0f);
             moby->rot.z = old_yaw;
-            push_point_out_of_path(0.5f, vars->path, &moby->pos, &moby->pos);
+            push_point_out_of_path(vars->path, 0.5f, &moby->pos, &moby->pos);
             if (fast_dec_timer(&vars->timer) != 0 ||
                 l06_alien_snapper_retreat_distance_limit < fast_vec_dist(&moby->pos, &target->pos)) {
                 moby->state = SNAPPER_BITES;
@@ -1951,15 +1965,16 @@ void alien_snapper_update(Moby *moby) {
             }
             break;
         }
+        /* Goes home. Chases when it sees a target on the way. */
         case SNAPPER_GOES_HOME: {
             ApproachValue(&vars->walk.max_speed, vars->walk_speed * g_frame_time, g_frame_time_sq * 6.0f);
-            MobySpringTurn_v(moby, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y),
-                             &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
+            MobySpringTurn(moby, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y),
+                           &vars->turn_velocity, 0.05f, 0.3f, g_frame_time * DEG(360));
             u.walk.way[0] = FastCos(moby->rot.z) * 2.0f;
             u.walk.way[1] = FastSin(moby->rot.z) * 2.0f;
             u.walk.way[2] = 0.0f;
             MobySteerToward(moby, &vars->walk, u.walk.way, u.walk.step, 1.0f);
-            push_point_out_of_path_v(vars->path, &moby->pos, &moby->pos, 0.5f);
+            push_point_out_of_path(vars->path, 0.5f, &moby->pos, &moby->pos);
             if (fast_vec_dist(&moby->pos, &vars->home) < 1.0f) {
                 moby->state = SNAPPER_AT_HOME;
                 BLEND_TO_ANIM(moby, SNAPPER_ANIM_STAND, 0, scale_ticks(20))
@@ -1969,10 +1984,11 @@ void alien_snapper_update(Moby *moby) {
             }
             break;
         }
+        /* Stands in one place and turns to the hero. Bites within 4. */
         case SNAPPER_GUARDS: {
             struct Hero *hero = &g_hero;
 
-            SteerAngleWithVelocity_v(
+            SteerAngleWithVelocity(
                 &moby->rot.z, fast_atan2(hero->motion.pos.f[0] - moby->pos.x, hero->motion.pos.f[1] - moby->pos.y),
                 &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360), g_frame_time * DEG(720));
             if (vec_distance_xy(&moby->pos, &hero->motion.pos) < 4.0f) {
@@ -1981,10 +1997,11 @@ void alien_snapper_update(Moby *moby) {
             }
             break;
         }
+        /* As SNAPPER_BITES, but on its place, and also along the line from its mouth to its body. */
         case SNAPPER_GUARD_BITES: {
             struct Hero *hero = &g_hero;
 
-            SteerAngleWithVelocity_v(
+            SteerAngleWithVelocity(
                 &moby->rot.z, fast_atan2(hero->motion.pos.f[0] - moby->pos.x, hero->motion.pos.f[1] - moby->pos.y),
                 &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360), g_frame_time * DEG(720));
             if (1.0f < get_moby_anim_frame(moby) && get_moby_anim_frame(moby) < 8.0f) {
@@ -1999,14 +2016,15 @@ void alien_snapper_update(Moby *moby) {
                 u.bite.hit.push.f[0] = FastCos(moby->rot.z);
                 u.bite.hit.push.f[1] = FastSin(moby->rot.z);
                 u.bite.hit.push.f[2] = 0.0f;
-                coll_sphere_mobys(0.5f, mouth, 0, moby, &u.bite.hit);
-                coll_line(mouth, &moby->pos, 0, (int)moby, (int)&u.bite.hit);
+                coll_sphere_mobys(mouth, 0.5f, 0, moby, &u.bite.hit);
+                coll_line(mouth, &moby->pos, 0, moby, &u.bite.hit);
             } else if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = SNAPPER_GUARDS;
                 BLEND_TO_ANIM(moby, SNAPPER_ANIM_STAND, 0, scale_ticks(20))
             }
             break;
         }
+        /* Thrown by a hit. Then it backs off. */
         case SNAPPER_THROWN:
             if (step_moby_motion(moby, &vars->knock) & (KNOCK_ANIM_ENDED | KNOCK_HIT_GROUND)) {
                 LevelPath *border = blarg_paths[vars->path];
@@ -2022,8 +2040,9 @@ void alien_snapper_update(Moby *moby) {
                 BLEND_TO_ANIM(moby, SNAPPER_ANIM_WALK, 0, scale_ticks(20))
                 vars->timer = scale_ticks(30);
             }
-            push_point_out_of_path(0.5f, vars->path, &moby->pos, &moby->pos);
+            push_point_out_of_path(vars->path, 0.5f, &moby->pos, &moby->pos);
             break;
+        /* Thrown by the last hit. Then it bursts. */
         case SNAPPER_DIES:
             if (step_moby_motion(moby, &vars->knock) & KNOCK_ANIM_ENDED) {
                 qcopy(u.walk.way, &moby->pos);
@@ -2369,20 +2388,21 @@ void alien_queen_update(Moby *moby) {
     Moby *target;
     float step[4]; /* also the place of the explosion */
 
-
     update_alien_queen_hit_response_and_recovery(moby);
     target = vars->lock.moby;
-    apply_big_head_cheat_v(moby, alien_queen_head_joint, 1.9f, &vars->manip);
+    apply_big_head_cheat(moby, alien_queen_head_joint, &vars->manip, 1.9f);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, blarg_camera_pos) < 45.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 36;
     }
+    /* The bar of her health. */
     if (moby->state >= QUEEN_CALLS_FROGS && moby->state <= QUEEN_GOES_HOME) {
         vars->hud_element =
             show_hud_element(QUEEN_HUD_ELEMENT, HUD_NO_ICON, (int)init_hud_counter, (int)Hud_UpdateCounter,
                              (int)draw_segmented_hud_meter_base + 32, (int)&vars->hud_value, QUEEN_HUD_MAX);
     }
     switch (moby->state) {
+        /* Once: her values. She hangs above the arena, unseen, and her snappers sleep. */
         case QUEEN_SETUP: {
             LevelPath *path;
             vars->info.health = QUEEN_HEALTH;
@@ -2414,6 +2434,7 @@ void alien_queen_update(Moby *moby) {
             moby->state = QUEEN_WAITS;
             break;
         }
+        /* Until Ratchet comes. The picture gets dark, the doors close, and the scene at the start begins. */
         case QUEEN_WAITS:
             if (vars->fades_out == 0) {
                 if (vars->lock.result == LOCK_NONE)
@@ -2436,6 +2457,7 @@ void alien_queen_update(Moby *moby) {
             BLEND_TO_ANIM(moby, QUEEN_ANIM_FALL, 0, scale_ticks(1))
             start_alien_queen_intro(moby);
             return;
+        /* Falls, lands and roars. When the camera of the scene is done she stands. */
         case QUEEN_FALLS_IN: {
             float gravity = g_frame_time_sq * 30.0f;
             moby->pos.z = moby->pos.z + vars->info.velocity.z;
@@ -2463,6 +2485,7 @@ void alien_queen_update(Moby *moby) {
             }
             break;
         }
+        /* Roars, and the frogs drop. When the camera is done she circles. */
         case QUEEN_CALLS_FROGS:
             if (moby->next_seq == QUEEN_ANIM_ROAR && moby->anim_time == 0.0f && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 MobyBlendAnimation(moby, QUEEN_ANIM_STAND, 0, scale_ticks(20));
@@ -2474,6 +2497,7 @@ void alien_queen_update(Moby *moby) {
                 return;
             }
             break;
+        /* The same with the snappers. */
         case QUEEN_CALLS_SNAPPERS:
             if (moby->next_seq == QUEEN_ANIM_ROAR && moby->anim_time == 0.0f && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 MobyBlendAnimation(moby, QUEEN_ANIM_STAND, 0, scale_ticks(20));
@@ -2487,6 +2511,7 @@ void alien_queen_update(Moby *moby) {
         case QUEEN_FROG_STAGE:
             alien_queen_drop_frogs(moby);
             /* fall through */
+        /* Circles until all of them are dead, then chases. */
         case QUEEN_SNAPPER_STAGE:
             update_alien_queen_orbit_movement(moby);
             if ((moby->state == QUEEN_FROG_STAGE && frog_group_is_gone(vars->frog_group) != 0) ||
@@ -2496,6 +2521,7 @@ void alien_queen_update(Moby *moby) {
                 BLEND_TO_ANIM(moby, QUEEN_ANIM_WALK, 0, scale_ticks(20))
             }
             return;
+        /* Until she has a target. */
         case QUEEN_STANDS:
             if (vars->lock.result == LOCK_NONE)
                 break;
@@ -2504,13 +2530,15 @@ void alien_queen_update(Moby *moby) {
                 break;
             MobyBlendAnimation(moby, QUEEN_ANIM_WALK, 0, scale_ticks(20));
             return;
+        /* Walks to the target, or back when it is too near. Winds up when it is in reach and before her. After a
+           time she circles. */
         case QUEEN_CHASES: {
             float distance = vec_distance_xy(&moby->pos, &target->pos);
             float turn =
                 FastDiffRots(moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y));
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                                     g_frame_time * DEG(180));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(180));
             if (turn < DEG(45) && alien_queen_attack_range < distance) {
                 ApproachValue(&vars->speed, alien_queen_walk_speed * g_frame_time,
                               alien_queen_movement_acceleration_gp * g_frame_time_sq);
@@ -2524,7 +2552,7 @@ void alien_queen_update(Moby *moby) {
             step[2] = 0.0f;
             vec_scale_to_length(step, step, vars->speed);
             FastVecAdd(&moby->pos, &moby->pos, step);
-            push_point_out_of_path_v(vars->path, &moby->pos, &moby->pos, 1.0f);
+            push_point_out_of_path(vars->path, 1.0f, &moby->pos, &moby->pos);
             if (vars->lock.result == LOCK_NONE) {
                 moby->state = QUEEN_GOES_HOME;
                 break;
@@ -2544,6 +2572,7 @@ void alien_queen_update(Moby *moby) {
             }
             break;
         }
+        /* Keeps away for 6 seconds, then roars. */
         case QUEEN_CIRCLES:
             update_alien_queen_orbit_movement(moby);
             if (fast_dec_timer(&vars->timer) != 0) {
@@ -2553,10 +2582,11 @@ void alien_queen_update(Moby *moby) {
                 BLEND_TO_ANIM(moby, QUEEN_ANIM_ROAR, 0, scale_ticks(20))
             }
             return;
+        /* One round of the animation, then she bites. */
         case QUEEN_WINDS_UP:
             fast_dec_timer(&vars->timer);
-            SteerAngleWithVelocity_v(&moby->rot.z, moby->rot.z, &vars->turn_velocity, g_frame_time_sq * DEG(360),
-                                     g_frame_time_sq * DEG(360), g_frame_time * DEG(180));
+            SteerAngleWithVelocity(&moby->rot.z, moby->rot.z, &vars->turn_velocity, g_frame_time_sq * DEG(360),
+                                   g_frame_time_sq * DEG(360), g_frame_time * DEG(180));
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = QUEEN_BITES;
                 if (moby->next_seq != QUEEN_ANIM_BITE) {
@@ -2565,6 +2595,7 @@ void alien_queen_update(Moby *moby) {
                 }
             }
             break;
+        /* Seven of her joints hurt from frame 1 to 8. */
         case QUEEN_BITES: {
             HitInfo hit; /* kind, strength and source_class are never set: they are what was on the stack */
             float joint[4];
@@ -2581,19 +2612,19 @@ void alien_queen_update(Moby *moby) {
                 hit.push.f[1] = FastSin(moby->rot.z);
                 hit.push.f[2] = 0.0f;
                 moby_point_position(moby, 0, joint);
-                coll_sphere_mobys_v(joint, 0.5f, 0, moby, &hit);
+                coll_sphere_mobys(joint, 0.5f, 0, moby, &hit);
                 moby_point_position(moby, 1, joint);
-                coll_sphere_mobys_v(joint, 0.5f, 0, moby, &hit);
+                coll_sphere_mobys(joint, 0.5f, 0, moby, &hit);
                 moby_point_position(moby, 2, joint);
-                coll_sphere_mobys_v(joint, 0.5f, 0, moby, &hit);
+                coll_sphere_mobys(joint, 0.5f, 0, moby, &hit);
                 moby_point_position(moby, 3, joint);
-                coll_sphere_mobys_v(joint, 0.5f, 0, moby, &hit);
+                coll_sphere_mobys(joint, 0.5f, 0, moby, &hit);
                 moby_point_position(moby, 4, joint);
-                coll_sphere_mobys_v(joint, 0.5f, 0, moby, &hit);
+                coll_sphere_mobys(joint, 0.5f, 0, moby, &hit);
                 moby_point_position(moby, 5, joint);
-                coll_sphere_mobys_v(joint, 1.1f, 0, moby, &hit);
+                coll_sphere_mobys(joint, 1.1f, 0, moby, &hit);
                 moby_point_position(moby, 6, joint);
-                coll_sphere_mobys_v(joint, 1.1f, 0, moby, &hit);
+                coll_sphere_mobys(joint, 1.1f, 0, moby, &hit);
                 return;
             }
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
@@ -2602,26 +2633,28 @@ void alien_queen_update(Moby *moby) {
             }
             return;
         }
+        /* Then she goes on with the state in Moby.command. */
         case QUEEN_ROARS:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = moby->command;
                 BLEND_TO_ANIM(moby, QUEEN_ANIM_STAND, 0, scale_ticks(20))
             }
             return;
+        /* Walks home and stands there, or stands as soon as there is a target. */
         case QUEEN_GOES_HOME: {
             Vec4f *pos = &moby->pos;
             Vec4f *home = &vars->home;
             float distance = vec_distance_xy(pos, home);
             float turn = FastDiffRots(moby->rot.z, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y));
-            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y),
-                                     &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                                     g_frame_time * DEG(180));
+            SteerAngleWithVelocity(&moby->rot.z, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y),
+                                   &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                   g_frame_time * DEG(180));
             if (turn < DEG(45)) {
                 FastVecSub(step, home, pos);
                 step[2] = 0.0f;
                 vec_scale_to_length(step, step, alien_queen_walk_speed * g_frame_time);
                 FastVecAdd(pos, pos, step);
-                push_point_out_of_path_v(vars->path, pos, pos, 1.0f);
+                push_point_out_of_path(vars->path, 1.0f, pos, pos);
             }
             if (vars->lock.result != LOCK_NONE) {
                 moby->state = QUEEN_STANDS;
@@ -2636,6 +2669,7 @@ void alien_queen_update(Moby *moby) {
             }
             break;
         }
+        /* When the animation is over she explodes and the way out opens. A skill point when used_item was never set. */
         case QUEEN_DIES: {
             unsigned char *skill_points;
             QUEEN_IS_DEAD = 1;
@@ -2677,6 +2711,7 @@ void alien_queen_update(Moby *moby) {
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             return;
         }
+        /* Gives the camera of the fight back. She is deleted in the next scene, and the way in opens. */
         case QUEEN_DEAD: {
             int i;
             Camera *camera = 0;
@@ -2919,7 +2954,7 @@ int update_alien_queen_intro_camera(Moby *moby) {
         pos = &moby->pos;
     } else {
         acceleration = g_frame_time_sq * 3.0f;
-        ApproachWithVelocity(&vars->camera_blend, &vars->camera_velocity, 1.0f, acceleration, acceleration,
+        ApproachWithVelocity(&vars->camera_blend, 1.0f, &vars->camera_velocity, acceleration, acceleration,
                              g_frame_time + g_frame_time);
         vec_scale_to_length(from, &moby->rot_row0, QUEEN_CAMERA_DISTANCE);
         FastVecAdd(from, from, &moby->pos);
@@ -2963,7 +2998,7 @@ int update_alien_queen_first_recovery_camera(Moby *moby) {
         pos = &moby->pos;
     } else {
         acceleration = g_frame_time_sq * 0.5f;
-        ApproachWithVelocity(&vars->camera_blend, &vars->camera_velocity, 1.0f, acceleration, acceleration,
+        ApproachWithVelocity(&vars->camera_blend, 1.0f, &vars->camera_velocity, acceleration, acceleration,
                              g_frame_time * 0.5f);
         vec_scale_to_length(from, &moby->rot_row0, QUEEN_CAMERA_DISTANCE);
         FastVecAdd(from, from, &moby->pos);
@@ -3014,9 +3049,9 @@ void update_alien_queen_orbit_movement(Moby *moby) {
     goal.y = FastSin(angle) * vars->radius;
     goal.z = 0.0f;
     FastVecAdd(&goal, &goal, &vars->middle);
-    SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                             &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                             g_frame_time * DEG(180));
+    SteerAngleWithVelocity(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                           &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                           g_frame_time * DEG(180));
     if (fast_vec_dist(&moby->pos, &goal) > 1.0f && vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 16.0f)
         ApproachValue(&vars->speed, alien_queen_orbit_speed_gp * g_frame_time,
                       alien_queen_movement_acceleration_gp * g_frame_time_sq);
@@ -3031,7 +3066,7 @@ void update_alien_queen_orbit_movement(Moby *moby) {
     step.z = 0.0f;
     vec_scale_to_length(&step, &step, vars->speed);
     FastVecAdd(&moby->pos, &moby->pos, &step);
-    push_point_out_of_path(1.0f, vars->path, &moby->pos, &moby->pos);
+    push_point_out_of_path(vars->path, 1.0f, &moby->pos, &moby->pos);
 }
 
 /* ---- Split door ---- */
@@ -3155,16 +3190,16 @@ void split_door_update(Moby *moby) {
             } else {
                 moby->state = SPLIT_DOOR_OPENS;
             }
-            Moby_PlaySound(0, 0, (int)vars->lower);
+            Moby_PlaySound(0, 0, vars->lower);
             return;
         case SPLIT_DOOR_OPENS:
             distance = fast_vec_dist(&moby->pos, &vars->shut_pos);
             lower = vars->lower;
             slide = distance;
             lower_slide = fast_vec_dist(&lower->pos, &vars->shut_pos);
-            ApproachWithVelocity(&slide, &vars->slide_velocity, split_door_open_distance, g_frame_time_sq * 10.0f,
+            ApproachWithVelocity(&slide, split_door_open_distance, &vars->slide_velocity, g_frame_time_sq * 10.0f,
                                  g_frame_time_sq * 20.0f, g_frame_time * 5.0f);
-            ApproachWithVelocity(&lower_slide, &vars->lower_slide_velocity, split_door_lower_open_distance,
+            ApproachWithVelocity(&lower_slide, split_door_lower_open_distance, &vars->lower_slide_velocity,
                                  g_frame_time_sq * 10.0f, g_frame_time_sq * 20.0f, g_frame_time * 5.0f);
             vec_scale_to_length(step, &vars->axis, slide);
             FastVecAdd(&moby->pos, &vars->shut_pos, step);
@@ -3234,14 +3269,14 @@ void split_door_update(Moby *moby) {
             next_timer = truncate_float_to_s32(
                 random_float_between((float)split_door_rest_ticks_min, (float)split_door_rest_ticks_max));
         move:
-            ApproachWithVelocity(&upper_dist, &vars->slide_velocity, goal, accel * g_frame_time_sq,
+            ApproachWithVelocity(&upper_dist, goal, &vars->slide_velocity, accel * g_frame_time_sq,
                                  decel * g_frame_time_sq, max_speed * g_frame_time);
-            ApproachWithVelocity(&lower_dist, &vars->lower_slide_velocity, lower_goal, accel * g_frame_time_sq,
+            ApproachWithVelocity(&lower_dist, lower_goal, &vars->lower_slide_velocity, accel * g_frame_time_sq,
                                  decel * g_frame_time_sq, max_speed * g_frame_time);
-            ApproachWithVelocity(&moby->rot.y, &vars->tilt_velocity, tilt_goal,
+            ApproachWithVelocity(&moby->rot.y, tilt_goal, &vars->tilt_velocity,
                                  tilt_accel * DEG_TO_RAD * g_frame_time_sq, tilt_decel * DEG_TO_RAD * g_frame_time_sq,
                                  max_tilt_speed * DEG_TO_RAD * g_frame_time);
-            ApproachWithVelocity(&vars->lower->rot.y, &vars->lower_tilt_velocity, lower_tilt_goal,
+            ApproachWithVelocity(&vars->lower->rot.y, lower_tilt_goal, &vars->lower_tilt_velocity,
                                  tilt_accel * DEG_TO_RAD * g_frame_time_sq, tilt_decel * DEG_TO_RAD * g_frame_time_sq,
                                  max_tilt_speed * DEG_TO_RAD * g_frame_time);
             vec_scale_to_length(step, &vars->axis, upper_dist);
@@ -3474,7 +3509,7 @@ void CallableLiftUpdate(Moby *moby) {
             if (g_hero.ground_moby == moby && g_hero.air_frames.s == 0 && fast_dec_timer(&vars->timer) != 0 &&
                 moby->pos.z + 0.29f < g_hero.motion.pos.f[2] &&
                 vec_distance_xy(&g_hero.motion.pos, &moby->pos) < 1.0f) {
-                Moby_PlaySound(0, 0, (int)moby);
+                Moby_PlaySound(0, 0, moby);
                 if (moby->state == LIFT_AT_TOP) {
                     moby->state = LIFT_GOES_DOWN;
                     iris_door_close(&blarg_mobys[vars->upper_door]);
@@ -3508,7 +3543,7 @@ void CallableLiftUpdate(Moby *moby) {
                 goal += blarg_cuboids[vars->height_cuboid].axis[2].f[2];
             }
             accel = blarg_lift_acceleration * g_frame_time_sq;
-            ApproachWithVelocity(&moby->pos.z, &vars->velocity, goal, accel, accel,
+            ApproachWithVelocity(&moby->pos.z, goal, &vars->velocity, accel, accel,
                                  blarg_lift_max_speed * g_frame_time);
             if (absolute_float(moby->pos.z - goal) < 0.01f) {
                 if (moby->state == LIFT_GOES_UP) {

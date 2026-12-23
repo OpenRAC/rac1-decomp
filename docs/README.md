@@ -36,6 +36,7 @@ page and level with what it covers.
 | Doc | What it covers |
 |---|---|
 | [README.md](game/README.md) | Start here: where to begin, the words, all pages and levels, which page belongs to which folder |
+| [tour.md](game/tour.md) | For new readers: one jump, from the button to the picture, through the real code |
 | [architecture.md](game/architecture.md) | The program, the levels, dispatch tables, where to look for what |
 | [system.md](game/system.md) | Start, main loop, loading, flight, controller |
 | [gameplay.md](game/gameplay.md) | Game modes, time, missions, messages |
@@ -132,6 +133,7 @@ The levels, by number:
 | `python3 tools/gate_loop.py` | The same, and it reverts any file that breaks a match |
 | `bash tools/land_pr.sh BRANCH` | Merges a PR once its newest commit passes |
 | `python3 tools/ratchets.py --check` | Counts of things to reduce. They may only go down |
+| `python3 tools/check_sections.py` | The contents lists of the big files fit the files |
 | `python3 tools/fakematch_scan.py --check` | Every fakematch site has a row in `config/fakematch.tsv` |
 
 ## What is left
@@ -140,7 +142,7 @@ What could still read better. Counts are of 2026-12-22.
 
 | What | Left | Why |
 |---|---|---|
-| Fakematch sites | the 8 `marked` rows of `config/fakematch.tsv`, in 7 functions | The natural forms tried so far change the code. In `update_tesla_beam` and `func_002181F0_r` only the order of the places on the stack is left; it follows the number of instructions that gcse sees |
+| Fakematch sites | the 8 `marked` rows of `config/fakematch.tsv`, in 7 functions | The natural forms tried so far change the code. In `update_tesla_beam` and `process_pad_input` only the order of the places on the stack is left; it follows the number of instructions that gcse sees |
 | Fake bases | 260 places in shared C, 17 in version copies | `VIA_BASE(g_hero)` reaches a global through a base. `tools/tidy/fake_bases.py` tested each one it can place: the plain name gives other code |
 | Globals declared as `short` | 162 declarations | Real shorts, read as two types, or other code with the real type. `tools/tidy/gp_scalars.py` (and `--arrays`) converts the rest |
 | Local structs | `local_struct_typedefs` in `config/ratchets.json` | Types that one file uses. One that two files need moves to `include/structs/` |

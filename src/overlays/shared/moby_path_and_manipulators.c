@@ -60,7 +60,6 @@ extern char bolt_drop_scale_five_message[];
 extern char bolt_drop_integer_scale_format[];
 extern char bolt_drop_float_scale_format[];
 
-
 /* `flags` of spawn_randomized_bolt_drop. The bolts get them too (BOLT_SPAWN_* in bolts_and_wrench.c). */
 #define DROP_ALWAYS 1 /* so that `flags` is not 0: then nothing is dropped */
 #define DROP_FLIES_TO_HERO 2
@@ -370,7 +369,7 @@ void update_object_wander_movement(Moby *moby, struct WanderState *wander, float
     next[0] = next[0] + FastCos(moby->rot.z) * wander->speed;
     next[1] = next[1] + FastSin(moby->rot.z) * wander->speed;
     is_free =
-        move_moby_xy_with_collision_constraints(moby, pos, next, 0, probe_height, wander->radius, max_step, DEG(30));
+        move_moby_xy_with_collision_constraints(moby, pos, next, probe_height, wander->radius, max_step, DEG(30), 0);
     moby->pos.z = probe_ground_height(pos, 0, 0.5f);
     dist = vec_distance_xy(pos, &wander->home_x);
     if (is_free == 0 || wander->max_dist < dist) {
@@ -499,12 +498,11 @@ int find_path_crossing(int path_index, void *start, void *end, void *crossing) {
 }
 LINKER_REMNANT("asm/overlays", func_L00_00262DE8);
 
-
 /* Pushes a point out of a wall until it is `distance` away from it, on the side where it is. Writes the new place to
    `out` and returns 1, or 0 when it was far enough away.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/state/00261968.c, FUN_L00_00261d78. */
-s32 push_point_out_of_path(f32 distance, s32 path_index, Vec4 *point, Vec4 *out) {
+s32 push_point_out_of_path(s32 path_index, f32 distance, Vec4 *point, Vec4 *out) {
     Vec4 from_point;
     Vec4 push;
     Vec4 place;
@@ -558,6 +556,7 @@ s32 push_point_out_of_path(f32 distance, s32 path_index, Vec4 *point, Vec4 *out)
     return found;
 }
 extern Vec4 hero_gravity_dir;
+/* KEPT: the arguments in another order. */
 extern void vec_scale_to_length_r3(f32, Vec4 *, Vec4 *) __asm__("func_L00_001FF4B0");
 
 /* As push_point_out_of_path, for the hero, who can also walk on walls and ceilings: not seen from above, but along
@@ -650,7 +649,7 @@ extern s32 truncate_float_to_s32(f32);
    start the first one.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/state/00261968.c, FUN_L00_00262360. */
-void path_sample_at_distance(LevelPath *path, s32 *point_out, f32 *along, Vec4 *out, f32 dist, f32 spacing) {
+void path_sample_at_distance(f32 dist, f32 spacing, LevelPath *path, s32 *point_out, f32 *along, Vec4 *out) {
     Vec4 way;
     s32 point;
 
@@ -807,6 +806,7 @@ LINKER_REMNANT("asm/overlays", func_L00_00263938);
 
 /* ---- Turning a joint, bobbing ---- */
 
+/* KEPT: the arguments in another order. */
 extern float spring_angle_v(char *, char *, float, float, float, float, int) __asm__("func_L00_0025CCF0");
 
 /* One frame of a JointTurn (structs/joint_turn.h): turns `joint` of a moby towards the goal with a spring, and scales
@@ -895,11 +895,7 @@ LINKER_REMNANT("asm/overlays", func_L00_00264130);
 /* ---- Auto-aim and the height map ---- */
 
 extern struct Moby *updated_mobys MACRO_ADDR;
-extern u8 level_camera_pos_r[] __asm__("D_L00_00166EC0"); /* where the camera is */
-
-void BuildSphericalOffset_v(Vec4 *, float, float, float) __asm__("func_00215C00");
-
-int coll_line_v(void *, Vec4 *, int, void *, int) __asm__("func_L00_001EFFF0");
+extern u8 level_camera_pos[]; /* where the camera is */
 
 #define AIM_NEAR 7.5f
 
@@ -954,7 +950,7 @@ struct Moby *select_auto_aim_target_moby(void *shooter, Vec4 *pos_in, Vec4 *dir_
             continue;
         /* The angle between the direction and the way to the target: from the distance between their ends, which are
            both `dist` away. */
-        BuildSphericalOffset_v(&ahead, dist, *yaw, *pitch + g_hero.ground_pitch.f * 0.5f);
+        BuildSphericalOffset(&ahead, dist, *yaw, *pitch + g_hero.ground_pitch.f * 0.5f);
         FastVecAdd(&ahead, &ahead, pos_ptr);
         angle = FastArcSin(fast_vec_dist(&ahead, &target) / (dist + dist));
         angle = angle + angle;
@@ -964,7 +960,7 @@ struct Moby *select_auto_aim_target_moby(void *shooter, Vec4 *pos_in, Vec4 *dir_
             if (radius < dist)
                 angle -= half_width;
         }
-        if (angle < max_angle && !coll_line_v(level_camera_pos_r, &target, COLL_NO_SHAPES | COLL_MOVES, shooter, 0)) {
+        if (angle < max_angle && !coll_line(level_camera_pos, &target, COLL_NO_SHAPES | COLL_MOVES, shooter, 0)) {
             best = m;
             best_dist = dist;
             *pitch = -to_pitch;
@@ -1024,7 +1020,6 @@ void spawn_rain_splash(V *place) {
 }
 typedef int u128 __attribute__((mode(TI)));
 
-extern float level_camera_pos[]; /* where the camera is */
 extern float camera_glow_corners[]; /* four, with x 0, and y and z 1 or -1 */
 
 /* Draws a round glow that faces the camera, `nearer` in front of a place so that what is there does not hide it. */
@@ -1075,7 +1070,7 @@ void draw_glow_facing_camera(float *place_in, int color, float size, float neare
     draw_world_quad(&quad, 0, 0);
 }
 LINKER_REMNANT("asm/overlays", func_L00_00264860);
-extern u8 veldin1_zero_vec_r[] __asm__("D_L00_0015F660") MACRO_ADDR;
+extern u8 veldin1_zero_vec[] MACRO_ADDR;
 
 /* The glow of an infobot for a frame, a bit behind its joint 0: two red lights that stay a tenth of a second, and five
    small white ones that turn. `open` (the length of an axis of that joint) makes them larger, from 0 to 1.
@@ -1109,8 +1104,7 @@ void spawn_infobot_glow(struct Moby *m) {
                 spin = random_integer_below(16);
                 if (random_integer_below(2) != 0)
                     spin = -spin;
-                part =
-                    spawn_drifting_glow_particle(&pos, range, 1.0f, 0.75f, spin, veldin1_zero_vec_r, size, 0x503030ff);
+                part = spawn_drifting_glow_particle(&pos, range, 1.0f, 0.75f, spin, veldin1_zero_vec, size, 0x503030ff);
                 if (part) {
                     DriftingGlowData *data = (DriftingGlowData *)part->data;
                     part->timer = scale_ticks(6);
@@ -1132,7 +1126,7 @@ void spawn_infobot_glow(struct Moby *m) {
             FastVecAdd(&pos, &matrix[3], &behind);
             count = 4;
             do {
-                part = spawn_drifting_glow_particle(&pos, range, 1.0f, 1.0f, 16, veldin1_zero_vec_r, size, 0x7fffffff);
+                part = spawn_drifting_glow_particle(&pos, range, 1.0f, 1.0f, 16, veldin1_zero_vec, size, 0x7fffffff);
                 if (part) {
                     DriftingGlowData *data = (DriftingGlowData *)part->data;
                     part->timer = scale_ticks(2);
@@ -1152,7 +1146,7 @@ extern unsigned char gCheats[] MACRO_ADDR;
 
 /* The cheat for enemies with big heads, for a moby whose head nothing else turns: scales a joint while the cheat is on,
    and takes the manipulator off when it is not. */
-void apply_big_head_cheat(float scale, int moby, int joint, Manip *manip) {
+void apply_big_head_cheat(int moby, int joint, Manip *manip, float scale) {
     if (gCheats[CHEAT_BIG_HEAD_ENEMIES] != 0) {
         if (manip->attached == 0) {
             AttachManipulator(moby, joint, manip);
@@ -1180,9 +1174,6 @@ void set_joint_turn_cheat_scale(JointTurn *turn, float scale) {
 INCLUDE_ASM("asm/overlays", func_L00_00264BC8);
 LINKER_REMNANT("asm/overlays", func_L00_00264BD8);
 
-extern void *spawn_drifting_glow_particle_c(void *, int, void *, float, float, float, float,
-                                            int) __asm__("func_L00_0026DEA0");
-
 /* The flame of an engine for a frame: two orange lights at one place that stay half a second, and three white ones at
    another that stay a tenth. Both fly with `vel`.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay_entities_002630b8.c, FUN_L00_00263b70. */
@@ -1192,8 +1183,9 @@ void spawn_engine_flame(void *orange_pos, void *white_pos, void *vel, float oran
     int i, j, spin;
     for (i = 0; i < 2; i++) {
         int random = random_integer_below(16);
-        part = spawn_drifting_glow_particle_c(orange_pos, random_integer_below(2) == 0 ? random : -random, vel, 0.1f,
-                                              1.0f, 0.9f, orange_size, 0x7F204080);
+        part =
+            spawn_drifting_glow_particle(orange_pos, 0.1f, 1.0f, 0.9f, random_integer_below(2) == 0 ? random : -random,
+                                         vel, orange_size, 0x7F204080);
         if (part) {
             data = (DriftingGlowData *)part->data;
             part->timer = scale_ticks(30);
@@ -1205,7 +1197,7 @@ void spawn_engine_flame(void *orange_pos, void *white_pos, void *vel, float oran
     }
     spin = 16;
     for (j = 0; j < 3; j++) {
-        part = spawn_drifting_glow_particle_c(white_pos, spin, vel, 0.05f, 1.0f, 0.97f, white_size, 0x7FFFFFFF);
+        part = spawn_drifting_glow_particle(white_pos, 0.05f, 1.0f, 0.97f, spin, vel, white_size, 0x7FFFFFFF);
         spin = -spin;
         if (part) {
             data = (DriftingGlowData *)part->data;
@@ -1257,7 +1249,6 @@ typedef struct BreakPieceVars {
 #define PIECE_FADES 1 /* it does not explode */
 #define PIECE_GOLD 2 /* a small explosion of gold (spawn_small_gold_explosion) */
 
-extern float veldin1_zero_vec[] MACRO_ADDR;
 extern void *SpawnBreakFragment(char *source, int class, float *pos, void *rot, int life, int flags, float *velocity,
                                 float *spin, float gravity, float *middle);
 
@@ -1286,7 +1277,7 @@ void spawn_moby_break_fragments(char *moby, int first_class, int count, int firs
             }
     }
     if (first_class > 0 && small_classes > 0) {
-        found = get_random_points_in_moby(moby, small_count, points, (void *)65535, 1000.0f);
+        found = get_random_points_in_moby(1000.0f, moby, small_count, points, (int)65535);
         if (found) {
             for (i = 0; i < small_count && i < found; i++) {
                 clear_vector(rot);

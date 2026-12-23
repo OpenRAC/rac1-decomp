@@ -11,8 +11,6 @@
 #define MAX_PUSHES 6 /* tries in one frame */
 
 extern CollisionHit quartu_coll_hit; /* what the last test hit */
-/* KEPT: the header has the arguments in another order, and then they are loaded in another order too. */
-extern int coll_sphere_v(void *, float, int, void *) __asm__("func_L00_001F10E0");
 
 /* Moves a moby by `delta`, with a ball `step` above it that things push away. Only surfaces steeper than 30 degrees
    push. `delta` gets how far it really went. Returns 1 when something was in the way.
@@ -32,7 +30,7 @@ int move_moby_with_sphere_collision(struct Moby *obj, VecQuad *delta, int flags,
         mask = (flags << 1) & 0x20; /* flag 0x10 of the caller */
         qcopy(&probe, &obj->pos);
         probe.f[2] += step;
-        if (coll_sphere_v(&probe, radius, mask | 4, obj) == 0) {
+        if (coll_sphere(&probe, radius, mask | 4, obj) == 0) {
             break;
         }
         if (fast_atan2(quartu_coll_hit.normal.f[2], vector_length_xy(&quartu_coll_hit.normal.f[0])) > DEG(30)) {

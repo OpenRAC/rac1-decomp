@@ -180,7 +180,7 @@ void update_moby_animation_state(Moby *m) {
     } else {
         m->loop_sound = m->seq;
         m->anim_trigger_count = 0;
-        m->cur_frame_data = (void *)((int)&debug_font_buffer[m->frame << 11]);
+        m->cur_frame_data = &debug_font_buffer[m->frame << 11];
     }
     m->next_frame_data = m->pclass->seqs[m->next_seq]->frames[m->next_frame];
 }
@@ -198,7 +198,7 @@ void update_moby_voice(Moby *m) {
             m->sound_slot = NO_SOUND;
         }
     } else if (m->loop_sound != NO_SOUND) {
-        m->sound_slot = Moby_PlaySound(m->loop_sound, VOICE_LOOPS, (int)m);
+        m->sound_slot = Moby_PlaySound(m->loop_sound, VOICE_LOOPS, m);
     }
 }
 

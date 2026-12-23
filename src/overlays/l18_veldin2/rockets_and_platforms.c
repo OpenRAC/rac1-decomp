@@ -2,7 +2,22 @@
    mines, the ring, the electric ball, the missiles; the platforms that sink, the locks of the Thruster Pack, the
    pieces of scenery that break, and the camera moves of the fight. The robot itself is in drek_boss_fight.c, the
    rocket tank in rocket_tank.c. See docs/game/veldin2.md and docs/game/veldin2_drek.md.
-   Starts at 0x002A8400 (was vendor_002A8400.c). */
+   Starts at 0x002A8400 (was vendor_002A8400.c).
+
+   In this file, in order:
+     Rockets of the rocket tank: rocket_tank_rocket_update
+     Rockets of the boss: rocket_moby_update
+     Mines: update_mine_568_moby
+     The rails of the last arena: grind_rail_junction_update
+     The green locks of the Thruster Pack: thruster_pack_lock_green_update
+     The red locks of the Thruster Pack: thruster_pack_lock_red_update
+     The platforms between the arenas: SinkingPlatformUpdate
+     The ring shot of the boss: drek_boss_ring_projectile_update
+     The ring round the boss: drek_boss_damage_ring_update
+     The camera between the arenas: boss_camera_transition_update
+     Nanotech and scenery: create_nanotech_ball
+     The electric ball of the boss: drek_boss_electric_ball_update
+     The missiles of the last fight: drek_fight_missile_update */
 #include "common.h"
 #include "callees.h"
 #include "enums/text_id.h"
@@ -77,14 +92,12 @@ extern char *veldin2_mobys MACRO_ADDR;
 extern s16 *veldin2_moby_groups[]; /* lists of numbers in it; the last one of a list has GROUP_END */
 extern LevelCuboid *veldin2_cuboids MACRO_ADDR; /* the cuboids of the level */
 
-
 /* The entries of veldin2_moby_groups[]. A moby is 256 bytes. */
 #define GROUP_END 0x8000
 #define GROUP_MOBY(entry) (((entry) & 0x7FFF) << 8)
 
 /* Classes that enums/moby_class.h does not have. The names say what they do in the code. */
 #define TALL_SCENERY_CLASS MOBY_CLASS_BURSTING_SCENERY /* breaks into fire and smoke 6 m high; the others fly away */
-
 
 /* PartType02Spawn: the texture brightens what is behind it. */
 #define PART_TEXTURE_ADDS 0x10000
@@ -98,10 +111,6 @@ struct TankRocketVars {
     s16 homing; /* 0x12 1: flies at the hero */
     Moby *owner; /* 0x14 it cannot hit this moby */
 };
-
-/* KEPT: the header has these functions with other types of arguments, and that gives other code. */
-extern void make_hit_descriptor_v(HitInfo *hit, Moby *source, int flags, void *push,
-                                  float damage) __asm__("func_L00_0025A8C0");
 
 extern unsigned char *veldin2_part_type23_textures;
 
@@ -150,7 +159,7 @@ void rocket_tank_rocket_update(Moby *moby) {
     } else {
         vec_scale_to_length(push, &vars->velocity, 2.0f);
     }
-    make_hit_descriptor_v(&hit, moby, HIT_HURTS_HERO, push, 2.0f);
+    make_hit_descriptor(&hit, moby, HIT_HURTS_HERO, 2.0f, push);
     hit.source_class = (unsigned short)moby->oclass;
     if (coll_line(&moby->pos, next_pos, 0, vars->owner, &hit) != 0 || FastDecTimer(&vars->timer) != 0) {
         spawn_explosion(moby, vars, &moby->pos, 1.5f, 1.0f, 10, 6, 4, 1.0f, 0.5f, 9.0f, 0.5f, 0, 0.0f, 0, 0, -1, 0);
@@ -318,7 +327,7 @@ char *create_rocket_moby(float *pos, float *velocity, float *target, float swing
         vars->flags = flags;
         moby->rot.z = fast_atan2(velocity[0], velocity[1]);
         moby->rot.y = -fast_atan2(vector_length_xy(velocity), velocity[2]);
-        Moby_PlaySound(0, 0, (int)moby);
+        Moby_PlaySound(0, 0, moby);
     }
     return moby;
 }
@@ -347,10 +356,6 @@ void spawn_rocket_trail_effects(void *rocket, void *step) {
 
 extern float rocket_explosion_damage SDATA(rocket_explosion_damage); /* 3 */
 
-/* KEPT: as make_hit_descriptor_v. */
-extern void spawn_explosion_x(void *, void *, void *, float, float, int, int, int, int, int, float, float, float, float,
-                              float, int, int, int) __asm__("func_L00_0025F4A8");
-
 /* The explosion of a rocket of the boss. Giant Clank gets a second hit from it. */
 void spawn_rocket_explosion(void *rocket, void *step) {
     Moby *moby = rocket;
@@ -364,8 +369,8 @@ void spawn_rocket_explosion(void *rocket, void *step) {
     glow_size = (flags & ROCKET_IS_BIG) ? 4.0f : 2.0f;
     smoke_size = (flags & ROCKET_IS_BIG) ? 2.0f : 1.0f;
     radius = (flags & ROCKET_IS_HARMLESS) ? 0.0f : 1.5f;
-    spawn_explosion_x(moby, way_copy, &moby->pos, radius, 1.0f, 20, 6, 32, 1, 0, glow_size, smoke_size, 9.0f, shake,
-                      5.0f, 0, -1, 0);
+    spawn_explosion(moby, way_copy, &moby->pos, radius, 1.0f, 20, 6, 32, glow_size, smoke_size, 9.0f, shake, 1, 5.0f, 0,
+                    0, -1, 0);
     if (radius != 0.0f) {
         if ((unsigned char)hero_globals_base[11969] == HERO_AS_GIANT_CLANK) {
             MobySphereHitDirectional((int)moby, 2.0f, &moby->pos, 2, rocket_explosion_damage, 1.0f, HIT_KIND_WRENCH, 1,
@@ -469,6 +474,8 @@ struct MineVars {
     s32 explodes_now; /* 0x19C */
 };
 
+extern void update_mine_explosion(Moby *);
+
 #define MINE_GRAVITY 10.0f
 #define MINE_SEES 6.0f /* a target nearer than this */
 
@@ -526,7 +533,7 @@ void update_mine_568_moby(Moby *moby) {
             if (moby->visible) {
                 TargetLock lock;
                 float old_pos[4];
-                int result = FindNearestTargetMoby((char *)moby, &lock, MINE_SEES);
+                int result = FindNearestTargetMoby((char *)moby, MINE_SEES, &lock);
                 Moby *target;
                 Vec4f *slide;
                 if (result == LOCK_NONE)
@@ -636,14 +643,10 @@ char *launch_mine_568_moby_from_list(float speed, int launcher, int group, float
         vars->timer = life;
         vars->launcher = launcher;
         vars->explodes_now = 0;
-        Moby_PlaySound(0, 0, (int)moby);
+        Moby_PlaySound(0, 0, moby);
     }
     return (char *)moby;
 }
-
-
-/* KEPT: the header has it with another type. */
-void func_L18_002D7310_r(Moby *m) __asm__("func_L18_002D7310");
 
 /* Hides a mine until it is thrown again. */
 #define FREE_MINE(m)                                                                                  \
@@ -656,7 +659,7 @@ void func_L18_002D7310_r(Moby *m) __asm__("func_L18_002D7310");
    less than 2 m from it. When a camera takes over from the player it is just gone.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l18/gameplay/entities/002a7220.c, FUN_L18_002d5f20. */
-void func_L18_002D7310_r(Moby *m) {
+void update_mine_explosion(Moby *m) {
     struct MineVars *vars = (struct MineVars *)m->pvars;
     Hero *h;
     int hit;
@@ -950,33 +953,33 @@ void thruster_pack_lock_green_update(Moby *moby) {
             if (vars->opening_goal != 0.0f) {
                 if ((vars->stays_open == 0 && fast_dec_timer(&vars->open_timer) == 2) ||
                     (veldin2_game_mode == GAME_MODE_CUTSCENE && veldin2_cutscene_scene >= 4)) {
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                     vars->opening_goal = 0;
                 }
                 {
                     /* (BUG: the hero does not have to be on this lock: a slam anywhere closes every open one) */
                     Hero *h = &g_hero;
                     if (h->air_frames.s == 0 && h->state.current == HERO_STATE_THRUSTER_SLAM) {
-                        Moby_PlaySound(0, 0, (int)moby);
+                        Moby_PlaySound(0, 0, moby);
                         vars->opening_goal = 0;
                     }
                 }
             }
             if (vars->opening_goal != 0.0f) {
                 if (vars->opening != vars->opening_goal) {
-                    ApproachWithVelocity(&vars->opening, &vars->speed, vars->opening_goal, g_frame_time_sq * 4.0f,
+                    ApproachWithVelocity(&vars->opening, vars->opening_goal, &vars->speed, g_frame_time_sq * 4.0f,
                                          g_frame_time_sq * 4.0f, g_frame_time * 4.0f);
                 } else {
                     float per_frame_sq = g_frame_time_sq;
-                    ApproachWithVelocity(&vars->button_height, &vars->speed, green_thruster_lock_active_height,
+                    ApproachWithVelocity(&vars->button_height, green_thruster_lock_active_height, &vars->speed,
                                          per_frame_sq * 16.0f, per_frame_sq * 4.0f, g_frame_time * 8.0f);
                 }
             } else if (vars->button_height != green_thruster_lock_idle_height) {
                 float per_frame_sq = g_frame_time_sq;
-                ApproachWithVelocity(&vars->button_height, &vars->speed, green_thruster_lock_idle_height,
+                ApproachWithVelocity(&vars->button_height, green_thruster_lock_idle_height, &vars->speed,
                                      per_frame_sq * 16.0f, per_frame_sq * 4.0f, g_frame_time * 8.0f);
             } else {
-                ApproachWithVelocity(&vars->opening, &vars->speed, vars->opening_goal, g_frame_time_sq * 4.0f,
+                ApproachWithVelocity(&vars->opening, vars->opening_goal, &vars->speed, g_frame_time_sq * 4.0f,
                                      g_frame_time_sq * 4.0f, g_frame_time * 4.0f);
             }
             PLACE_DOOR(vars->left_door)
@@ -1097,12 +1100,10 @@ struct RedLockVars {
     s32 voice; /* 0x70 the alarm, -1 none */
 };
 
-
 /* The play time in units of 10 seconds */
 #define USAGE_TIME (scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT)
 
-/* KEPT: the function by another name, before it is defined with another type. */
-extern void draw_red_lock_countdown_r(void) __asm__("func_L18_002D9488");
+extern void draw_red_lock_countdown(Moby *);
 
 /* A frame of a red lock. The one of the arena waits until raise_red_lock, then goes up and shows
    the time; at the end of it the hero has lost: the boss sees that with
@@ -1126,18 +1127,16 @@ void thruster_pack_lock_red_update(Moby *moby) {
             return;
         case RED_LOCK_DOWN:
         case RED_LOCK_SLAMMED:
-            ApproachWithVelocity(&moby->pos.z, &vars->speed,
-                                 vars->base_z + l18_thruster_pack_lock_red_lowered_height_offset,
-                                 g_frame_time_sq * 20.0f, g_frame_time_sq * 40.0f, g_frame_time * 20.0f);
+            ApproachWithVelocity(&moby->pos.z, vars->base_z + l18_thruster_pack_lock_red_lowered_height_offset,
+                                 &vars->speed, g_frame_time_sq * 20.0f, g_frame_time_sq * 40.0f, g_frame_time * 20.0f);
             break;
         case RED_LOCK_UP:
-            ApproachWithVelocity(&moby->pos.z, &vars->speed,
-                                 vars->base_z + l18_thruster_pack_lock_red_raised_height_offset, g_frame_time_sq * 5.0f,
-                                 g_frame_time_sq * 10.0f, g_frame_time * 20.0f);
+            ApproachWithVelocity(&moby->pos.z, vars->base_z + l18_thruster_pack_lock_red_raised_height_offset,
+                                 &vars->speed, g_frame_time_sq * 5.0f, g_frame_time_sq * 10.0f, g_frame_time * 20.0f);
             if (g_hero.air_frames.s == 0 && g_hero.ground_moby == moby &&
                 g_hero.state.current == HERO_STATE_THRUSTER_SLAM) {
                 moby->state = RED_LOCK_SLAMMED;
-                Moby_PlaySound(0, 0, (int)moby);
+                Moby_PlaySound(0, 0, moby);
                 voice = vars->voice;
                 if (voice != -1) {
                     VoicePoolRow *row = (VoicePoolRow *)((unsigned char *)voice_pool + voice * 112);
@@ -1146,7 +1145,7 @@ void thruster_pack_lock_red_update(Moby *moby) {
                 }
                 vars->voice = -1;
             } else if (g_hero.state.current != HERO_STATE_STAND_STILL) {
-                AddDrawCallback(draw_red_lock_countdown_r, moby);
+                AddDrawCallback(draw_red_lock_countdown, moby);
                 if (fast_dec_timer(&vars->timer) != 0)
                     drek_boss_camera_move_request = 1;
             }
@@ -1257,8 +1256,7 @@ extern int timer_frame_left SDATA(timer_frame_left);
 extern int timer_frame_right SDATA(timer_frame_right);
 extern int l18_timer_frame_alpha SDATA(l18_timer_frame_alpha);
 
-/* KEPT: another name for the function, declared another way than in the header, for the same code. */
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
 /* Draws the time that is left of a red lock, as 0m:ss:tt, in a colour that blinks once a second. The last digit is
    random. (draw_electric_water_countdown of level 15 is the same.) */
@@ -1284,8 +1282,8 @@ void draw_red_lock_countdown(Moby *moby) {
     text[4] = vars->timer % scale_ticks(600) / scale_ticks(60) + '0';
     text[5] = ':';
     text[6] = vars->timer % scale_ticks(60) / scale_ticks(6) + '0';
-    text[7] = truncate_float_to_s32_r((float)random_integer_below(10)) + '0';
-    FontPrintCenterLarge(timer_text_x, timer_text_y, color, (int)text, 8);
+    text[7] = truncate_float_to_s32((float)random_integer_below(10)) + '0';
+    FontPrintCenterLarge(timer_text_x, timer_text_y, (int)color, text, 8);
 }
 
 /* ---- The platforms between the arenas ---- */
@@ -1576,13 +1574,13 @@ void spawn_floating_platform_sparks(Moby *moby) {
                                      random_float_between(0.0f, 1.0f));
         end_color = FastTweenColor(floating_platform_spark_end_color_a, floating_platform_spark_end_color_b,
                                    random_float_between(0.0f, 1.0f));
-        in_ticks = truncate_float_to_s32_r(
+        in_ticks = truncate_float_to_s32(
             scale_frames((float)floating_platform_spark_in_ticks * random_float_between(0.0f, 1.0f) + 1.0f));
-        mid_ticks = truncate_float_to_s32_r(scale_frames(
+        mid_ticks = truncate_float_to_s32(scale_frames(
             (float)floating_platform_spark_mid_ticks *
             (random_float_between(-floating_platform_spark_ticks_variation, floating_platform_spark_ticks_variation) +
              1.0f)));
-        out_ticks = truncate_float_to_s32_r(scale_frames(
+        out_ticks = truncate_float_to_s32(scale_frames(
             (float)floating_platform_spark_out_ticks *
             (random_float_between(-floating_platform_spark_ticks_variation, floating_platform_spark_ticks_variation) +
              1.0f)));
@@ -1666,18 +1664,18 @@ void drek_boss_ring_projectile_update(Moby *moby) {
                                              random_float_between(0.0f, 1.0f));
                 end_color = FastTweenColor(ring_projectile_spark_end_color_a, ring_projectile_spark_end_color_b,
                                            random_float_between(0.0f, 1.0f));
-                in_ticks = truncate_float_to_s32_r(
+                in_ticks = truncate_float_to_s32(
                     scale_frames((float)ring_projectile_spark_in_ticks * random_float_between(0.0f, 1.0f) + 1.0f));
                 mid_ticks =
-                    truncate_float_to_s32_r(scale_frames((float)ring_projectile_spark_mid_ticks *
-                                                         (random_float_between(-ring_projectile_spark_ticks_variation,
-                                                                               ring_projectile_spark_ticks_variation) +
-                                                          1.0f)));
+                    truncate_float_to_s32(scale_frames((float)ring_projectile_spark_mid_ticks *
+                                                       (random_float_between(-ring_projectile_spark_ticks_variation,
+                                                                             ring_projectile_spark_ticks_variation) +
+                                                        1.0f)));
                 out_ticks =
-                    truncate_float_to_s32_r(scale_frames((float)ring_projectile_spark_out_ticks *
-                                                         (random_float_between(-ring_projectile_spark_ticks_variation,
-                                                                               ring_projectile_spark_ticks_variation) +
-                                                          1.0f)));
+                    truncate_float_to_s32(scale_frames((float)ring_projectile_spark_out_ticks *
+                                                       (random_float_between(-ring_projectile_spark_ticks_variation,
+                                                                             ring_projectile_spark_ticks_variation) +
+                                                        1.0f)));
                 end_velocity[2] = end_velocity[2] - ring_projectile_spark_gravity * g_frame_time_sq * (float)mid_ticks;
                 PartType02Spawn(place, start_velocity, end_velocity, start_color, end_color, in_ticks, mid_ticks,
                                 out_ticks, ring_projectile_spark_texture);
@@ -1712,7 +1710,7 @@ void drek_boss_ring_projectile_update(Moby *moby) {
             moby->glow_color = FastTweenColor(ring_projectile_glow_color_a, ring_projectile_glow_color_b,
                                               (FastSin(vars->glow_phase) + 1.0f) * 0.5f);
             if (fast_dec_timer(&vars->timer)) {
-                Sound_PlayClassSound(15, 0, (int)moby, MOBY_CLASS_DREK_FINAL_BOSS_ROBOT);
+                Sound_PlayClassSound(15, 0, moby, MOBY_CLASS_DREK_FINAL_BOSS_ROBOT);
                 moby->state = SHOT_IS_RING;
                 vars->radius = 0.5f;
                 moby->collision = 0;
@@ -1780,7 +1778,6 @@ extern float projectile_ring_fade_in_rate SDATA(projectile_ring_fade_in_rate); /
 extern float projectile_ring_fade_out_ticks SDATA(projectile_ring_fade_out_ticks); /* 20 at the end */
 extern float expanding_projectile_ring_quad_uvs[][2];
 
-
 #define RING_BANDS 4
 
 /* Draws a ring of pieces with four bands, one inside the other. The bands go by, and it fades near its largest size.
@@ -1811,7 +1808,7 @@ void draw_expanding_projectile_ring(void *ring) {
                             ((long)expanding_projectile_ring_blend_addend_selector_gp << 6) | GS_BLEND_FIXED(128);
         phase = vars->radius * projectile_ring_phase_scale + (float)band * 0.25f;
         radius = vars->radius + projectile_ring_layer_spacing * (float)band;
-        phase = phase - (float)truncate_float_to_s32_r(phase);
+        phase = phase - (float)truncate_float_to_s32(phase);
         color = FastTweenColor(projectile_ring_color_start, projectile_ring_color_end, phase);
         alpha = phase * projectile_ring_fade_in_rate;
         if (alpha > 1.0f)
@@ -1873,7 +1870,7 @@ void process_expanding_ring_collisions(Moby *moby) {
     push[2] = 0.0f;
     vec_scale_to_length(push, push, g_frame_time * 4.0f);
     push[2] = g_frame_time * 4.0f;
-    make_hit_descriptor_v(&hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, push, 3.0f);
+    make_hit_descriptor(&hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, 3.0f, push);
     step = 1.0f / IntToFloat(RING_SIDES) * 6.28318f;
     from_angle = -3.14159f;
     to_angle = FastAddRots(from_angle, step);
@@ -1967,7 +1964,7 @@ void drek_boss_damage_ring_update(Moby *moby) {
         push[2] = 0.0f;
         vec_scale_to_length(push, push, g_frame_time * 4.0f);
         push[2] = g_frame_time * 4.0f;
-        make_hit_descriptor_v(&hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, push, 1.0f);
+        make_hit_descriptor(&hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, 1.0f, push);
         record_moby_hit(*(Moby **)(hero_pos + 8192), &hit); /* KEPT: g_hero.moby, from the place of the hero */
     }
     phase = veldin2_frame_count & 4;
@@ -2021,7 +2018,6 @@ extern float drek_boss_damage_ring_layer_spacing SDATA(drek_boss_damage_ring_lay
 extern float drek_boss_damage_ring_fade_in_rate SDATA(drek_boss_damage_ring_fade_in_rate); /* 4 */
 extern float drek_boss_damage_ring_quad_uvs[][2];
 
-
 /* Draws the ring round the boss, as draw_expanding_projectile_ring does; it is brighter the longer it will stay.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l18/gameplay/entities/002a7220.c, FUN_L18_002dc4b8. */
 void draw_damage_ring(void *ring) {
@@ -2050,7 +2046,7 @@ void draw_damage_ring(void *ring) {
                             GS_BLEND_FIXED(128);
         phase = vars->scroll + (float)band * 0.25f;
         radius = vars->radius + step;
-        phase = phase - (float)truncate_float_to_s32_r(phase);
+        phase = phase - (float)truncate_float_to_s32(phase);
         color = FastTweenColor(drek_boss_damage_ring_color_start, drek_boss_damage_ring_color_end, phase);
         alpha = phase * drek_boss_damage_ring_fade_in_rate;
         if (alpha > 1.0f)
@@ -2128,7 +2124,7 @@ struct TransitionVars {
 /* Puts the camera where it is at vars->progress. v[0..3] is its place, v[4..7] how it is turned. */
 #define MOVE_CAMERA                                                                                           \
     if (fast_dec_timer(&vars->timer)) {                                                                       \
-        ApproachWithVelocity(&vars->progress, &vars->speed, 1.0f, vars->accel, vars->accel, vars->max_speed); \
+        ApproachWithVelocity(&vars->progress, 1.0f, &vars->speed, vars->accel, vars->accel, vars->max_speed); \
     }                                                                                                         \
     lerp_vector(v, &vars->from, &vars->to, vars->progress);                                                   \
     clear_vector(v + 4);                                                                                      \
@@ -2314,9 +2310,6 @@ struct SceneryVars {
     Vec4f velocity; /* 0x10 per frame; w is the height where it started */
 };
 
-/* KEPT: as make_hit_descriptor_v. */
-extern void spawn_fire_particle_v(void *, void *, u32, u32, f32, s32, s32, f32, s32, s32) __asm__("func_L00_0026B890");
-
 void break_scenery_group(char *arg);
 
 /* A piece of scenery that only a hit of Giant Clank breaks (HIT_FROM_GIANT_CLANK), and then with its whole group. The
@@ -2364,7 +2357,7 @@ void destructible_scenery_update(Moby *moby) {
         case SCENERY_STANDS:
             if (MobyGetHitMessage(moby, HIT_FROM_GIANT_CLANK, 0) != 0) {
                 break_scenery_group((char *)(int)moby->group);
-                Sound_PlayClassSound(0, 0, (int)moby, 885);
+                Sound_PlayClassSound(0, 0, moby, 885);
             }
             moby->hit_slot = MOBY_NO_HIT;
             break;
@@ -2384,12 +2377,12 @@ void destructible_scenery_update(Moby *moby) {
                     u.fire.place[2] += random_float_between(0.0f, 6.0f);
                     start_color = u.fire.start + random_integer_below(6);
                     end_color = ends + random_integer_below(6);
-                    spawn_fire_particle_v(u.fire.place, veldin2_zero_vec, *start_color, *end_color, 1500000.0f,
-                                          random_int_between(scale_ticks(15), scale_ticks(20)),
-                                          random_int_between(scale_ticks(30), scale_ticks(45)), size, 0, 0);
-                    spawn_fire_particle_v(u.fire.place, veldin2_zero_vec, 0x7FFFFFFF, 0xFFFFFF, 1500000.0f,
-                                          random_int_between(scale_ticks(5), scale_ticks(10)),
-                                          random_int_between(scale_ticks(15), scale_ticks(20)), size * 0.5f, 0, 0);
+                    spawn_fire_particle(u.fire.place, veldin2_zero_vec, *start_color, *end_color, 1500000.0f,
+                                        random_int_between(scale_ticks(15), scale_ticks(20)),
+                                        random_int_between(scale_ticks(30), scale_ticks(45)), 0, 0, size);
+                    spawn_fire_particle(u.fire.place, veldin2_zero_vec, 0x7FFFFFFF, 0xFFFFFF, 1500000.0f,
+                                        random_int_between(scale_ticks(5), scale_ticks(10)),
+                                        random_int_between(scale_ticks(15), scale_ticks(20)), 0, 0, size * 0.5f);
                 }
                 for (j = 0; j < 10.0f;) {
                     int *starts = u.smoke.start;
@@ -2412,8 +2405,8 @@ void destructible_scenery_update(Moby *moby) {
                         int *ends = u.smoke.end;
                         end_color = ends + random_integer_below(6);
                     }
-                    spawn_smoke_particle(u.smoke.place, u.smoke.velocity, *start_color, *end_color,
-                                         random_int_between(scale_ticks(30), scale_ticks(45)), 500000.0f);
+                    spawn_smoke_particle(u.smoke.place, u.smoke.velocity, *start_color, *end_color, 500000.0f,
+                                         random_int_between(scale_ticks(30), scale_ticks(45)));
                 }
                 DeleteMoby(moby);
                 return;
@@ -2437,7 +2430,7 @@ void destructible_scenery_update(Moby *moby) {
             moby->rot.y = FastAddRots(moby->rot.y, vars->spin);
             vars->velocity.z -= g_frame_time_sq * 20.0f;
             FastVecAdd(&moby->pos, &moby->pos, &vars->velocity);
-            if (moby->pos.z < vars->velocity.w - 16.0f || coll_sphere(1.0f, &moby->pos, COLL_NO_SHAPES, moby) != 0) {
+            if (moby->pos.z < vars->velocity.w - 16.0f || coll_sphere(&moby->pos, 1.0f, COLL_NO_SHAPES, moby) != 0) {
                 spawn_small_explosion(moby, &moby->pos, -1, 1.5f, 0.0f);
                 DeleteMoby(moby);
             }
@@ -2477,9 +2470,11 @@ extern void spawn_electric_ball_explosion(Moby *);
 
 extern void update_electric_bolt(Moby *);
 extern void draw_electric_ball(Moby *);
-/* KEPT: as make_hit_descriptor_v. */
+/* KEPT: the header has the arguments in another order, and that gives other code. */
 extern void MobySphereHitDirectional_r(int, void *, float, int, float, float, int, int,
                                        int) __asm__("func_L00_0025A8E8");
+
+extern void initialize_electric_bolt_effect_if_requested(Moby *);
 
 /* A frame of the electric ball. */
 void drek_boss_electric_ball_update(Moby *moby) {
@@ -2684,11 +2679,11 @@ void spawn_electric_ball_sparks(Moby *moby) {
         random_vector(start_velocity, min_speed, max_speed);
         FastVecScale(end_velocity, start_velocity, electric_ball_spark_end_speed_scale);
         end_velocity[2] -= random_float_between(min_fall, max_fall);
-        in_ticks = truncate_float_to_s32_r(
+        in_ticks = truncate_float_to_s32(
             scale_frames(random_float_between(electric_ball_spark_in_ticks_min, electric_ball_spark_in_ticks_max)));
-        mid_ticks = truncate_float_to_s32_r(
+        mid_ticks = truncate_float_to_s32(
             scale_frames(random_float_between(electric_ball_spark_mid_ticks_min, electric_ball_spark_mid_ticks_max)));
-        out_ticks = truncate_float_to_s32_r(
+        out_ticks = truncate_float_to_s32(
             scale_frames(random_float_between(electric_ball_spark_out_ticks_min, electric_ball_spark_out_ticks_max)));
         start_velocity[3] =
             random_float_between(electric_ball_spark_start_size_min, electric_ball_spark_start_size_max);
@@ -2703,8 +2698,6 @@ void spawn_electric_ball_sparks(Moby *moby) {
                         electric_ball_spark_texture);
     }
 }
-
-extern int truncate_float_to_s32(float);
 
 /* The explosion of the ball: sparks (homing_spark_burst_*), fire that goes up (homing_spark_plume_*,
    explosion_burst_particle_*), three glows and a shake of the camera. Speeds per second, times in ticks. */
@@ -2754,7 +2747,7 @@ void spawn_electric_ball_explosion(Moby *moby) {
     int i, j;
     velocity = *(QVec *)&moby->pos;
     spawn_timed_projected_sprite_effect(&velocity, scale_ticks(30), 0x80806060, 0x801010);
-    Sound_PlayClassSound(16, 0, (int)moby, MOBY_CLASS_DREK_FINAL_BOSS_ROBOT);
+    Sound_PlayClassSound(16, 0, moby, MOBY_CLASS_DREK_FINAL_BOSS_ROBOT);
     for (i = 0; i < electric_ball_burst_spark_count;) {
         float elevation, angle, scale;
         int in_ticks, mid_ticks, out_ticks;
@@ -2798,7 +2791,7 @@ void spawn_electric_ball_explosion(Moby *moby) {
         in_ticks = scale_ticks(random_int_between(electric_ball_plume_in_ticks_min, electric_ball_plume_in_ticks_max));
         out_ticks =
             scale_ticks(random_int_between(electric_ball_plume_out_ticks_min, electric_ball_plume_out_ticks_max));
-        spawn_fire_particle_v(offset, &velocity, start_color, end_color, scale, in_ticks, out_ticks, speed, 0, 0);
+        spawn_fire_particle(offset, &velocity, start_color, end_color, scale, in_ticks, out_ticks, 0, 0, speed);
     }
     if (electric_ball_burst_first_glow_scale_multiplier > 0.0f) {
         Vec4f *pos = &moby->pos;
@@ -2844,9 +2837,6 @@ extern short electric_bolt_branch_period_3_r[] MACRO_ADDR;
 extern short electric_bolt_branch_peak_ticks_1_r[] MACRO_ADDR;
 extern short electric_bolt_branch_peak_ticks_2_r[] MACRO_ADDR;
 extern short electric_bolt_branch_peak_ticks_3_r[] MACRO_ADDR;
-
-/* KEPT: the header has it with another type. */
-void func_L18_002EC0C8_r(Moby *m) __asm__("func_L18_002EC0C8");
 
 extern char hero_gravity_dir[];
 /* The wave: its phase goes on by `speed` each frame and by `step` from point to point. */
@@ -2898,7 +2888,7 @@ extern float veldin2_camera_pos[];
    waves and no branches.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l18/gameplay/entities/002a7220.c, FUN_L18_002eacd8. */
-void func_L18_002EC0C8_r(Moby *m) {
+void initialize_electric_bolt_effect_if_requested(Moby *m) {
     struct ElectricBallVars *vars = (struct ElectricBallVars *)m->pvars;
     float way[4];
     float step[4];
@@ -3094,7 +3084,7 @@ void update_electric_bolt(Moby *m) {
                 }
                 part = IntToFloat(off_peak);
                 part = part / IntToFloat(scale_ticks(15));
-                electric_bolt_branch_alpha[k] = truncate_float_to_s32_r((1.0f - part) * 32.0f);
+                electric_bolt_branch_alpha[k] = truncate_float_to_s32((1.0f - part) * 32.0f);
             }
         }
     }
@@ -3279,7 +3269,7 @@ void drek_fight_missile_update(Moby *moby) {
             /* its point, a metre ahead, is in the ground */
             if (tip[2] < vars->home.z) {
                 float lowest;
-                Moby_PlaySound(1, 0, (int)moby);
+                Moby_PlaySound(1, 0, moby);
                 m->state = MISSILE_IS_STUCK;
                 vars->timer = scale_ticks(90);
                 lowest = vars->home.z + 0.7f;
@@ -3365,11 +3355,11 @@ int update_drek_fight_missile_wander_movement(Moby *moby, float *target) {
 
     FastVecSub(way, target, &moby->pos);
     yaw = FastAddRots(fast_atan2(way[0], way[1]), vars->yaw_offset);
-    SteerAngleWithVelocity(&moby->rot.z, &vars->turn_speed, yaw, vars->turn_accel, vars->turn_accel,
+    SteerAngleWithVelocity(&moby->rot.z, yaw, &vars->turn_speed, vars->turn_accel, vars->turn_accel,
                            vars->max_turn_speed);
     moby->pos.x += FastCos(moby->rot.z) * (l18_drek_missile_wander_horizontal_speed_gp * g_frame_time);
     moby->pos.y += FastSin(moby->rot.z) * (l18_drek_missile_wander_horizontal_speed_gp * g_frame_time);
-    ApproachWithVelocity(&moby->pos.z, &vars->climb_speed, target[2], vars->climb_accel, vars->climb_accel,
+    ApproachWithVelocity(&moby->pos.z, target[2], &vars->climb_speed, vars->climb_accel, vars->climb_accel,
                          vars->max_climb_speed);
     moby->rot.y = drek_missile_wander_vertical_velocity_to_pitch_scale_gp * vars->climb_speed;
     if (FastVecLength(way) < 2.0f) {

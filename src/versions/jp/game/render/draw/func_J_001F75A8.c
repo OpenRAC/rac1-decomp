@@ -1,6 +1,7 @@
+#include "versions/jp.h"
 /* Draws a text on one line, in any size and at any part of a pixel. A mark that changes the sound of a letter
    (characters 189 and 190) stands at the end of the letter before it. */
-void func_J_001F75A8(u64 color, u8 *str, f32 x, s32 count, s64 tex0, struct Glyph *glyphs, f32 y, f32 scale) {
+void draw_text_scaled_jp(u64 color, u8 *str, f32 x, s32 count, s64 tex0, struct Glyph *glyphs, f32 y, f32 scale) {
     u8 *cursor;
     s32 i;
     f32 size;

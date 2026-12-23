@@ -54,13 +54,13 @@
     FastVecAdd(high_end.f, high_end.f, high_start.f);
     low_type = -1;
     FastVecAdd(low_end.f, low_end.f, low_start.f);
-    if (coll_line(low_start.f, low_end.f, COLL_MOVES, (int)g_hero.moby, 0)) {
+    if (coll_line(low_start.f, low_end.f, COLL_MOVES, g_hero.moby, 0)) {
         if (coll_hit_result.surface > 0) {
             low_type = CollType();
         }
     }
     slope = 0.0f;
-    if (coll_line(high_start.f, high_end.f, COLL_MOVES, (int)g_hero.moby, 0)) {
+    if (coll_line(high_start.f, high_end.f, COLL_MOVES, g_hero.moby, 0)) {
         if (coll_hit_result.surface > 0) {
             slope = fast_atan2(coll_hit_result.normal.f[2], vector_length_xy(&coll_hit_result.normal));
         }

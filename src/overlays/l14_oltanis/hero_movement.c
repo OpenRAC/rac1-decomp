@@ -91,9 +91,6 @@ s32 l14_hero_check_damage(s32 arg) {
 extern f32 frame_scale MACRO_ADDR;
 extern f32 g_frame_scale_sq MACRO_ADDR;
 
-f32 func_00214D28_235D0(f32, f32, f32 *) __asm__("func_00214D28");
-void func_L00_0025C918_235D0(f32 *, f32 *, f32, f32, f32, f32) __asm__("func_L00_0025C918");
-
 /* Sets how large the hero's collision capsule should be, by body and by what they do, and eases to it: 0.2 lower at
    the bottom while falling, cut off at the top while crouching, without height while swimming.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -131,8 +128,6 @@ extern HeroSpeedStep oltanis_hero_speed_steps[];
 extern float oltanis_hero_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
-
-extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 /* Moves the hero this frame, in the way of the state they are in. */
 void l14_hero_update_movement(void) {

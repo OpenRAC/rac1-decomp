@@ -244,6 +244,8 @@ draws a line, not a rectangle; `append_screen_rect_packet` draws the rectangle.
   for the menu (`push_help_history`).
 
 `help_msgs` holds all texts of the game in the chosen language, not only help. `msg_string(id)` gives any of them.
+The names of the ids are in [text_id.h](../../include/enums/text_id.h). To read the texts themselves, take them from your
+own disc: `python3 tools/extract/extract.py texts baserom/SCES_509.16.iso assets/texts`.
 
 ## Talks with characters
 

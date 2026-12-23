@@ -28,7 +28,6 @@
 #include "core/mc/memory_card.h"
 #include "core/libc/find_substring.h"
 
-
 extern struct MusicStreamState cd_read_state;
 
 /* Stops the read from the disc that goes on. music_Update waits until it is over. */
@@ -293,6 +292,7 @@ typedef struct {
 
 extern s32 menu_help_hud_item SDATA(menu_help_hud_item);
 extern s32 world_update_time SDATA(world_update_time);
+/* KEPT: its address is made in another way here. */
 extern s32 world_update_time_far __asm__("D_0015F6F0") MACRO_ADDR;
 extern SceneTrigger resident_active_scene_trigger;
 extern ThousandsSeparators thousands_separators;
@@ -432,6 +432,7 @@ LINKER_REMNANT("asm/remnants/text", func_00217ED8);
 
 extern int controller_socket_params NOT_SDA;
 
+/* KEPT: called with one argument here, no result. */
 extern void sce_pad2_init_v(int) __asm__("func_00124B88");
 
 /* Where a controller is. */

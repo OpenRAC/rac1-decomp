@@ -3,6 +3,20 @@
  * Trespasser opens a lock, escalators, the targets of the Swingshot, two gadgets to pick up, ships in the distance,
  * white flowers, and two parts of the camera behind the hero: it looks higher for a Swingshot target, and can turn to a
  * moby while the hero is in some place. Starts at 0x002A5218.
+ *
+ * In this file, in order:
+ *   Grids with a moving texture: setup_textured_grid
+ *   Wheels of a track, and a hook of the Suck Cannon: trackdrive_left_update
+ *   Pads of the Trespasser and their puzzles: compute_trespasser_pad_camera_transform
+ *   Escalators: escalator_update
+ *   Targets of the Swingshot: swingshot_versatarget_update
+ *   Big heads in scenes: attach_big_head_cheat_manipulator_to_matching_moby
+ *   Gadgets to pick up: gadget_pickup_update
+ *   Ships in the distance: draw_background_ship_1_joint_billboards
+ *   White flower: white_flower_update
+ *   Settings of the cameras: set_follow_camera_collision_mask
+ *   Camera: looking higher for a Swingshot target: initialize_camera_offset_effect_state
+ *   Camera: turning to a moby: test_moby_camera_control_activation
  */
 #include "common.h"
 #include "enums/item_id.h"
@@ -205,6 +219,8 @@ extern s32 textured_grid_points_vif_mask MACRO_ADDR;
 extern s32 textured_grid_points_vif_nop MACRO_ADDR;
 extern s32 textured_grid_points_vif_unpack MACRO_ADDR;
 
+/* ---- Grids with a moving texture ---- */
+
 /* Fills textured_grid_points with the numbers of textured_grid_base_points times `scale`, after four words of its
    own, and keeps `alpha` for the grid.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -242,18 +258,18 @@ typedef struct GridFrame {
     u8 pad0C[4];
 } GridFrame;
 
-extern ViewParams aridia_view_params_r __asm__("D_L02_0016D0C0");
+extern ViewParams aridia_view_params;
 extern int aridia_visibomb_missile_cam_flag MACRO_ADDR;
-extern float aridia_textured_grid_saved_fog_near_distance_r __asm__("D_L02_00161378") MACRO_ADDR;
-extern float aridia_textured_grid_saved_fog_far_distance_r __asm__("D_L02_0016137C") MACRO_ADDR;
-extern float aridia_textured_grid_saved_fog_near_intensity_r __asm__("D_L02_00161380") MACRO_ADDR;
-extern float aridia_textured_grid_saved_fog_far_intensity_r __asm__("D_L02_00161384") MACRO_ADDR;
+extern float aridia_textured_grid_saved_fog_near_distance MACRO_ADDR;
+extern float aridia_textured_grid_saved_fog_far_distance MACRO_ADDR;
+extern float aridia_textured_grid_saved_fog_near_intensity MACRO_ADDR;
+extern float aridia_textured_grid_saved_fog_far_intensity MACRO_ADDR;
 extern unsigned short strip_vu_program_rows NOT_SDA;
 extern char strip_vu_program[];
-extern int *l02_packet_r __asm__("D_L02_00161240") MACRO_ADDR;
+extern int *l02_packet MACRO_ADDR;
 extern char interpolated_draw_gif_preamble[];
 extern GridFrame aridia_effect_textures[];
-extern int aridia_frame_count_r __asm__("D_L02_0015F6B0") MACRO_ADDR;
+extern int aridia_frame_count MACRO_ADDR;
 extern char *aridia_effect_texture_data_base MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 extern long aridia_textured_grid_tex0 MACRO_ADDR;
@@ -269,15 +285,15 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
     long test;
     unsigned int most_alpha;
 
-    aridia_textured_grid_saved_fog_near_distance_r = aridia_view_params_r.fog_near;
-    aridia_textured_grid_saved_fog_far_distance_r = aridia_view_params_r.fog_far;
-    aridia_textured_grid_saved_fog_near_intensity_r = aridia_view_params_r.fog_near_intensity;
-    aridia_textured_grid_saved_fog_far_intensity_r = aridia_view_params_r.fog_far_intensity;
+    aridia_textured_grid_saved_fog_near_distance = aridia_view_params.fog_near;
+    aridia_textured_grid_saved_fog_far_distance = aridia_view_params.fog_far;
+    aridia_textured_grid_saved_fog_near_intensity = aridia_view_params.fog_near_intensity;
+    aridia_textured_grid_saved_fog_far_intensity = aridia_view_params.fog_far_intensity;
     if (aridia_visibomb_missile_cam_flag != GRID_FOG_OF_LEVEL) {
-        aridia_view_params_r.fog_near = grid->fog_near;
-        aridia_view_params_r.fog_far = grid->fog_far;
-        aridia_view_params_r.fog_near_intensity = grid->fog_near_intensity;
-        aridia_view_params_r.fog_far_intensity = grid->fog_far_intensity;
+        aridia_view_params.fog_near = grid->fog_near;
+        aridia_view_params.fog_far = grid->fog_far;
+        aridia_view_params.fog_near_intensity = grid->fog_near_intensity;
+        aridia_view_params.fog_far_intensity = grid->fog_far_intensity;
     }
     UpdateViewContext();
     update_camera_view_matrices();
@@ -285,11 +301,11 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
     FastVecScale(&to_camera[12], aridia_camera_pos, -1024.0f);
     to_camera[15] = 1.0f;
     VU1_addDataRef(strip_vu_program, strip_vu_program_rows);
-    l02_packet_r[0] = DMA_CNT(0); /* gets its length below */
-    l02_packet_r[1] = 0;
-    l02_packet_r[2] = VIF_FLUSH;
-    l02_packet_r[3] = VIF_STCYCL(4, 4);
-    base = l02_packet_r;
+    l02_packet[0] = DMA_CNT(0); /* gets its length below */
+    l02_packet[1] = 0;
+    l02_packet[2] = VIF_FLUSH;
+    l02_packet[3] = VIF_STCYCL(4, 4);
+    base = l02_packet;
     base[4] = 0;
     base[5] = 0;
     base[6] = 0;
@@ -302,13 +318,13 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
     base[40] = 0x8000;
     base[41] = 0x303EC000;
     base[42] = 1042;
-    *(float *)(base + 43) = aridia_view_params_r.fog_scale;
+    *(float *)(base + 43) = aridia_view_params.fog_scale;
     cursor = base + 44;
-    qcopy(cursor, &aridia_view_params_r.scale);
+    qcopy(cursor, &aridia_view_params.scale);
     cursor = base + 48;
-    qcopy(cursor, &aridia_view_params_r.offset);
-    *(float *)(base + 52) = aridia_view_params_r.fog_far_intensity;
-    *(float *)(base + 53) = aridia_view_params_r.fog_near_intensity;
+    qcopy(cursor, &aridia_view_params.offset);
+    *(float *)(base + 52) = aridia_view_params.fog_far_intensity;
+    *(float *)(base + 53) = aridia_view_params.fog_near_intensity;
     base[54] = 0;
     base[55] = 0;
     base[56] = VIF_BASE(0);
@@ -316,18 +332,18 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
     base[58] = VIF_MSCALF(0);
     base[59] = 0;
     cursor = base + 60;
-    l02_packet_r[0] |= (((char *)cursor - (char *)l02_packet_r) >> 4) - 1;
-    l02_packet_r = cursor;
-    l02_packet_r[0] = DMA_REF(3);
-    l02_packet_r[1] = (int)interpolated_draw_gif_preamble;
-    l02_packet_r[2] = 0;
-    l02_packet_r[3] = VIF_DIRECT(3);
-    l02_packet_r += 4;
-    l02_packet_r[0] = DMA_CNT(9);
-    l02_packet_r[1] = 0;
-    l02_packet_r[2] = 0;
-    l02_packet_r[3] = VIF_DIRECT(9);
-    l02_packet_r += 4;
+    l02_packet[0] |= (((char *)cursor - (char *)l02_packet) >> 4) - 1;
+    l02_packet = cursor;
+    l02_packet[0] = DMA_REF(3);
+    l02_packet[1] = (int)interpolated_draw_gif_preamble;
+    l02_packet[2] = 0;
+    l02_packet[3] = VIF_DIRECT(3);
+    l02_packet += 4;
+    l02_packet[0] = DMA_CNT(9);
+    l02_packet[1] = 0;
+    l02_packet[2] = 0;
+    l02_packet[3] = VIF_DIRECT(9);
+    l02_packet += 4;
     {
         int ticks;
         int picture;
@@ -336,7 +352,7 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
         GridFrame *now;
         GridFrame *next;
         char *now_first, *now_second, *next_first, *next_second;
-        ticks = aridia_frame_count_r;
+        ticks = aridia_frame_count;
         picture = ticks / grid->frame_ticks;
         part = (float)ticks / (float)grid->frame_ticks - (float)picture;
         now = &aridia_effect_textures[grid->first_frame + picture % grid->frame_count];
@@ -353,10 +369,10 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
     aridia_textured_grid_tex0 = (g_gs_texture_allocation_cursor >> 8) | 0x18100000 | 0x580000000;
     fog_color = grid->fog_color[0] | grid->fog_color[1] << 8 | grid->fog_color[2] << 16;
     if (aridia_visibomb_missile_cam_flag == GRID_FOG_OF_LEVEL) {
-        fog_color = aridia_view_params_r.fog_color[0] | aridia_view_params_r.fog_color[1] << 8 |
-                    aridia_view_params_r.fog_color[2] << 16;
+        fog_color = aridia_view_params.fog_color[0] | aridia_view_params.fog_color[1] << 8 |
+                    aridia_view_params.fog_color[2] << 16;
     }
-    c = (long *)l02_packet_r;
+    c = (long *)l02_packet;
     most_alpha = 96;
     test = GS_DEPTH_CLOSER | GS_FAIL_COLOUR | 0x60A;
     if (!(most_alpha < grid->alpha)) {
@@ -380,32 +396,25 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
     c[15] = GS_REG_TRXDIR;
     c[16] = test;
     c[17] = GS_REG_TEST;
-    l02_packet_r = (int *)(c + 18);
-    l02_packet_r[0] = DMA_REF(1025);
-    l02_packet_r[1] = (int)grid->packet;
-    l02_packet_r[2] = 0;
-    l02_packet_r[3] = VIF_DIRECT(1025);
-    l02_packet_r += 4;
-    l02_packet_r[0] = DMA_CNT(2);
-    l02_packet_r[1] = 0;
-    l02_packet_r[2] = 0;
-    l02_packet_r[3] = VIF_DIRECT(2);
-    l02_packet_r += 4;
-    c = (long *)l02_packet_r;
+    l02_packet = (int *)(c + 18);
+    l02_packet[0] = DMA_REF(1025);
+    l02_packet[1] = (int)grid->packet;
+    l02_packet[2] = 0;
+    l02_packet[3] = VIF_DIRECT(1025);
+    l02_packet += 4;
+    l02_packet[0] = DMA_CNT(2);
+    l02_packet[1] = 0;
+    l02_packet[2] = 0;
+    l02_packet[3] = VIF_DIRECT(2);
+    l02_packet += 4;
+    c = (long *)l02_packet;
     c[0] = 0x1000000000008001;
     c[1] = 14;
     c[2] = 0;
     c[3] = GS_REG_TEXFLUSH;
-    l02_packet_r = (int *)(c + 4);
+    l02_packet = (int *)(c + 4);
     g_gs_texture_allocation_cursor += GRID_TEXTURE_BYTES;
 }
-
-extern float aridia_textured_grid_saved_fog_near_distance MACRO_ADDR;
-extern float aridia_textured_grid_saved_fog_far_distance MACRO_ADDR;
-extern float aridia_textured_grid_saved_fog_near_intensity MACRO_ADDR;
-extern float aridia_textured_grid_saved_fog_far_intensity MACRO_ADDR;
-extern ViewParams aridia_view_params;
-extern int *l02_packet MACRO_ADDR;
 
 /* Sends the GS the packet for an alpha test from 128 on, with GS_BLEND_MIX. The level has six functions that
    send a packet, which differ only in its address and size; they have one symbol, that of AA_BlurPass. */
@@ -439,6 +448,8 @@ void restore_view_after_textured_grid(void) {
     send_alpha_test_packet();
 }
 
+/* ---- Wheels of a track, and a hook of the Suck Cannon ---- */
+
 extern unsigned int aridia_mobys_end MACRO_ADDR;
 
 /* Stops the animation of the wheels of a track that the level has placed. Those that were made later go on turning. */
@@ -467,7 +478,9 @@ int Moby_UpdateState9FromCheck(struct Moby *moby, void *pos, void *target, float
     return pulled;
 }
 
-extern CameraSystem l02_camera_r __asm__("D_L02_00167300");
+/* ---- Pads of the Trespasser and their puzzles ---- */
+
+extern CameraSystem l02_camera;
 extern LevelCuboid *aridia_cuboids MACRO_ADDR;
 
 /* Where the camera of a puzzle goes: to the cuboid of the pad, or else beside the hero, on the side where the camera
@@ -489,7 +502,7 @@ void compute_trespasser_pad_camera_transform(float *pos, float *rot, Moby *moby)
     if (cuboid == -1) {
         left = FastAddRots(moby->rot.z, DEG(90));
         right = FastAddRots(moby->rot.z, -DEG(90));
-        to_camera = fast_atan2(l02_camera_r.pos.f[0] - moby->pos.x, l02_camera_r.pos.f[1] - moby->pos.y);
+        to_camera = fast_atan2(l02_camera.pos.f[0] - moby->pos.x, l02_camera.pos.f[1] - moby->pos.y);
         left_turn = FastDiffRots(to_camera, left);
         side = left_turn < FastDiffRots(to_camera, right) ? left : right;
         FastVecAdd(middle, hero_pos, &moby->pos);
@@ -508,37 +521,31 @@ void compute_trespasser_pad_camera_transform(float *pos, float *rot, Moby *moby)
     }
 }
 
-extern int Moby_PlaySound_r(int, int, Moby *) __asm__("func_0022ED80");
+extern void align_hero_to_trespasser_pad(Moby *);
 
-extern void align_hero_to_trespasser_pad_r(Moby *) __asm__("func_L02_002DA728");
-extern void compute_trespasser_pad_camera_transform_r(void *, void *, Moby *) __asm__("func_L02_002D9D48");
-extern float ApproachWithVelocity_r(float *, float *, float, float, float, float) __asm__("func_00214D88");
+extern void draw_trespasser_puzzle(Moby *);
 
-extern void AddDrawCallback_r(void (*)(void), Moby *) __asm__("func_001F49B0");
-extern void draw_trespasser_puzzle_r(void) __asm__("func_L02_002DA820");
-
-extern float trespasser_arrow_corners_r[4][4] __asm__("D_L02_001D3680");
+extern float trespasser_arrow_corners[4][4];
 extern CheckpointState aridia_checkpoint_level_state;
-extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
+extern int g_current_level_index MACRO_ADDR;
 extern char level_moby_killed[];
+/* KEPT: as another type here. */
 extern Vec4A aridia_camera_pos_r2[] __asm__("D_L02_00167440");
-extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
-extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
+extern float g_frame_time_sq MACRO_ADDR;
+extern float g_frame_time MACRO_ADDR;
 extern int aridia_hud_skip_update;
-extern CameraSystem l02_camera_r2 __asm__("D_L02_00167300");
-extern HelpState aridia_help_popup_state_r __asm__("D_L02_00179A90");
+extern HelpState aridia_help_popup_state;
 extern int aridia_session_moby_killed[];
 extern int puzzle_texture_offset_gp SDATA(D_L02_00161BAC);
 extern int pad_color_empty_gp SDATA(D_L02_00161B38);
 extern int pad_color_no_tool_gp SDATA(D_L02_00161B34);
 extern int pad_color_ready_gp SDATA(D_L02_00161B30);
-extern Hero g_hero_r __asm__("D_0013F450");
 #define PAD (&g_controller_state)
 
 #define RING_TURN_SPEED DEG(360) /* per second */
 #define SLOT_ANGLE DEG(30)
 /* The bits that say which mobys of a level are gone for good. */
-#define LEVEL_KILLED_BITS ((int *)(level_moby_killed + (g_current_level_index_r << 8)))
+#define LEVEL_KILLED_BITS ((int *)(level_moby_killed + (g_current_level_index << 8)))
 
 /* A pad where the Trespasser opens a lock. With the Trespasser in hand the hero starts the puzzle: left and right
    turn a ring by one place, up and down choose the ring. When light reaches all targets the lock is open. It stays
@@ -555,14 +562,14 @@ void trespasser_pad_update(Moby *moby) {
         case PUZZLE_STARTS:
             vars->hero_on_pad = 0;
             moby->state = PUZZLE_WAITS;
-            trespasser_arrow_corners_r[2][1] = 17.0f;
-            trespasser_arrow_corners_r[0][1] = 17.0f;
-            trespasser_arrow_corners_r[1][0] = 17.0f;
-            trespasser_arrow_corners_r[1][1] = -17.0f;
-            trespasser_arrow_corners_r[2][0] = -17.0f;
-            trespasser_arrow_corners_r[3][0] = -17.0f;
-            trespasser_arrow_corners_r[3][1] = -17.0f;
-            trespasser_arrow_corners_r[0][0] = 17.0f;
+            trespasser_arrow_corners[2][1] = 17.0f;
+            trespasser_arrow_corners[0][1] = 17.0f;
+            trespasser_arrow_corners[1][0] = 17.0f;
+            trespasser_arrow_corners[1][1] = -17.0f;
+            trespasser_arrow_corners[2][0] = -17.0f;
+            trespasser_arrow_corners[3][0] = -17.0f;
+            trespasser_arrow_corners[3][1] = -17.0f;
+            trespasser_arrow_corners[0][0] = 17.0f;
             puzzle_texture_offset_gp = vars->texture_offset;
             if (moby->mission != MISSION_NONE) {
                 if (aridia_checkpoint_level_state.mobys.killed[(short)moby->save_id] != 0 ||
@@ -577,7 +584,7 @@ void trespasser_pad_update(Moby *moby) {
 
                 if (vars->hero_on_pad == 0) {
                     vars->hero_on_pad = 1;
-                    Moby_PlaySound_r(3, 0, moby);
+                    Moby_PlaySound(3, 0, moby);
                 }
                 if (g_hero.items[0].moby != 0 && g_hero.items[0].item_id == ITEM_TRESPASSER) {
                     moby->glow_color = pad_color_ready_gp;
@@ -605,11 +612,11 @@ void trespasser_pad_update(Moby *moby) {
             }
             break;
         case PUZZLE_PLAYS:
-            align_hero_to_trespasser_pad_r(moby);
-            compute_trespasser_pad_camera_transform_r(&camera_pos, &camera_rot, moby);
-            ApproachWithVelocity_r(&vars->camera_progress, &vars->camera_velocity, 1.0f,
-                                   g_frame_time_sq_r + g_frame_time_sq_r, g_frame_time_sq_r + g_frame_time_sq_r,
-                                   g_frame_time_r + g_frame_time_r);
+            align_hero_to_trespasser_pad(moby);
+            compute_trespasser_pad_camera_transform(&camera_pos, &camera_rot, moby);
+            ApproachWithVelocity(&vars->camera_progress, 1.0f, &vars->camera_velocity,
+                                 g_frame_time_sq + g_frame_time_sq, g_frame_time_sq + g_frame_time_sq,
+                                 g_frame_time + g_frame_time);
             lerp_vector(&camera_pos, &vars->camera_pos, &camera_pos, vars->camera_progress);
             camera_rot.z =
                 FastAddRots(FastSubRots(camera_rot.z, vars->camera_rot.z) * vars->camera_progress, vars->camera_rot.z);
@@ -619,19 +626,19 @@ void trespasser_pad_update(Moby *moby) {
             set_camera_rotation(&camera_rot);
             aridia_hud_skip_update = 1;
             force_help_message(6, 0);
-            if (l02_camera_r2.current != 0 && l02_camera_r2.current->id != CAMERA_ID_POSE) {
-                pose_camera_start(&l02_camera_r2.pos, &l02_camera_r2.rot, 1, 0, 0);
+            if (l02_camera.current != 0 && l02_camera.current->id != CAMERA_ID_POSE) {
+                pose_camera_start(&l02_camera.pos, &l02_camera.rot, 1, 0, 0);
             }
             i = 0;
-            if (0.99f <= vars->camera_progress && FastDiffRots(l02_camera_r2.rot.f[2], camera_rot.z) < DEG(1)) {
-                AddDrawCallback_r(draw_trespasser_puzzle_r, moby);
+            if (0.99f <= vars->camera_progress && FastDiffRots(l02_camera.rot.f[2], camera_rot.z) < DEG(1)) {
+                AddDrawCallback(draw_trespasser_puzzle, moby);
                 for (i = 0; i < PUZZLE_SLOTS; i++) {
                     if (vars->targets.slot[i] == PUZZLE_TARGET_DARK) {
                         break;
                     }
                 }
                 if (0.0f < vars->turn_angle) {
-                    vars->turn_angle = FastAddRots(vars->turn_angle, g_frame_time_r * RING_TURN_SPEED);
+                    vars->turn_angle = FastAddRots(vars->turn_angle, g_frame_time * RING_TURN_SPEED);
                     if (SLOT_ANGLE < vars->turn_angle) {
                         vars->turn_angle = 0.0f;
                         if (vars->turning_ring == PUZZLE_RING_OUTER) {
@@ -646,7 +653,7 @@ void trespasser_pad_update(Moby *moby) {
                         }
                     }
                 } else if (vars->turn_angle < 0.0f) {
-                    vars->turn_angle = FastAddRots(vars->turn_angle, -(g_frame_time_r * RING_TURN_SPEED));
+                    vars->turn_angle = FastAddRots(vars->turn_angle, -(g_frame_time * RING_TURN_SPEED));
                     if (vars->turn_angle < -SLOT_ANGLE) {
                         vars->turn_angle = 0.0f;
                         if (vars->turning_ring == PUZZLE_RING_OUTER) {
@@ -666,11 +673,11 @@ void trespasser_pad_update(Moby *moby) {
                     }
                 } else if (((PadDwords *)PAD)->unmasked.l & ((long)(PAD_LEFT | PAD_RIGHT) << 32)) {
                     vars->tried |= PUZZLE_TRIED_TURNING;
-                    Moby_PlaySound_r(0, 0, moby);
+                    Moby_PlaySound(0, 0, moby);
                     if (((PadDwords *)PAD)->unmasked.w.hi & PAD_LEFT) {
-                        vars->turn_angle = -(g_frame_time_r * RING_TURN_SPEED);
+                        vars->turn_angle = -(g_frame_time * RING_TURN_SPEED);
                     } else {
-                        vars->turn_angle = g_frame_time_r * RING_TURN_SPEED;
+                        vars->turn_angle = g_frame_time * RING_TURN_SPEED;
                     }
                 } else if (PAD->pressed & PAD_UP) {
                     vars->tried |= PUZZLE_TRIED_CHOOSING;
@@ -678,7 +685,7 @@ void trespasser_pad_update(Moby *moby) {
                     if (vars->turning_ring == 0) {
                         vars->turning_ring = PUZZLE_RING_OUTER;
                     } else {
-                        Moby_PlaySound_r(1, 0, moby);
+                        Moby_PlaySound(1, 0, moby);
                     }
                 } else if (PAD->pressed & PAD_DOWN) {
                     vars->tried |= PUZZLE_TRIED_CHOOSING;
@@ -686,16 +693,16 @@ void trespasser_pad_update(Moby *moby) {
                     if (vars->turning_ring == PUZZLE_RING_INNER + 1) {
                         vars->turning_ring = PUZZLE_RING_INNER;
                     } else {
-                        Moby_PlaySound_r(1, 0, moby);
+                        Moby_PlaySound(1, 0, moby);
                     }
                 }
-            } else if (g_hero_r.anim_flags & MOBY_ANIM_LOOPED) {
+            } else if (g_hero.anim_flags & MOBY_ANIM_LOOPED) {
                 set_hero_animation(HERO_ANIM_TRESPASSER_LOOP, 0, scale_ticks(6));
             }
             /* the player leaves, or something takes the hero or the Trespasser away */
             if (i != PUZZLE_SLOTS) {
-                if (((PAD->pressed & PAD_TRIANGLE) && aridia_help_popup_state_r.state == 0 &&
-                     aridia_help_popup_state_r.pending == -1) ||
+                if (((PAD->pressed & PAD_TRIANGLE) && aridia_help_popup_state.state == 0 &&
+                     aridia_help_popup_state.pending == -1) ||
                     g_hero.state.current != HERO_STATE_STAND_STILL || g_hero.items[0].item_id != ITEM_TRESPASSER) {
                     moby->state = PUZZLE_WAITS;
                     pose_camera_end(1);
@@ -705,7 +712,7 @@ void trespasser_pad_update(Moby *moby) {
             }
             break;
         case PUZZLE_SOLVED:
-            if (g_hero_r.anim_flags & MOBY_ANIM_LOOPED) {
+            if (g_hero.anim_flags & MOBY_ANIM_LOOPED) {
                 if (moby->mission != MISSION_NONE) {
                     LEVEL_KILLED_BITS[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 31);
                     aridia_session_moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 31);
@@ -721,7 +728,6 @@ void trespasser_pad_update(Moby *moby) {
 }
 
 extern char hero_globals_base[];
-extern float g_frame_time MACRO_ADDR;
 
 /* Moves the hero to the middle of the pad and turns them to the lock, a bit each frame. */
 void align_hero_to_trespasser_pad(struct Moby *moby) {
@@ -783,7 +789,6 @@ extern int trespasser_unreached_marker_arc_flag_clear_color_gp
 extern int trespasser_unreached_marker_arc_flag_set_color_gp SDATA(trespasser_unreached_marker_arc_flag_set_color_gp);
 extern int trespasser_reached_marker_arc_color_gp SDATA(trespasser_reached_marker_arc_color_gp);
 extern void draw_trespasser_puzzle_textured_quads(void);
-extern s32 aridia_frame_count MACRO_ADDR;
 
 /* KEPT: these four with the types that the code below passes. */
 #define GetEffectTex_v ((u64 (*)(int))GetEffectTex)
@@ -814,6 +819,7 @@ void draw_trespasser_puzzle(Moby *moby) {
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(128) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     ctx.texture = GetEffectTex_v(16);
     draw_trespasser_puzzle_textured_quads();
+    /* All targets are dark until some light reaches them in this frame. */
     {
         int n, *target;
         for (n = PUZZLE_SLOTS - 1, target = targets->slot; n >= 0; --n, ++target) {
@@ -821,6 +827,7 @@ void draw_trespasser_puzzle(Moby *moby) {
                 *target = PUZZLE_TARGET_DARK;
         }
     }
+    /* A ring that is more than half of the way to its next place counts as there. */
     outer_step = 0;
     middle_step = 0;
     inner_step = 0;
@@ -846,6 +853,8 @@ void draw_trespasser_puzzle(Moby *moby) {
     outer = &vars->outer;
     middle = &vars->middle;
     inner = &vars->inner;
+    /* The light of the outer ring: goes through the middle, over all arrows that could stop it, from the near side
+       to the far one. What is stopped is drawn a second time from the other end. */
     {
         int index, other, slot, is_stopped, color;
         float angle, light_end, phase;
@@ -895,6 +904,7 @@ void draw_trespasser_puzzle(Moby *moby) {
             }
         }
     }
+    /* The same for the middle ring. */
     {
         int i, index, other, slot, is_stopped, color;
         float angle, light_end, phase;
@@ -941,6 +951,7 @@ void draw_trespasser_puzzle(Moby *moby) {
             }
         }
     }
+    /* The same for the inner ring. */
     {
         int i, index, other, slot, is_stopped, color;
         float angle, light_end, phase;
@@ -984,6 +995,7 @@ void draw_trespasser_puzzle(Moby *moby) {
             }
         }
     }
+    /* The outer ring itself and its arrows. The one that can be turned now changes its light. */
     {
         int i, color;
         float angle;
@@ -1020,6 +1032,7 @@ void draw_trespasser_puzzle(Moby *moby) {
             }
         }
     }
+    /* The middle ring. */
     {
         int i, color;
         float angle;
@@ -1056,6 +1069,7 @@ void draw_trespasser_puzzle(Moby *moby) {
             }
         }
     }
+    /* The inner ring. */
     {
         int i, color;
         float angle;
@@ -1092,6 +1106,7 @@ void draw_trespasser_puzzle(Moby *moby) {
             }
         }
     }
+    /* The targets. Those without light blink. */
     {
         int value, color;
         float angle;
@@ -1124,7 +1139,7 @@ void draw_trespasser_puzzle(Moby *moby) {
 
 extern short trespasser_arc_uv_0, trespasser_arc_uv_1, trespasser_arc_uv_2, trespasser_arc_uv_3;
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 
 /* Draws a piece of a ring around the middle of the screen, from one angle to the other, as five quads. */
 void draw_trespasser_puzzle_ring_arc(int tex, u32 color, float from, float to, float inner, float outer) {
@@ -1148,15 +1163,15 @@ void draw_trespasser_puzzle_ring_arc(int tex, u32 color, float from, float to, f
         xy[2] = SCREEN_FRONT;
         xy[1] = SCREEN_FRONT;
         xy[0] = SCREEN_FRONT;
-        ADD_SCREEN_Y(xy[0], truncate_float_to_s32_r(FastCos(t0) * inner * 16.0f));
-        ADD_SCREEN_X(xy[0], truncate_float_to_s32_r(FastSin(t0) * inner * 16.0f));
-        ADD_SCREEN_Y(xy[1], truncate_float_to_s32_r(FastCos(t0) * outer * 16.0f));
-        ADD_SCREEN_X(xy[1], truncate_float_to_s32_r(FastSin(t0) * outer * 16.0f));
-        ADD_SCREEN_Y(xy[2], truncate_float_to_s32_r(FastCos(t1) * inner * 16.0f));
-        ADD_SCREEN_X(xy[2], truncate_float_to_s32_r(FastSin(t1) * inner * 16.0f));
-        ADD_SCREEN_Y(xy[3], truncate_float_to_s32_r(FastCos(t1) * outer * 16.0f));
-        ADD_SCREEN_X(xy[3], truncate_float_to_s32_r(FastSin(t1) * outer * 16.0f));
-        draw_screen_quad(xy, uv, colors, tex, 1);
+        ADD_SCREEN_Y(xy[0], truncate_float_to_s32(FastCos(t0) * inner * 16.0f));
+        ADD_SCREEN_X(xy[0], truncate_float_to_s32(FastSin(t0) * inner * 16.0f));
+        ADD_SCREEN_Y(xy[1], truncate_float_to_s32(FastCos(t0) * outer * 16.0f));
+        ADD_SCREEN_X(xy[1], truncate_float_to_s32(FastSin(t0) * outer * 16.0f));
+        ADD_SCREEN_Y(xy[2], truncate_float_to_s32(FastCos(t1) * inner * 16.0f));
+        ADD_SCREEN_X(xy[2], truncate_float_to_s32(FastSin(t1) * inner * 16.0f));
+        ADD_SCREEN_Y(xy[3], truncate_float_to_s32(FastCos(t1) * outer * 16.0f));
+        ADD_SCREEN_X(xy[3], truncate_float_to_s32(FastSin(t1) * outer * 16.0f));
+        draw_screen_quad(xy, uv, colors, (int)tex, 1);
     }
 }
 
@@ -1174,9 +1189,6 @@ extern int trespasser_arrow_idle_uv_2 SDATA(trespasser_arrow_idle_uv_2);
 extern int trespasser_arrow_idle_uv_3 SDATA(trespasser_arrow_idle_uv_3);
 extern u32 trespasser_arrow_color SDATA(trespasser_arrow_color);
 extern int l02_trespasser_puzzle_texture_index_offset SDATA(l02_trespasser_puzzle_texture_index_offset);
-extern float trespasser_arrow_corners[4][4];
-
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 /* Draws the arrow of a slot at an angle and distance from the middle of the screen. It is drawn twice, to be
    brighter. */
@@ -1214,8 +1226,8 @@ void draw_trespasser_puzzle_arrow(int unused_texture, int unused_color, int arro
     color[2] = trespasser_arrow_color;
     color[1] = trespasser_arrow_color;
     color[0] = trespasser_arrow_color;
-    y = truncate_float_to_s32_r(FastSin(angle) * distance * 16.0f);
-    x = truncate_float_to_s32_r(FastCos(angle) * distance * 16.0f);
+    y = truncate_float_to_s32(FastSin(angle) * distance * 16.0f);
+    x = truncate_float_to_s32(FastCos(angle) * distance * 16.0f);
     middle = (long)y + 0xFFFFF080000000L;
     middle -= x << 16;
     middle += SCREEN_MIDDLE_16;
@@ -1227,17 +1239,17 @@ void draw_trespasser_puzzle_arrow(int unused_texture, int unused_color, int arro
     rot[2] = -angle;
     euler_to_matrix(corners, rot);
     multiply_matrix(corners, corners, trespasser_arrow_corners);
-    xy[0] += truncate_float_to_s32_r(corners[0][0] * 16.0f) << 16;
-    xy[0] += truncate_float_to_s32_r(corners[0][1] * 16.0f);
-    xy[1] += truncate_float_to_s32_r(corners[1][0] * 16.0f) << 16;
-    xy[1] += truncate_float_to_s32_r(corners[1][1] * 16.0f);
-    xy[2] += truncate_float_to_s32_r(corners[2][0] * 16.0f) << 16;
-    xy[2] += truncate_float_to_s32_r(corners[2][1] * 16.0f);
-    xy[3] += truncate_float_to_s32_r(corners[3][0] * 16.0f) << 16;
-    xy[3] += truncate_float_to_s32_r(corners[3][1] * 16.0f);
+    xy[0] += truncate_float_to_s32(corners[0][0] * 16.0f) << 16;
+    xy[0] += truncate_float_to_s32(corners[0][1] * 16.0f);
+    xy[1] += truncate_float_to_s32(corners[1][0] * 16.0f) << 16;
+    xy[1] += truncate_float_to_s32(corners[1][1] * 16.0f);
+    xy[2] += truncate_float_to_s32(corners[2][0] * 16.0f) << 16;
+    xy[2] += truncate_float_to_s32(corners[2][1] * 16.0f);
+    xy[3] += truncate_float_to_s32(corners[3][0] * 16.0f) << 16;
+    xy[3] += truncate_float_to_s32(corners[3][1] * 16.0f);
     texture = GetEffectTex(l02_trespasser_puzzle_texture_index_offset + 41);
-    draw_screen_quad(xy, uv, color, texture, 1);
-    draw_screen_quad(xy, uv, color, texture, 1);
+    draw_screen_quad(xy, uv, color, (int)texture, 1);
+    draw_screen_quad(xy, uv, color, (int)texture, 1);
 }
 
 extern f32 trespasser_beam_scroll_speed SDATA(trespasser_beam_scroll_speed);
@@ -1254,8 +1266,6 @@ extern char *trespasser_radial_strip_fixed_second_vertex_uv_gp SDATA(trespasser_
 extern char *trespasser_radial_strip_fixed_third_vertex_uv_gp SDATA(trespasser_radial_strip_fixed_third_vertex_uv_gp);
 extern char *trespasser_radial_strip_fixed_fourth_vertex_uv_gp SDATA(trespasser_radial_strip_fixed_fourth_vertex_uv_gp);
 extern s32 trespasser_radial_strip_texture_index_gp SDATA(trespasser_radial_strip_texture_index_gp);
-
-extern s32 truncate_float_to_s32(f32);
 
 /* KEPT: here the multiplication by 16 is a shift of its own. */
 #define ADD_STRIP_Y(xy, y)                        \
@@ -1332,7 +1342,7 @@ void draw_trespasser_puzzle_radial_strip(void *unused, f32 angle, f32 start, f32
     ADD_STRIP_X(xy[3], truncate_float_to_s32(end_x2));
 
     texture = GetEffectTex(trespasser_radial_strip_texture_index_gp);
-    draw_screen_quad(xy, uv, colors, texture, 0);
+    draw_screen_quad(xy, uv, colors, (int)texture, 0);
 
     uv[0] = (s32)trespasser_radial_strip_fixed_first_vertex_uv_gp;
     uv[1] = (s32)trespasser_radial_strip_fixed_second_vertex_uv_gp;
@@ -1374,7 +1384,7 @@ void draw_trespasser_puzzle_radial_strip(void *unused, f32 angle, f32 start, f32
     ADD_STRIP_Y(xy[3], truncate_float_to_s32(end_y2));
     ADD_STRIP_X(xy[3], truncate_float_to_s32(end_x2));
 
-    draw_screen_quad(xy, uv, colors, texture, 0);
+    draw_screen_quad(xy, uv, colors, (int)texture, 0);
 }
 
 /* XYZ2 values for the four corners of a quad. */
@@ -1387,8 +1397,6 @@ extern int trespasser_backdrop_uv_0 SDATA(trespasser_backdrop_uv_0);
 extern int trespasser_backdrop_uv_1 SDATA(trespasser_backdrop_uv_1);
 extern int trespasser_backdrop_uv_2 SDATA(trespasser_backdrop_uv_2);
 extern int trespasser_backdrop_uv_3 SDATA(trespasser_backdrop_uv_3);
-
-void draw_screen_quad_tex0(QuadCorners *, int *, int *, u64, int) __asm__("func_L02_0020BF88");
 
 /* Draws the background of the puzzle, four quads.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -1408,12 +1416,13 @@ void draw_trespasser_puzzle_textured_quads(void) {
         corners = *quad++;
         /* The TEX0 is 64 bits (its palette, height and colour mode in the upper half): read and
            passed whole, as draw_trespasser_puzzle reads it, not through GetEffectTex's int declaration. */
-        draw_screen_quad_tex0(&corners, uv, colors,
-                              ((u64 (*)(int))GetEffectTex)(l02_trespasser_puzzle_texture_index_offset + 40), 1);
+        draw_screen_quad(&corners, uv, colors,
+                         (u64)(((u64 (*)(int))GetEffectTex)(l02_trespasser_puzzle_texture_index_offset + 40)), 1);
     }
 }
 
-extern float g_frame_time_sq MACRO_ADDR;
+/* ---- Escalators ---- */
+
 extern int escalator_reverse_delay SDATA(escalator_reverse_delay);
 extern float escalator_accel SDATA(escalator_accel);
 extern float escalator_max_speed SDATA(escalator_max_speed);
@@ -1502,6 +1511,8 @@ void escalator_update(Moby *moby) {
     get_moby_ride_from_poses(&vars->ride, &vars->velocity, &moby->rot, &moby->rot);
 }
 
+/* ---- Targets of the Swingshot ---- */
+
 extern Moby *aridia_mobys MACRO_ADDR;
 extern unsigned char help_stats_base[];
 extern float versatarget_sparkle_lifetime SDATA(versatarget_sparkle_lifetime);
@@ -1509,10 +1520,8 @@ extern int versatarget_sparkle_color SDATA(versatarget_sparkle_color);
 extern float versatarget_sparkle_size SDATA(versatarget_sparkle_size);
 extern float versatarget_sparkle_offset SDATA(versatarget_sparkle_offset);
 
+/* KEPT: called with one argument here. */
 extern void initialize_camera_offset_effect_state_c(char *) __asm__("func_L02_002FBB10");
-extern float SteerAngleWithVelocity_v(float *, float, float *, float, float, float) __asm__("func_L00_0025CE58");
-
-extern int truncate_float_to_s32(float);
 
 enum VersatargetState {
     VERSATARGET_STARTS = 0,
@@ -1553,13 +1562,13 @@ void swingshot_versatarget_update(Moby *moby) {
                 Hero *hero = (Hero *)VIA_BASE(g_hero);
                 float *turn = &moby->rot.z;
                 float yaw = fast_atan2(hero->motion.pos.f[0] - moby->pos.x, hero->motion.pos.f[1] - moby->pos.y);
-                SteerAngleWithVelocity_v(turn, yaw, &vars->yaw_velocity, g_frame_time_sq * DEG(360),
-                                         g_frame_time_sq * DEG(360), g_frame_time * DEG(720));
-                if (aridia_frame_count_r & 1) {
+                SteerAngleWithVelocity(turn, yaw, &vars->yaw_velocity, g_frame_time_sq * DEG(360),
+                                       g_frame_time_sq * DEG(360), g_frame_time * DEG(720));
+                if (aridia_frame_count & 1) {
                     if (moby->visible != 0) {
                         float side = 1.0f;
                         int lifetime;
-                        if (aridia_frame_count_r & 4)
+                        if (aridia_frame_count & 4)
                             side = -1.0f;
                         vec_scale_to_length(spark_pos, &moby->rot_row1, side * versatarget_sparkle_offset);
                         vec_scale_to_length(spark_velocity, spark_pos,
@@ -1579,7 +1588,7 @@ void swingshot_versatarget_update(Moby *moby) {
             break;
         case VERSATARGET_HIDDEN:
             /* BUG: with a guard and no mission (-1) it reads the last byte of the level before. */
-            if ((VIA_BASE(saved_mission_state))[vars->mission + (g_current_level_index_r << 4)] != 0 ||
+            if ((VIA_BASE(saved_mission_state))[vars->mission + (g_current_level_index << 4)] != 0 ||
                 (vars->guard != -1 && ((guard = &aridia_mobys[vars->guard]) == 0 || guard->state == MOBY_FREE ||
                                        guard->state == MOBY_DELETED))) {
                 moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
@@ -1589,6 +1598,8 @@ void swingshot_versatarget_update(Moby *moby) {
             break;
     }
 }
+
+/* ---- Big heads in scenes ---- */
 
 extern int aridia_game_mode MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
@@ -1613,12 +1624,12 @@ void attach_big_head_cheat_manipulator_to_matching_moby(Moby *moby) {
     }
 }
 
+/* ---- Gadgets to pick up ---- */
+
 extern char gHavePersuader[];
 extern float aridia_coll_hit_point_z;
 extern float aridia_fade_level MACRO_ADDR;
-extern int aridia_frame_count MACRO_ADDR;
 extern int aridia_banner_frames_left MACRO_ADDR;
-extern HelpState aridia_help_popup_state;
 extern Camera *aridia_current_camera;
 extern void initialize_collectible_sprite_state(Moby *moby);
 extern void update_collectible_sprite_effect(Moby *moby);
@@ -1763,7 +1774,7 @@ void gadget_pickup_update(Moby *moby) {
             flight.to_rot.z = 0.72f;
             accel = g_frame_time_sq * 0.15f;
             max_speed = g_frame_time * 0.15f;
-            ApproachWithVelocity(&vars->flight, &vars->flight_velocity, 1.0f, accel, accel, max_speed);
+            ApproachWithVelocity(&vars->flight, 1.0f, &vars->flight_velocity, accel, accel, max_speed);
             lerp_vector(pos, &flight.from, &flight.to, vars->flight);
             t = FastSubRots(flight.to_rot.z, flight.from_rot.z);
             rot[2] = FastAddRots(t * vars->flight, flight.from_rot.z);
@@ -1868,6 +1879,8 @@ void update_collectible_sprite_effect(Moby *moby) {
     }
 }
 
+/* ---- Ships in the distance ---- */
+
 /* Draws the lights of all background ships in the group of this one, while they are on. */
 void draw_background_ship_1_joint_billboards(Moby *self) {
     Moby *ship;
@@ -1886,7 +1899,7 @@ void draw_background_ship_1_joint_billboards(Moby *self) {
                 }
             }
         }
-        get_next_moby_in_group((int *)&ship, (int)ship, 0, 0);
+        get_next_moby_in_group((int *)&ship, ship, 0, 0);
     }
 }
 
@@ -1989,17 +2002,17 @@ void background_ship_1_update(Moby *moby) {
         case BACKGROUND_SHIP_FLIES:
             qcopy(velocity, &moby->pos);
             if (voice_is_playing(moby, vars->voice) == 0) {
-                vars->voice = Moby_PlaySound(1, 4, (int)moby);
+                vars->voice = Moby_PlaySound(1, 4, moby);
             }
             step = background_ship_1_speed * g_frame_time;
             vars->path_pos = vars->path_pos + step / vars->first_leg;
             if ((float)path->count < vars->path_pos) {
                 vars->path_pos = vars->path_pos - (float)path->count;
             }
-            if (g_current_level_index_r == LEVEL_GASPAR) {
-                sample_camera_path((int *)path, 1, &moby->pos, &moby->rot.x, 0, vars->path_pos);
+            if (g_current_level_index == LEVEL_GASPAR) {
+                sample_camera_path(vars->path_pos, (int *)path, 1, &moby->pos, &moby->rot.x, 0);
             } else {
-                sample_camera_path((int *)path, 0, &moby->pos, &moby->rot.x, 0, vars->path_pos);
+                sample_camera_path(vars->path_pos, (int *)path, 0, &moby->pos, &moby->rot.x, 0);
             }
             if (moby->pos.x < 8.0f) {
                 moby->collision = 0;
@@ -2019,7 +2032,7 @@ void background_ship_1_update(Moby *moby) {
             }
             break;
         case BACKGROUND_SHIP_EXPLODES:
-            if (g_current_level_index_r == LEVEL_ARIDIA) {
+            if (g_current_level_index == LEVEL_ARIDIA) {
                 aridia_skill_ship_kills = aridia_skill_ship_kills + 1;
                 if (aridia_skill_ship_kills >= 3) {
                     unsigned char *skill_points = gSkillPoints;
@@ -2030,7 +2043,7 @@ void background_ship_1_update(Moby *moby) {
                     }
                 }
             }
-            if (g_current_level_index_r == LEVEL_GASPAR) {
+            if (g_current_level_index == LEVEL_GASPAR) {
                 if (*(int *)hero_current_state == HERO_STATE_RIDE) {
                     gaspar_skill_ship_kills = gaspar_skill_ship_kills + 1;
                     if (gaspar_skill_ship_kills >= 5) {
@@ -2043,7 +2056,7 @@ void background_ship_1_update(Moby *moby) {
                     }
                 }
             }
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             FastVecScale(velocity, &moby->rot_row0, background_ship_1_debris_speed * frame_scale);
             velocity[2] = velocity[2] + background_ship_1_debris_lift * frame_scale;
             r1 = scale_ticks(90);
@@ -2078,8 +2091,6 @@ void background_ship_1_update(Moby *moby) {
         prepare_background_ship_1_joint_billboards(moby);
     }
 }
-
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 extern float background_ship_1_spark_start_velocity_scale SDATA(background_ship_1_spark_start_velocity_scale);
 extern float background_ship_1_spark_end_velocity_scale SDATA(background_ship_1_spark_end_velocity_scale);
@@ -2118,19 +2129,19 @@ void spawn_background_ship_1_joint_sparks(Moby *moby, void *from) {
                                random_float_between(0.0f, 1.0f));
         end_color = FastTweenColor(background_ship_1_spark_end_color_a, background_ship_1_spark_end_color_b,
                                    random_float_between(0.0f, 1.0f));
-        ticks = truncate_float_to_s32_r(
+        ticks = truncate_float_to_s32(
             scale_frames((float)background_ship_1_spark_in_ticks_max * random_float_between(0.0f, 1.0f) + 1.0f));
-        second_ticks = truncate_float_to_s32_r(scale_frames(
+        second_ticks = truncate_float_to_s32(scale_frames(
             (float)background_ship_1_spark_mid_ticks *
             (random_float_between(-background_ship_1_spark_ticks_variation, background_ship_1_spark_ticks_variation) +
              1.0f)));
-        third_ticks = truncate_float_to_s32_r(scale_frames(
+        third_ticks = truncate_float_to_s32(scale_frames(
             (float)background_ship_1_spark_out_ticks *
             (random_float_between(-background_ship_1_spark_ticks_variation, background_ship_1_spark_ticks_variation) +
              1.0f)));
         flame = PartType02Spawn(pos, velocity, end_velocity, color, end_color, ticks, second_ticks, third_ticks, -1);
         if (flame != 0)
-            flame->draw_range = truncate_float_to_s32_r(8.0f) + 96;
+            flame->draw_range = truncate_float_to_s32(8.0f) + 96;
     }
 }
 
@@ -2152,11 +2163,9 @@ void draw_second_background_ship_lights(Moby *self) {
                 }
             }
         }
-        get_next_moby_in_group((int *)&ship, (int)ship, 0, 0);
+        get_next_moby_in_group((int *)&ship, ship, 0, 0);
     }
 }
-
-extern int aridia_frame_count;
 
 /* As prepare_background_ship_1_joint_billboards, for the second sort of ship. */
 void prepare_background_ship_2_joint_draw_data(Moby *moby) {
@@ -2221,7 +2230,7 @@ void background_ship_2_update(Moby *moby) {
             int none;
             moby->update_dist = 255;
             moby->draw_dist = 255;
-            if (g_current_level_index_r == LEVEL_ORXON) {
+            if (g_current_level_index == LEVEL_ORXON) {
                 moby->scale = moby->scale * 0.5f;
             }
             none = -1;
@@ -2248,26 +2257,26 @@ void background_ship_2_update(Moby *moby) {
             break;
         }
         case BACKGROUND_SHIP_FLIES:
-            if (*(unsigned char *)hero_vehicle_mode == HERO_AS_CLANK && g_current_level_index_r == LEVEL_ORXON) {
+            if (*(unsigned char *)hero_vehicle_mode == HERO_AS_CLANK && g_current_level_index == LEVEL_ORXON) {
                 DeleteMoby(moby);
                 return;
             }
             qcopy(velocity, &moby->pos);
             if (voice_is_playing(moby, vars->voice) == 0) {
-                vars->voice = Moby_PlaySound(1, 4, (int)moby);
+                vars->voice = Moby_PlaySound(1, 4, moby);
             }
             step = background_ship_2_speed * g_frame_time;
-            if (g_current_level_index_r == LEVEL_ORXON) {
+            if (g_current_level_index == LEVEL_ORXON) {
                 step = step * 0.25f;
             }
             vars->path_pos = vars->path_pos + step / vars->first_leg;
             if ((float)path->count < vars->path_pos) {
                 vars->path_pos = vars->path_pos - (float)path->count;
             }
-            if ((unsigned int)(g_current_level_index_r - LEVEL_GASPAR) < 2) {
-                sample_camera_path((int *)path, 1, &moby->pos, &moby->rot.x, 0, vars->path_pos);
+            if ((unsigned int)(g_current_level_index - LEVEL_GASPAR) < 2) {
+                sample_camera_path(vars->path_pos, (int *)path, 1, &moby->pos, &moby->rot.x, 0);
             } else {
-                sample_camera_path((int *)path, 0, &moby->pos, &moby->rot.x, 0, vars->path_pos);
+                sample_camera_path(vars->path_pos, (int *)path, 0, &moby->pos, &moby->rot.x, 0);
             }
             if (moby->pos.x < 8.0f) {
                 moby->collision = 0;
@@ -2277,7 +2286,7 @@ void background_ship_2_update(Moby *moby) {
                 moby->collision = moby->pclass->collision;
             }
             if (moby->visible != 0) {
-                if (g_current_level_index_r != LEVEL_ORXON) {
+                if (g_current_level_index != LEVEL_ORXON) {
                     spawn_background_ship_2_joint_sparks(moby, velocity);
                 } else {
                     spawn_background_ship_2_level_10_joint_sparks(moby, velocity);
@@ -2291,7 +2300,7 @@ void background_ship_2_update(Moby *moby) {
             }
             break;
         case BACKGROUND_SHIP_EXPLODES:
-            if (g_current_level_index_r == LEVEL_ARIDIA) {
+            if (g_current_level_index == LEVEL_ARIDIA) {
                 aridia_skill_ship_kills = aridia_skill_ship_kills + 1;
                 if (aridia_skill_ship_kills >= 3) {
                     unsigned char *skill_points = gSkillPoints;
@@ -2302,7 +2311,7 @@ void background_ship_2_update(Moby *moby) {
                     }
                 }
             }
-            if (g_current_level_index_r == LEVEL_GASPAR) {
+            if (g_current_level_index == LEVEL_GASPAR) {
                 if (*(int *)hero_current_state == HERO_STATE_RIDE) {
                     gaspar_skill_ship_kills = gaspar_skill_ship_kills + 1;
                     if (gaspar_skill_ship_kills >= 5) {
@@ -2315,7 +2324,7 @@ void background_ship_2_update(Moby *moby) {
                     }
                 }
             }
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             FastVecScale(velocity, &moby->rot_row0, background_ship_2_debris_speed * frame_scale);
             velocity[2] = velocity[2] + background_ship_2_debris_lift * frame_scale;
             r1 = scale_ticks(90);
@@ -2387,19 +2396,19 @@ void spawn_background_ship_2_joint_sparks(Moby *moby, void *from) {
                                random_float_between(0.0f, 1.0f));
         end_color = FastTweenColor(background_ship_2_spark_end_color_a, background_ship_2_spark_end_color_b,
                                    random_float_between(0.0f, 1.0f));
-        ticks = truncate_float_to_s32_r(
+        ticks = truncate_float_to_s32(
             scale_frames((float)background_ship_2_spark_in_ticks_max * random_float_between(0.0f, 1.0f) + 1.0f));
-        second_ticks = truncate_float_to_s32_r(scale_frames(
+        second_ticks = truncate_float_to_s32(scale_frames(
             (float)background_ship_2_spark_mid_ticks *
             (random_float_between(-background_ship_2_spark_ticks_variation, background_ship_2_spark_ticks_variation) +
              1.0f)));
-        third_ticks = truncate_float_to_s32_r(scale_frames(
+        third_ticks = truncate_float_to_s32(scale_frames(
             (float)background_ship_2_spark_out_ticks *
             (random_float_between(-background_ship_2_spark_ticks_variation, background_ship_2_spark_ticks_variation) +
              1.0f)));
         flame = PartType02Spawn(pos, velocity, end_velocity, color, end_color, ticks, second_ticks, third_ticks, -1);
         if (flame != 0)
-            flame->draw_range = truncate_float_to_s32_r(8.0f) + 96;
+            flame->draw_range = truncate_float_to_s32(8.0f) + 96;
     }
 }
 
@@ -2449,22 +2458,24 @@ void spawn_background_ship_2_level_10_joint_sparks(Moby *moby, void *from) {
                                background_ship_2_level_10_spark_start_color_b, random_float_between(0.0f, 1.0f));
         end_color = FastTweenColor(background_ship_2_level_10_spark_end_color_a, orxon_ship_last_spark_color_gp,
                                    random_float_between(0.0f, 1.0f));
-        ticks = truncate_float_to_s32_r(
+        ticks = truncate_float_to_s32(
             scale_frames((float)background_ship_2_spark_in_ticks_max * random_float_between(0.0f, 1.0f) + 1.0f));
-        second_ticks = truncate_float_to_s32_r(scale_frames(
+        second_ticks = truncate_float_to_s32(scale_frames(
             (float)background_ship_2_spark_mid_ticks *
             (random_float_between(-background_ship_2_spark_ticks_variation, background_ship_2_spark_ticks_variation) +
              1.0f)));
-        third_ticks = truncate_float_to_s32_r(scale_frames(
+        third_ticks = truncate_float_to_s32(scale_frames(
             (float)background_ship_2_spark_out_ticks *
             (random_float_between(-background_ship_2_spark_ticks_variation, background_ship_2_spark_ticks_variation) +
              1.0f)));
         flame = PartType02Spawn(pos, velocity, end_velocity, color, end_color, ticks, second_ticks, third_ticks, -1);
         if (flame != 0) {
-            flame->draw_range = truncate_float_to_s32_r(8.0f) + 96;
+            flame->draw_range = truncate_float_to_s32(8.0f) + 96;
         }
     }
 }
+
+/* ---- White flower ---- */
 
 /* Moby.state of a white flower */
 enum WhiteFlowerState { WHITE_FLOWER_STARTS = 0, WHITE_FLOWER_STANDS = 1, WHITE_FLOWER_BREAKS = 2 };
@@ -2484,7 +2495,7 @@ void white_flower_update(Moby *moby) {
                 moby->state = WHITE_FLOWER_BREAKS;
             break;
         case WHITE_FLOWER_BREAKS:
-            Moby_PlaySound(0, 0, (int)moby);
+            Moby_PlaySound(0, 0, moby);
             spawn_proximity_gated_bolts(moby);
             spawn_moby_break_fragments(moby, 1821, 1, 1821, 1, 5, 2);
             spawn_moby_from_placement(moby, MOBY_CLASS_WHITE_FLOWER_STALK);
@@ -2492,6 +2503,8 @@ void white_flower_update(Moby *moby) {
             break;
     }
 }
+
+/* ---- Settings of the cameras ---- */
 
 /* What stops the camera behind the hero while one of these cameras leads it: COLL_* */
 #define MOBY_CAMERA_MASK (COLL_BOTH_SIDES | COLL_SKIPS_GROUND | COLL_SKIPS_OPEN)
@@ -2539,19 +2552,21 @@ void pose_camera_set_springs(float pos_damping, float pos_stiffness, float pos_m
     }
 }
 
+/* ---- Camera: looking higher for a Swingshot target ---- */
+
 #define TARGET_LOOK_NONE 10000.0f
-extern TargetLook aridia_target_look_r __asm__("D_L02_00167680");
+extern TargetLook aridia_target_look;
 extern void apply_camera_offset_effect(void);
 
 /* Sets up the search for Swingshot targets.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay_vendor_002ec308.c, FUN_L02_002fa6d8. */
 void initialize_camera_offset_effect_state(void) {
-    aridia_target_look_r.camera = 0;
-    aridia_target_look_r.target = 0;
-    aridia_target_look_r.distance = TARGET_LOOK_NONE;
-    aridia_target_look_r.strength = 0;
-    aridia_target_look_r.apply = apply_camera_offset_effect;
+    aridia_target_look.camera = 0;
+    aridia_target_look.target = 0;
+    aridia_target_look.distance = TARGET_LOOK_NONE;
+    aridia_target_look.strength = 0;
+    aridia_target_look.apply = apply_camera_offset_effect;
 }
 
 extern float target_look_strength;
@@ -2566,7 +2581,6 @@ void apply_camera_offset_effect(void) {
     }
 }
 
-extern TargetLook aridia_target_look;
 extern float target_look_step SDATA(target_look_step);
 /* Starts the search of a frame over. With no target in the last one the camera goes back a bit. */
 void update_camera_offset_effect_state(void) {
@@ -2584,7 +2598,6 @@ void update_camera_offset_effect_state(void) {
     look->camera = 0;
 }
 
-extern CameraSystem l02_camera;
 extern char pad_globals_base[];
 #define RIGHT_STICK_Y (g_controller_state.analog[1])
 
@@ -2634,6 +2647,8 @@ void try_select_camera_offset_effect_moby(Moby *moby) {
         }
     }
 }
+
+/* ---- Camera: turning to a moby ---- */
 
 /* Which way a camera looks. */
 #define CAMERA_FORWARD_X(camera) (*(f32 *)&(camera)->basis[0])

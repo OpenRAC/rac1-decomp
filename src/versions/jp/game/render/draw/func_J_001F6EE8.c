@@ -1,7 +1,8 @@
+#include "versions/jp.h"
 /* Draws a text on one line, like FontPrint. A mark that changes the sound of a letter (characters 189 and 190) stands
    at the end of the letter before it. */
-void func_J_001F6EE8(void *x_data, void *y_data, void *color_data, void *text_data, void *count_data, long tex0,
-                     unsigned char *glyph_data) {
+void FontPrint_jp(void *x_data, void *y_data, void *color_data, void *text_data, void *count_data, long tex0,
+                  unsigned char *glyph_data) {
     s32 x = (s32)x_data;
     s32 y = (s32)y_data;
     u64 color = (long)color_data;

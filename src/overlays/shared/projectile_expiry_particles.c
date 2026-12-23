@@ -11,7 +11,7 @@
 #include "asm_functions/shared_levels.h"
 #include "core/libc/printf_rand.h"
 
-extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32(float);
 extern unsigned char *umbris_part_type51_textures[]; /* part_type_textures from PART_TYPE_PUFF on */
 
 /* A puff of blue-grey smoke at `pos` that moves by `velocity` per frame. 0 when there is no room for a particle. */
@@ -23,7 +23,7 @@ void *spawn_puff_particle(void *pos, void *velocity) {
         qcopy(part_pos, pos);
         qcopy(part_velocity, velocity);
         part->color = 0x5E806040;
-        part->draw_range = truncate_float_to_s32_r(4.0f) + 64;
+        part->draw_range = truncate_float_to_s32(4.0f) + 64;
         part->blend = PART_ADDS;
         part->shape = 0;
         part->spin = 0;
@@ -34,11 +34,9 @@ void *spawn_puff_particle(void *pos, void *velocity) {
     return part;
 }
 
-extern int truncate_float_to_s32(float);
 extern unsigned char *umbris_part_type61_textures[]; /* and from PART_TYPE_ANIMATED_GLOW_ON_JOINT on */
 extern float frame_scale MACRO_ADDR;
 extern float umbris_camera_pos[];
-
 
 /* A particle that goes with joint `joint` of a moby, `to_camera` nearer to the camera. 0 when there is no room.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:

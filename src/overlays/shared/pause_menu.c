@@ -1299,7 +1299,7 @@ void set_checkpoint(void *pos, void *rot) {
     CheckpointState *state;
 
     /* The kept bytes of the mobys: the count and 64 entries of 16 bytes. */
-    copy_memory_by_alignment((int)&checkpoint_moby_states, &current_moby_states, 1028);
+    copy_memory_by_alignment(&checkpoint_moby_states, &current_moby_states, 1028);
     level = g_current_level_index;
     for (killed = current_moby_states.killed, i = 0; i < SAVE_IDS; i++, killed++) {
         int how = *killed;
@@ -1366,7 +1366,7 @@ void restore_or_clear_level_state(void) {
         FastMemSet(&current_level_state, 0, CHECKPOINT_SIZE);
         return;
     }
-    copy_memory_by_alignment((int)&current_level_state, state, CHECKPOINT_SIZE);
+    copy_memory_by_alignment(&current_level_state, state, CHECKPOINT_SIZE);
     qcopy(&g_hero.motion.pos, &state->hero_position);
     qcopy(&g_hero.motion.rot, &state->hero_rot);
     hero = &g_hero;
@@ -1438,7 +1438,7 @@ void restore_moby_state_entries(MobyStates *states) {
             } else {
                 to = STATE_ENTRY(i).offset + (int)moby->pvars;
             }
-            copy_memory_by_alignment(to, &STATE_ENTRY(i).value, STATE_ENTRY(i).size);
+            copy_memory_by_alignment((void *)to, &STATE_ENTRY(i).value, (unsigned short)(STATE_ENTRY(i).size));
         }
     }
 }

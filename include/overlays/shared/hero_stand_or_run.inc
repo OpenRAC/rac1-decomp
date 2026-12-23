@@ -11,7 +11,7 @@
         return;
     }
 #endif
-    stick_target_v(0, 1.0f);
+    stick_target(1.0f, 0);
     if (pad_held & (PAD_R2 | PAD_R1)) {
         HeroEnterMoveState(HERO_STATE_CROUCH, 0);
         set_hero_animation(HERO_ANIM_CROUCH, 2, -2.0f);

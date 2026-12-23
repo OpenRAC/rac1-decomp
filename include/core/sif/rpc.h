@@ -112,7 +112,7 @@ struct SifQueueData {
     struct SifQueueData *next; /* 0x14 */
 };
 
-/* The state of the RPC layer (sif_rpc_data_d). */
+/* The state of the RPC layer (sif_rpc_data). */
 typedef struct {
     int pid; /* 0x00: the last request id */
     struct SifRpcPacket *pkt_table; /* 0x04 */

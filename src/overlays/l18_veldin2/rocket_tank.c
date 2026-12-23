@@ -202,7 +202,7 @@ void rocket_tank_update(Moby *tank) {
                 velocity[1] = FastSin(vars->turret_yaw) * (FastCos(vars->turret_pitch) * speed);
                 velocity[2] = 0;
                 velocity[2] = -FastSin(vars->turret_pitch) * speed;
-                Moby_PlaySound(0, 0, (int)tank);
+                Moby_PlaySound(0, 0, tank);
                 spawn_gun_smoke(tank, muzzle, 0);
                 if (vec_distance_xy(&tank->pos, &g_hero.motion.pos) > TANK_PREFERS_HERO_WITHIN) {
                     spawn_tank_rocket(tank, muzzle, velocity, 0);
@@ -269,7 +269,7 @@ void update_rocket_tank_damage_and_aim(Moby *tank) {
         StartColorFade(tank, &vars->color_fade);
     }
     tank->hit_slot = MOBY_NO_HIT;
-    if (FindNearestTargetMoby(tank, &vars->target, TANK_SEES_FROM) != LOCK_NONE) {
+    if (FindNearestTargetMoby(tank, TANK_SEES_FROM, &vars->target) != LOCK_NONE) {
         Vec4f *pos = &tank->pos;
         if (vec_distance_xy(pos, &g_hero.motion.pos) < TANK_PREFERS_HERO_WITHIN) {
             /* the hero is this near: aims at them even if there is a decoy */
@@ -296,14 +296,14 @@ void update_rocket_tank_damage_and_aim(Moby *tank) {
         } else if (pitch < -DEG(45)) {
             pitch = -DEG(45);
         }
-        SteerAngleWithVelocity(&vars->turret_yaw, &vars->turret_yaw_speed, yaw, g_frame_time_sq * DEG(720),
+        SteerAngleWithVelocity(&vars->turret_yaw, yaw, &vars->turret_yaw_speed, g_frame_time_sq * DEG(720),
                                g_frame_time_sq * DEG(720), g_frame_time * DEG(540));
-        SteerAngleWithVelocity(&vars->turret_pitch, &vars->turret_pitch_speed, pitch, g_frame_time_sq * DEG(720),
+        SteerAngleWithVelocity(&vars->turret_pitch, pitch, &vars->turret_pitch_speed, g_frame_time_sq * DEG(720),
                                g_frame_time_sq * DEG(720), g_frame_time * DEG(540));
     } else {
-        SteerAngleWithVelocity(&vars->turret_yaw, &vars->turret_yaw_speed, tank->rot.z, g_frame_time_sq * DEG(720),
+        SteerAngleWithVelocity(&vars->turret_yaw, tank->rot.z, &vars->turret_yaw_speed, g_frame_time_sq * DEG(720),
                                g_frame_time_sq * DEG(720), g_frame_time * DEG(540));
-        SteerAngleWithVelocity(&vars->turret_pitch, &vars->turret_pitch_speed, 0.0f, g_frame_time_sq * DEG(720),
+        SteerAngleWithVelocity(&vars->turret_pitch, 0.0f, &vars->turret_pitch_speed, g_frame_time_sq * DEG(720),
                                g_frame_time_sq * DEG(720), g_frame_time * DEG(540));
     }
     build_axis_rotation_quaternion(v, 1, vars->turret_pitch);
@@ -326,7 +326,7 @@ void update_rocket_tank_path_movement(Moby *tank) {
     Moby *track;
     qcopy(goal, &veldin2_paths[vars->path]->points[vars->path_point]);
     yaw = fast_atan2(goal[0] - tank->pos.x, goal[1] - tank->pos.y);
-    SteerAngleWithVelocity(&tank->rot.z, &vars->turn_speed, yaw, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(180),
+    SteerAngleWithVelocity(&tank->rot.z, yaw, &vars->turn_speed, g_frame_time_sq * DEG(180), g_frame_time_sq * DEG(180),
                            g_frame_time * DEG(360));
     speed = rocket_tank_path_target_speed_gp * g_frame_time;
     if (FastDiffRots(yaw, tank->rot.z) > DEG(15)) {

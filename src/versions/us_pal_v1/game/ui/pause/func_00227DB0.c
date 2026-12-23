@@ -46,8 +46,8 @@ void start_challenge_mode(s32 slot) {
     challenge_mode_count = count + 1;
     gHelpDeskVoice[0] = 0;
     gHelpDeskText[0] = 0;
-    sce_cd_read_clock(save_clock_time);
-    sce_scf_get_local_time_from_rtc(save_clock_time);
+    sce_cd_read_clock(&save_clock_time);
+    sce_scf_get_local_time_from_rtc(&save_clock_time);
     if (slot >= 0) {
         memory_card_state.card[0].save_index = slot;
         memory_card_state.card[0].slots[slot].level = 0;

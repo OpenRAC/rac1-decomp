@@ -5,9 +5,8 @@
  * Each name is a macro for the address-named symbol the build and
  * every tool use (func_<ADDR>, func_LNN_<ADDR>, D_<ADDR>): code may
  * write either spelling and compiles to the same object. Definitions
- * and bodies use the readable name; declarations, __asm__ labels and
- * _r definitions keep the address name (tools read definitions
- * through tools/srcnames.py).
+ * and bodies use the readable name, __asm__ labels the address name
+ * (tools read definitions through tools/srcnames.py).
  * Tiers and sources: docs/contributing/names.md.
  */
 #ifndef NAMES_H

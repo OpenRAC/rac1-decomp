@@ -5,7 +5,18 @@
    Every class that the cannon can take has six hooks (SuckHooks) and a SuckRecord in its pvars. The cannon calls the
    hooks; most of them only pass on to the functions here (process_moby_suck_cannon_suction, store_moby_in_suck_cannon,
    launch_suck_cannon_projectile, cancel_suck_cannon_suction), and the update of the class calls CarriedMobyUpdate as
-   long as the cannon has the moby. docs/game/weapons.md tells the whole of it. Starts at 0x002D9438. */
+   long as the cannon has the moby. docs/game/weapons.md tells the whole of it. Starts at 0x002D9438.
+
+   In this file, in order:
+     Rings of the Morph-o-Ray: morphoray_target_effect_update
+     Nanotech balls: is_nanotech_ball_in_crate
+     Suck Cannon: what it takes in: hero_cannot_use_suck_cannon
+     Suck Cannon: the weapon: suckcannon_update
+     Suck Cannon: the mobys that it has: get_moby_suck_cannon_record
+     Suck Cannon: its beam: suck_beam_draw_mesh
+     Red orbs, the planes of the menu and the orb of the vendor: draw_red_orbs
+     The glow of a blast: spawn_blast_glow
+     Hydrodisplacer: hydrodisplacer_update */
 #include "common.h"
 #include "callees.h"
 #include "include_asm.h"
@@ -98,9 +109,6 @@ extern PadState g_controller_state;
 extern Moby *updated_mobys MACRO_ADDR; /* all mobys that get an update */
 
 extern int truncate_float_to_s32(float);
-extern void rotate_vector_around_axis_v(void *, void *, float, void *) __asm__("func_002156E0");
-extern char *spawn_blast_glow_v(float, void *, void *, void *, int, unsigned char, unsigned char, unsigned char,
-                                unsigned char) __asm__("func_L00_002E0CB8");
 extern unsigned char hero_gadget_switch_lock[]; /* g_hero.items[0].switch_lock */
 
 /* Moby.anim_flags: the animation came to its end */
@@ -190,7 +198,7 @@ void let_nanotech_ball_fall(Moby *m) {
     from.z = from.z + 0.5f;
     qcopy(&to, &from);
     to.z = to.z - 1.5f;
-    if (coll_line(&from, &to, COLL_NO_SHAPES, (int)m, 0)) {
+    if (coll_line(&from, &to, COLL_NO_SHAPES, m, 0)) {
         hit = 1;
         ground = level_coll_hit_point_z;
     } else {
@@ -257,7 +265,7 @@ void spawn_nanotech_sparks(Moby *m) {
     FastVecScale(
         &along, &g_hero.gravity_dir,
         random_float_between(nanotech_spark_speed_min * g_frame_time, nanotech_spark_speed_max * g_frame_time));
-    rotate_vector_around_axis_v(&way, &along, random_angle_radians(), &to_camera);
+    rotate_vector_around_axis(&way, &along, &to_camera, random_angle_radians());
     spawn_fading_glow_particle(pos, &way, nanotech_spark_color_a, nanotech_spark_life, random_integer_below(255) & 0xFF,
                                1, nanotech_spark_size_a);
     spawn_fading_glow_particle(pos, &way, nanotech_spark_color_b, nanotech_spark_life, random_integer_below(255) & 0xFF,
@@ -345,7 +353,7 @@ void get_nanotech_dot_pos(Moby *m, float *out, int i) {
     Vec4A offset;
     NanotechVars *vars = (NanotechVars *)m->pvars;
     struct PartBase *dot;
-    rotate_vector_around_axis_v(&offset, &nanotech_orbit_offsets[i], vars->orbit_turn.w, &vars->orbit_turn);
+    rotate_vector_around_axis(&offset, &nanotech_orbit_offsets[i], &vars->orbit_turn, vars->orbit_turn.w);
     dot = vars->dots[i];
     if (dot != 0 && m->state == NANOTECH_WAITS) {
         vec_scale_to_length(&offset, &offset, ((NanotechDot *)dot->data)->u.orbit.distance);
@@ -358,8 +366,8 @@ void get_nanotech_dot_pos(Moby *m, float *out, int i) {
 void turn_nanotech_orbits(void) {
     int i;
     for (i = 0; i < NANOTECH_DOTS; i++) {
-        rotate_vector_around_axis_v(&nanotech_orbit_offsets[i], &nanotech_orbit_offsets[i], nanotech_orbit_speed,
-                                    &nanotech_orbit_axes[i]);
+        rotate_vector_around_axis(&nanotech_orbit_offsets[i], &nanotech_orbit_offsets[i], &nanotech_orbit_axes[i],
+                                  nanotech_orbit_speed);
         vec_scale_to_length(&nanotech_orbit_offsets[i], &nanotech_orbit_offsets[i], nanotech_orbit_radius);
     }
 }
@@ -549,14 +557,14 @@ void nanotech_ball_update(Moby *m) {
                     /* `bend` is at right angles to the way; each dot gets it turned a little more */
                     FastVecCross(&work.wait.side, &work.wait.to_hero, &work.wait.bend);
                     FastVecCross(&work.wait.bend, &work.wait.side, &work.wait.to_hero);
-                    rotate_vector_around_axis_v(&work.wait.bend, &work.wait.bend, -DEG(90), &work.wait.to_hero);
+                    rotate_vector_around_axis(&work.wait.bend, &work.wait.bend, &work.wait.to_hero, -DEG(90));
                     vec_scale_to_length(&work.wait.bend, &work.wait.bend, nanotech_curve_radius);
                     FastVecScale(&work.wait.middle, &work.wait.to_hero, 0.5f);
                     for (i = 0; i < NANOTECH_DOTS; i++) {
                         if (vars->dots[i] != 0) {
                             NanotechDot *dot = DOT_OF(vars->dots[i]);
-                            rotate_vector_around_axis_v(&work.wait.dot_pos, &work.wait.bend, (float)i * 0.44854963f,
-                                                        &work.wait.to_hero);
+                            rotate_vector_around_axis(&work.wait.dot_pos, &work.wait.bend, &work.wait.to_hero,
+                                                      (float)i * 0.44854963f);
                             FastVecAdd(&work.wait.turned, &work.wait.middle, &work.wait.dot_pos);
                             {
                                 Vec3f *curve = &dot->u.curve;
@@ -1100,7 +1108,7 @@ void update_suck_cannon_suction(Moby *cannon, void *vars) {
                             angle = fast_atan2(distance, target.z - cannon->pos.z);
                             angle = FastDiffRots(pitch, angle);
                             if (angle * angle < max_angle_sq) {
-                                if (!coll_line(muzzle, &target, COLL_NO_SHAPES, (int)m, 0))
+                                if (!coll_line(muzzle, &target, COLL_NO_SHAPES, m, 0))
                                     goto in_beam;
                                 if (record->state > SUCK_FREE)
                                     stop_sucking_moby(m);
@@ -1209,6 +1217,7 @@ void suckcannon_update(Moby *m) {
         suck_beam_queue_draw((int)m);
     refresh_suck_cannon_slots();
     switch (m->state) {
+        /* Once: loaded when it still holds something, else empty. */
         case CANNON_STARTS:
             for (i = 0; i < SUCK_CANNON_ROOM; ++i) {
                 if (g_hero.suction_mobys[i]) {
@@ -1227,6 +1236,7 @@ void suckcannon_update(Moby *m) {
             }
             suck_reset(m);
             break;
+        /* Waits for the fire button. */
         case CANNON_IS_EMPTY:
             if (ANIM_ENDED(m))
                 PLAY_CANNON_ANIM(CANNON_ANIM_EMPTY, 0)
@@ -1242,13 +1252,14 @@ void suckcannon_update(Moby *m) {
             if (FIRE_BUTTON_HELD && vars->wait == 0 && g_hero.item_select_blocked == 0 && g_hero.item_use_locked == 0 &&
                 scale_ticks(15) < CANNON_SLOT.ready_frames && hero_cannot_use_suck_cannon() == 0) {
                 start_equipped_item_animation();
-                vars->voice = Moby_PlaySound(2, 4, (int)m);
+                vars->voice = Moby_PlaySound(2, 4, m);
                 vars->wait = scale_ticks(10);
                 usage = item_usage;
                 COUNT_USE(usage[ITEM_SUCK_CANNON])
                 m->state = CANNON_WARMS_UP;
             }
             break;
+        /* 10 ticks before it sucks. It stops when the hero cannot use it now. */
         case CANNON_WARMS_UP:
             if (ANIM_ENDED(m))
                 PLAY_CANNON_ANIM(CANNON_ANIM_SUCK, 5)
@@ -1272,6 +1283,7 @@ void suckcannon_update(Moby *m) {
                 goto changed;
             }
             break;
+        /* Sucks while the button is held, there is room, and the hero can use it. */
         case CANNON_SUCKS:
             if (m->next_seq != CANNON_ANIM_SUCK && (m->next_seq != 0 || ANIM_ENDED(m)))
                 PLAY_CANNON_ANIM(CANNON_ANIM_SUCK, 5)
@@ -1302,6 +1314,7 @@ void suckcannon_update(Moby *m) {
                 update_suck_cannon_suction(m, vars);
             }
             break;
+        /* Holds something. Looks for a target and fires with the button. */
         case CANNON_IS_LOADED:
             fast_dec_timer(&vars->wait);
             if (!vars->wait)
@@ -1328,7 +1341,7 @@ void suckcannon_update(Moby *m) {
                 matrix_from_basis_rows(&work.aim.to_world, &work.aim.camera);
                 transform_vector(&work.aim.way, &work.aim.way, &work.aim.to_world);
                 FastVecAdd(&work.aim.end, eye, &work.aim.way);
-                if (coll_line(eye, &work.aim.end, 0, (int)m, 0)) {
+                if (coll_line(eye, &work.aim.end, 0, m, 0)) {
                     hit = &coll_hit_result;
                     if (hit->moby && (((Moby *)hit->moby)->flags & MOBY_IS_TARGET)) {
                         vars->target = (Moby *)hit->moby;
@@ -1463,7 +1476,7 @@ void suckcannon_update(Moby *m) {
                                     }
                                     if (angle < DEG(26)) {
                                         if (coll_line(level_camera_pos, &work.fire.point, COLL_NO_SHAPES | COLL_MOVES,
-                                                      (int)m, 0))
+                                                      m, 0))
                                             break;
                                         best_distance = distance;
                                         pitch = -other_pitch;
@@ -1603,7 +1616,7 @@ int store_moby_in_suck_cannon(Moby *m, void *muzzle, Moby *unused_cannon, float 
         refresh_moby_spatial_bounds_from_basis(m);
         cannon = g_hero.items[0].moby;
         if (cannon != 0 && *(s16 *)&cannon->oclass == MOBY_CLASS_SUCKCANNON) {
-            Moby_PlaySound(5, 0, (int)cannon);
+            Moby_PlaySound(5, 0, cannon);
         }
         SetDeathBits(m, 0, -1);
         record->state = SUCK_STORED;
@@ -1662,7 +1675,7 @@ int launch_suck_cannon_projectile(Moby *m, float *velocity, Moby *target, float 
         }
         sound = record->fire_sound;
         if (sound >= 0)
-            Moby_PlaySound(sound, 0, (int)m);
+            Moby_PlaySound(sound, 0, m);
         return 2;
     }
     return 0;
@@ -1741,14 +1754,14 @@ extern BurstColors suck_blast_colors_b;
     }
 
 /* A glow in another colour for the gold Suck Cannon. */
-#define GLOW(size, time, red, green, blue, red_value, green_value, alpha)                            \
-    red = red_value;                                                                                 \
-    green = green_value;                                                                             \
-    blue = 0;                                                                                        \
-    swap_color_channel_words(&red, &green, &blue, GOLD_SUCK_CANNON);                                 \
-    {                                                                                                \
-        float glow_size = scale * size;                                                              \
-        spawn_blast_glow_v(glow_size, m, &m->pos, rise, scale_ticks(time), red, green, blue, alpha); \
+#define GLOW(size, time, red, green, blue, red_value, green_value, alpha)                          \
+    red = red_value;                                                                               \
+    green = green_value;                                                                           \
+    blue = 0;                                                                                      \
+    swap_color_channel_words(&red, &green, &blue, GOLD_SUCK_CANNON);                               \
+    {                                                                                              \
+        float glow_size = scale * size;                                                            \
+        spawn_blast_glow(m, &m->pos, rise, glow_size, scale_ticks(time), red, green, blue, alpha); \
     }
 
 /* A moby that the Suck Cannon fired explodes: sparks, flashes of light, and the camera shakes, less from far away. With
@@ -1835,12 +1848,12 @@ void explode_sucked_moby(Moby *m, SuckRecord *record) {
     }
     if (distance > 9.0f) {
         float glow_size = scale * 4.0f;
-        spawn_blast_glow_v(glow_size, m, &m->pos, rise, scale_ticks(15), 127, 127, 127, 32);
+        spawn_blast_glow(m, &m->pos, rise, glow_size, scale_ticks(15), 127, 127, 127, 32);
         glow_red = 127;
         glow_green = 32;
         glow_blue = 0;
         swap_color_channel_words(&glow_red, &glow_green, &glow_blue, GOLD_SUCK_CANNON);
-        spawn_blast_glow_v(glow_size, m, &m->pos, rise, scale_ticks(24), glow_red, glow_green, glow_blue, 32);
+        spawn_blast_glow(m, &m->pos, rise, glow_size, scale_ticks(24), glow_red, glow_green, glow_blue, 32);
     }
     GLOW(4.0f, 20, red, green, blue, 127, 63, 48)
     GLOW(3.5f, 27, red, green, blue, 96, 16, 64)
@@ -1850,7 +1863,7 @@ void explode_sucked_moby(Moby *m, SuckRecord *record) {
     gCameraLvl.shake[0].frames = scale_ticks(25);
     spawn_flash_light(&flash, &m->pos, 0, 0);
     if (GOLD_SUCK_CANNON) {
-        count = coll_sphere_mobys(3.0f, &m->pos, COLL_BOTH_SIDES, m, 0);
+        count = coll_sphere_mobys(&m->pos, 3.0f, COLL_BOTH_SIDES, m, 0);
         *(VecQuad *)way = *(VecQuad *)&m->pos;
         SendRadialMessageToMobys(m, way, coll_sphere_moby_hits, count, 0, HIT_FROM_HERO, HIT_KIND_BOMB, 1, 2.0f, 1.0f,
                                  1.0f);
@@ -1880,7 +1893,7 @@ void end_sucked_moby_shot(Moby *m, SuckRecord *record, int explodes) {
         DeleteMoby(m);
 }
 
-extern unsigned char gGoldSuckCannon_v[] __asm__("D_0013E629"); /* gold_weapon_purchased[ITEM_SUCK_CANNON] */
+extern unsigned char gGoldSuckCannon[]; /* gold_weapon_purchased[ITEM_SUCK_CANNON] */
 extern char suckstate_death_obsolete_msg[];
 
 /* The stack of sucked_moby_update: its cases use the same places for other things. */
@@ -1927,7 +1940,7 @@ int CarriedMobyUpdate(Moby *m, void *knock) {
                 max_off = 0.01f;
                 yaw = FastAddRots(fast_atan2(record->pull_pos.f[0] - m->pos.x, record->pull_pos.f[1] - m->pos.y),
                                   DEG(180));
-                MobySpringTurn(m, &((Knockback *)knock)->turn_velocity, yaw, g_frame_scale_sq * 0.19634955f,
+                MobySpringTurn(m, yaw, &((Knockback *)knock)->turn_velocity, g_frame_scale_sq * 0.19634955f,
                                g_frame_scale_sq * 0.19634955f, frame_scale * 0.3927f);
                 if (FastSubRots(yaw, max_off) < m->rot.z && m->rot.z < FastAddRots(yaw, max_off)) {
                     record->state = SUCK_RISES;
@@ -2092,8 +2105,8 @@ int CarriedMobyUpdate(Moby *m, void *knock) {
                 work.shot.hit.strength = 3;
                 work.shot.hit.source_class = MOBY_CLASS_SUCKCANNON;
                 work.shot.hit.push.f[2] = one;
-                hit = coll_sphere_mobys(record->radius, &m->pos, COLL_NO_LEVEL, m, &work.v[1]);
-                hit |= coll_sphere(record->radius, &m->pos, 0, m);
+                hit = coll_sphere_mobys(&m->pos, record->radius, COLL_NO_LEVEL, m, &work.v[1]);
+                hit |= coll_sphere(&m->pos, record->radius, 0, m);
                 if (hit != 0) {
                     qcopy_nc(&m->pos, &coll_hit_result.pushed);
                     FastVecSub(&record->way_to_touched, &coll_hit_result.point, &m->pos);
@@ -2139,7 +2152,7 @@ int CarriedMobyUpdate(Moby *m, void *knock) {
                         END_SHOT(1)
                     }
                     /* (BUG: no return as in END_SHOT, so the rest still runs for the ended shot.) */
-                    if (gGoldSuckCannon_v[0] != 0 && hit_type >= MOBY_TYPE_CREATURE) {
+                    if (gGoldSuckCannon[0] != 0 && hit_type >= MOBY_TYPE_CREATURE) {
                         PLAY_HIT_SOUND
                         end_sucked_moby_shot(m, record, 1);
                     }
@@ -2328,8 +2341,6 @@ void suck_reset(Moby *unused) {
     suck_beam_segment_alpha[0] = 0;
 }
 
-extern Hero g_hero_plain __asm__("D_0013F450"); /* KEPT: the same without NOT_SDA */
-
 /* Makes the beam new when suck_beam_rebuild is set: straight on from the muzzle, and not to be seen yet. */
 void suck_beam_build(Moby *cannon, char *muzzle) {
     struct {
@@ -2345,23 +2356,22 @@ void suck_beam_build(Moby *cannon, char *muzzle) {
         return;
     suck_beam_segment_length = 1.7f;
     suck_beam_rebuild = 0;
-    state = g_hero_plain.state.current;
-    if ((state == HERO_STATE_LOOK_WITH_WEAPON || state == HERO_STATE_LOOK) &&
-        (g_hero_plain.moby->flags & MOBY_HIDDEN)) {
+    state = g_hero.state.current;
+    if ((state == HERO_STATE_LOOK_WITH_WEAPON || state == HERO_STATE_LOOK) && (g_hero.moby->flags & MOBY_HIDDEN)) {
         qcopy(&work.way, level_camera_matrix);
         qcopy(&work.side, level_camera_matrix + 16);
         qcopy(&work.up, level_camera_matrix + 32);
         up = &work.up;
     } else {
-        if (g_hero_plain.item_near_wall == 1) {
+        if (g_hero.item_near_wall == 1) {
             FastVecScale(&work.way, &cannon->rot_row1, -1.0f);
             qcopy(&work.side, &cannon->rot_row0);
             qcopy(&work.up, &cannon->rot_row2);
             up = &work.up;
         } else {
-            qcopy(&work.way, &g_hero_plain.basis[0]);
-            qcopy(&work.side, &g_hero_plain.basis[1]);
-            qcopy(&work.up, &g_hero_plain.basis[2]);
+            qcopy(&work.way, &g_hero.basis[0]);
+            qcopy(&work.side, &g_hero.basis[1]);
+            qcopy(&work.up, &g_hero.basis[2]);
             up = &work.up;
         }
     }
@@ -2382,7 +2392,7 @@ void suck_beam_build(Moby *cannon, char *muzzle) {
     work.axis.f[3] = 1.0f;
     {
         float angle = random_angle_radians();
-        rotate_vector_around_axis_v(suck_beam_wobble_to, &work.offset, angle, &work.axis);
+        rotate_vector_around_axis(suck_beam_wobble_to, &work.offset, &work.axis, angle);
         suck_beam_wobble_angle = angle;
     }
     suck_beam_scroll_speed = 0.006f;
@@ -2445,7 +2455,7 @@ void suck_beam_update(Moby *cannon, void *muzzle) {
     /* what is behind a wall fades; the rest gets brighter, first at the muzzle */
     vec_scale_to_length(&beam_end, forward, suck_beam_segment_length * 10.0f);
     FastVecAdd(&beam_end, &beam_end, muzzle);
-    if (coll_line(muzzle, &beam_end, COLL_MOVES | COLL_BOTH_SIDES, (int)g_hero.moby, 0)) {
+    if (coll_line(muzzle, &beam_end, COLL_MOVES | COLL_BOTH_SIDES, g_hero.moby, 0)) {
         int seen, i, k;
         seen = truncate_float_to_s32(vec_distance_xy(level_coll_hit_point, muzzle) / suck_beam_segment_length);
         for (i = seen; i < SUCK_BEAM_POINTS; i++) {
@@ -2484,7 +2494,7 @@ void suck_beam_update(Moby *cannon, void *muzzle) {
         wanted.f[0] = 1.0f;
         wanted.f[3] = 1.0f;
         angle = FastAddRots(suck_beam_wobble_angle, random_float_between(45.0f, 315.0f) * DEG_TO_RAD);
-        rotate_vector_around_axis_v(&(*(Vec4 *)suck_beam_wobble_to), &before, angle, &wanted);
+        rotate_vector_around_axis(&(*(Vec4 *)suck_beam_wobble_to), &before, &wanted, angle);
         suck_beam_wobble_angle = angle;
         suck_beam_wobble_frames = 0;
     }
@@ -2520,7 +2530,7 @@ void suck_beam_update(Moby *cannon, void *muzzle) {
             }
             if (absolute_float(off) > SUCK_BEAM_MAX_BEND)
                 turn = FastAddRots(turn, FastSubRots(off, SUCK_BEAM_MAX_BEND));
-            rotate_vector_around_axis_v(&motion, &before, turn, &work);
+            rotate_vector_around_axis(&motion, &before, &work, turn);
             vec_scale_to_length(&full_step, &motion, suck_beam_segment_length);
             lerp_vector(&motion, &motion, &full_step, 1.0f);
             {
@@ -2780,7 +2790,7 @@ void draw_red_orbs(Moby *m) {
                 draw_glow_facing_camera(&orb->pos, vars->color, size, 0.5f);
             }
         }
-        get_next_moby_in_group(next, next[0], 0, 0);
+        get_next_moby_in_group(next, (void *)next[0], 0, 0);
     }
 }
 
@@ -3136,7 +3146,7 @@ void hydrodisplacer_update(Moby *m) {
                         return;
                     }
                     if (vars->way < 1.0f) {
-                        ApproachWithVelocity(&vars->way, &vars->way_speed, 1.0f, g_frame_time_sq * 0.666f,
+                        ApproachWithVelocity(&vars->way, 1.0f, &vars->way_speed, g_frame_time_sq * 0.666f,
                                              g_frame_time_sq * 0.666f, g_frame_time * 0.5f);
                         lerp_vector(&pos, CUBOID_POS(vars->from), CUBOID_POS(vars->to), vars->way);
                         clear_vector(&rot);

@@ -4,7 +4,15 @@
    rockets and mines of the starfighter, is in qwark_starfighter_and_forcefield.c and space_fighters_and_rockets.c;
    the variables of the jet are in pvars/gemlik.h because those files use them too. The Blarg fleet (level 17) has
    the same jet with other settings: overlays/l17_fleet/fighter_jet_and_turrets.c. What the player sees:
-   docs/game/gemlik.md and docs/game/gemlik_starfighter.md. Starts at 0x002B2020 (was vendor_002B2020.c). */
+   docs/game/gemlik.md and docs/game/gemlik_starfighter.md. Starts at 0x002B2020 (was vendor_002B2020.c).
+
+   In this file, in order:
+     Volume trigger: moby_volume_trigger_update
+     Lifts: gemlik_lift_update
+     Turrets and their gunners: blarg_turret_update
+     Robosquawkers: update_robosquawker_beam
+     The jet of the hero: its exhaust and its display: draw_target_mark
+     The jet of the hero: weapons and flight: update_fighter_jet_gun_and_aim */
 #include "enums/ground_type.h"
 #include "common.h"
 #include "enums/game_mode.h"
@@ -81,6 +89,7 @@ extern PadState g_controller_state;
 extern char g_screen_extent[];
 extern int pad_held;
 extern char voice_pool[];
+/* [1] is g_frame_time_sq, the next variable. */
 extern float g_frame_time MACRO_ADDR;
 extern int gemlik_frame_count MACRO_ADDR;
 extern Moby *gemlik_mobys MACRO_ADDR; /* umbris_mobys */
@@ -181,6 +190,7 @@ void moby_volume_trigger_update(Moby *moby) {
 extern void get_lift_camera_pose(Moby *moby, Vec4 *pos, Vec4 *rot);
 
 extern int truncate_float_to_s32(float);
+/* KEPT: g_frame_time_sq with its full address. Further down it is read through the gp. */
 extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
 extern Vec4 gemlik_camera_pos[]; /* CameraSystem.pos, and rot after it */
 
@@ -238,7 +248,7 @@ void gemlik_lift_update(Moby *moby) {
             break;
         case LIFT_TAKES_CAMERA: {
             float old_blend = vars->camera_blend;
-            ApproachWithVelocity(&vars->camera_blend, &vars->camera_blend_speed, 1.0f, g_frame_time_sq_r * 4.0f,
+            ApproachWithVelocity(&vars->camera_blend, 1.0f, &vars->camera_blend_speed, g_frame_time_sq_r * 4.0f,
                                  g_frame_time_sq_r * 4.0f, g_frame_time * 4.0f);
             if (vars->camera_blend < 1.0f) {
                 float left = (1.0f - vars->camera_blend) / (1.0f - old_blend);
@@ -263,7 +273,7 @@ void gemlik_lift_update(Moby *moby) {
         case LIFT_GOES_DOWN: {
             float target;
             if (!voice_is_playing(moby, vars->sound)) {
-                vars->sound = Moby_PlaySound(0, 4, (int)moby);
+                vars->sound = Moby_PlaySound(0, 4, moby);
             }
             if (moby->command != LIFT_WITHOUT_HERO) {
                 get_lift_camera_pose(moby, &from, &goal);
@@ -275,7 +285,7 @@ void gemlik_lift_update(Moby *moby) {
             } else {
                 target = vars->bottom;
             }
-            ApproachWithVelocity(&moby->pos.z, &vars->speed, target, g_frame_time_sq_r * 8.0f, g_frame_time_sq_r * 8.0f,
+            ApproachWithVelocity(&moby->pos.z, target, &vars->speed, g_frame_time_sq_r * 8.0f, g_frame_time_sq_r * 8.0f,
                                  g_frame_time * 40.0f);
             if (absolute_float(moby->pos.z - target) == 0.0f) {
                 if (moby->state == LIFT_GOES_UP) {
@@ -428,23 +438,14 @@ extern void update_blarg_turret_target_and_state(Moby *moby);
 extern Moby *spawn_blarg_gunner(Moby *turret);
 extern void fire_blarg_turret_projectile(Moby *moby);
 
-extern void apply_big_head_cheat_r(float, void *, int, void *) __asm__("func_L00_00264B40");
-
-extern float SteerAngleWithVelocity_v(void *, float, void *, float, float, float) __asm__("func_L00_0025CE58");
-extern float ApproachValue_r(float *, float, float) __asm__("func_00214D28");
-
 /* spawn_explosion with the class number before one more of the floats */
-extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
-                              float, int, int, int, int) __asm__("func_L00_0025F4A8");
-
-extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 
 #define GUNNER_IS_GONE(gunner)                                                                       \
     ((gunner) == 0 || (gunner)->oclass != MOBY_CLASS_BLARG_GUNNER || (gunner)->state == MOBY_FREE || \
      (gunner)->state == MOBY_DELETED || (gunner)->state == GUNNER_DIES)
-#define TURN_TURRET(goal, max_speed)                                                             \
-    SteerAngleWithVelocity_v(&moby->rot.z, goal, &vars->turn_speed, g_frame_time_sq_r *DEG(720), \
-                             g_frame_time_sq_r *DEG(720), g_frame_time_r *(max_speed))
+#define TURN_TURRET(goal, max_speed)                                                           \
+    SteerAngleWithVelocity(&moby->rot.z, goal, &vars->turn_speed, g_frame_time_sq_r *DEG(720), \
+                           g_frame_time_sq_r *DEG(720), g_frame_time *(max_speed))
 
 /* Update of a Blarg turret. It turns to its target within 90 degrees of where it was placed and fires all the time
    while the target is near. Only its gunner can be hurt: when he dies it explodes. */
@@ -457,7 +458,7 @@ void blarg_turret_update(Moby *moby) {
     update_blarg_turret_target_and_state(moby);
     target = vars->lock.moby;
     if (vars->gunner != 0 && vars->gunner->oclass == MOBY_CLASS_BLARG_GUNNER && *(s8 *)&vars->gunner->state >= 0) {
-        apply_big_head_cheat_r(2.7f, vars->gunner, 1, &vars->gunner_scale);
+        apply_big_head_cheat(vars->gunner, 1, &vars->gunner_scale, 2.7f);
     }
     switch (moby->state) {
         case TURRET_STARTS:
@@ -499,7 +500,7 @@ void blarg_turret_update(Moby *moby) {
                 moby->state = TURRET_RESTS;
             } else {
                 float limit;
-                ApproachValue_r(&vars->shot_range, 20.0f, g_frame_time_r * 6.0f);
+                ApproachValue(&vars->shot_range, 20.0f, g_frame_time * 6.0f);
                 yaw = FastSubRots(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), vars->rest_yaw);
                 limit = vars->turn_limit * DEG_TO_RAD;
                 if (limit < yaw) {
@@ -523,8 +524,8 @@ void blarg_turret_update(Moby *moby) {
             Vec4A way;
             random_vector(&way.x, 0.5f, 1.0f);
             SetDeathBits(moby, 0, -1);
-            spawn_explosion_v(moby, &way, &moby->pos, 0.0f, 0.0f, 5, 2, 4, 2.0f, 1.0f, 9.0f, -1, 1.0f, 15.0f, 1, 1, -1,
-                              0);
+            spawn_explosion(moby, &way, &moby->pos, 0.0f, 0.0f, 5, 2, 4, 2.0f, 1.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1, -1,
+                            0);
             DeleteMoby(moby);
             return;
         }
@@ -583,7 +584,7 @@ void update_blarg_turret_target_and_state(Moby *moby) {
     } else {
         range = TURRET_FIRE_RANGE;
     }
-    FindNearestTargetMoby(moby, vars, range);
+    FindNearestTargetMoby(moby, range, vars);
     /* KEPT: the pointers as numbers, or the hero is read earlier. */
     if (*(int *)&vars->lock.moby == 0) {
         *(int *)&vars->lock.moby = *(int *)&g_hero.moby;
@@ -751,8 +752,8 @@ void blarg_gunner_update(Moby *moby) {
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 FastVecSub(way, gemlik_camera_pos, &moby->pos);
                 moby_point_position(moby, 0, pos);
-                spawn_explosion_v(moby, way, pos, 0.0f, 0.0f, 20, 9, 32, 10.0f, 7.0f, 20.0f, -1, 2.0f, 40.0f, 0, 1, -1,
-                                  0);
+                spawn_explosion(moby, way, pos, 0.0f, 0.0f, 20, 9, 32, 10.0f, 7.0f, 20.0f, 2.0f, -1, 40.0f, 0, 1, -1,
+                                0);
                 DeleteMoby(moby);
             }
             break;
@@ -885,7 +886,7 @@ void update_robosquawker_ground_height(Moby *moby, RobosquawkerVars *vars) {
     }
 }
 
-extern void InitKnockback_v(float, void *, void *, int, int, int) __asm__("func_L00_0025D5B0");
+/* KEPT: other argument types, its result is used here. */
 extern int MoveMobyWithCollision_v(void *, void *, float, float, float, int) __asm__("func_L00_00259868");
 
 extern int gemlik_game_mode MACRO_ADDR;
@@ -899,7 +900,6 @@ extern float robosquawker_knockback_speed SDATA(robosquawker_knockback_speed);
 extern float robosquawker_jump_speed SDATA(robosquawker_jump_speed);
 extern float robosquawker_jump_gravity SDATA(robosquawker_jump_gravity);
 extern unsigned char robosquawker_suck_anims[16] SDATA(robosquawker_suck_anims); /* its SuckRecord.anims */
-extern float g_frame_time_v[] __asm__("D_0015EE6C") MACRO_ADDR; /* g_frame_time, then g_frame_time_sq */
 
 typedef struct {
     float f[4];
@@ -948,7 +948,7 @@ void robosquawker_update(Moby *moby) {
     Moby *target_moby;
 
     vars = (RobosquawkerVars *)moby->pvars;
-    apply_big_head_cheat(2.5f, (int)moby, 0, &vars->size);
+    apply_big_head_cheat(moby, 0, &vars->size, 2.5f);
     if (moby->visible != 0) {
         if (fast_vec_dist(&moby->pos, gemlik_camera_pos) < 28.0f) {
             set_ground_height_band(moby);
@@ -962,7 +962,7 @@ void robosquawker_update(Moby *moby) {
     }
     moby->collision = moby->pclass->collision;
     moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
-    FindNearestTargetMoby(moby, &target, vars->range + 4.0f);
+    FindNearestTargetMoby(moby, vars->range + 4.0f, &target);
     target_moby = target.moby;
     if (target_moby == 0 ||
         (vars->alert_timer == 0 && vars->target_area != -1 && is_point_in_cuboid(&target, vars->target_area) == 0)) {
@@ -1012,7 +1012,7 @@ void robosquawker_update(Moby *moby) {
                 vars->knock.rise_speed = g_frame_time * 5.5f;
                 way = *(PlainVec *)&hit->push;
                 split_hit_push(&way, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_v(yaw, moby, &vars->knock, (rand() & 1) + SQUAWKER_ANIM_THROWN, 1, 0);
+                InitKnockback(moby, &vars->knock, yaw, (rand() & 1) + SQUAWKER_ANIM_THROWN, 1, 0);
                 vars->knock.top_anim_time = 11.0f;
                 vars->knock.land_anim_time = 18.0f;
                 moby->state = SQUAWKER_DIES;
@@ -1029,7 +1029,7 @@ void robosquawker_update(Moby *moby) {
             } else {
                 way = *(PlainVec *)&hit->push;
                 split_hit_push(&way, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
-                InitKnockback_v(yaw, moby, &vars->knock, (rand() & 1) + SQUAWKER_ANIM_THROWN, 1, 0);
+                InitKnockback(moby, &vars->knock, yaw, (rand() & 1) + SQUAWKER_ANIM_THROWN, 1, 0);
                 vars->knock.top_anim_time = 5.0f;
                 vars->knock.land_anim_time = 10.0f;
                 moby->state = SQUAWKER_IS_THROWN;
@@ -1042,6 +1042,7 @@ void robosquawker_update(Moby *moby) {
     }
     moby->hit_slot = MOBY_NO_HIT;
     switch (moby->state) {
+        /* Once: its home is where the level puts it. It stands there, or hovers 6 above it. */
         case SQUAWKER_STARTS:
             qcopy(&vars->home, &moby->pos);
             vars->home.f[3] = vars->range;
@@ -1074,6 +1075,8 @@ void robosquawker_update(Moby *moby) {
                 vars->fly_point = select_point_index_by_distance(&moby->pos, gemlik_paths[vars->fly_path], 0.0f);
             }
             break;
+        /* In the air. Drops when a target is near or the group attacks. Else it goes on along its path, or from time
+           to time to another place near its home. It only drops where there is ground. */
         case SQUAWKER_HOVERS: {
             float ground;
 
@@ -1131,23 +1134,24 @@ void robosquawker_update(Moby *moby) {
             }
             break;
         }
+        /* Flies to `goal`, slower on the last metre, and hovers there. */
         case SQUAWKER_FLIES: {
             float yaw_to_place;
 
             yaw_to_place = fast_atan2(vars->goal.f[0] - moby->pos.x, vars->goal.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.03f, 0.6f, 0.09f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.03f, 0.6f, 0.09f);
             speed = FastVecLength(&vars->info.velocity);
             moby->anim_speed = speed * 20.0f + 1.0f;
             FastVecSub(&vars->info.velocity, &vars->goal, &moby->pos);
             if (FastVecLength(&vars->info.velocity) > 1.0f) {
-                ApproachValue(&speed, g_frame_time * 4.0f, g_frame_time_v[1] * 6.0f);
+                ApproachValue(&speed, g_frame_time * 4.0f, (&g_frame_time)[1] * 6.0f);
             } else {
-                ApproachValue(&speed, g_frame_time, g_frame_time_v[1] * 8.0f);
+                ApproachValue(&speed, g_frame_time, (&g_frame_time)[1] * 8.0f);
             }
             ClampVectorLength(&vars->info.velocity, speed);
             FastVecAdd(&way, &vars->info.velocity, &moby->pos);
             /* it stops at a wall, and looks for another place */
-            if (coll_sphere(1.2f, &way, 0, moby) != 0) {
+            if (coll_sphere(&way, 1.2f, 0, moby) != 0) {
                 clear_vector(&vars->info.velocity);
                 PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
                 moby->state = SQUAWKER_HOVERS;
@@ -1161,6 +1165,7 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_beam(moby, vars);
             break;
         }
+        /* Flies along its path from point to point. At each point it looks for a target, as in SQUAWKER_HOVERS. */
         case SQUAWKER_FLIES_PATH: {
             LevelPath *path;
             float yaw_to_place;
@@ -1168,12 +1173,12 @@ void robosquawker_update(Moby *moby) {
 
             path = (LevelPath *)gemlik_paths[vars->fly_path];
             yaw_to_place = fast_atan2(vars->goal.f[0] - moby->pos.x, vars->goal.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.018f, 0.8f, 0.09f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.018f, 0.8f, 0.09f);
             FastVecSub(&vars->info.velocity, &vars->goal, &moby->pos);
             ClampVectorLength(&vars->info.velocity, g_frame_time * 4.0f);
             FastVecAdd(&way, &vars->info.velocity, &moby->pos);
             moby->anim_speed = FastVecLength(&vars->info.velocity) * 20.0f + 1.0f;
-            if (coll_sphere(1.2f, &way, 0, moby) != 0) {
+            if (coll_sphere(&way, 1.2f, 0, moby) != 0) {
                 /* something is in the way: a place near its home, as in SQUAWKER_HOVERS */
                 int i;
 
@@ -1231,11 +1236,12 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_beam(moby, vars);
             break;
         }
+        /* Falls, lands and starts to run at the target. */
         case SQUAWKER_DROPS: {
             float ground;
 
             ground = probe_ground_height(&moby->pos, COLL_SKIPS_GROUND | COLL_GROUND(GROUND_BURNING), 0.5f);
-            ApproachValue(&vars->info.velocity.z, -(g_frame_time * 8.0f), g_frame_time_v[1] * 10.8f);
+            ApproachValue(&vars->info.velocity.z, -(g_frame_time * 8.0f), (&g_frame_time)[1] * 10.8f);
             MoveMobyWithCollision_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
             /* the animation starts 45 frames before it lands */
             if (moby->next_seq != SQUAWKER_ANIM_LAND &&
@@ -1252,14 +1258,15 @@ void robosquawker_update(Moby *moby) {
             }
             break;
         }
+        /* Flies up to 6 above the ground, then hovers. */
         case SQUAWKER_TAKES_OFF: {
             float ground;
 
             ground = probe_ground_height(&moby->pos, COLL_SKIPS_GROUND | COLL_GROUND(GROUND_BURNING), 0.5f);
             if (moby->pos.z - ground < 3.0f) {
-                ApproachValue(&vars->info.velocity.z, g_frame_time * 8.0f, g_frame_time_v[1] * 10.8f);
+                ApproachValue(&vars->info.velocity.z, g_frame_time * 8.0f, (&g_frame_time)[1] * 10.8f);
             } else {
-                ApproachValue(&vars->info.velocity.z, g_frame_time, g_frame_time_v[1] * 10.8f);
+                ApproachValue(&vars->info.velocity.z, g_frame_time, (&g_frame_time)[1] * 10.8f);
             }
             MoveMobyWithCollision_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
             moby->anim_speed = 6.0f - (moby->pos.z - ground) / 6.0f * 5.0f;
@@ -1272,6 +1279,8 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_beam(moby, vars);
             break;
         }
+        /* On the ground. A near target startles it; it joins the attack of its group; a flier takes off when the
+           target is far away. */
         case SQUAWKER_STANDS:
             FastVecSub(&way, &target, &moby->pos);
             if (FastVecLength(&way) < vars->range + 4.0f && absolute_float(moby->pos.z - target.pos.f[2]) < 8.0f &&
@@ -1290,6 +1299,7 @@ void robosquawker_update(Moby *moby) {
             }
             update_robosquawker_ground_height(moby, vars);
             break;
+        /* As standing, but the target has to come closer. */
         case SQUAWKER_STATE_8:
             FastVecSub(&way, &target, &moby->pos);
             if (FastVecLength(&way) < vars->range - 4.0f && absolute_float(moby->pos.z - target.pos.f[2]) < 8.0f &&
@@ -1299,11 +1309,12 @@ void robosquawker_update(Moby *moby) {
                 PLAY_ANIM(SQUAWKER_ANIM_LOOK, 0, scale_ticks(3));
             }
             break;
+        /* Turns to its home, and jumps there when the target is near that home or the group jumps. */
         case SQUAWKER_WAITS_TO_JUMP: {
             float yaw_to_place;
 
             yaw_to_place = fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             FastVecSub(&way, &target, &vars->home);
             if ((FastVecLength(&way) < vars->range && absolute_float(vars->home.f[2] - target.pos.f[2]) < 8.0f) ||
                 moby->command == SQUAWKER_JUMP) {
@@ -1316,7 +1327,7 @@ void robosquawker_update(Moby *moby) {
                     &moby->pos, &vars->home, &time, robosquawker_jump_speed * g_frame_time, -robosquawker_jump_gravity);
                 vars->knock.flags = KNOCK_NO_TURN | 8 | 1; /* what 8 and 1 do is not known */
                 vars->knock.unk_3D = 0;
-                InitKnockback_v(moby->rot.z, moby, &vars->knock, (rand() & 1) + SQUAWKER_ANIM_THROWN, 1, 0);
+                InitKnockback(moby, &vars->knock, moby->rot.z, (rand() & 1) + SQUAWKER_ANIM_THROWN, 1, 0);
                 vars->knock.top_anim_time = 5.0f;
                 vars->knock.land_anim_time = 10.0f;
                 update_robosquawker_beam(moby, vars);
@@ -1324,6 +1335,7 @@ void robosquawker_update(Moby *moby) {
             }
             break;
         }
+        /* In the air. Runs at the target when it lands, and is removed when it falls below 5. */
         case SQUAWKER_JUMPS:
             if (step_moby_motion(moby, &vars->knock) & KNOCK_HIT_GROUND) {
                 release_robosquawker_beam(vars);
@@ -1338,11 +1350,12 @@ void robosquawker_update(Moby *moby) {
                 return;
             }
             break;
+        /* By chance it soon alerts the group and runs at the target. Otherwise it keeps standing. */
         case SQUAWKER_IS_STARTLED: {
             float yaw_away;
 
             yaw_away = fast_atan2(moby->pos.x - target.pos.f[0], moby->pos.y - target.pos.f[1]);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_away, 0.02f, 0.3f, 0.1f);
+            MobySpringTurn(moby, yaw_away, &vars->turn_velocity, 0.02f, 0.3f, 0.1f);
             FastVecSub(&way, &target, &moby->pos);
             if (FastVecLength(&way) < vars->range && absolute_float(moby->pos.z - target.pos.f[2]) < 8.0f &&
                 random_integer_below(19) == 0) {
@@ -1363,6 +1376,8 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_ground_height(moby, vars);
             break;
         }
+        /* Runs at the target, or along its path to it, a bit to one side. It pecks when it is near enough. It goes
+           home when the target is far from there and the group does not attack. */
         case SQUAWKER_CHASES: {
             float steepness;
             int walked;
@@ -1377,7 +1392,7 @@ void robosquawker_update(Moby *moby) {
                 qcopy(&place, &target);
             }
             yaw_to_place = fast_atan2(place.f[0] - moby->pos.x, place.f[1] - moby->pos.y) + vars->side_angle;
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             way.f[0] = FastCos(moby->rot.z) * 2.0f;
             way.f[1] = FastSin(moby->rot.z) * 2.0f;
             way.f[2] = 0.0f;
@@ -1408,6 +1423,7 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_ground_height(moby, vars);
             break;
         }
+        /* Pecks until the target is more than 1.5 away, then runs again. */
         case SQUAWKER_PECKS: {
             float yaw_to_target;
             int pecking;
@@ -1418,7 +1434,7 @@ void robosquawker_update(Moby *moby) {
             float ground;
 
             yaw_to_target = fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_target, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(moby, yaw_to_target, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             pecking = moby->seq == moby->next_seq;
             frame = get_moby_anim_frame(moby);
             height_off = absolute_float(moby->pos.z - target.pos.f[2]);
@@ -1441,7 +1457,7 @@ void robosquawker_update(Moby *moby) {
                 PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
             }
             ground = probe_ground_height(&moby->pos, COLL_SKIPS_GROUND | COLL_GROUND(GROUND_BURNING), 0.5f);
-            vars->walk.fall_speed -= g_frame_time_v[1] * 9.8f;
+            vars->walk.fall_speed -= (&g_frame_time)[1] * 9.8f;
             moby->pos.z += vars->walk.fall_speed;
             if (moby->pos.z < ground) {
                 vars->walk.fall_speed = 0.0f;
@@ -1450,6 +1466,7 @@ void robosquawker_update(Moby *moby) {
             update_robosquawker_ground_height(moby, vars);
             break;
         }
+        /* Runs home and stands there. Attacks again when the target comes near that home, or when the group attacks. */
         case SQUAWKER_GOES_HOME: {
             int walked;
             float yaw_to_place;
@@ -1460,7 +1477,7 @@ void robosquawker_update(Moby *moby) {
                 qcopy(&place, &vars->home);
             }
             yaw_to_place = fast_atan2(place.f[0] - moby->pos.x, place.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.02f, 0.3f, 0.1f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.02f, 0.3f, 0.1f);
             way.f[0] = FastCos(moby->rot.z) * 2.0f;
             way.f[1] = FastSin(moby->rot.z) * 2.0f;
             way.f[2] = 0.0f;
@@ -1487,6 +1504,7 @@ void robosquawker_update(Moby *moby) {
             moby->command = SQUAWKER_NO_COMMAND;
             break;
         }
+        /* Thrown by a hit that did not kill. Runs at the target when it lands. */
         case SQUAWKER_IS_THROWN:
             if (step_moby_motion(moby, &vars->knock) & KNOCK_HIT_GROUND) {
                 qzero(&vars->knock);
@@ -1499,6 +1517,7 @@ void robosquawker_update(Moby *moby) {
                 return;
             }
             break;
+        /* The Suck Cannon has it. When that is over it hovers. */
         case SQUAWKER_IS_CARRIED:
             release_robosquawker_beam(vars);
             if (CarriedMobyUpdate(moby, &vars->knock) != 0) {
@@ -1507,6 +1526,7 @@ void robosquawker_update(Moby *moby) {
                 vars->suck.state = SUCK_FREE;
             }
             break;
+        /* Thrown by the hit that killed it. It blows up when that is over. */
         case SQUAWKER_DIES: {
             int ticks;
 
@@ -1526,6 +1546,7 @@ void robosquawker_update(Moby *moby) {
             }
             break;
         }
+        /* Tries to go home. Pecks a target that is near, goes on when the way is free, and now and then takes off. */
         case SQUAWKER_IS_STUCK: {
             float steepness;
             int walked;
@@ -1539,7 +1560,7 @@ void robosquawker_update(Moby *moby) {
                 qcopy(&place, &vars->home);
             }
             yaw_to_place = fast_atan2(place.f[0] - moby->pos.x, place.f[1] - moby->pos.y);
-            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.05f, 0.3f, 0.2f);
+            MobySpringTurn(moby, yaw_to_place, &vars->turn_velocity, 0.05f, 0.3f, 0.2f);
             way.f[0] = FastCos(moby->rot.z) * 2.0f;
             way.f[1] = FastSin(moby->rot.z) * 2.0f;
             way.f[2] = 0.0f;
@@ -1571,6 +1592,7 @@ void robosquawker_update(Moby *moby) {
             moby->command = SQUAWKER_NO_COMMAND;
             break;
         }
+        /* Runs straight on, until it is too far from its leader. Then it goes home. */
         case SQUAWKER_FOLLOWS: {
             Moby *other;
             float ground;
@@ -1615,7 +1637,7 @@ void robosquawker_update(Moby *moby) {
             }
             qcopy(&moby->pos, &place);
             ground = probe_ground_height(&moby->pos, COLL_SKIPS_GROUND | COLL_GROUND(GROUND_BURNING), 0.5f);
-            vars->walk.fall_speed -= g_frame_time_v[1] * 9.8f;
+            vars->walk.fall_speed -= (&g_frame_time)[1] * 9.8f;
             moby->pos.z += vars->walk.fall_speed;
             if (moby->pos.z < ground) {
                 vars->walk.fall_speed = 0.0f;
@@ -2067,7 +2089,6 @@ skip:
     }
 }
 
-extern long GetEffectTex_l(int) __asm__("func_001F4868");
 /* draw_target_mark */
 extern void draw_target_mark_f(float, float, float, float, unsigned char, unsigned char, unsigned char,
                                unsigned char) __asm__("func_L13_002B9590");
@@ -2194,9 +2215,9 @@ void draw_fighter_jet_hud(Moby *moby) {
     }
     screen = g_screen_extent;
     DrawTexturedQuad(368, *(int *)(screen + 4) - 144, 128, 128, 0, 0, 128, 128, 0x70808080,
-                     GetEffectTex_l(vars->effect_texture + RADAR_TEXTURE));
+                     GetEffectTex64(vars->effect_texture + RADAR_TEXTURE));
     DrawTexturedQuad(368, *(int *)(screen + 4) - 144, 128, 128, 0, 0, 128, 128, 0x70808080,
-                     GetEffectTex_l(vars->effect_texture + RADAR_TEXTURE + 1));
+                     GetEffectTex64(vars->effect_texture + RADAR_TEXTURE + 1));
     vars->hp_bar = level;
 }
 
@@ -2218,7 +2239,7 @@ void update_fighter_jet_gun_and_aim(Moby *moby, FighterJetVars *vars, float yaw,
     BuildSphericalOffset(velocity, g_frame_time * 400.0f, yaw, pitch);
     FastVecAdd(velocity, velocity, vars);
     if (fast_dec_timer(&vars->gun_timer) && (g_controller_state.raw_held & (PAD_L1 | PAD_SQUARE))) {
-        Moby_PlaySound(JET_SOUND_GUN, 0, (int)moby);
+        Moby_PlaySound(JET_SOUND_GUN, 0, moby);
         vec_scale_to_length(ahead, velocity, 2.2f);
         moby_point_position(moby, JET_GUN_JOINT + (vars->gun_side & 1), muzzle);
         FastVecAdd(muzzle, muzzle, ahead);
@@ -2249,7 +2270,7 @@ void fire_fighter_jet_rocket(Moby *moby, FighterJetVars *vars) {
             speed = g_frame_time * 100.0f;
             life = scale_ticks(300);
             if (spawn_fighter_jet_rocket(moby, start, speed, *(int *)&vars->locked_target, rot, life) != 0) {
-                Moby_PlaySound(JET_SOUND_ROCKET, 0, (int)moby);
+                Moby_PlaySound(JET_SOUND_ROCKET, 0, moby);
                 hero->ship_ammo--;
                 vars->rocket_timer = scale_ticks(30);
             }
@@ -2265,9 +2286,6 @@ extern Vec4 gemlik_level_middle SDATA(gemlik_level_middle); /* (512, 512, 320): 
 extern CollisionHit gemlik_coll_hit;
 extern char fighter_jet_camera_mode_correction_message[];
 extern float gemlik_view_tan_half_fov;
-
-/* Spring, for an angle */
-extern float spring_angle_v(float *, float *, int, float, float, float, float) __asm__("func_L00_0025CCF0");
 
 typedef float AlignedVec[4] __attribute__((aligned(16)));
 
@@ -2289,7 +2307,7 @@ typedef float AlignedVec[4] __attribute__((aligned(16)));
 #define JET_TURN_BACK_FROM 50.0f
 #define JET_TURN_BACK_SOFTNESS 5
 #define JET_EXPLODES(push) \
-    spawn_explosion_v(moby, push, 0, 8.0f, 100.0f, 30, 10, 24, 16.0f, 8.0f, 9.0f, 6, 1.0f, 50.0f, 1, 1, -1, 0)
+    spawn_explosion(moby, push, 0, 8.0f, 100.0f, 30, 10, 24, 16.0f, 8.0f, 9.0f, 1.0f, 6, 50.0f, 1, 1, -1, 0)
 #define JET_FLIGHT_SCALE 0.25f
 #define JET_SPEED 24.0f /* m per second */
 #define JET_BOOST_SPEED 30.0f
@@ -2338,7 +2356,7 @@ void fly_fighter_jet_l13(Moby *moby, FighterJetVars *vars) {
             pad = &g_controller_state;
             if (pad->raw_pressed & PAD_CROSS) {
                 STOP_BOOST_SOUND();
-                vars->boost_sound = Moby_PlaySound(JET_SOUND_BOOST, 4, (int)moby);
+                vars->boost_sound = Moby_PlaySound(JET_SOUND_BOOST, 4, moby);
             } else if (pad->raw_released & PAD_CROSS) {
                 STOP_BOOST_SOUND();
             }
@@ -2384,10 +2402,10 @@ void fly_fighter_jet_l13(Moby *moby, FighterJetVars *vars) {
             max_x = frame_scale * 0.08f;
             max_y = frame_scale * 0.08f;
         }
-        Spring(&vars->turn_x, &vars->turn_x_speed, stick_x, g_frame_scale_sq * 0.03f, g_frame_scale_sq, max_x);
-        Spring(&vars->turn_y, &vars->turn_y_speed, stick_y, g_frame_scale_sq * 0.03f, g_frame_scale_sq, max_y);
-        spring_angle_v(&vars->rot.x, &vars->roll_speed, 0, vars->turn_x, g_frame_scale_sq * 0.05f, g_frame_scale_sq,
-                       frame_scale);
+        Spring(&vars->turn_x, stick_x, &vars->turn_x_speed, g_frame_scale_sq * 0.03f, g_frame_scale_sq, max_x);
+        Spring(&vars->turn_y, stick_y, &vars->turn_y_speed, g_frame_scale_sq * 0.03f, g_frame_scale_sq, max_y);
+        spring_angle(&vars->rot.x, vars->turn_x, &vars->roll_speed, 0, g_frame_scale_sq * 0.05f, g_frame_scale_sq,
+                     frame_scale);
         vars->rot.y = FastSubRots(vars->rot.y, vars->turn_y * (frame_scale * JET_TURN_RATE));
         vars->rot.z = FastSubRots(vars->rot.z, vars->turn_x * (frame_scale * JET_TURN_RATE));
         if (vars->rot.y > JET_MAX_PITCH) {
@@ -2465,11 +2483,11 @@ void fly_fighter_jet_l13(Moby *moby, FighterJetVars *vars) {
             vars->camera_offset.y = views[vars->view][1];
             vars->camera_offset.z = views[vars->view][2];
         } else {
-            Spring(&vars->camera_offset.x, &vars->camera_offset_speed.x, views[vars->view][0], g_frame_scale_sq * 0.15f,
+            Spring(&vars->camera_offset.x, views[vars->view][0], &vars->camera_offset_speed.x, g_frame_scale_sq * 0.15f,
                    g_frame_scale_sq * 0.8f, frame_scale);
-            Spring(&vars->camera_offset.y, &vars->camera_offset_speed.y, views[vars->view][1], g_frame_scale_sq * 0.15f,
+            Spring(&vars->camera_offset.y, views[vars->view][1], &vars->camera_offset_speed.y, g_frame_scale_sq * 0.15f,
                    g_frame_scale_sq * 0.8f, frame_scale);
-            Spring(&vars->camera_offset.z, &vars->camera_offset_speed.z, views[vars->view][2], g_frame_scale_sq * 0.15f,
+            Spring(&vars->camera_offset.z, views[vars->view][2], &vars->camera_offset_speed.z, g_frame_scale_sq * 0.15f,
                    g_frame_scale_sq * 0.8f, frame_scale);
         }
         offset[0] = vars->camera_offset.x;
@@ -2486,12 +2504,12 @@ void fly_fighter_jet_l13(Moby *moby, FighterJetVars *vars) {
         if (moby->state == JET_FADES_TO_FLIGHT) {
             qcopy(&vars->camera_rot.x, goal_rot);
         } else {
-            spring_angle_v(&vars->camera_rot.x, &vars->camera_rot_speed.x, 0, goal_rot[0], g_frame_scale_sq * 0.15f,
-                           g_frame_scale_sq * 0.8f, frame_scale);
-            spring_angle_v(&vars->camera_rot.y, &vars->camera_rot_speed.y, 0, goal_rot[1], g_frame_scale_sq * 0.15f,
-                           g_frame_scale_sq * 0.8f, frame_scale);
-            spring_angle_v(&vars->camera_rot.z, &vars->camera_rot_speed.z, 0, goal_rot[2], g_frame_scale_sq * 0.15f,
-                           g_frame_scale_sq * 0.8f, frame_scale);
+            spring_angle(&vars->camera_rot.x, goal_rot[0], &vars->camera_rot_speed.x, 0, g_frame_scale_sq * 0.15f,
+                         g_frame_scale_sq * 0.8f, frame_scale);
+            spring_angle(&vars->camera_rot.y, goal_rot[1], &vars->camera_rot_speed.y, 0, g_frame_scale_sq * 0.15f,
+                         g_frame_scale_sq * 0.8f, frame_scale);
+            spring_angle(&vars->camera_rot.z, goal_rot[2], &vars->camera_rot_speed.z, 0, g_frame_scale_sq * 0.15f,
+                         g_frame_scale_sq * 0.8f, frame_scale);
         }
         camera_rot[0] = vars->camera_rot.x;
         camera_rot[2] = vars->camera_rot.z;
@@ -2503,7 +2521,7 @@ void fly_fighter_jet_l13(Moby *moby, FighterJetVars *vars) {
         }
     }
     /* the picture gets wider with the speed: 65 to 85 degrees */
-    Spring(&vars->view_angle, &vars->view_angle_speed, DEG(65) + (DEG(85) - DEG(65)) * boost, 0.05f, 1.0f, 1.0f);
+    Spring(&vars->view_angle, DEG(65) + (DEG(85) - DEG(65)) * boost, &vars->view_angle_speed, 0.05f, 1.0f, 1.0f);
     half_view = vars->view_angle * 0.5f;
     tangent = FastSin(half_view) / FastCos(half_view);
     gemlik_view_tan_half_fov = tangent;
@@ -2511,7 +2529,7 @@ void fly_fighter_jet_l13(Moby *moby, FighterJetVars *vars) {
     moby->rot.x = FastAddRots(vars->rot.x, vars->turn_x * 0.5f);
     moby->rot.y = FastAddRots(vars->rot.y, -vars->turn_y * 0.5f);
     moby->rot.z = FastAddRots(vars->rot.z, -vars->turn_x * 0.0f);
-    if (coll_sphere(1.2f, &moby->pos, 0, moby)) {
+    if (coll_sphere(&moby->pos, 1.2f, 0, moby)) {
         hit = &gemlik_coll_hit;
         if (hit->moby == 0 || (hit_class = ((Moby *)hit->moby)->oclass, !JET_FLIES_THROUGH(hit_class))) {
             qcopy(&moby->pos, &hit->pushed);
@@ -2615,6 +2633,7 @@ void JetFighterUpdateL13(Moby *moby) {
     vars->hit_class = 0;
     fast_dec_timer((int *)&vars->crash_timer);
     old_state = moby->state;
+    /* Hits: they take health, push it and turn it. The last one ends the flight. */
     if ((unsigned int)(old_state - JET_IS_SHOT_DOWN) >= 2 && (unsigned char)old_state != JET_STANDS &&
         (unsigned char)old_state != JET_FADES_TO_FLIGHT) {
         HitMessage *hit = (HitMessage *)MobyGetHitMessage(moby, HIT_HURTS_JET, 0);
@@ -2648,7 +2667,7 @@ void JetFighterUpdateL13(Moby *moby) {
                 gemlik_camera.shake[0].frames = scale_ticks(5);
                 HERO->ship_hp = 0.0f;
                 moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
-                spawn_explosion_v(moby, way, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 6, 1.0f, 15.0f, 1, 1, -1, 0);
+                spawn_explosion(moby, way, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, 6, 15.0f, 1, 1, -1, 0);
                 moby->collision = 0;
                 vars->respawn_timer = scale_ticks(240);
                 moby->state = JET_IS_SHOT_DOWN;
@@ -2660,6 +2679,8 @@ void JetFighterUpdateL13(Moby *moby) {
         HERO->ship_hp_percent = (int)(HERO->ship_hp * (1.0f / 256.0f) * 200.0f);
     }
     switch (moby->state) {
+        /* Once, and again after it was shot down: its values and the place where it stands. The mobys of the flight
+           are off. */
         case JET_STARTS: {
             float view_angle;
             int *palette;
@@ -2713,6 +2734,7 @@ void JetFighterUpdateL13(Moby *moby) {
             vars->lock_ticks = scale_ticks(575);
             break;
         }
+        /* The hero gets in by the cuboid or with Triangle. */
         case JET_STANDS: {
             short gets_in = 0;
             if (moby->mission != MISSION_NONE &&
@@ -2761,6 +2783,8 @@ void JetFighterUpdateL13(Moby *moby) {
             add_ground_shadow((unsigned char *)moby, 1.5f);
             break;
         }
+        /* The picture gets dark. Then the hero, the jet and the camera are at the start, the mobys of the flight are
+           on and those of the base off. */
         case JET_FADES_TO_FLIGHT:
             ApproachValue(&vars->fade, 1.0f, g_frame_time * JET_FADE_SPEED);
             gemlik_fade_level = vars->fade;
@@ -2827,7 +2851,7 @@ void JetFighterUpdateL13(Moby *moby) {
                 moby->scale = moby->pclass->scale * JET_FLIGHT_SCALE;
                 HERO->hide_hero = 1;
                 if (vars->engine_sound == -1) {
-                    vars->engine_sound = Moby_PlaySound(JET_SOUND_ENGINE, 4, (int)moby);
+                    vars->engine_sound = Moby_PlaySound(JET_SOUND_ENGINE, 4, moby);
                 }
                 gemlik_occl_fallback_mode = OCCL_FALLBACK_OCTANT;
                 fly_fighter_jet_l13(moby, vars);
@@ -2836,6 +2860,7 @@ void JetFighterUpdateL13(Moby *moby) {
                 moby->state = JET_FLIES;
             }
             break;
+        /* Flies until no target is left, or the hero gets out through the menu. */
         case JET_FLIES: {
             VoicePoolRow *voice;
             if (vars->fade != 0.0f) {
@@ -2847,7 +2872,7 @@ void JetFighterUpdateL13(Moby *moby) {
             voice = (VoicePoolRow *)(VIA_BASE(voice_pool) + vars->engine_sound * sizeof(SoundVoice));
             if (voice->owner != moby || !voice->state) {
                 vars->engine_sound = -1;
-                vars->engine_sound = Moby_PlaySound(JET_SOUND_ENGINE, 4, (int)moby);
+                vars->engine_sound = Moby_PlaySound(JET_SOUND_ENGINE, 4, moby);
             }
             fly_fighter_jet_l13(moby, vars);
             if (HERO->ship_flags & SHIP_IS_LEFT) {
@@ -2859,6 +2884,7 @@ void JetFighterUpdateL13(Moby *moby) {
             }
             break;
         }
+        /* Back to where it stood, and the hero on the ground. The base is on again. */
         case JET_LANDS:
             HERO->hide_hero = 0;
             HERO->moby->collision_disable = 0;
@@ -2889,11 +2915,13 @@ void JetFighterUpdateL13(Moby *moby) {
             gemlik_fade_level = 0.99f;
             moby->state = JET_STANDS;
             break;
+        /* The sounds end. */
         case JET_IS_SHOT_DOWN:
             gemlik_occl_fallback_mode = OCCL_FALLBACK_OCTANT;
             STOP_JET_SOUNDS(-1);
             moby->state = JET_WAITS_FOR_RESPAWN;
             break;
+        /* After 4 seconds, and when no line of speech is left, it counts as a death and the jet starts again. */
         case JET_WAITS_FOR_RESPAWN: {
             struct MusicStreamState *music;
             gemlik_occl_fallback_mode = OCCL_FALLBACK_OCTANT;
@@ -2915,6 +2943,7 @@ void JetFighterUpdateL13(Moby *moby) {
             }
             break;
         }
+        /* Both are on the ground again, the base is on, the mission is done and the checkpoint is here. */
         case JET_ENDS_MISSION:
             HERO->hide_hero = 0;
             HERO->moby->collision_disable = 0;

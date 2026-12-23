@@ -244,9 +244,7 @@ int allocate_packed_color_point_light_slot(float *pos, float range, float unused
 
 typedef unsigned int u128_pt __attribute__((mode(TI)));
 /* KEPT: second names for the same data, as the function below reads them in another way. */
-extern float level_draw_frame_load_r __asm__("D_L00_0015F6B8") MACRO_ADDR;
 extern PointLightTargets level_point_light_data_r[] __asm__("D_L00_001805C0");
-extern PointLight level_point_lights_r[] __asm__("D_L00_001803C0");
 
 /* As allocate_packed_color_point_light_slot, with the colour as three floats, where 1 is full and more is possible.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_0023db30.c, FUN_L00_0023e738. */
@@ -255,7 +253,7 @@ int allocate_float_color_point_light_slot(u128_pt *pos, float range, float unuse
     int i;
     PointLightTargets *targets;
     PointLight *light;
-    if (LIGHT_MAX_LOAD < level_draw_frame_load_r)
+    if (LIGHT_MAX_LOAD < level_draw_frame_load)
         return -1;
     for (i = 0; i < POINT_LIGHTS; i++)
         if (level_point_light_data_r[i].state == POINT_LIGHT_OFF)
@@ -263,7 +261,7 @@ int allocate_float_color_point_light_slot(u128_pt *pos, float range, float unuse
     if (i == POINT_LIGHTS)
         return -1;
     targets = &level_point_light_data_r[i];
-    light = &level_point_lights_r[i];
+    light = &((PointLight *)level_point_lights)[i];
     qcopy(&light->pos, pos);
     light->pos.w = range;
     light->red = red;

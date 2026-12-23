@@ -43,6 +43,7 @@ names, types and structs. Live numbers are on [ByteMatch](https://bytematch.dev/
 | I want to | Read |
 | --- | --- |
 | Build the game | [Building](docs/build/building.md) |
+| Read the code for the first time | [The tour](docs/game/tour.md): one jump, from the button to the picture |
 | Understand the game code | [How the game works](docs/game/README.md), [architecture](docs/game/architecture.md), [mobys (game objects)](docs/game/mobys.md), [data structures](docs/game/data-structures.md) |
 | Read how the hero works | [The hero](docs/game/hero.md): states, jumps, water, rails and vehicles |
 | Read how a level works | [The levels](docs/game/README.md#levels): objects, enemies, missions and bosses, one page per level |

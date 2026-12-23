@@ -62,8 +62,6 @@ void textured_grid_update(Moby *moby) {
 /* ---- Timed pads ---- */
 
 extern int g_current_level_index_gp SDATA(D_0015EE84);
-extern unsigned char saved_mission_state_r[] __asm__("D_0014C150");
-
 
 /* Moby.state of a pad. The three of a group always go on together. */
 enum PadState {
@@ -127,7 +125,7 @@ void timed_activation_pads_update(Moby *moby) {
     is_stepped_on = 0;
     if (moby->state < PAD_ALL_PRESSED) {
         if (moby->mission != MISSION_NONE) {
-            if (saved_mission_state_r[moby->mission + (g_current_level_index_gp << 4)] == MISSION_DONE)
+            if (saved_mission_state[moby->mission + (g_current_level_index_gp << 4)] == MISSION_DONE)
                 set_moby_list_state(moby->group, PAD_ALL_PRESSED);
         }
     }
@@ -160,10 +158,10 @@ void timed_activation_pads_update(Moby *moby) {
     if ((unsigned int)(state - PAD_FIRST_PRESSED) < 4) {
         if (moby->command == PAD_COUNTS) {
             if (fast_dec_timer(&vars->timer)) {
-                Moby_PlaySound(PAD_SOUND_TIME_IS_OVER, 0, (int)moby);
+                Moby_PlaySound(PAD_SOUND_TIME_IS_OVER, 0, moby);
                 set_moby_list_state(moby->group, PAD_TIME_IS_OVER);
             } else if (fast_dec_timer(&vars->sound_timer)) {
-                Moby_PlaySound(PAD_SOUND_TICK, 0, (int)moby);
+                Moby_PlaySound(PAD_SOUND_TICK, 0, moby);
                 vars->sound_timer = scale_ticks(45) < scale_ticks(5) + vars->timer / scale_ticks(40)
                                         ? scale_ticks(45)
                                         : scale_ticks(5) + vars->timer / scale_ticks(40);
@@ -190,7 +188,7 @@ void timed_activation_pads_update(Moby *moby) {
                 vars->is_pressed = one;
                 set_group_command(moby->group, 0);
                 moby->command = one;
-                Moby_PlaySound(PAD_SOUND_PRESSED, 0, (int)moby);
+                Moby_PlaySound(PAD_SOUND_PRESSED, 0, moby);
                 set_moby_list_state(moby->group, PAD_FIRST_PRESSED);
             }
             break;
@@ -201,7 +199,7 @@ void timed_activation_pads_update(Moby *moby) {
             if (is_stepped_on) {
                 vars->is_pressed = 1;
                 set_moby_color(moby, PAD_GREEN);
-                Moby_PlaySound(PAD_SOUND_PRESSED, 0, (int)moby);
+                Moby_PlaySound(PAD_SOUND_PRESSED, 0, moby);
                 set_moby_list_state(moby->group, PAD_SECOND_PRESSED);
             }
             break;
@@ -213,7 +211,7 @@ void timed_activation_pads_update(Moby *moby) {
                 vars->is_pressed = 1;
                 set_moby_color(moby, PAD_GREEN);
                 set_moby_list_state(moby->group, PAD_ALL_PRESSED);
-                Moby_PlaySound(PAD_SOUND_DONE, 0, (int)moby);
+                Moby_PlaySound(PAD_SOUND_DONE, 0, moby);
             }
             break;
         case PAD_ALL_PRESSED:
@@ -224,7 +222,7 @@ void timed_activation_pads_update(Moby *moby) {
             break;
         case PAD_IS_DONE:
             if (moby->mission != MISSION_NONE) {
-                if (saved_mission_state_r[moby->mission + (g_current_level_index_gp << 4)] != MISSION_DONE)
+                if (saved_mission_state[moby->mission + (g_current_level_index_gp << 4)] != MISSION_DONE)
                     mission_set_done(moby->mission);
             }
             if (FastDecTimer(&vars->blink_timer)) {
@@ -331,7 +329,7 @@ void door_update(Moby *moby) {
             way.q = step.q;
             vars->way = FastVecLength(&way);
             if (vars->move_sound != -1)
-                Moby_PlaySound(vars->move_sound, 0, (int)moby);
+                Moby_PlaySound(vars->move_sound, 0, moby);
             moby->state = SLIDE_GOES;
             return;
         case SLIDE_GOES:
@@ -342,7 +340,7 @@ void door_update(Moby *moby) {
                 if (trigger != 0 && trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED &&
                     trigger->state == vars->return_state) {
                     if (vars->move_sound != -1)
-                        Moby_PlaySound(vars->move_sound, 0, (int)moby);
+                        Moby_PlaySound(vars->move_sound, 0, moby);
                     moby->state = SLIDE_RETURNS;
                     return;
                 }
@@ -362,7 +360,7 @@ void door_update(Moby *moby) {
             vars->way = 0.0f;
             moby->state = SLIDE_IS_AWAY;
             if (vars->stop_sound != -1)
-                Moby_PlaySound(vars->move_sound, 0, (int)moby);
+                Moby_PlaySound(vars->move_sound, 0, moby);
             return;
         case SLIDE_IS_AWAY:
             if (vars->indicator != -1)
@@ -375,7 +373,7 @@ void door_update(Moby *moby) {
                 return;
             vars->way = 0;
             if (vars->move_sound != -1)
-                Moby_PlaySound(vars->move_sound, 0, (int)moby);
+                Moby_PlaySound(vars->move_sound, 0, moby);
             moby->state = SLIDE_RETURNS;
             return;
         case SLIDE_RETURNS:
@@ -384,7 +382,7 @@ void door_update(Moby *moby) {
             if (vars->trigger == -1 || (trigger = &umbris_mobys[vars->trigger]) == 0 || trigger->state == MOBY_FREE ||
                 trigger->state == MOBY_DELETED || trigger->state == vars->go_state) {
                 if (vars->move_sound != -1)
-                    Moby_PlaySound(vars->move_sound, 0, (int)moby);
+                    Moby_PlaySound(vars->move_sound, 0, moby);
                 moby->state = SLIDE_GOES;
             } else {
                 step.q = 0;
@@ -401,7 +399,7 @@ void door_update(Moby *moby) {
                     return;
                 qcopy(&moby->pos, vars->home);
                 if (vars->move_sound != -1)
-                    Moby_PlaySound(vars->stop_sound, 0, (int)moby);
+                    Moby_PlaySound(vars->stop_sound, 0, moby);
                 if (vars->indicator != -1)
                     umbris_map_filter_unlocked_flags[vars->indicator] = 0;
                 moby->state = SLIDE_IS_HOME;
@@ -457,7 +455,7 @@ void bridge_update(Moby *moby) {
             way.q = step.q;
             vars->slide.way = FastVecLength(&way);
             if (vars->slide.move_sound != -1)
-                Moby_PlaySound(vars->slide.move_sound, 0, (int)moby);
+                Moby_PlaySound(vars->slide.move_sound, 0, moby);
             moby->state = SLIDE_GOES;
             break;
         case SLIDE_GOES:
@@ -466,7 +464,7 @@ void bridge_update(Moby *moby) {
                 if (trigger != 0 && trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED &&
                     trigger->state == vars->slide.return_state) {
                     if (vars->slide.move_sound != -1)
-                        Moby_PlaySound(vars->slide.move_sound, 0, (int)moby);
+                        Moby_PlaySound(vars->slide.move_sound, 0, moby);
                     moby->state = SLIDE_RETURNS;
                     break;
                 }
@@ -487,7 +485,7 @@ void bridge_update(Moby *moby) {
                     umbris_map_filter_unlocked_flags[vars->slide.indicator] = 1;
                 moby->state = SLIDE_IS_AWAY;
                 if (vars->slide.stop_sound != -1)
-                    Moby_PlaySound(vars->slide.move_sound, 0, (int)moby);
+                    Moby_PlaySound(vars->slide.move_sound, 0, moby);
             }
             break;
         case SLIDE_IS_AWAY:
@@ -497,7 +495,7 @@ void bridge_update(Moby *moby) {
                     trigger->state == vars->slide.return_state) {
                     vars->slide.way = 0;
                     if (vars->slide.move_sound != -1)
-                        Moby_PlaySound(vars->slide.move_sound, 0, (int)moby);
+                        Moby_PlaySound(vars->slide.move_sound, 0, moby);
                     moby->state = SLIDE_RETURNS;
                 }
             }
@@ -507,7 +505,7 @@ void bridge_update(Moby *moby) {
                 trigger->state == MOBY_FREE || trigger->state == MOBY_DELETED ||
                 trigger->state == vars->slide.go_state) {
                 if (vars->slide.move_sound != -1)
-                    Moby_PlaySound(vars->slide.move_sound, 0, (int)moby);
+                    Moby_PlaySound(vars->slide.move_sound, 0, moby);
                 moby->state = SLIDE_GOES;
             } else {
                 step.q = 0;
@@ -523,7 +521,7 @@ void bridge_update(Moby *moby) {
                 if (whole_way < vars->slide.way) {
                     qcopy(&moby->pos, vars->slide.home);
                     if (vars->slide.move_sound != -1)
-                        Moby_PlaySound(vars->slide.stop_sound, 0, (int)moby);
+                        Moby_PlaySound(vars->slide.stop_sound, 0, moby);
                     if (vars->slide.indicator != -1)
                         umbris_map_filter_unlocked_flags[vars->slide.indicator] = 0;
                     moby->state = SLIDE_IS_HOME;

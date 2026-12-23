@@ -1,7 +1,18 @@
 /* Mobys of Kerwan (level 3), some of which other levels use too: the helicopter of the Blargs with its spark (classes
    BLARG_HELICOPTER_631 and 848), the spawner of enemies with its ball (SPAWNER_455, BOMB_545), a statue, a garage door,
    Fred, Captain Qwark on Rilgar, a grid with an animated texture, and a camera at a fixed place that turns to the hero.
-   Starts at 0x00292AC0. */
+   Starts at 0x00292AC0.
+
+   In this file, in order:
+     Grid with an animated texture: draw_textured_grid
+     Spawner: sample_random_transformed_point
+     Enemies on the train: is_rocket_robot_hidden
+     Helicopter of the Blargs: blarg_helicopter_update
+     Statue: statue_update
+     Spark of the helicopters: helicopter_spark_update
+     People: attach_shared_manipulator_to_matching_class_moby
+     Sea of Kerwan (994): kerwan_ocean_update
+     Garage door: garage_door_update */
 #include "common.h"
 #include "structs/hit_message.h"
 #include "include_asm.h"
@@ -170,7 +181,7 @@ int sample_random_transformed_point(int cuboid, float *out) {
     return 1;
 }
 typedef int Q_2c0028 __attribute__((mode(TI)));
-extern char *kerwan_mobys_p __asm__("D_L03_00160058") MACRO_ADDR;
+extern char *kerwan_mobys MACRO_ADDR;
 extern char *kerwan_updated_mobys MACRO_ADDR;
 extern int kerwan_frame_count MACRO_ADDR;
 extern char spawner_spawn_failure_format[];
@@ -275,7 +286,7 @@ char *revive_spawner_pooled_child(char *spawner, float *at, int oclass) {
         pooled_child_moby_index = spawner_data->children[i];
         if (pooled_child_moby_index == -1)
             continue;
-        current_moby = (struct Moby *)kerwan_mobys_p + pooled_child_moby_index;
+        current_moby = (struct Moby *)kerwan_mobys + pooled_child_moby_index;
         if (current_moby != 0 && MOBY_IS_THERE(current_moby)) {
             spawner_data->count++;
             continue;
@@ -386,6 +397,7 @@ void bomb_spawner_update(Moby *moby) {
 
     if (moby == 0)
         return;
+    /* How many of its enemies and balls there are, and whether the hero is near enough to throw. */
     d = (SpawnerVars *)moby->pvars;
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, kerwan_camera_pos) < 28.0f) {
         set_ground_height_band(moby);
@@ -400,7 +412,7 @@ void bomb_spawner_update(Moby *moby) {
         int id = ids[i];
         if (id == -1)
             continue;
-        o = (Moby *)(kerwan_mobys_p + (id << 8));
+        o = (Moby *)(kerwan_mobys + (id << 8));
         if (o != 0 && MOBY_IS_THERE(o)) {
             d->count++;
         }
@@ -439,6 +451,7 @@ void bomb_spawner_update(Moby *moby) {
     if (d->wait_ticks == 0 && d->count != 0) {
         has_room = 0;
     }
+    /* Hits. The last one breaks it. */
     hit = (HitMessage *)MobyGetHitMessage(moby, HIT_FROM_SUCK_CANNON | HIT_STRONG | HIT_FROM_HERO, 0);
     ComputeHitResponse(moby, hit, &d->info, 0, &hit_result, 0, 0, 4);
     if (hit_result >= HIT_RESULT_HIT) {
@@ -456,6 +469,7 @@ void bomb_spawner_update(Moby *moby) {
     }
     moby->hit_slot = MOBY_NO_HIT;
     switch (moby->state) {
+        /* Once. */
         case SPAWNER_STARTS: {
             int k;
             /* The enemies that were placed with it wait as dead ones until it throws them. */
@@ -464,7 +478,7 @@ void bomb_spawner_update(Moby *moby) {
                 int id = ids[k];
                 if (id == -1)
                     continue;
-                o = (Moby *)(kerwan_mobys_p + (id << 8));
+                o = (Moby *)(kerwan_mobys + (id << 8));
                 if (o != 0 && MOBY_IS_THERE(o)) {
                     DeleteMoby(o);
                 }
@@ -476,6 +490,8 @@ void bomb_spawner_update(Moby *moby) {
             moby->state = SPAWNER_SLEEPS;
             break;
         }
+        /* Until the hero is within wake_range. start_kind says which of the six states is next; they all do the
+           same. */
         case SPAWNER_SLEEPS:
             if (is_near) {
                 switch (d->start_kind) {
@@ -504,6 +520,7 @@ void bomb_spawner_update(Moby *moby) {
                 }
             }
             break;
+        /* From here to SPAWNER_THROWS_7 it throws, as the part below says. */
         case SPAWNER_THROWS_2:
             spawn = 1;
             break;
@@ -522,6 +539,7 @@ void bomb_spawner_update(Moby *moby) {
         case SPAWNER_THROWS_7:
             spawn = 1;
             break;
+        /* Explodes and leaves its three pieces. */
         case SPAWNER_BREAKS: {
             float zero;
             float *still;
@@ -542,6 +560,7 @@ void bomb_spawner_update(Moby *moby) {
             moby->state = SPAWNER_SLEEPS;
             break;
     }
+    /* Throws: one ball when there is a time between them, else as many as may be there. */
     if (spawn && is_awake && timer_over && has_room) {
         int *u = used;
         libc_memset(u, 0, 16);
@@ -809,11 +828,11 @@ void spawner_ball_update(Moby *moby) {
                     d->velocity.z *= value;
                 }
                 if (d->bounce_timer == 0) {
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                     d->bounce_timer = 12;
                 }
             }
-            if (coll_sphere(0.2f, &moby->pos, COLL_MOVES, moby)) {
+            if (coll_sphere(&moby->pos, 0.2f, COLL_MOVES, moby)) {
                 FastVecSub(t, &kerwan_coll_hit.point, &kerwan_coll_hit.pushed);
                 vec_scale_to_length(t, t, 0.015f);
                 FastVecAdd(&moby->pos, &kerwan_coll_hit.pushed, t);
@@ -842,7 +861,7 @@ void spawner_ball_update(Moby *moby) {
                     d->velocity.z *= value;
                 }
                 if (d->bounce_timer == 0) {
-                    Moby_PlaySound(0, 0, (int)moby);
+                    Moby_PlaySound(0, 0, moby);
                     d->bounce_timer = 12;
                 }
             }
@@ -1018,7 +1037,7 @@ typedef struct HelicopterWork {
 #define HELI_FAST 20.0f /* on the way between two routes */
 
 /* The rider that the helicopter carries with it */
-#define RIDER_OF(vars) ((Moby *)(kerwan_mobys_p + ((vars)->rider << 8)))
+#define RIDER_OF(vars) ((Moby *)(kerwan_mobys + ((vars)->rider << 8)))
 
 /* Leans into the direction it moves in, at most 20 degrees at full speed. */
 #define HELI_LEAN(moved)                                                                                              \
@@ -1030,9 +1049,9 @@ typedef struct HelicopterWork {
         roll = d->speed * -DEG(20) * FastSin(off);                                                                    \
         full_speed *= g_frame_time;                                                                                   \
         roll /= full_speed;                                                                                           \
-        m->rot.y = SpringTurn(&d->pitch_velocity, m->rot.y, pitch, g_frame_time_sq * DEG(30), g_frame_time_sq * damp, \
+        m->rot.y = SpringTurn(m->rot.y, pitch, &d->pitch_velocity, g_frame_time_sq * DEG(30), g_frame_time_sq * damp, \
                               g_frame_time * DEG(45));                                                                \
-        m->rot.x = SpringTurn(&d->roll_velocity, m->rot.x, roll, g_frame_time_sq * damp, g_frame_time_sq * DEG(120),  \
+        m->rot.x = SpringTurn(m->rot.x, roll, &d->roll_velocity, g_frame_time_sq * damp, g_frame_time_sq * DEG(120),  \
                               g_frame_time * DEG(90));                                                                \
     }
 
@@ -1042,33 +1061,28 @@ typedef struct HelicopterWork {
     matrix_from_basis_rows(&w.offset, &m->rot_row0);                                                   \
     transform_vector(&w.projected, &w.projected, &w.offset);                                           \
     angle = fast_atan2(w.projected.f[0], w.projected.f[1]);                                            \
-    d->gun_yaw = SpringTurn(&d->gun_yaw_velocity, d->gun_yaw, angle, g_frame_time_sq * DEG(360),       \
+    d->gun_yaw = SpringTurn(d->gun_yaw, angle, &d->gun_yaw_velocity, g_frame_time_sq * DEG(360),       \
                             g_frame_time_sq * DEG(720), g_frame_time * DEG(360));                      \
     angle = -fast_atan2(vector_length_xy(&w.projected), w.projected.f[2]);                             \
-    d->gun_pitch = SpringTurn(&d->gun_pitch_velocity, d->gun_pitch, angle, g_frame_time_sq * DEG(180), \
+    d->gun_pitch = SpringTurn(d->gun_pitch, angle, &d->gun_pitch_velocity, g_frame_time_sq * DEG(180), \
                               g_frame_time_sq * DEG(360), g_frame_time * DEG(90));                     \
     build_axis_rotation_quaternion(&d->gun_yaw_joint.quat, 2, d->gun_yaw);                             \
     build_axis_rotation_quaternion(&d->gun_pitch_joint.quat, 2, d->gun_pitch);
 
 extern int kerwan_moby_killed[];
-extern HelicopterPath *kerwan_paths_r[] __asm__("D_L03_001B08B0");
-extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
+extern HelicopterPath *kerwan_paths[];
+extern int g_current_level_index MACRO_ADDR;
 extern unsigned char help_stats_base[];
-extern float g_frame_scale_sq_r __asm__("D_0015EE64") MACRO_ADDR;
+extern float g_frame_scale_sq MACRO_ADDR;
 extern float blarg_helicopter_bob_period SDATA(blarg_helicopter_bob_period);
 extern float blarg_helicopter_bob_amplitude SDATA(blarg_helicopter_bob_amplitude);
 extern float blarg_helicopter_path_min_speed_gp SDATA(blarg_helicopter_path_min_speed_gp);
 
-extern void update_joint_turn_r(char *, char *, int, float, float) __asm__("func_L00_00263950");
-extern void handle_blarg_helicopter_hits_r(char *) __asm__("func_L03_002CF600");
-extern void AttachManipulator_r(char *, int, void *) __asm__("func_0020D960");
+extern void handle_blarg_helicopter_hits(Moby *);
 
-extern char *spawn_homing_spark_projectile_r(char *, char *, int, int, float) __asm__("func_L03_002D65D0");
-
-extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
+extern char *spawn_homing_spark_projectile(char *, char *, int, int, float);
 
 extern char hero_globals_base[];
-
 
 #define HELI_PIECE 1591 /* the classes of its three pieces start here */
 
@@ -1088,7 +1102,7 @@ void blarg_helicopter_update(Moby *m) {
     int index;
     if (d->taunt_timer)
         target_range = 80.0f;
-    FindNearestTargetMoby(m, &w.target, target_range);
+    FindNearestTargetMoby(m, target_range, &w.target);
     /* Destroyed before, or it has no route: it is not there. */
     index = (short)m->save_id;
     if ((kerwan_moby_killed[index >> 5] >> (m->save_id & 31)) & 1) {
@@ -1115,23 +1129,25 @@ void blarg_helicopter_update(Moby *m) {
         if (rider->oclass == MOBY_CLASS_ROCKET_ROBOT && (signed char)rider->state >= 0) {
             char *head = (char *)rider->pvars + RIDER_HEAD;
             set_joint_turn_cheat_scale(head, 2.5f);
-            update_joint_turn_r((char *)rider, head, 2, g_frame_scale_sq_r * 0.03f, g_frame_scale_sq_r * 0.3f);
+            update_joint_turn((char *)rider, head, 2, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f);
         }
     }
-    handle_blarg_helicopter_hits_r((char *)m);
+    handle_blarg_helicopter_hits((char *)m);
     switch (m->state) {
+        /* Once: its values, the rider and the start of its route. When the mission is not done and it has a path to
+           come by, that is first. */
         case HELI_STARTS: {
             HelicopterPath **paths;
             m->shadow_range = 32;
             d->info.health = 3.0f;
-            d->info.max_health = truncate_float_to_s32_r2(3.0f);
+            d->info.max_health = truncate_float_to_s32(3.0f);
             d->info.morph = 1;
             d->info.weight = 2;
             d->info.look_range = 25;
             d->info.look_priority = 1;
             d->info.look_height = 6;
             d->info.wrench_sound = 0;
-            paths = kerwan_paths_r;
+            paths = kerwan_paths;
             d->route_a.walk.path = paths[d->route_a.walk.path_number];
             if (d->route_b.walk.path_number != -1)
                 d->route_b.walk.path = paths[d->route_b.walk.path_number];
@@ -1141,8 +1157,8 @@ void blarg_helicopter_update(Moby *m) {
             d->roll_velocity = 0;
             d->pitch_velocity = 0;
             d->on_route_b = 0;
-            AttachManipulator_r((char *)m, 0, &d->gun_yaw_joint);
-            AttachManipulator_r((char *)m, 1, &d->gun_pitch_joint);
+            AttachManipulator((char *)m, 0, &d->gun_yaw_joint);
+            AttachManipulator((char *)m, 1, &d->gun_pitch_joint);
             d->sound = -1;
             d->spark = 0;
             d->gun_yaw = m->rot.z;
@@ -1158,7 +1174,7 @@ void blarg_helicopter_update(Moby *m) {
                 rider->collision = 0;
                 rider->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
             }
-            if ((VIA_BASE(saved_mission_state))[m->mission + (g_current_level_index_r << 4)] != MISSION_DONE &&
+            if ((VIA_BASE(saved_mission_state))[m->mission + (g_current_level_index << 4)] != MISSION_DONE &&
                 d->arrive_path != -1 && d->arrive_volume != -1) {
                 HelicopterPath *path = paths[d->arrive_path];
                 int i;
@@ -1171,8 +1187,9 @@ void blarg_helicopter_update(Moby *m) {
             m->state = HELI_FIGHTS;
             break;
         }
+        /* Waits until the hero is in arrive_volume. Then it flies along the path and goes on with its route. */
         case HELI_ARRIVES: {
-            HelicopterPath *path = kerwan_paths_r[d->arrive_path];
+            HelicopterPath *path = kerwan_paths[d->arrive_path];
             float progress, distance, step, limit, angle;
             if (d->arrive_volume != -1 &&
                 !is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->arrive_volume))
@@ -1197,7 +1214,7 @@ void blarg_helicopter_update(Moby *m) {
                 if (limit < speed)
                     d->speed = limit;
             }
-            w.segment_a = truncate_float_to_s32_r2(progress / path->points[0].f[3]);
+            w.segment_a = truncate_float_to_s32(progress / path->points[0].f[3]);
             w.fraction_a = (progress - IntToFloat(w.segment_a) * path->points[0].f[3]) / path->points[0].f[3];
             if (w.segment_a >= path->count - 1) {
                 if (d->route_a.walk.path_number != -1 &&
@@ -1224,10 +1241,10 @@ void blarg_helicopter_update(Moby *m) {
             if (w.segment_a + 1 < path->count - 8) {
                 float *next = (float *)((char *)path + ((w.segment_a + 1) << 4));
                 angle = fast_atan2(next[4] - m->pos.x, next[5] - m->pos.y);
-                m->rot.z = SpringTurn(&d->yaw_velocity, m->rot.z, angle, 0.01f, 0.3f, 0.1f);
+                m->rot.z = SpringTurn(m->rot.z, angle, &d->yaw_velocity, 0.01f, 0.3f, 0.1f);
             } else {
                 angle = fast_atan2(w.target.pos.f[0] - m->pos.x, w.target.pos.f[1] - m->pos.y);
-                m->rot.z = SpringTurn(&d->yaw_velocity, m->rot.z, angle, 0.01f, 0.3f, 0.1f);
+                m->rot.z = SpringTurn(m->rot.z, angle, &d->yaw_velocity, 0.01f, 0.3f, 0.1f);
             }
             FastVecSub(&w.movement, &w.projected, &m->pos);
             distance = FastVecLength(&w.movement);
@@ -1239,13 +1256,15 @@ void blarg_helicopter_update(Moby *m) {
             HELI_LEAN(w.movement)
             break;
         }
+        /* Turns to its target and goes along its route with it. When the target is in the leave volume it moves on;
+           in shoot_volume it gets a spark every 6 seconds. */
         case HELI_FIGHTS: {
             HelicopterRoute *route = d->on_route_b ? &d->route_b : &d->route_a;
             int point = route->walk.point;
             float angle = fast_atan2(w.target.pos.f[0] - m->pos.x, w.target.pos.f[1] - m->pos.y);
             Moby *projectile;
             float distance, other_distance;
-            m->rot.z = SpringTurn(&d->yaw_velocity, m->rot.z, angle, 0.01f, 0.3f, 0.1f);
+            m->rot.z = SpringTurn(m->rot.z, angle, &d->yaw_velocity, 0.01f, 0.3f, 0.1f);
             projectile = d->spark;
             /* Its guns turn to the spark while one flies, else to the target. */
             if (!projectile || projectile->oclass != MOBY_CLASS_HELICOPTER_SPARK || MOBY_IS_GONE(projectile)) {
@@ -1292,7 +1311,7 @@ void blarg_helicopter_update(Moby *m) {
             HELI_LEAN(w.direction)
             if (is_point_in_cuboid(&w.target.pos, d->on_route_b ? d->other_leave_volume : d->leave_volume)) {
                 if (d->on_route_b ? d->other_exit_path != -1 : d->exit_path != -1) {
-                    HelicopterPath *path = kerwan_paths_r[d->on_route_b ? d->other_exit_path : d->exit_path];
+                    HelicopterPath *path = kerwan_paths[d->on_route_b ? d->other_exit_path : d->exit_path];
                     int i;
                     for (i = 0; i < path->count - 2; i++)
                         path->points[i].f[3] = fast_vec_dist(&path->points[i], &path->points[i + 1]);
@@ -1308,26 +1327,27 @@ void blarg_helicopter_update(Moby *m) {
                 FastVecSub(&w.shot_velocity, &w.shot_origin, &w.movement);
                 vec_set_length_xy(&w.shot_velocity, &w.shot_velocity, g_frame_time * 6.0f);
                 w.shot_velocity.f[2] = 0;
-                d->spark = (Moby *)spawn_homing_spark_projectile_r((char *)&w.shot_velocity, (char *)&w.movement,
-                                                                   (int)m, scale_ticks(240), w.target.pos.f[2]);
+                d->spark = (Moby *)spawn_homing_spark_projectile((char *)&w.shot_velocity, (char *)&w.movement, (int)m,
+                                                                 scale_ticks(240), w.target.pos.f[2]);
             }
             break;
         }
+        /* Along the exit path to the start of its other route. */
         case HELI_MOVES_ON: {
             HelicopterPath *path;
             float progress, distance, step, limit, angle;
             if (d->exit_path == -1) {
                 /* No path: up, to a height of 200. */
                 ApproachValue(&m->pos.z, 200.0f, g_frame_time * 8.0f);
-                m->rot.y = SpringTurn(&d->pitch_velocity, m->rot.y, 0.0f, g_frame_time_sq * DEG(30),
+                m->rot.y = SpringTurn(m->rot.y, 0.0f, &d->pitch_velocity, g_frame_time_sq * DEG(30),
                                       g_frame_time_sq * DEG(60), g_frame_time * DEG(45));
-                m->rot.x = SpringTurn(&d->roll_velocity, m->rot.x, 0.0f, g_frame_time_sq * DEG(30),
+                m->rot.x = SpringTurn(m->rot.x, 0.0f, &d->roll_velocity, g_frame_time_sq * DEG(30),
                                       g_frame_time_sq * DEG(60), g_frame_time * DEG(45));
                 break;
             }
             /* BUG: only exit_path was tested above. On route B without an other_exit_path (HELI_FIGHTS tests it for -1)
                this reads entry -1. */
-            path = kerwan_paths_r[d->on_route_b ? d->other_exit_path : d->exit_path];
+            path = kerwan_paths[d->on_route_b ? d->other_exit_path : d->exit_path];
             find_nearest_path_point(path, &m->pos, &w.projected, &w.segment_b, &w.fraction_b, 0, 999.0f, 5.0f, 0.0f);
             progress = IntToFloat(w.segment_b) * path->points[0].f[3] + w.fraction_b + 2.0f;
             distance = fast_vec_dist(&m->pos, (char *)path + (path->count << 4));
@@ -1346,7 +1366,7 @@ void blarg_helicopter_update(Moby *m) {
                 if (limit < speed)
                     d->speed = limit;
             }
-            w.segment_b = truncate_float_to_s32_r2(progress / path->points[0].f[3]);
+            w.segment_b = truncate_float_to_s32(progress / path->points[0].f[3]);
             w.fraction_b = (progress - IntToFloat(w.segment_b) * path->points[0].f[3]) / path->points[0].f[3];
             if (w.segment_b >= path->count - 1) {
                 if (d->other_exit_path != -1 && d->route_b.walk.path_number != -1 &&
@@ -1372,7 +1392,7 @@ void blarg_helicopter_update(Moby *m) {
             FastVecScale(&w.projected, &w.projected, w.fraction_b);
             FastVecAdd(&w.projected, &w.projected, path->points + w.segment_b);
             angle = fast_atan2(w.target.pos.f[0] - m->pos.x, w.target.pos.f[1] - m->pos.y);
-            m->rot.z = SpringTurn(&d->yaw_velocity, m->rot.z, angle, 0.01f, 0.3f, 0.1f);
+            m->rot.z = SpringTurn(m->rot.z, angle, &d->yaw_velocity, 0.01f, 0.3f, 0.1f);
             FastVecSub(&w.movement, &w.projected, &m->pos);
             distance = FastVecLength(&w.movement);
             if (d->speed < distance)
@@ -1383,6 +1403,7 @@ void blarg_helicopter_update(Moby *m) {
             HELI_LEAN(w.movement)
             break;
         }
+        /* Slides back until the time is over. */
         case HELI_REELS:
             if (FastDecTimer(&d->reel_timer))
                 m->state = m->command;
@@ -1398,6 +1419,7 @@ void blarg_helicopter_update(Moby *m) {
                 HELI_LEAN(w.movement)
             }
             break;
+        /* Throws out the rider, explodes and leaves its three pieces. */
         case HELI_BURSTS: {
             float angle;
             int i;
@@ -1509,7 +1531,7 @@ void handle_blarg_helicopter_hits(Moby *m) {
                 d->reel_timer = scale_ticks(60);
                 m->command = m->state;
                 m->state = HELI_REELS;
-                Moby_PlaySound(1, 0, (int)m);
+                Moby_PlaySound(1, 0, m);
             }
         }
     }
@@ -1543,7 +1565,7 @@ void statue_update(Moby *m) {
                 m->state = STATUE_BREAKS;
             break;
         case STATUE_BREAKS:
-            Moby_PlaySound(0, 0, (int)m);
+            Moby_PlaySound(0, 0, m);
             zero = 0.0f;
             still = kerwan_zero_vec;
             pos = (unsigned char *)&m->pos;
@@ -1614,7 +1636,7 @@ void helicopter_spark_update(Moby *moby) {
     float max_rise;
     float distance;
 
-    FindNearestTargetMoby(moby, &target, 20.0f);
+    FindNearestTargetMoby(moby, 20.0f, &target);
     if (d->helicopter->oclass == MOBY_CLASS_BLARG_HELICOPTER_631) {
         sound = (int *)(d->helicopter->pvars + BLARG_HELICOPTER_SOUND);
     } else if (d->helicopter->oclass == MOBY_CLASS_HELICOPTER_233) {
@@ -1660,7 +1682,7 @@ void helicopter_spark_update(Moby *moby) {
                 int voice = *sound;
                 if (d->helicopter->pos.z - target.pos.f[2] < distance) {
                     if (voice_is_playing(d->helicopter, voice) == 0) {
-                        *sound = Moby_PlaySound(0, 4, (int)d->helicopter);
+                        *sound = Moby_PlaySound(0, 4, d->helicopter);
                     }
                 } else {
                     if (voice != -1) {
@@ -1741,7 +1763,7 @@ void helicopter_spark_update(Moby *moby) {
                         if (coll_line(&gun, &end, COLL_BOTH_SIDES, d->helicopter, &hit) != 0 && SPARK_HIT_SOMEBODY) {
                             moby->state = SPARK_ENDS;
                         }
-                        if (coll_sphere_mobys(0.5f, &moby->pos, COLL_BOTH_SIDES, moby, &hit) != 0 &&
+                        if (coll_sphere_mobys(&moby->pos, 0.5f, COLL_BOTH_SIDES, moby, &hit) != 0 &&
                             SPARK_HIT_SOMEBODY) {
                             moby->state = SPARK_ENDS;
                         }
@@ -1833,8 +1855,6 @@ extern void attach_cutscene_fixed_scale_manipulator(char *);
 extern char kerwan_qwark_no_hero_cuboid_msg[];
 extern char kerwan_qwark_no_cutscene_moby_msg[];
 extern char kerwan_qwark_no_segment_switch_msg[];
-extern float g_frame_scale_sq MACRO_ADDR;
-extern Moby *kerwan_mobys_r __asm__("D_L03_00160058") MACRO_ADDR;
 
 /* Moby.state of Qwark on Rilgar */
 enum QwarkRilgarState { QWARK_STARTS = 0, QWARK_WAITS = 1, QWARK_TALKS = 2, QWARK_DONE = 3 };
@@ -1851,8 +1871,6 @@ typedef struct {
     s32 other_moby; /* 0x124: not in state 0: Qwark is not here any more */
     s32 told_moby; /* 0x128: gets state 3 then */
 } QwarkRilgarVars;
-
-extern Hero g_hero_v __asm__("D_0013F450");
 
 /* Captain Qwark on Rilgar (QWARK_RILGAR; also QWARK_UMBRIS): one frame. Talks when the hero comes into his
    place. While he stands he looks at a hero who moves within 8 in front of him, and for two seconds more; else at
@@ -1884,16 +1902,16 @@ void qwark_rilgar_update(Moby *m) {
                 STUB_printf(kerwan_qwark_no_cutscene_moby_msg);
             if (vars->other_moby == -1) {
                 STUB_printf(kerwan_qwark_no_segment_switch_msg);
-            } else if (kerwan_mobys_r[vars->other_moby].state != 0) {
+            } else if (((Moby *)kerwan_mobys)[vars->other_moby].state != 0) {
                 if (vars->told_moby != -1)
-                    kerwan_mobys_r[vars->told_moby].state = 3;
+                    ((Moby *)kerwan_mobys)[vars->told_moby].state = 3;
                 DeleteMoby(m);
                 return;
             }
             moby->state = QWARK_WAITS;
             break;
         case QWARK_WAITS:
-            if (vars->talk_volume != -1 && is_point_in_cuboid(&g_hero_v.motion.pos, vars->talk_volume)) {
+            if (vars->talk_volume != -1 && is_point_in_cuboid(&g_hero.motion.pos, vars->talk_volume)) {
                 set_moby_map_point_state(m, 1);
                 moby->state = QWARK_TALKS;
             }
@@ -1907,17 +1925,17 @@ void qwark_rilgar_update(Moby *m) {
     tracking = 0;
     if (moby->next_seq == 0) { /* he stands */
         tracking = 1;
-        if (vec_distance_xy(&moby->pos, &g_hero_v.motion.pos) < 8.0f &&
-            FastDiffRots(moby->rot.z, fast_atan2(g_hero_v.motion.body_center.f[0] - moby->pos.x,
-                                                 g_hero_v.motion.body_center.f[1] - moby->pos.y)) < DEG(90)) {
+        if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 8.0f &&
+            FastDiffRots(moby->rot.z, fast_atan2(g_hero.motion.body_center.f[0] - moby->pos.x,
+                                                 g_hero.motion.body_center.f[1] - moby->pos.y)) < DEG(90)) {
             /* A hero who moves is watched on for 120 ticks. */
-            if (FastVecLength(&g_hero_v.motion.displacement) > 0.01f)
+            if (FastVecLength(&g_hero.motion.displacement) > 0.01f)
                 vars->watch_timer = scale_ticks(120);
             else
                 fast_dec_timer(&vars->watch_timer);
         } else if (vars->watch_timer != 0) {
             vars->watch_timer = 0;
-            qcopy(&vars->look_at, &g_hero_v.motion.body_center);
+            qcopy(&vars->look_at, &g_hero.motion.body_center);
         }
         if (fast_dec_timer(&vars->look_timer)) {
             float heading;
@@ -1927,7 +1945,7 @@ void qwark_rilgar_update(Moby *m) {
             FastVecAdd(&vars->look_at, &vars->look_at, &moby->pos);
         }
         if (vars->watch_timer != 0) {
-            qcopy(target, &g_hero_v.motion.body_center);
+            qcopy(target, &g_hero.motion.body_center);
             rate = 0.04f;
             damping = 0.3f;
         } else {
@@ -1971,8 +1989,9 @@ extern char kerwan_textured_grid[] __asm__("D_J_L03_001DC860");
 extern char kerwan_textured_grid[];
 #endif
 
-/* ---- Sea of Kerwan (994): a plane of 1680 by 1400 with moving pictures, at -24, under the whole level. That it is the
-   sea is assumed: the ocean of Umbris has nearly the same code. ---- */
+/* ---- Sea of Kerwan (994) ----
+   A plane of 1680 by 1400 with moving pictures, at -24, under the whole level. That it is the sea is assumed: the ocean
+   of Umbris has nearly the same code. */
 
 /* Sets up its grid in its first frame, and draws it in each later one. */
 void kerwan_ocean_update(Moby *moby) {
@@ -1995,7 +2014,6 @@ typedef struct {
 } LevelCollected;
 extern LevelCollected kerwan_checkpoint_level_state;
 extern s32 level_moby_killed[][64];
-extern s32 g_current_level_index MACRO_ADDR;
 
 #define GARAGE_DOOR_RISE 4.0f
 
@@ -2032,7 +2050,6 @@ void garage_door_update(struct Moby *m) {
 }
 INCLUDE_ASM("asm/overlays", func_L03_002DDE28);
 INCLUDE_ASM("asm/overlays", func_L03_002DDED8);
-
 
 /* A piece that falls (gravity 9.8 per second per second), turns in the air and fades until its time is over. Nothing
    stops it. Classes 1221 and 1222 of Kerwan, Umbris, Hoven and Quartu; nothing in C makes one. */
@@ -2141,7 +2158,6 @@ void smooth_transform_orientation_toward_hero(Camera *cam) {
     vec_scale_to_length(&cam->basis[1], &cam->basis[1], 1.0f);
     FastVecCross(&cam->basis[2], &cam->basis[1], cam->basis);
 }
-
 
 /* May this camera take over from the current one? Yes while the hero is in its volume, unless the current one has the
    same priority or a higher one and does not let go. When the view is not in the volume yet, it goes there in a

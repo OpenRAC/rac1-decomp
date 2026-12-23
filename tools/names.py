@@ -513,9 +513,8 @@ def render_header(parts) -> str:
         " * Each name is a macro for the address-named symbol the build and",
         " * every tool use (func_<ADDR>, func_LNN_<ADDR>, D_<ADDR>): code may",
         " * write either spelling and compiles to the same object. Definitions",
-        " * and bodies use the readable name; declarations, __asm__ labels and",
-        " * _r definitions keep the address name (tools read definitions",
-        " * through tools/srcnames.py).",
+        " * and bodies use the readable name, __asm__ labels the address name",
+        " * (tools read definitions through tools/srcnames.py).",
         " * Tiers and sources: docs/contributing/names.md.",
         " */",
         "#ifndef NAMES_H",
@@ -644,7 +643,7 @@ DEF_LINE = re.compile(r"^(?!extern\b)([A-Za-z_][^;\n]*?\b)(func_(?:L\d\d_)?[0-9A
 def apply_defs() -> None:
     """In every src/ C file, write a named function's definition with its
     readable name: `void func_001F4E08(void) {` becomes `void FadeToBlack(void) {`.
-    names.h makes it the same symbol. `_r` definitions, lines with an
+    names.h makes it the same symbol. Lines with an
     __asm__ label and prototypes keep the address name. Tools that find
     definitions read source through tools/srcnames.py."""
     keep, _ = header_rows()

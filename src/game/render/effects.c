@@ -39,8 +39,6 @@ extern LensFlare lens_flare;
 
 extern s32 truncate_float_to_s32(f32);
 
-extern s64 GetEffectTex_l(s32) __asm__("func_001F4868"); /* KEPT: GetEffectTex, read as the whole 64-bit tex0 */
-
 /* Draws the flares of a light that is on the screen. They get weaker when the light is less than 6 units away, and
    when it is near the edge of the screen.
    Adapted from Lombyte's project (GPL-3.0) for PAL: rendering/effects/fun_001edc50.c, FUN_001edc50. */
@@ -79,7 +77,7 @@ void draw_lens_flare(void) {
     way[0] = centre[0] - light[0];
     way[1] = centre[1] - light[1];
     for (i = 0; i < LENS_FLARES; i++) {
-        texture = GetEffectTex_l(lens_flare.texture[i] + 6);
+        texture = (s64)GetEffectTex(lens_flare.texture[i] + 6);
         size = (i != 0) ? 32 : 64;
         offset[0] = way[0] * lens_flare.place[i];
         offset[1] = way[1] * lens_flare.place[i];

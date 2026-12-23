@@ -37,8 +37,6 @@ extern f32 g_frame_time_sq MACRO_ADDR;
 #define SHUTTLE_ACCELERATION 3.0f
 #define SHUTTLE_TURNS_ROUND 42.0f /* w of the point of the path where it turns round */
 
-extern float ApproachWithVelocity_v(float, float, float, float, float *, float *) __asm__("func_00214D88");
-
 /* One frame of flight: moves the shuttle toward the next point of its path, turns it, and slows it down near the end.
    The faster it is, the higher it flies. It starts backward (yaw_offset is 180 degrees) and turns round at a point
    whose w is 42. Now and then it leaves a ripple on the liquid below, whose surface is at height 25. Returns 1 at the
@@ -79,8 +77,8 @@ int advance_shuttle_along_path(Moby *moby) {
         }
         to_end = fast_vec_dist(&moby->pos, &path->points[path->count - 1]);
         speed_there = 0.0f;
-        ApproachWithVelocity_v(to_end, g_frame_time_sq * SHUTTLE_ACCELERATION, g_frame_time_sq * SHUTTLE_ACCELERATION,
-                               g_frame_time * SHUTTLE_MAX_SPEED, &speed_there, &vars->speed);
+        ApproachWithVelocity(&speed_there, to_end, &vars->speed, g_frame_time_sq * SHUTTLE_ACCELERATION,
+                             g_frame_time_sq * SHUTTLE_ACCELERATION, g_frame_time * SHUTTLE_MAX_SPEED);
     } else {
         f32 speed_there;
         if (fast_vec_dist(&target, &moby->pos) < vars->speed + vars->speed) {
@@ -91,8 +89,8 @@ int advance_shuttle_along_path(Moby *moby) {
         }
         to_end = fast_vec_dist(&moby->pos, &path->points[0]);
         speed_there = 0.0f;
-        ApproachWithVelocity_v(to_end, g_frame_time_sq * SHUTTLE_ACCELERATION, g_frame_time_sq * SHUTTLE_ACCELERATION,
-                               g_frame_time * SHUTTLE_MAX_SPEED, &speed_there, &vars->speed);
+        ApproachWithVelocity(&speed_there, to_end, &vars->speed, g_frame_time_sq * SHUTTLE_ACCELERATION,
+                             g_frame_time_sq * SHUTTLE_ACCELERATION, g_frame_time * SHUTTLE_MAX_SPEED);
     }
     if (path->points[vars->point].w == SHUTTLE_TURNS_ROUND) {
         vars->yaw_offset = 0.0f;
@@ -133,7 +131,7 @@ void BreakableL09_Update(Moby *m) {
             }
             break;
         case LAMP_BREAKS:
-            Moby_PlaySound(0, 0, (int)m);
+            Moby_PlaySound(0, 0, m);
             spawn_proximity_gated_bolts(m);
             spawn_moby_break_fragments(m, CLASS_LAMP_PIECE, 1, CLASS_LAMP_PIECE, 1, 7, 2);
             spawn_moby_from_placement(m, MOBY_CLASS_LAMP_DAMAGED_1850);

@@ -6,7 +6,7 @@
 #include "common.h"
 
 extern float ApproachValue(void *, float, float);
-extern float ApproachWithVelocity(void *, void *, float, float, float, float);
+extern float ApproachWithVelocity(void *, float, void *, float, float, float);
 extern void BuildSphericalOffset(void *, float, float, float);
 extern float cosine_interpolate(float, float, float);
 extern int moby_anim_passes_frame(void *, float);
@@ -14,7 +14,7 @@ extern void matrix_to_quaternion(void *, void *);
 extern void MobyBlendAnimation(void *, int, int, int);
 extern void MobySetAnimation(void *, int, int);
 extern float probe_ground_height(void *, int, float);
-extern void sample_camera_path(void *, int, void *, void *, int, float);
+extern void sample_camera_path(float, void *, int, void *, void *, int);
 extern void assign_moby_class_data(int);
 extern void blend_moby_animation_ex(void *, int, int, int, int);
 extern void rotate_vector_around_axis(void *, void *, void *, float);
