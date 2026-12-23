@@ -4,6 +4,8 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/level_file.h"
+#include "structs/radar.h"
 
 float D_L13_00166380[] DATA_SECTION(D_L13_00166380) = {
 #include "data_inc/l13/D_L13_00166380.inc"
@@ -13,7 +15,7 @@ u32 gemlik_camera[80] DATA_SECTION(D_L13_00167000) = {0};
 
 u32 gemlik_camera_pos[4] DATA_SECTION(D_L13_00167140) = {0};
 
-u32 gemlik_camera_rot[12] DATA_SECTION(D_L13_00167150) = {0};
+float gemlik_camera_rot[12] DATA_SECTION(D_L13_00167150) = {0};
 
 u32 gemlik_current_camera[116] DATA_SECTION(D_L13_00167180) = {0};
 
@@ -33,9 +35,9 @@ u32 D_L13_0016CB00[] DATA_SECTION(D_L13_0016CB00) = {
 
 u32 gemlik_cutscene_state[164] DATA_SECTION(D_L13_0016CBE0) = {0};
 
-u32 gemlik_view_tan_half_fov[420] DATA_SECTION(D_L13_0016CE70) = {0};
+float gemlik_view_tan_half_fov[420] DATA_SECTION(D_L13_0016CE70) = {0};
 
-u32 gemlik_effect_textures[] DATA_SECTION(D_L13_0016D500) = {
+LevelTextureRow gemlik_effect_textures[] DATA_SECTION(D_L13_0016D500) = {
 #include "data_inc/l13/D_L13_0016D500.inc"
 };
 
@@ -77,7 +79,7 @@ u32 gemlik_moby_hits[] DATA_SECTION(D_L13_00178480) = {
 #include "data_inc/l13/D_L13_00178480.inc"
 };
 
-u32 gemlik_help_popup_state[] DATA_SECTION(D_L13_00179790) = {
+int gemlik_help_popup_state[] DATA_SECTION(D_L13_00179790) = {
 #include "data_inc/l13/D_L13_00179790.inc"
 };
 
@@ -113,13 +115,13 @@ u16 D_L13_00180022[11] DATA_SECTION(D_L13_00180022) = {0};
 
 u32 D_L13_00180038[130] DATA_SECTION(D_L13_00180038) = {0};
 
-u32 gemlik_directional_lights[256] DATA_SECTION(D_L13_00180240) = {0};
+float gemlik_directional_lights[256] DATA_SECTION(D_L13_00180240) = {0};
 
 u32 gemlik_point_lights[] DATA_SECTION(D_L13_00180640) = {
 #include "data_inc/l13/D_L13_00180640.inc"
 };
 
-u32 gemlik_map_filter_unlocked_flags[] DATA_SECTION(D_L13_00184828) = {
+int gemlik_map_filter_unlocked_flags[] DATA_SECTION(D_L13_00184828) = {
 #include "data_inc/l13/D_L13_00184828.inc"
 };
 
@@ -1527,7 +1529,7 @@ u32 D_L13_001BA990[14] DATA_SECTION(D_L13_001BA990) = {0};
 
 u32 D_L13_001BA9C8[70] DATA_SECTION(D_L13_001BA9C8) = {0};
 
-u32 gemlik_moby_killed[] DATA_SECTION(D_L13_001BAAE0) = {
+int gemlik_moby_killed[] DATA_SECTION(D_L13_001BAAE0) = {
 #include "data_inc/l13/D_L13_001BAAE0.inc"
 };
 
@@ -1643,15 +1645,15 @@ u32 fighter_jet_target_marker_vertices[] DATA_SECTION(D_L13_001CBFC0) = {
 #include "data_inc/l13/D_L13_001CBFC0.inc"
 };
 
-u32 l13_fighter_jet_radar_icon_definitions[] DATA_SECTION(D_L13_001CC038) = {
+RadarIconPicture l13_fighter_jet_radar_icon_definitions[] DATA_SECTION(D_L13_001CC038) = {
 #include "data_inc/l13/D_L13_001CC038.inc"
 };
 
-u32 classes_off_in_flight[] DATA_SECTION(D_L13_001CC068) = {
+short classes_off_in_flight[] DATA_SECTION(D_L13_001CC068) = {
 #include "data_inc/l13/D_L13_001CC068.inc"
 };
 
-u32 jet_hud_palette_backup[256] DATA_SECTION(D_L13_001CC0F0) = {0};
+int jet_hud_palette_backup[256] DATA_SECTION(D_L13_001CC0F0) = {0};
 
 float D_L13_001CC4F0[] DATA_SECTION(D_L13_001CC4F0) = {
 #include "data_inc/l13/D_L13_001CC4F0.inc"
@@ -1719,31 +1721,31 @@ u16 D_L13_001D002E[] DATA_SECTION(D_L13_001D002E) = {
 #include "data_inc/l13/D_L13_001D002E.inc"
 };
 
-u32 qwarks_starfighter_command_path_slots[] DATA_SECTION(D_L13_001D3718) = {
+int qwarks_starfighter_command_path_slots[] DATA_SECTION(D_L13_001D3718) = {
 #include "data_inc/l13/D_L13_001D3718.inc"
 };
 
-u32 l13_starfighter_attachment_slot_indices_by_command[] DATA_SECTION(D_L13_001D3748) = {
+int l13_starfighter_attachment_slot_indices_by_command[] DATA_SECTION(D_L13_001D3748) = {
 #include "data_inc/l13/D_L13_001D3748.inc"
 };
 
-u32 starfighter_weak_spot_joints_by_command[] DATA_SECTION(D_L13_001D3778) = {
+int starfighter_weak_spot_joints_by_command[] DATA_SECTION(D_L13_001D3778) = {
 #include "data_inc/l13/D_L13_001D3778.inc"
 };
 
-u32 qwarks_starfighter_attachment_class_ids[] DATA_SECTION(D_L13_001D37A8) = {
+int qwarks_starfighter_attachment_class_ids[] DATA_SECTION(D_L13_001D37A8) = {
 #include "data_inc/l13/D_L13_001D37A8.inc"
 };
 
-u32 starfighter_engine_part_slots[] DATA_SECTION(D_L13_001D37D8) = {
+int starfighter_engine_part_slots[] DATA_SECTION(D_L13_001D37D8) = {
 #include "data_inc/l13/D_L13_001D37D8.inc"
 };
 
-u32 starfighter_engine_joints[] DATA_SECTION(D_L13_001D37F0) = {
+int starfighter_engine_joints[] DATA_SECTION(D_L13_001D37F0) = {
 #include "data_inc/l13/D_L13_001D37F0.inc"
 };
 
-u32 starfighter_other_jet_joints[] DATA_SECTION(D_L13_001D3808) = {
+int starfighter_other_jet_joints[] DATA_SECTION(D_L13_001D3808) = {
 #include "data_inc/l13/D_L13_001D3808.inc"
 };
 
@@ -1797,11 +1799,11 @@ u8 D_L13_001F0031[] DATA_SECTION(D_L13_001F0031) = {
 #include "data_inc/l13/D_L13_001F0031.inc"
 };
 
-u32 gemlik_pool_tile_visible_subtiles[] DATA_SECTION(D_L13_001F20E0) = {
+unsigned short gemlik_pool_tile_visible_subtiles[] DATA_SECTION(D_L13_001F20E0) = {
 #include "data_inc/l13/D_L13_001F20E0.inc"
 };
 
-u32 gemlik_pool_tile_places[] DATA_SECTION(D_L13_001F2140) = {
+int gemlik_pool_tile_places[] DATA_SECTION(D_L13_001F2140) = {
 #include "data_inc/l13/D_L13_001F2140.inc"
 };
 

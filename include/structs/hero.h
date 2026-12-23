@@ -943,4 +943,7 @@ typedef struct HeroEase HeroEase;
 typedef struct HeroVelocityKey HeroVelocityKey;
 typedef struct MobyTrail MobyTrail;
 
+/* The hero again from &hero->motion.pos (0x80), for code that keeps only that address */
+#define HERO_OF_POS(pos) ((Hero *)((char *)(pos) - 128))
+
 #endif /* HERO_H */

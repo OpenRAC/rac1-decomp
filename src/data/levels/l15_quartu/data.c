@@ -4,6 +4,9 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/burst_colors.h"
+#include "structs/camera.h"
+#include "structs/help.h"
 #include "structs/hero.h"
 #include "structs/small_records.h"
 #include "structs/vector.h"
@@ -14,13 +17,13 @@ float D_L15_00166680[] DATA_SECTION(D_L15_00166680) = {
 
 u32 l15_camera[80] DATA_SECTION(D_L15_00167300) = {0};
 
-u32 quartu_camera_pos[6] DATA_SECTION(D_L15_00167440) = {0};
+float quartu_camera_pos[6] DATA_SECTION(D_L15_00167440) = {0};
 
-u32 quartu_camera_yaw[10] DATA_SECTION(D_L15_00167458) = {0};
+float quartu_camera_yaw[10] DATA_SECTION(D_L15_00167458) = {0};
 
 u32 quartu_current_camera[4] DATA_SECTION(D_L15_00167480) = {0};
 
-u32 quartu_camera_follow[112] DATA_SECTION(D_L15_00167490) = {0};
+CameraFollow quartu_camera_follow[2] DATA_SECTION(D_L15_00167490) = {0};
 
 u32 D_L15_00167650[] DATA_SECTION(D_L15_00167650) = {
 #include "data_inc/l15/D_L15_00167650.inc"
@@ -30,7 +33,7 @@ u32 D_L15_0016A6C0[] DATA_SECTION(D_L15_0016A6C0) = {
 #include "data_inc/l15/D_L15_0016A6C0.inc"
 };
 
-u32 quartu_render_setup_packet_default[] DATA_SECTION(D_L15_0016CE00) = {
+int quartu_render_setup_packet_default[] DATA_SECTION(D_L15_0016CE00) = {
 #include "data_inc/l15/D_L15_0016CE00.inc"
 };
 
@@ -64,7 +67,7 @@ u8 D_L15_00170041[] DATA_SECTION(D_L15_00170041) = {
 
 u32 quartu_coll_hit[6] DATA_SECTION(D_L15_001744C0) = {0};
 
-u32 quartu_coll_hit_moby DATA_SECTION(D_L15_001744D8) = 0;
+int quartu_coll_hit_moby DATA_SECTION(D_L15_001744D8) = {0};
 
 u32 quartu_coll_hit_type DATA_SECTION(D_L15_001744DC) = 0;
 
@@ -78,7 +81,7 @@ u32 quartu_moby_hits[] DATA_SECTION(D_L15_00178780) = {
 #include "data_inc/l15/D_L15_00178780.inc"
 };
 
-u32 quartu_help_popup_state[] DATA_SECTION(D_L15_00179A90) = {
+HelpState quartu_help_popup_state[] DATA_SECTION(D_L15_00179A90) = {
 #include "data_inc/l15/D_L15_00179A90.inc"
 };
 
@@ -170,7 +173,7 @@ u32 quartu_point_lights[] DATA_SECTION(D_L15_00180940) = {
 #include "data_inc/l15/D_L15_00180940.inc"
 };
 
-u32 quartu_map_filter_unlocked_flags DATA_SECTION(D_L15_00184B28) = 0;
+int quartu_map_filter_unlocked_flags DATA_SECTION(D_L15_00184B28) = {0};
 
 u32 quartu_map_filter_unlocked_flags_1[] DATA_SECTION(D_L15_00184B2C) = {
 #include "data_inc/l15/D_L15_00184B2C.inc"
@@ -370,7 +373,7 @@ u8 D_L15_001A0025[10] DATA_SECTION(D_L15_001A0025) = {0};
 
 u8 D_L15_001A002F[49425] DATA_SECTION(D_L15_001A002F) = {0};
 
-u32 quartu_moby_groups[4016] DATA_SECTION(D_L15_001AC140) = {0};
+int quartu_moby_groups[4016] DATA_SECTION(D_L15_001AC140) = {0};
 
 u16 D_L15_001B0000 DATA_SECTION(D_L15_001B0000) = 0;
 
@@ -1582,7 +1585,7 @@ u32 D_L15_001BAC90[14] DATA_SECTION(D_L15_001BAC90) = {0};
 
 u32 D_L15_001BACC8[70] DATA_SECTION(D_L15_001BACC8) = {0};
 
-u32 quartu_session_moby_killed[64] DATA_SECTION(D_L15_001BADE0) = {0};
+int quartu_session_moby_killed[64] DATA_SECTION(D_L15_001BADE0) = {0};
 
 u32 quartu_current_level_state[277] DATA_SECTION(D_L15_001BAEE0) = {0};
 
@@ -1766,7 +1769,7 @@ QuadUv seeking_mine_glow_uvs[] DATA_SECTION(D_L15_001CE490) = {
 #include "data_inc/l15/D_L15_001CE490.inc"
 };
 
-u32 force_field_colors[] DATA_SECTION(D_L15_001CE4B0) = {
+int force_field_colors[] DATA_SECTION(D_L15_001CE4B0) = {
 #include "data_inc/l15/D_L15_001CE4B0.inc"
 };
 
@@ -1774,7 +1777,7 @@ float force_field_wave_lengths[] DATA_SECTION(D_L15_001CE4D0) = {
 #include "data_inc/l15/D_L15_001CE4D0.inc"
 };
 
-u32 force_field_wave_is_cosine[] DATA_SECTION(D_L15_001CE510) = {
+int force_field_wave_is_cosine[] DATA_SECTION(D_L15_001CE510) = {
 #include "data_inc/l15/D_L15_001CE510.inc"
 };
 
@@ -1820,17 +1823,17 @@ float water_bolt_points_prev[] DATA_SECTION(D_L15_001D3A10) = {
 #include "data_inc/l15/D_L15_001D3A10.inc"
 };
 
-u32 water_bolt_points[160] DATA_SECTION(D_L15_001D3A20) = {0};
+Vec4 water_bolt_points[40] DATA_SECTION(D_L15_001D3A20) = {0};
 
-u32 water_bolt_wave_heights[20] DATA_SECTION(D_L15_001D3CA0) = {0};
+float water_bolt_wave_heights[20] DATA_SECTION(D_L15_001D3CA0) = {0};
 
 Vec4 water_bolt_twist_offsets[20] DATA_SECTION(D_L15_001D3CF0) = {0};
 
-u32 water_bolt_twist_heights[16] DATA_SECTION(D_L15_001D3E30) = {0};
+float water_bolt_twist_heights[16] DATA_SECTION(D_L15_001D3E30) = {0};
 
 u32 water_bolt_branch_points_prev[4] DATA_SECTION(D_L15_001D3E70) = {0};
 
-u32 water_bolt_branch_points[4] DATA_SECTION(D_L15_001D3E80) = {0};
+Vec4 water_bolt_branch_points DATA_SECTION(D_L15_001D3E80) = {0};
 
 u32 D_L15_001D3E90[] DATA_SECTION(D_L15_001D3E90) = {
 #include "data_inc/l15/D_L15_001D3E90.inc"
@@ -1898,11 +1901,11 @@ u32 ripple_mesh_template_uvs[] DATA_SECTION(D_L15_001DE1A0) = {
 #include "data_inc/l15/D_L15_001DE1A0.inc"
 };
 
-u32 ripple_mesh_world_vertices[204] DATA_SECTION(D_L15_001DE4D0) = {0};
+float ripple_mesh_world_vertices[204] DATA_SECTION(D_L15_001DE4D0) = {0};
 
-u32 ripple_mesh_scrolled_uvs[136] DATA_SECTION(D_L15_001DE800) = {0};
+float ripple_mesh_scrolled_uvs[136] DATA_SECTION(D_L15_001DE800) = {0};
 
-u32 ripple_mesh_colours[68] DATA_SECTION(D_L15_001DEA20) = {0};
+int ripple_mesh_colours[68] DATA_SECTION(D_L15_001DEA20) = {0};
 
 float scaled_ripple_template_vertices[] DATA_SECTION(D_L15_001DEB30) = {
 #include "data_inc/l15/D_L15_001DEB30.inc"
@@ -1912,11 +1915,11 @@ u32 scaled_ripple_template_uvs[] DATA_SECTION(D_L15_001DED58) = {
 #include "data_inc/l15/D_L15_001DED58.inc"
 };
 
-u32 scaled_ripple_world_vertices[138] DATA_SECTION(D_L15_001DEF80) = {0};
+float scaled_ripple_world_vertices[138] DATA_SECTION(D_L15_001DEF80) = {0};
 
-u32 scaled_ripple_scrolled_uvs[92] DATA_SECTION(D_L15_001DF1A8) = {0};
+float scaled_ripple_scrolled_uvs[92] DATA_SECTION(D_L15_001DF1A8) = {0};
 
-u32 scaled_ripple_colours[46] DATA_SECTION(D_L15_001DF318) = {0};
+int scaled_ripple_colours[46] DATA_SECTION(D_L15_001DF318) = {0};
 
 float ripple_88_template_vertices[] DATA_SECTION(D_L15_001DF3D0) = {
 #include "data_inc/l15/D_L15_001DF3D0.inc"
@@ -1926,7 +1929,7 @@ u32 ripple_88_template_uvs[] DATA_SECTION(D_L15_001DF7F0) = {
 #include "data_inc/l15/D_L15_001DF7F0.inc"
 };
 
-u32 ripple_88_world_vertices[252] DATA_SECTION(D_L15_001DFC10) = {0};
+float ripple_88_world_vertices[252] DATA_SECTION(D_L15_001DFC10) = {0};
 
 u16 D_L15_001E0000 DATA_SECTION(D_L15_001E0000) = 0;
 
@@ -1944,9 +1947,9 @@ u8 D_L15_001E0027[5] DATA_SECTION(D_L15_001E0027) = {0};
 
 u32 D_L15_001E002C DATA_SECTION(D_L15_001E002C) = 0;
 
-u32 ripple_88_scrolled_uvs[176] DATA_SECTION(D_L15_001E0030) = {0};
+float ripple_88_scrolled_uvs[176] DATA_SECTION(D_L15_001E0030) = {0};
 
-u32 ripple_88_colours[] DATA_SECTION(D_L15_001E02F0) = {
+int ripple_88_colours[] DATA_SECTION(D_L15_001E02F0) = {
 #include "data_inc/l15/D_L15_001E02F0.inc"
 };
 
@@ -2012,7 +2015,7 @@ u32 clank_missile_flash[] DATA_SECTION(D_L15_001E2910) = {
 #include "data_inc/l15/D_L15_001E2910.inc"
 };
 
-u32 clank_missile_burst_colors_a[] DATA_SECTION(D_L15_001E2960) = {
+BurstColors clank_missile_burst_colors_a DATA_SECTION(D_L15_001E2960) = {
 #include "data_inc/l15/D_L15_001E2960.inc"
 };
 

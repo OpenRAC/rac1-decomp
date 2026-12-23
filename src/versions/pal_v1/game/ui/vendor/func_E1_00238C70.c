@@ -1,4 +1,4 @@
-/* Only in PAL v1.00, with the code of src/game/ui/vendor.c. */
+/* Only in the US and PAL v1.00 versions, with the code of src/game/ui/vendor.c. */
 void func_E1_00238C70(void) {
     VendorState *vendor;
     int selected;

@@ -4,9 +4,12 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/burst_colors.h"
+#include "structs/help.h"
 #include "structs/hero.h"
 #include "structs/hero_views.h"
 #include "structs/small_records.h"
+#include "structs/vector.h"
 
 float D_L18_00166A80[] DATA_SECTION(D_L18_00166A80) = {
 #include "data_inc/l18/D_L18_00166A80.inc"
@@ -14,15 +17,15 @@ float D_L18_00166A80[] DATA_SECTION(D_L18_00166A80) = {
 
 u32 l18_camera[80] DATA_SECTION(D_L18_00167700) = {0};
 
-u32 veldin2_camera_pos[6] DATA_SECTION(D_L18_00167840) = {0};
+float veldin2_camera_pos[6] DATA_SECTION(D_L18_00167840) = {0};
 
-u32 veldin2_camera_yaw[126] DATA_SECTION(D_L18_00167858) = {0};
+float veldin2_camera_yaw[126] DATA_SECTION(D_L18_00167858) = {0};
 
 u32 veldin2_camera_matrix[96] DATA_SECTION(D_L18_00167A50) = {0};
 
 u32 veldin2_cameras[2512] DATA_SECTION(D_L18_00167BD0) = {0};
 
-u32 veldin2_camera_present_flags[] DATA_SECTION(D_L18_0016A310) = {
+int veldin2_camera_present_flags[] DATA_SECTION(D_L18_0016A310) = {
 #include "data_inc/l18/D_L18_0016A310.inc"
 };
 
@@ -30,13 +33,13 @@ u32 D_L18_0016AAC0[] DATA_SECTION(D_L18_0016AAC0) = {
 #include "data_inc/l18/D_L18_0016AAC0.inc"
 };
 
-u32 veldin2_render_setup_packet_default[] DATA_SECTION(D_L18_0016D200) = {
+int veldin2_render_setup_packet_default[] DATA_SECTION(D_L18_0016D200) = {
 #include "data_inc/l18/D_L18_0016D200.inc"
 };
 
 u32 veldin2_cutscene_state[12] DATA_SECTION(D_L18_0016D2E0) = {0};
 
-u32 veldin2_cutscene_scene[] DATA_SECTION(D_L18_0016D310) = {
+int veldin2_cutscene_scene[] DATA_SECTION(D_L18_0016D310) = {
 #include "data_inc/l18/D_L18_0016D310.inc"
 };
 
@@ -76,7 +79,7 @@ u32 veldin2_moby_hits[] DATA_SECTION(D_L18_00178B80) = {
 #include "data_inc/l18/D_L18_00178B80.inc"
 };
 
-u32 veldin2_help_popup_state[] DATA_SECTION(D_L18_00179E90) = {
+HelpState veldin2_help_popup_state[] DATA_SECTION(D_L18_00179E90) = {
 #include "data_inc/l18/D_L18_00179E90.inc"
 };
 
@@ -138,7 +141,7 @@ u32 D_L18_0017E620[] DATA_SECTION(D_L18_0017E620) = {
 #include "data_inc/l18/D_L18_0017E620.inc"
 };
 
-u32 veldin2_hud_skip_update[] DATA_SECTION(D_L18_0017EF88) = {
+int veldin2_hud_skip_update[] DATA_SECTION(D_L18_0017EF88) = {
 #include "data_inc/l18/D_L18_0017EF88.inc"
 };
 
@@ -1786,7 +1789,7 @@ float electric_ball_quad_vertices[] DATA_SECTION(D_L18_001D9E40) = {
 #include "data_inc/l18/D_L18_001D9E40.inc"
 };
 
-u32 electric_ball_plume_first_color_choices[] DATA_SECTION(D_L18_001D9F40) = {
+int electric_ball_plume_first_color_choices[] DATA_SECTION(D_L18_001D9F40) = {
 #include "data_inc/l18/D_L18_001D9F40.inc"
 };
 
@@ -1806,17 +1809,17 @@ float electric_bolt_points_prev[] DATA_SECTION(D_L18_001D9FC0) = {
 #include "data_inc/l18/D_L18_001D9FC0.inc"
 };
 
-u32 electric_bolt_points[160] DATA_SECTION(D_L18_001D9FD0) = {0};
+Vec4 electric_bolt_points[40] DATA_SECTION(D_L18_001D9FD0) = {0};
 
-u32 electric_bolt_wave_heights[20] DATA_SECTION(D_L18_001DA250) = {0};
+float electric_bolt_wave_heights[20] DATA_SECTION(D_L18_001DA250) = {0};
 
-u32 electric_bolt_twist_offsets[80] DATA_SECTION(D_L18_001DA2A0) = {0};
+Vec4 electric_bolt_twist_offsets[20] DATA_SECTION(D_L18_001DA2A0) = {0};
 
-u32 electric_bolt_twist_heights[16] DATA_SECTION(D_L18_001DA3E0) = {0};
+float electric_bolt_twist_heights[16] DATA_SECTION(D_L18_001DA3E0) = {0};
 
 u32 electric_bolt_branch_points_prev[4] DATA_SECTION(D_L18_001DA420) = {0};
 
-u32 electric_bolt_branch_points[4] DATA_SECTION(D_L18_001DA430) = {0};
+Vec4 electric_bolt_branch_points DATA_SECTION(D_L18_001DA430) = {0};
 
 u32 D_L18_001DA440[] DATA_SECTION(D_L18_001DA440) = {
 #include "data_inc/l18/D_L18_001DA440.inc"
@@ -1872,7 +1875,7 @@ float pool_mesh_22_uvs[] DATA_SECTION(D_L18_001DB660) = {
 
 u32 veldin2_pool_tiles[4496] DATA_SECTION(D_L18_001DB7C0) = {0};
 
-u32 drek_boss_attacks_by_phase[] DATA_SECTION(D_L18_001DFE00) = {
+s16 drek_boss_attacks_by_phase[] DATA_SECTION(D_L18_001DFE00) = {
 #include "data_inc/l18/D_L18_001DFE00.inc"
 };
 
@@ -2004,11 +2007,11 @@ u32 D_L18_001F2A48[] DATA_SECTION(D_L18_001F2A48) = {
 #include "data_inc/l18/D_L18_001F2A48.inc"
 };
 
-u32 destructible_burst_first_colors[] DATA_SECTION(D_L18_001F2C90) = {
+BurstColors destructible_burst_first_colors DATA_SECTION(D_L18_001F2C90) = {
 #include "data_inc/l18/D_L18_001F2C90.inc"
 };
 
-u32 destructible_burst_second_colors[] DATA_SECTION(D_L18_001F2CA8) = {
+BurstColors destructible_burst_second_colors[] DATA_SECTION(D_L18_001F2CA8) = {
 #include "data_inc/l18/D_L18_001F2CA8.inc"
 };
 

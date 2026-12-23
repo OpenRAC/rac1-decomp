@@ -110,7 +110,6 @@ extern float g_frame_scale_sq MACRO_ADDR;
 
 /* Pushes the hero away from a wall they were stopped by in the air, until their body no longer touches it. It starts
    when they touch one while almost still, with the stick let go, and goes on for 5 frames after the last touch. */
-/* FAKEMATCH: a redeclaration with another type can steer how the global is addressed. */
 void push_hero_off_wall(void) {
     float too_near;
     float distance;
@@ -587,8 +586,8 @@ int try_start_hero_jump(int buffer, int only_high_jump) {
     return 1;
 }
 extern HeroSpeedStep hero_speed_steps[];
-extern short
-    l00_hero_speed_step_animation_frame_offsets; /* KEPT: a small type, for the gp-relative address; int[2][2] */
+extern int l00_hero_speed_step_animation_frame_offsets[4]
+    SDATA(l00_hero_speed_step_animation_frame_offsets); /* KEPT: a small type, for the gp-relative address; int[2][2] */
 
 /* Sets how fast the walk or run animation plays, so that the feet keep up with the ground, and changes between the
    two when the hero's speed asks for it. */
@@ -631,7 +630,7 @@ void update_hero_animation_for_movement_speed(void) {
                         int old_anim = HERO_ANIM_WALK + old_step;
                         AnimSeq *new_seq = g_hero.moby->pclass->seqs[anim];
                         AnimSeq *old_seq = g_hero.moby->pclass->seqs[old_anim];
-                        int offset = ((int *)&l00_hero_speed_step_animation_frame_offsets + step)[old_step * 2];
+                        int offset = (l00_hero_speed_step_animation_frame_offsets + step)[old_step * 2];
                         int start_frame =
                             (g_hero.moby->next_frame * new_seq->nframes / old_seq->nframes + offset) % new_seq->nframes;
                         set_hero_animation(anim, start_frame, (float)scale_ticks(8));

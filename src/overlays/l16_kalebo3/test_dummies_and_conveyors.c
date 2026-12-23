@@ -405,7 +405,6 @@ int is_chicken_gone(Moby *moby) {
     return moby->state == CHICKEN_GONE;
 }
 
-
 /* ---- Bomb of a test dummy (281) ---- */
 
 typedef struct ThrownBombVars {
@@ -838,7 +837,6 @@ void draw_conveyor_belt_strips(Moby *m) {
         }
     }
 }
-
 
 /* ---- Test dummy (541) ---- */
 
@@ -1432,7 +1430,6 @@ void draw_test_dummy_group_glows(Moby *moby) {
         }
     } while (*entry++ >= 0);
 }
-
 
 /* ---- Wall button (546) and the electric barrier (552) ---- */
 
@@ -2270,7 +2267,6 @@ void test_dummy_on_hoverboard_update(Moby *m) {
     }
 }
 
-
 /* ---- Doors, and the rooms of the test dummies ---- */
 
 /* Half of a sliding door (647). */
@@ -2462,9 +2458,6 @@ void refresh_test_dummy_door_timer(Moby *moby) {
 }
 
 extern void get_dummy_room_camera(Moby *, void *, float *);
-
-/* KEPT: the hero again from &hero->motion.pos. Some functions keep only that address. */
-#define HERO_OF_POS(pos) ((Hero *)((char *)(pos) - 128))
 
 /* A room of test dummies (654): the hero has to beat all of them. */
 typedef struct DummyRoomVars {
@@ -2688,7 +2681,6 @@ int get_teleporter_release_status(void *target) {
 /* The end of the function above, which jumps here. */
 INCLUDE_ASM("asm/overlays", func_L16_002E22DC);
 
-
 /* ---- The Helpdesk lady (1377) ---- */
 
 extern unsigned char gCheats[] MACRO_ADDR;
@@ -2835,7 +2827,6 @@ void help_desk_lady_update(Moby *moby) {
 }
 
 /* ---- Blocker of a wall button (1387) ---- */
-
 
 /* A wall that nobody sees. wall_button_update takes it away for a while. */
 typedef struct BlockerVars {
@@ -3490,7 +3481,6 @@ void lay_taxi_barrier_path_l16(Moby *moby) {
     }
 }
 
-
 /* ---- Gates and buttons of the grindrails ----
 
    Moby.command of a gate or a button is 1 while it is on. grindrail_barrier_update in
@@ -3613,8 +3603,8 @@ enum GrindrailButtonState {
 #define GRIND_POSE_LEANS_LEFT 2
 #define GRIND_POSE_LEANS_RIGHT 3
 
-/* Four floats. KEPT: a short, for the address from $gp. */
-extern short grindrail_button_local_offset;
+/* Four floats. */
+extern Vec4 grindrail_button_local_offset SDATA(grindrail_button_local_offset);
 extern void activate_grindrail_button(Moby *);
 
 /* Button beside a grindrail (1442). The hero presses it when they pass it, leaning out to its side; a weapon also does
@@ -3715,8 +3705,8 @@ extern float move_chomper_toward_position(Moby *, void *);
 /* KEPT: the floats behind the ints; the order of the arguments decides the order of the code. */
 extern void hit_mobys_around_moby_point_v(void *, int, int, float, float, float, int, int,
                                           int) __asm__("func_L00_0025AA20");
-/* The animations for SuckRecord.anims, 8 bytes or more. KEPT: a short, for the address from $gp. */
-extern short kalebo3_chomper_suck_anims;
+/* The animations for SuckRecord.anims, 8 bytes or more. */
+extern unsigned char kalebo3_chomper_suck_anims[12] SDATA(kalebo3_chomper_suck_anims);
 
 /* Chomper: runs at the hero, a Decoy or a chicken that is in its area and within 16 of its home, and bites. */
 void chomper_update(Moby *moby) {
@@ -3736,7 +3726,7 @@ void chomper_update(Moby *moby) {
             vars->info.max_health = 1;
             vars->info.weight = 0;
             vars->info.health = 1.0f;
-            vars->suck.anims = (u8 *)&kalebo3_chomper_suck_anims;
+            vars->suck.anims = kalebo3_chomper_suck_anims;
             if (rand() & 1) {
                 moby->flags |= MOBY_MIRRORED;
             }

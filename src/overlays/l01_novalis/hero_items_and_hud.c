@@ -61,7 +61,12 @@ extern int novalis_help_message_owner MACRO_ADDR;
 extern int novalis_hero_run_step_start_frames_1 MACRO_ADDR;
 extern int novalis_hero_hover_end_tap_timer SDATA(novalis_hero_hover_end_tap_timer);
 
+/* The US version has it at an address of its own that the tools cannot find. */
+#if defined(VERSION_US)
+extern int novalis_render_setup_packet_default __asm__("D_U_L01_0016CC00");
+#else
 extern int novalis_render_setup_packet_default;
+#endif
 extern struct HeroEase novalis_hero_joint_eases[];
 extern HeroIdleFidget novalis_idle_fidgets[];
 extern ItemDef novalis_item_defs[];

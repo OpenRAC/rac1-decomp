@@ -1,0 +1,14 @@
+# Original bytes of NTSC-U with no C of their own (tools/version_check.py).
+# Handwritten assembly in PAL too, with different bytes here (the same as in PAL v1.00).
+func_00118A40
+func_0011D700
+# Linker remnants in PAL too: the last delay slot of each function that the linker stripped. Here a stripped function
+# is missing or had another stack size.
+func_001FFF08
+func_00201948
+func_L00_0023AB88
+func_L06_0024A080
+# Linker remnants that only NTSC-U has. One delay slot:
+func_U_L00_0023CEA0
+# Another: four delay slots and nops, after the text functions.
+func_U_001F7070

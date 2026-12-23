@@ -81,8 +81,12 @@ extern char *moby_class_headers[] NOT_SDA;
 #define PAD_YES PAD_CROSS
 #endif
 
-/* PAL v1.00 also keeps the buttons of the frame before, and does not take a button that was already pressed then. */
-#ifdef VERSION_PAL_V1
+/* US and PAL v1.00 also keep the buttons of the frame before, and do not take a button that was already pressed
+   then. */
+#if defined(VERSION_US)
+extern s32 vendor_buttons_before SDATA(D_U_L00_00161E30);
+extern s32 vendor_buttons_before_too __asm__("D_U_L00_00161E30") MACRO_ADDR; /* the same, read without gp */
+#elif defined(VERSION_PAL_V1)
 extern s32 vendor_buttons_before SDATA(D_E1_L00_00161E30);
 extern s32 vendor_buttons_before_too __asm__("D_E1_L00_00161E30") MACRO_ADDR; /* the same, read without gp */
 #endif
@@ -133,7 +137,7 @@ enum VendorAnimation {
         init_hud_counter_no_offset, Hud_UpdateCounter, draw_weapon_ammo_hud, &SELECTED_AMMO, SELECTED_MAX_AMMO)
 
 /* A button that was pressed in this frame. */
-#ifdef VERSION_PAL_V1
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
 #define PRESSED(buttons) ((g_controller_state.pressed_unmasked & (buttons)) && !(vendor_buttons_before & (buttons)))
 #else
 #define PRESSED(buttons) (g_controller_state.pressed_unmasked & (buttons))
@@ -252,7 +256,9 @@ extern Manip vendor_door_manipulators[VENDOR_DOORS];
 extern CameraSystem gCameraLvl;
 extern s32 l00_vendor_close_pending MACRO_ADDR;
 extern s32 l00_vendor_opening_countdown_active MACRO_ADDR;
-#ifdef VERSION_PAL_V1
+#if defined(VERSION_US)
+extern f32 vendor_item_spin_angle __asm__("D_U_L00_00161E24") MACRO_ADDR;
+#elif defined(VERSION_PAL_V1)
 extern f32 vendor_item_spin_angle __asm__("D_E1_L00_00161E24") MACRO_ADDR;
 #else
 extern f32 vendor_item_spin_angle MACRO_ADDR;
@@ -276,8 +282,8 @@ extern void build_vendor_menu_rows(s32);
 extern short vendor_camera_eye_local_offset;
 extern f32 vendor_camera_eye_local_offset_z MACRO_ADDR;
 extern Vec4 level_moby_lights_14_direction;
-extern short vendor_light_local_direction;
-extern short vendor_light_color;
+extern Vec4 vendor_light_local_direction SDATA(vendor_light_local_direction);
+extern Vec4 vendor_light_color SDATA(vendor_light_color);
 extern u8 vendor_extra[]; /* 64 bytes that are cleared; what they are is not known */
 extern s32 g_game_language MACRO_ADDR;
 extern f32 frame_scale MACRO_ADDR;
@@ -314,7 +320,7 @@ void open_vendor_menu(Moby *moby) {
     vendor_menu.selected = 0;
     l00_vendor_close_pending = 0;
     l00_vendor_opening_countdown_active = 0;
-#ifdef VERSION_PAL_V1
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
     vendor_buttons_before_too = 0;
 #endif
     vendor_menu.buy_step = VENDOR_BUY_NONE;
@@ -627,7 +633,7 @@ void shopkeeper_react(int event) {
 }
 extern VendorItemPlace vendor_item_screen_placement[];
 extern VendorAmmoPlace vendor_ammo_hologram_placement[];
-extern short vendor_selected_item_local_offset_gp;
+extern Vec4 vendor_selected_item_local_offset_gp SDATA(vendor_selected_item_local_offset_gp);
 extern int vendor_selection_changed __attribute__((section(".sdata")));
 extern unsigned char gHavePersuader[] __attribute__((section(".data")));
 
@@ -710,7 +716,10 @@ void initialize_vendor_selected_item_mobys(void) {
 }
 extern int vendor_purchase_confirmed SDATA(vendor_purchase_confirmed);
 extern int vendor_quantity_adjustable SDATA(vendor_quantity_adjustable);
-#ifdef VERSION_PAL_V1
+#if defined(VERSION_US)
+extern s32 vendor_quantity_decrease_hold_frames __asm__("D_U_L00_00161E28") MACRO_ADDR;
+extern s32 vendor_quantity_increase_hold_frames __asm__("D_U_L00_00161E2C") MACRO_ADDR;
+#elif defined(VERSION_PAL_V1)
 extern s32 vendor_quantity_decrease_hold_frames __asm__("D_E1_L00_00161E28") MACRO_ADDR;
 extern s32 vendor_quantity_increase_hold_frames __asm__("D_E1_L00_00161E2C") MACRO_ADDR;
 #else
@@ -920,10 +929,10 @@ extern u8 vendor_profile_mark_after_mobys[];
 extern u8 vendor_profile_mark_after_hero[];
 extern u8 vendor_profile_mark_after_parts[];
 
-extern short shopkeeper_offset;
-extern short vendor_item_display_local_offset;
-extern short vendor_price_bolt_local_offset;
-extern short vendor_buy_bolt_local_offset;
+extern Vec4 shopkeeper_offset SDATA(shopkeeper_offset);
+extern Vec4 vendor_item_display_local_offset SDATA(vendor_item_display_local_offset);
+extern Vec4 vendor_price_bolt_local_offset SDATA(vendor_price_bolt_local_offset);
+extern Vec4 vendor_buy_bolt_local_offset SDATA(vendor_buy_bolt_local_offset);
 extern s32 vendor_close_delay_frames_remaining MACRO_ADDR;
 extern s32 vendor_opening_countdown_frames MACRO_ADDR;
 extern s32 pal_mode MACRO_ADDR;
@@ -1250,7 +1259,7 @@ void update_vendor_menu(void) {
                 }
             }
             update_vendor_purchase();
-#ifdef VERSION_PAL_V1
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
             vendor_buttons_before = g_controller_state.pressed_unmasked;
 #endif
             if (l00_vendor_opening_countdown_active == 1) {

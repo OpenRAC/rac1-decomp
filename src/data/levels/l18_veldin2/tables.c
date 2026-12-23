@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u32 D_L18_001F3000[] DATA_SECTION(D_L18_001F3000) = {
+u32 veldin2_moby_update_table[] DATA_SECTION(D_L18_001F3000) = {
 #include "data_inc/l18/D_L18_001F3000.inc"
 };
 
@@ -31,10 +31,10 @@ u32 D_L18_001F37C8[] DATA_SECTION(D_L18_001F37C8) = {
 #include "data_inc/l18/D_L18_001F37C8.inc"
 };
 
-u32 D_L18_001F3800[] DATA_SECTION(D_L18_001F3800) = {
+u32 veldin2_camera_types[] DATA_SECTION(D_L18_001F3800) = {
 #include "data_inc/l18/D_L18_001F3800.inc"
 };
 
-u32 D_L18_001F3900[] DATA_SECTION(D_L18_001F3900) = {
+u32 veldin2_sound_box_updates[] DATA_SECTION(D_L18_001F3900) = {
 #include "data_inc/l18/D_L18_001F3900.inc"
 };

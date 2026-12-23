@@ -2,6 +2,7 @@
  * The picture of a film: the library that unpacks it, what it calls, and the thread that it runs in.
  */
 #include "common.h"
+#include "structs/data/game_movie_videodec.h"
 #include "structs/misc.h"
 #include "structs/dma_regs.h"
 #include "structs/movie.h"
@@ -113,9 +114,6 @@ int videoDecInputCount(VideoDec *dec) {
 
 LINKER_REMNANT("asm/remnants/text", func_0023E0D0);
 /* The four bytes at the end of a movie. */
-typedef struct EndCode {
-    unsigned char bytes[4];
-} EndCode;
 typedef struct PutSpans {
     unsigned char *first;
     int firstSize;

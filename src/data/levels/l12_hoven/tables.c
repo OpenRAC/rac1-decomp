@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u32 D_L12_0020CE80[] DATA_SECTION(D_L12_0020CE80) = {
+u32 hoven_moby_update_table[] DATA_SECTION(D_L12_0020CE80) = {
 #include "data_inc/l12/D_L12_0020CE80.inc"
 };
 
@@ -23,10 +23,10 @@ u32 D_L12_0020D540[] DATA_SECTION(D_L12_0020D540) = {
 #include "data_inc/l12/D_L12_0020D540.inc"
 };
 
-u32 D_L12_0020D580[] DATA_SECTION(D_L12_0020D580) = {
+u32 hoven_camera_types[] DATA_SECTION(D_L12_0020D580) = {
 #include "data_inc/l12/D_L12_0020D580.inc"
 };
 
-u32 D_L12_0020D680[] DATA_SECTION(D_L12_0020D680) = {
+u32 hoven_sound_box_updates[] DATA_SECTION(D_L12_0020D680) = {
 #include "data_inc/l12/D_L12_0020D680.inc"
 };

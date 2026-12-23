@@ -270,7 +270,6 @@ void turn_leg_rig_joints(Moby *moby, LegRig *rig, int contact, float yaw) {
     float heading;
     LegRigLeg *leg;
     int foot;
-    LegRig *row;
     int i;
 
     foot = LEG_RIG_HEEL_0 | LEG_RIG_TOE_0;
@@ -296,27 +295,25 @@ void turn_leg_rig_joints(Moby *moby, LegRig *rig, int contact, float yaw) {
             leg->lower_turn = FastSubRots(twist, leg->upper_turn);
             leg->lower_turn_velocity = 0.0f;
         }
-        /* FAKEMATCH: the later fields are read through the rig shifted by one leg stride. */
-        row = (LegRig *)((char *)rig + i * sizeof(LegRigLeg));
-        if (leg->upper_turn < leg->turn_min) {
-            leg->upper_turn = leg->turn_min;
+        if (rig->legs[i].upper_turn < rig->legs[i].turn_min) {
+            rig->legs[i].upper_turn = rig->legs[i].turn_min;
         }
-        if (row->legs[0].upper_turn > row->legs[0].turn_max) {
-            row->legs[0].upper_turn = row->legs[0].turn_max;
+        if (rig->legs[i].upper_turn > rig->legs[i].turn_max) {
+            rig->legs[i].upper_turn = rig->legs[i].turn_max;
         }
-        if (row->legs[0].lower_turn < row->legs[0].turn_min) {
-            row->legs[0].lower_turn = row->legs[0].turn_min;
+        if (rig->legs[i].lower_turn < rig->legs[i].turn_min) {
+            rig->legs[i].lower_turn = rig->legs[i].turn_min;
         }
-        if (row->legs[0].lower_turn > row->legs[0].turn_max) {
-            row->legs[0].lower_turn = row->legs[0].turn_max;
+        if (rig->legs[i].lower_turn > rig->legs[i].turn_max) {
+            rig->legs[i].lower_turn = rig->legs[i].turn_max;
         }
-        row->legs[0].yaw = FastAddRots(row->legs[0].upper_turn, base_yaw);
-        row->legs[0].yaw = FastAddRots(row->legs[0].lower_turn, row->legs[0].yaw);
-        if (row->legs[0].upper.attached) {
-            build_axis_rotation_quaternion(&rig->legs[i].upper.quat, 2, row->legs[0].upper_turn);
+        rig->legs[i].yaw = FastAddRots(rig->legs[i].upper_turn, base_yaw);
+        rig->legs[i].yaw = FastAddRots(rig->legs[i].lower_turn, rig->legs[i].yaw);
+        if (rig->legs[i].upper.attached) {
+            build_axis_rotation_quaternion(&rig->legs[i].upper.quat, 2, rig->legs[i].upper_turn);
         }
-        if (row->legs[0].lower.attached) {
-            build_axis_rotation_quaternion(&rig->legs[i].lower.quat, 2, row->legs[0].lower_turn);
+        if (rig->legs[i].lower.attached) {
+            build_axis_rotation_quaternion(&rig->legs[i].lower.quat, 2, rig->legs[i].lower_turn);
             if (contact & foot) {
                 build_axis_rotation_quaternion(tilt, 0, -moby->rot.x);
                 multiply_quaternions(&rig->legs[i].lower.quat, &rig->legs[i].lower.quat, tilt);

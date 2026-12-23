@@ -5,6 +5,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tidy"))
 import prune_externs as pe  # noqa: E402
 
+ROOT = pe.ROOT
+
 
 def prune(text, fragments="", aliases=None, macros=None):
     return pe.prune(text, fragments, aliases or {}, macros or set())
@@ -86,6 +88,15 @@ class PruneTest(unittest.TestCase):
         new, removed, _ = prune("extern int a; /* old note */\nvoid f(void) { }\n")
         self.assertEqual(len(removed), 1)
         self.assertNotIn("old note", new)
+
+    def test_a_name_that_a_macro_builds_counts(self):
+        text = "extern float vent_speed;\nextern float vent_size;\n#define F(V) g(V##_speed)\nvoid f(void) { F(vent); }\n"
+        self.assertEqual(prune(text)[1], ["extern float vent_size;"])
+
+    def test_shared_code_in_an_inc_file_is_read(self):
+        name = next((ROOT / "include/overlays/shared").glob("hero_*.inc")).name
+        self.assertIn("{", pe.shared_code_text(f'#include "overlays/shared/{name}"\n'))
+        self.assertEqual(pe.shared_code_text('#include "common.h"\n'), "")
 
 
 if __name__ == "__main__":

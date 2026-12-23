@@ -4,6 +4,7 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/vector.h"
 
 u32 D_L01_0015F000[] DATA_SECTION(D_L01_0015F000) = {
 #include "data_inc/l01/D_L01_0015F000.inc"
@@ -37,15 +38,15 @@ u32 novalis_visibomb_render_override_active[] DATA_SECTION(D_L01_0015F40C) = {
 #include "data_inc/l01/D_L01_0015F40C.inc"
 };
 
-u32 novalis_fade_level DATA_SECTION(D_L01_0015F4FC) = 0;
+float novalis_fade_level DATA_SECTION(D_L01_0015F4FC) = 0;
 
-u32 novalis_white_fade_level DATA_SECTION(D_L01_0015F500) = 0;
+int novalis_white_fade_level DATA_SECTION(D_L01_0015F500) = {0};
 
 u32 novalis_letterbox_enabled[] DATA_SECTION(D_L01_0015F504) = {
 #include "data_inc/l01/D_L01_0015F504.inc"
 };
 
-u32 novalis_zero_vec[5] DATA_SECTION(D_L01_0015F660) = {0};
+float novalis_zero_vec[5] DATA_SECTION(D_L01_0015F660) = {0};
 
 float novalis_help_message_owner[] DATA_SECTION(D_L01_0015F674) = {
 #include "data_inc/l01/D_L01_0015F674.inc"
@@ -55,7 +56,7 @@ u32 novalis_game_mode[2] DATA_SECTION(D_L01_0015F6A8) = {0};
 
 u32 novalis_frame_count DATA_SECTION(D_L01_0015F6B0) = 0;
 
-u32 novalis_cpu_frame_load[2] DATA_SECTION(D_L01_0015F6B4) = {0};
+float novalis_cpu_frame_load[2] DATA_SECTION(D_L01_0015F6B4) = {0};
 
 u32 novalis_skip_frame[2] DATA_SECTION(D_L01_0015F6BC) = {0};
 
@@ -65,33 +66,33 @@ u32 novalis_level_sound_slots[14] DATA_SECTION(D_L01_0015F6D4) = {0};
 
 u32 D_L01_0015F70C[3] DATA_SECTION(D_L01_0015F70C) = {0};
 
-u32 novalis_death_height[2] DATA_SECTION(D_L01_0015F718) = {0};
+float novalis_death_height[2] DATA_SECTION(D_L01_0015F718) = {0};
 
 u32 novalis_banner_frames_left[] DATA_SECTION(D_L01_0015F720) = {
 #include "data_inc/l01/D_L01_0015F720.inc"
 };
 
-u32 novalis_hero_hover_start_tap_timer DATA_SECTION(D_L01_0015F754) = 0;
+int novalis_hero_hover_start_tap_timer DATA_SECTION(D_L01_0015F754) = {0};
 
 float novalis_hero_hover_end_tap_timer[] DATA_SECTION(D_L01_0015F758) = {
 #include "data_inc/l01/D_L01_0015F758.inc"
 };
 
-u32 novalis_look_stat_timer DATA_SECTION(D_L01_0015F768) = 0;
+int novalis_look_stat_timer DATA_SECTION(D_L01_0015F768) = {0};
 
 u32 novalis_look_stat_count[] DATA_SECTION(D_L01_0015F76C) = {
 #include "data_inc/l01/D_L01_0015F76C.inc"
 };
 
-u32 novalis_hero_run_step_start_frames DATA_SECTION(D_L01_0015F7B8) =
+short novalis_hero_run_step_start_frames[] DATA_SECTION(D_L01_0015F7B8) = {
 #include "data_inc/l01/D_L01_0015F7B8.inc"
-    ;
+};
 
 u32 novalis_hero_run_step_start_frames_1[] DATA_SECTION(D_L01_0015F7BC) = {
 #include "data_inc/l01/D_L01_0015F7BC.inc"
 };
 
-u32 novalis_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L01_0015F7C8) = {
+short novalis_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L01_0015F7C8) = {
 #include "data_inc/l01/D_L01_0015F7C8.inc"
 };
 
@@ -599,7 +600,7 @@ u16 novalis_water_fog_blue DATA_SECTION(D_L01_00161286) =
 #include "data_inc/l01/D_L01_00161286.inc"
     ;
 
-u32 novalis_water_fog_near_dist DATA_SECTION(D_L01_00161288) = 0;
+float novalis_water_fog_near_dist DATA_SECTION(D_L01_00161288) = 0;
 
 float novalis_water_fog_far_dist DATA_SECTION(D_L01_0016128C) =
 #include "data_inc/l01/D_L01_0016128C.inc"
@@ -613,15 +614,15 @@ float novalis_water_fog_far_intensity DATA_SECTION(D_L01_00161294) =
 #include "data_inc/l01/D_L01_00161294.inc"
     ;
 
-u32 pool_wave_source_slot_index DATA_SECTION(D_L01_00161298) = 0;
+int pool_wave_source_slot_index DATA_SECTION(D_L01_00161298) = {0};
 
-u32 pool_wave_next_source_slot_index DATA_SECTION(D_L01_0016129C) =
+int pool_wave_next_source_slot_index DATA_SECTION(D_L01_0016129C) = {
 #include "data_inc/l01/D_L01_0016129C.inc"
-    ;
+};
 
-u32 ripple_draw_buffer DATA_SECTION(D_L01_001612A0) =
+int ripple_draw_buffer DATA_SECTION(D_L01_001612A0) = {
 #include "data_inc/l01/D_L01_001612A0.inc"
-    ;
+};
 
 float pool_wave_step_accumulator DATA_SECTION(D_L01_001612A4) =
 #include "data_inc/l01/D_L01_001612A4.inc"
@@ -655,7 +656,7 @@ u32 D_L01_00161300[] DATA_SECTION(D_L01_00161300) = {
 #include "data_inc/l01/D_L01_00161300.inc"
 };
 
-u32 novalis_pool_draw_tiles DATA_SECTION(D_L01_00161350) = 0;
+int novalis_pool_draw_tiles DATA_SECTION(D_L01_00161350) = {0};
 
 u32 novalis_pool_draw_places DATA_SECTION(D_L01_00161354) = 0;
 
@@ -675,9 +676,9 @@ u32 bolt_crank_radial_correction_step_gp[] DATA_SECTION(D_L01_00161930) = {
 #include "data_inc/l01/D_L01_00161930.inc"
 };
 
-u32 sand_mouse_projectile_spawn_interval_frames_gp DATA_SECTION(D_L01_00161990) =
+int sand_mouse_projectile_spawn_interval_frames_gp DATA_SECTION(D_L01_00161990) = {
 #include "data_inc/l01/D_L01_00161990.inc"
-    ;
+};
 
 float sand_mouse_spawn_target_range_gp DATA_SECTION(D_L01_00161994) =
 #include "data_inc/l01/D_L01_00161994.inc"
@@ -699,9 +700,9 @@ float sand_mouse_spawn_and_fallback_aim_height_offset_gp DATA_SECTION(D_L01_0016
 #include "data_inc/l01/D_L01_001619A4.inc"
     ;
 
-u32 sand_mouse_follow_duration_frames_gp DATA_SECTION(D_L01_001619A8) =
+int sand_mouse_follow_duration_frames_gp DATA_SECTION(D_L01_001619A8) = {
 #include "data_inc/l01/D_L01_001619A8.inc"
-    ;
+};
 
 char sand_mouse_follow_projectile_count_limit_gp[4] DATA_SECTION(D_L01_001619AC) =
 #include "data_inc/l01/D_L01_001619AC.inc"
@@ -711,13 +712,13 @@ float hover_ground_animation_height_threshold_gp DATA_SECTION(D_L01_001619B0) =
 #include "data_inc/l01/D_L01_001619B0.inc"
     ;
 
-u32 sand_mouse_fade_duration_frames_gp DATA_SECTION(D_L01_001619B4) =
+int sand_mouse_fade_duration_frames_gp DATA_SECTION(D_L01_001619B4) = {
 #include "data_inc/l01/D_L01_001619B4.inc"
-    ;
+};
 
-u32 sand_mouse_fade_particle_min_lifetime_gp DATA_SECTION(D_L01_001619B8) =
+int sand_mouse_fade_particle_min_lifetime_gp DATA_SECTION(D_L01_001619B8) = {
 #include "data_inc/l01/D_L01_001619B8.inc"
-    ;
+};
 
 char sand_mouse_fade_particle_max_lifetime_gp[4] DATA_SECTION(D_L01_001619BC) =
 #include "data_inc/l01/D_L01_001619BC.inc"
@@ -767,13 +768,13 @@ u32 birdbot_take_off_animation_speed_gp[] DATA_SECTION(D_L01_001619EC) = {
 #include "data_inc/l01/D_L01_001619EC.inc"
 };
 
-u32 amoeboid_color_cycle_start_gp DATA_SECTION(D_L01_00161A28) =
+int amoeboid_color_cycle_start_gp DATA_SECTION(D_L01_00161A28) = {
 #include "data_inc/l01/D_L01_00161A28.inc"
-    ;
+};
 
-u32 amoeboid_color_cycle_end_gp DATA_SECTION(D_L01_00161A2C) =
+int amoeboid_color_cycle_end_gp DATA_SECTION(D_L01_00161A2C) = {
 #include "data_inc/l01/D_L01_00161A2C.inc"
-    ;
+};
 
 float l01_smaller_amoeboid_knockback_xy_scale DATA_SECTION(D_L01_00161A30) =
 #include "data_inc/l01/D_L01_00161A30.inc"
@@ -787,9 +788,9 @@ float large_amoeboid_jump_distance DATA_SECTION(D_L01_00161A3C) =
 #include "data_inc/l01/D_L01_00161A3C.inc"
     ;
 
-u32 amoeboid_first_movement_particle_start_color_gp DATA_SECTION(D_L01_00161A40) =
+s32 amoeboid_first_movement_particle_start_color_gp DATA_SECTION(D_L01_00161A40) = {
 #include "data_inc/l01/D_L01_00161A40.inc"
-    ;
+};
 
 char amoeboid_first_movement_particle_end_color_gp[4] DATA_SECTION(D_L01_00161A44) =
 #include "data_inc/l01/D_L01_00161A44.inc"
@@ -811,9 +812,9 @@ char amoeboid_first_movement_particle_lifetime_max_gp[4] DATA_SECTION(D_L01_0016
 #include "data_inc/l01/D_L01_00161A54.inc"
     ;
 
-u32 amoeboid_second_movement_particle_start_color_gp DATA_SECTION(D_L01_00161A58) =
+s32 amoeboid_second_movement_particle_start_color_gp DATA_SECTION(D_L01_00161A58) = {
 #include "data_inc/l01/D_L01_00161A58.inc"
-    ;
+};
 
 char amoeboid_second_movement_particle_end_color_gp[4] DATA_SECTION(D_L01_00161A5C) =
 #include "data_inc/l01/D_L01_00161A5C.inc"
@@ -835,21 +836,21 @@ char amoeboid_second_movement_particle_lifetime_max_gp[4] DATA_SECTION(D_L01_001
 #include "data_inc/l01/D_L01_00161A6C.inc"
     ;
 
-u32 amoeboid_first_movement_particle_chance_gp DATA_SECTION(D_L01_00161A70) =
+s32 amoeboid_first_movement_particle_chance_gp DATA_SECTION(D_L01_00161A70) = {
 #include "data_inc/l01/D_L01_00161A70.inc"
-    ;
+};
 
-u32 amoeboid_second_movement_particle_chance_gp DATA_SECTION(D_L01_00161A74) =
+s32 amoeboid_second_movement_particle_chance_gp DATA_SECTION(D_L01_00161A74) = {
 #include "data_inc/l01/D_L01_00161A74.inc"
-    ;
+};
 
 float amoeboid_movement_particle_max_spawn_radius_gp DATA_SECTION(D_L01_00161A78) =
 #include "data_inc/l01/D_L01_00161A78.inc"
     ;
 
-u32 amoeboid_burst_group_count_gp DATA_SECTION(D_L01_00161A7C) =
+s32 amoeboid_burst_group_count_gp DATA_SECTION(D_L01_00161A7C) = {
 #include "data_inc/l01/D_L01_00161A7C.inc"
-    ;
+};
 
 char amoeboid_burst_sparks_per_group_gp[4] DATA_SECTION(D_L01_00161A80) =
 #include "data_inc/l01/D_L01_00161A80.inc"
@@ -895,17 +896,17 @@ float amoeboid_spark_end_size DATA_SECTION(D_L01_00161AA8) =
 #include "data_inc/l01/D_L01_00161AA8.inc"
     ;
 
-u32 amoeboid_burst_spark_start_color_a_gp DATA_SECTION(D_L01_00161AAC) =
+s32 amoeboid_burst_spark_start_color_a_gp DATA_SECTION(D_L01_00161AAC) = {
 #include "data_inc/l01/D_L01_00161AAC.inc"
-    ;
+};
 
 char amoeboid_burst_spark_end_color_a_gp[4] DATA_SECTION(D_L01_00161AB0) =
 #include "data_inc/l01/D_L01_00161AB0.inc"
     ;
 
-u32 amoeboid_burst_spark_start_color_b_gp DATA_SECTION(D_L01_00161AB4) =
+s32 amoeboid_burst_spark_start_color_b_gp DATA_SECTION(D_L01_00161AB4) = {
 #include "data_inc/l01/D_L01_00161AB4.inc"
-    ;
+};
 
 char amoeboid_burst_spark_end_color_b_gp[4] DATA_SECTION(D_L01_00161AB8) =
 #include "data_inc/l01/D_L01_00161AB8.inc"
@@ -915,15 +916,15 @@ char amoeboid_burst_spark_in_ticks_gp[4] DATA_SECTION(D_L01_00161ABC) =
 #include "data_inc/l01/D_L01_00161ABC.inc"
     ;
 
-u32 amoeboid_burst_spark_mid_ticks_gp DATA_SECTION(D_L01_00161AC0) =
+s32 amoeboid_burst_spark_mid_ticks_gp DATA_SECTION(D_L01_00161AC0) = {
 #include "data_inc/l01/D_L01_00161AC0.inc"
-    ;
+};
 
 char amoeboid_burst_spark_out_ticks_gp[4] DATA_SECTION(D_L01_00161AC4) =
 #include "data_inc/l01/D_L01_00161AC4.inc"
     ;
 
-u32 amoeboid_burst_input_motion_scale_max_gp[2] DATA_SECTION(D_L01_00161AC8) = {0};
+float amoeboid_burst_input_motion_scale_max_gp[2] DATA_SECTION(D_L01_00161AC8) = {0};
 
 u32 amoeboid_suck_anims[] DATA_SECTION(D_L01_00161AD0) = {
 #include "data_inc/l01/D_L01_00161AD0.inc"
@@ -949,15 +950,15 @@ float peckbot_home_jump_gravity DATA_SECTION(D_L01_00161AFC) =
 #include "data_inc/l01/D_L01_00161AFC.inc"
     ;
 
-u32 novalis_peckbot_suck_anims[] DATA_SECTION(D_L01_00161B00) = {
+short novalis_peckbot_suck_anims[] DATA_SECTION(D_L01_00161B00) = {
 #include "data_inc/l01/D_L01_00161B00.inc"
 };
 
-u32 novalis_peckbot_explosion_slots[] DATA_SECTION(D_L01_00161B10) = {
+int novalis_peckbot_explosion_slots[] DATA_SECTION(D_L01_00161B10) = {
 #include "data_inc/l01/D_L01_00161B10.inc"
 };
 
-u32 buried_bolt_next_index DATA_SECTION(D_L01_00161B80) = 0;
+short buried_bolt_next_index[2] DATA_SECTION(D_L01_00161B80) = {0};
 
 float novalis_fighter_jet_min_scale DATA_SECTION(D_L01_00161B84) =
 #include "data_inc/l01/D_L01_00161B84.inc"
@@ -971,7 +972,7 @@ float novalis_fighter_jet_near_distance DATA_SECTION(D_L01_00161B8C) =
 #include "data_inc/l01/D_L01_00161B8C.inc"
     ;
 
-u32 smooth_paths_stopped[] DATA_SECTION(D_L01_00161B90) = {
+s32 smooth_paths_stopped[] DATA_SECTION(D_L01_00161B90) = {
 #include "data_inc/l01/D_L01_00161B90.inc"
 };
 
@@ -1007,7 +1008,7 @@ float D_L01_00161C20[] DATA_SECTION(D_L01_00161C20) = {
 #include "data_inc/l01/D_L01_00161C20.inc"
 };
 
-u32 bounded_scroll_layers_bounds_computed[4] DATA_SECTION(D_L01_00161C30) = {0};
+s32 bounded_scroll_layers_bounds_computed[4] DATA_SECTION(D_L01_00161C30) = {0};
 
 u32 D_L01_00161C40[4] DATA_SECTION(D_L01_00161C40) = {0};
 
@@ -1057,7 +1058,7 @@ u32 novalis_rising_debris_kinds[] DATA_SECTION(D_L01_00161CA8) = {
 #include "data_inc/l01/D_L01_00161CA8.inc"
 };
 
-u32 novalis_falling_rock_cam_angle DATA_SECTION(D_L01_00161CB8) = 0;
+float novalis_falling_rock_cam_angle DATA_SECTION(D_L01_00161CB8) = 0;
 
 float novalis_falling_rock_cam_distance DATA_SECTION(D_L01_00161CBC) =
 #include "data_inc/l01/D_L01_00161CBC.inc"
@@ -1095,7 +1096,7 @@ u32 pool_drip_timer[] DATA_SECTION(D_L01_00161D14) = {
 #include "data_inc/l01/D_L01_00161D14.inc"
 };
 
-u32 rippling_scroll_layers_vertices_rippled[4] DATA_SECTION(D_L01_00161D70) = {0};
+s32 rippling_scroll_layers_vertices_rippled[4] DATA_SECTION(D_L01_00161D70) = {0};
 
 float D_L01_00161D80[] DATA_SECTION(D_L01_00161D80) = {
 #include "data_inc/l01/D_L01_00161D80.inc"
@@ -1125,7 +1126,7 @@ u32 plumber_default_dialogue_name[] DATA_SECTION(D_L01_00161DD8) = {
 #include "data_inc/l01/D_L01_00161DD8.inc"
 };
 
-u32 l01_beehive_spawn_attempt_limit[] DATA_SECTION(D_L01_00161F20) = {
+s32 l01_beehive_spawn_attempt_limit[] DATA_SECTION(D_L01_00161F20) = {
 #include "data_inc/l01/D_L01_00161F20.inc"
 };
 
@@ -1161,13 +1162,13 @@ float gold_bolt_glow_ring_tween_start_color_gp DATA_SECTION(D_L01_00161FCC) =
 #include "data_inc/l01/D_L01_00161FCC.inc"
     ;
 
-u32 gold_bolt_glow_ring_tween_end_color_gp[] DATA_SECTION(D_L01_00161FD0) = {
+int gold_bolt_glow_ring_tween_end_color_gp[] DATA_SECTION(D_L01_00161FD0) = {
 #include "data_inc/l01/D_L01_00161FD0.inc"
 };
 
-u32 gold_bolt_glow_ring_blends_gp DATA_SECTION(D_L01_00161FD8) =
+int gold_bolt_glow_ring_blends_gp DATA_SECTION(D_L01_00161FD8) = {
 #include "data_inc/l01/D_L01_00161FD8.inc"
-    ;
+};
 
 char gold_bolt_glow_ring_particle_texture_index_gp[4] DATA_SECTION(D_L01_00161FDC) =
 #include "data_inc/l01/D_L01_00161FDC.inc"
@@ -1185,7 +1186,7 @@ float gold_bolt_particle_initial_speed_max_gp DATA_SECTION(D_L01_00161FE8) =
 #include "data_inc/l01/D_L01_00161FE8.inc"
     ;
 
-u32 gold_bolt_particle_velocity_jitter_speed_min_gp DATA_SECTION(D_L01_00161FEC) = 0;
+float gold_bolt_particle_velocity_jitter_speed_min_gp DATA_SECTION(D_L01_00161FEC) = 0;
 
 float gold_bolt_particle_velocity_jitter_speed_max_gp DATA_SECTION(D_L01_00161FF0) =
 #include "data_inc/l01/D_L01_00161FF0.inc"
@@ -1195,9 +1196,9 @@ char gold_bolt_particle_lifetime_gp[4] DATA_SECTION(D_L01_00161FF4) =
 #include "data_inc/l01/D_L01_00161FF4.inc"
     ;
 
-u32 gold_bolt_particle_initial_color_gp DATA_SECTION(D_L01_00161FF8) =
+int gold_bolt_particle_initial_color_gp DATA_SECTION(D_L01_00161FF8) = {
 #include "data_inc/l01/D_L01_00161FF8.inc"
-    ;
+};
 
 float gold_bolt_particle_loop_color_gp DATA_SECTION(D_L01_00161FFC) =
 #include "data_inc/l01/D_L01_00161FFC.inc"
@@ -1231,19 +1232,19 @@ u32 teleporter_child_motion_max_speed_gp[] DATA_SECTION(D_L01_00162020) = {
 #include "data_inc/l01/D_L01_00162020.inc"
 };
 
-u32 level_8_teleporter_help_message_ids[] DATA_SECTION(D_L01_00162028) = {
+short level_8_teleporter_help_message_ids[] DATA_SECTION(D_L01_00162028) = {
 #include "data_inc/l01/D_L01_00162028.inc"
 };
 
-u32 level_12_teleporter_help_message_ids[] DATA_SECTION(D_L01_00162030) = {
+short level_12_teleporter_help_message_ids[] DATA_SECTION(D_L01_00162030) = {
 #include "data_inc/l01/D_L01_00162030.inc"
 };
 
-u32 level_16_teleporter_help_message_ids[] DATA_SECTION(D_L01_00162038) = {
+short level_16_teleporter_help_message_ids[] DATA_SECTION(D_L01_00162038) = {
 #include "data_inc/l01/D_L01_00162038.inc"
 };
 
-u32 level_18_teleporter_help_message_ids[] DATA_SECTION(D_L01_00162040) = {
+short level_18_teleporter_help_message_ids[] DATA_SECTION(D_L01_00162040) = {
 #include "data_inc/l01/D_L01_00162040.inc"
 };
 
@@ -1291,7 +1292,7 @@ float burning_piece_drag DATA_SECTION(D_L01_001620EC) =
 #include "data_inc/l01/D_L01_001620EC.inc"
     ;
 
-u32 burning_piece_drag_min_speed DATA_SECTION(D_L01_001620F0) = 0;
+float burning_piece_drag_min_speed DATA_SECTION(D_L01_001620F0) = 0;
 
 float burning_piece_glow_offset_x[] DATA_SECTION(D_L01_001620F4) = {
 #include "data_inc/l01/D_L01_001620F4.inc"
@@ -1301,11 +1302,11 @@ float burning_piece_glow_offset_z DATA_SECTION(D_L01_001620FC) =
 #include "data_inc/l01/D_L01_001620FC.inc"
     ;
 
-u32 novalis_crashing_ship_trail_prev_pos[4] DATA_SECTION(D_L01_00162100) = {0};
+Vec4 novalis_crashing_ship_trail_prev_pos DATA_SECTION(D_L01_00162100) = {0};
 
-u32 sandmouse_fire_interval DATA_SECTION(D_L01_00162110) =
+int sandmouse_fire_interval DATA_SECTION(D_L01_00162110) = {
 #include "data_inc/l01/D_L01_00162110.inc"
-    ;
+};
 
 float sandmouse_projectile_target_range_gp DATA_SECTION(D_L01_00162114) =
 #include "data_inc/l01/D_L01_00162114.inc"
@@ -1327,21 +1328,21 @@ float sandmouse_projectile_fallback_aim_height_gp DATA_SECTION(D_L01_00162124) =
 #include "data_inc/l01/D_L01_00162124.inc"
     ;
 
-u32 sandmouse_follow_duration_frames_gp DATA_SECTION(D_L01_00162128) =
+int sandmouse_follow_duration_frames_gp DATA_SECTION(D_L01_00162128) = {
 #include "data_inc/l01/D_L01_00162128.inc"
-    ;
+};
 
 u32 sandmouse_projectile_count_limit_gp[] DATA_SECTION(D_L01_0016212C) = {
 #include "data_inc/l01/D_L01_0016212C.inc"
 };
 
-u32 sandmouse_fade_duration_frames_gp DATA_SECTION(D_L01_00162134) =
+int sandmouse_fade_duration_frames_gp DATA_SECTION(D_L01_00162134) = {
 #include "data_inc/l01/D_L01_00162134.inc"
-    ;
+};
 
-u32 sandmouse_fade_particle_min_lifetime_gp DATA_SECTION(D_L01_00162138) =
+int sandmouse_fade_particle_min_lifetime_gp DATA_SECTION(D_L01_00162138) = {
 #include "data_inc/l01/D_L01_00162138.inc"
-    ;
+};
 
 char sandmouse_fade_particle_max_lifetime_gp[4] DATA_SECTION(D_L01_0016213C) =
 #include "data_inc/l01/D_L01_0016213C.inc"
@@ -1407,7 +1408,7 @@ u32 sandmouse_third_particle_config[] DATA_SECTION(D_L01_00162190) = {
 #include "data_inc/l01/D_L01_00162190.inc"
 };
 
-u32 level01_environment_map_uv_scroll_offsets DATA_SECTION(D_L01_001621A0) = 0;
+float level01_environment_map_uv_scroll_offsets DATA_SECTION(D_L01_001621A0) = 0;
 
 u32 novalis_env_map_scroll_v[] DATA_SECTION(D_L01_001621A4) = {
 #include "data_inc/l01/D_L01_001621A4.inc"

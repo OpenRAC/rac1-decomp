@@ -3,7 +3,8 @@ extern int D_E1_L06_00162038[3] SDATA(D_E1_L06_00162038);
 extern int D_E1_L06_001516EC;
 extern int D_E1_L06_0016203C MACRO_ADDR;
 extern int D_E1_L06_00162040 MACRO_ADDR;
-/* PAL v1.00 has its own queue_moby_dialogue_line, with the same lines but its own flags of the used ones. */
+/* queue_moby_dialogue_line as the US and PAL v1.00 versions have it, with the code of
+   src/overlays/l06_blarg/fred_and_commando.c. The search for a line that was not used is written another way. */
 void func_E1_L06_00301D28(Moby *moby, int which) {
     int id = -1;
     struct CountdownVars *vars = (struct CountdownVars *)moby->pvars;

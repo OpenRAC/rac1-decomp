@@ -2440,7 +2440,7 @@ func_L00_002664B0	src/overlays/shared/music_track_requests.c	match	00:00267410	6
 func_L00_002664F4	-	joined	00:00267454	16	100.00
 func_L00_002666C8	src/overlays/shared/music_track_requests.c	match	00:00267628	64	100.00
 func_L00_002670E0	src/overlays/shared/npc_dialog_and_pad_history.c	match	00:00268040	64	100.00
-func_L00_00267120	src/overlays/shared/npc_dialog_and_pad_history.c	match	00:00268080	12	100.00
+func_L00_00267120	-	joined	00:00268080	12	100.00
 func_L00_00267130	src/overlays/shared/npc_dialog_and_pad_history.c	match	00:00268090	72	100.00
 func_L00_00267188	src/overlays/shared/npc_dialog_and_pad_history.c	match	00:002680E8	48	100.00
 func_L00_00267290	src/overlays/shared/npc_dialog_and_pad_history.c	match	00:002681F0	904	100.00
@@ -3495,7 +3495,7 @@ func_L03_002DC920	src/overlays/l03_kerwan/taxi_and_mine_layer.c	match	03:002DD4D
 func_L03_002DD158	src/overlays/l03_kerwan/taxi_and_mine_layer.c	match	03:002DDD10	1408	100.00
 func_L03_002DD6D8	src/overlays/shared/helicopter_gunship_and_spawners.c	match	03:002DE290	112	100.00
 func_L03_002DD840	src/overlays/shared/helicopter_gunship_and_spawners.c	match	03:002DE3F8	1304	100.00
-func_L03_002DDD78	src/versions/jp/overlays/shared/helicopter_gunship_and_spawners/func_L03_002DDD78.c	match	03:002DE930	124	100.00
+func_L03_002DDD78	src/overlays/shared/helicopter_gunship_and_spawners.c	match	03:002DE930	124	100.00
 func_L03_002DDDF8	src/overlays/shared/helicopter_gunship_and_spawners.c	match	03:002DE9B0	48	100.00
 func_L03_002DDE28	-	joined	03:002DE9E0	16	100.00
 func_L03_002DDE38	-	joined	03:002DE9F0	100	100.00
@@ -3913,7 +3913,7 @@ func_L07_0030D8E8	src/overlays/l07_umbris/taxi_platform.c	match	07:0030E4A0	2068
 func_L07_0030E100	src/overlays/l07_umbris/taxi_platform.c	match	07:0030ECB8	36	100.00
 func_L07_0030E128	src/overlays/l07_umbris/taxi_platform.c	match	07:0030ECE0	580	100.00
 func_L07_0030E370	src/overlays/l07_umbris/taxi_platform.c	match	07:0030EF28	1168	100.00
-func_L07_0030E820	src/versions/jp/overlays/l07_umbris/taxi_platform/func_L07_0030E820.c	match	07:0030F3D8	148	100.00
+func_L07_0030E820	src/overlays/l07_umbris/taxi_platform.c	match	07:0030F3D8	148	100.00
 func_L07_0030E8B8	src/overlays/l07_umbris/taxi_platform.c	match	07:0030F470	1748	100.00
 func_L07_0030EF90	src/overlays/l07_umbris/taxi_platform.c	match	07:0030FB48	316	100.00
 func_L07_0030F0D0	src/overlays/l07_umbris/taxi_platform.c	match	07:0030FC88	1008	100.00
@@ -4687,7 +4687,7 @@ func_L14_00302C80	src/overlays/shared/plasmabot.c	match	14:00303830	1516	100.00
 func_L14_00303270	src/overlays/shared/plasmabot.c	match	14:00303E20	444	100.00
 func_L14_00303430	src/overlays/shared/vendor_beam.c	match	14:00303FE0	1424	100.00
 func_L14_003039C0	src/overlays/shared/plasmabot.c	match	14:00304570	1056	100.00
-func_L14_003047F8	src/versions/jp/overlays/l14_oltanis/bolt_thief_and_path_cameras/func_L14_003047F8.c	match	14:003053A8	124	100.00
+func_L14_003047F8	src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c	match	14:003053A8	124	100.00
 func_L14_00304E68	src/overlays/shared/plasmabot.c	match	14:00305A18	336	100.00
 func_L14_00306890	src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c	match	14:00307440	504	100.00
 func_L14_00306A88	src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c	match	14:00307638	128	100.00
@@ -5115,10 +5115,10 @@ func_L18_002F90A0	src/overlays/l18_veldin2/rocket_tank.c	match	18:002F9C58	1040	
 func_L18_002F94B0	src/overlays/l18_veldin2/rocket_tank.c	match	18:002FA068	1544	100.00
 func_L18_002F9AB8	src/overlays/l18_veldin2/rocket_tank.c	match	18:002FA670	656	100.00
 func_L18_002F9D48	src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	match	18:002FA900	3732	100.00
-func_L18_002FABE0	src/versions/jp/overlays/l18_veldin2/deplanetizer_and_gadgebots/func_L18_002FABE0.c	match	18:002FB798	792	100.00
+func_L18_002FABE0	src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	match	18:002FB798	792	100.00
 func_L18_002FAEF8	src/overlays/l18_veldin2/bone_glow_quads.c	match	18:002FBAB0	392	100.00
 func_L18_002FB080	src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	match	18:002FBC38	660	100.00
-func_L18_002FB318	src/versions/jp/overlays/l18_veldin2/deplanetizer_and_gadgebots/func_L18_002FB318.c	match	18:002FBED0	920	100.00
+func_L18_002FB318	src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	match	18:002FBED0	920	100.00
 func_L18_002FB6B0	src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	match	18:002FC268	464	100.00
 func_L18_002FBAA0	src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	match	18:002FC658	228	100.00
 func_L18_002FBB88	src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	match	18:002FC740	352	100.00

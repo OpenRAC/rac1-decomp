@@ -1,15 +1,16 @@
 /* Data owned by src/game/ui/vendor.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
+#include "structs/data/game_ui_vendor.h"
 
-u32 D_00160FD0[] DATA_SECTION(D_00160FD0) = {
+JointIds attachment_point_indices DATA_SECTION(D_00160FD0) = {
 #include "data_inc/D_00160FD0.inc"
 };
 
-char D_00161178[] DATA_SECTION(D_00161178) =
+char thousands_grouped_integer_format[] DATA_SECTION(D_00161178) =
 #include "data_inc/D_00161178.inc"
     ;
 
-u32 D_00161180[] DATA_SECTION(D_00161180) = {
+u32 plain_integer_format[] DATA_SECTION(D_00161180) = {
 #include "data_inc/D_00161180.inc"
 };
 
@@ -19,7 +20,7 @@ short surface_height_layer[] DATA_SECTION(D_001611E0) = {
 #include "data_inc/D_001611E0.inc"
 };
 
-int D_001E62B8[] DATA_SECTION(D_001E62B8) = {
+int scrolling_status_message_ids[] DATA_SECTION(D_001E62B8) = {
 #include "data_inc/D_001E62B8.inc"
 };
 

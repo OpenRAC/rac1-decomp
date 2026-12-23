@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u32 D_L07_00212000[] DATA_SECTION(D_L07_00212000) = {
+u32 umbris_moby_update_table[] DATA_SECTION(D_L07_00212000) = {
 #include "data_inc/l07/D_L07_00212000.inc"
 };
 
@@ -19,10 +19,10 @@ u32 D_L07_002128DC[] DATA_SECTION(D_L07_002128DC) = {
 #include "data_inc/l07/D_L07_002128DC.inc"
 };
 
-u32 D_L07_00212900[] DATA_SECTION(D_L07_00212900) = {
+u32 umbris_camera_types[] DATA_SECTION(D_L07_00212900) = {
 #include "data_inc/l07/D_L07_00212900.inc"
 };
 
-u32 D_L07_00212A00[] DATA_SECTION(D_L07_00212A00) = {
+u32 umbris_sound_box_updates[] DATA_SECTION(D_L07_00212A00) = {
 #include "data_inc/l07/D_L07_00212A00.inc"
 };

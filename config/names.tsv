@@ -3087,7 +3087,7 @@ func_L18_002284E0	l18_HeroEnterMoveState	descriptive	config/names_local.tsv	comm
 func_L18_00241168	l18_draw_level_sky	descriptive	config/names_local.tsv	the same function as draw_level_sky (func_L00_0023E300) with only the sky of this level; one thing, one name	Sky_DrawLevel18,draw_level_sky_shells
 func_L18_00267000	set_weapon_radius_from_hero_distance	descriptive	config/names_local.tsv	writes MobyTargetInfo.radius; no alpha	Effect_SetAlphaByDistance,set_moby_attached_effect_alpha_from_distance
 func_L18_002A8400	rocket_tank_rocket_update	descriptive	the NTSC decomp	rocket_tank_rocket_update at US level 18 0x002A7220 (include/rnc/overlay/l18/mobys.h); US function table counterpart	Moby41Update
-func_L18_002A87D0	create_class_29_moby	descriptive	the NTSC decomp	create_class_29_moby at US level 18 0x002A75F0 (src/overlays/l18/mobys/rocket_tank.c); US function table counterpart	Moby41Spawn
+func_L18_002A87D0	spawn_tank_rocket	descriptive	config/names_local.tsv	fires the rocket of the rocket tank (class 41): its owner, start, speed, and whether it flies at the hero	Moby41Spawn,create_class_29_moby
 func_L18_002D6440	rocket_moby_update	descriptive	the NTSC decomp	rocket_moby_update at US level 18 0x002D5050 (include/rnc/overlay/l18/mobys.h); US function table counterpart	Moby564Update
 func_L18_002D6738	create_rocket_moby	descriptive	the NTSC decomp	create_rocket_moby at US level 18 0x002D5348 (src/overlays/l18/mobys/drek_final_boss_robot.c); US function table counterpart	Moby564Spawn
 func_L18_002D6878	spawn_rocket_trail_effects	descriptive	the NTSC decomp	spawn_rocket_trail_effects at US level 18 0x002D5488 (src/overlays/l18/mobys/rocket.c); US function table counterpart	Moby564_SpawnTrail

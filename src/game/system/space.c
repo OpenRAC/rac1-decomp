@@ -9,6 +9,7 @@
  * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
  */
 #include "common.h"
+#include "structs/data/game_system_space.h"
 #include "structs/voice.h"
 #include "structs/menu.h"
 #include "structs/moby.h"
@@ -79,7 +80,7 @@ extern int render_sequence NOT_SDA;
 
 extern int current_vu_chain MACRO_ADDR;
 
-extern short g_current_level_index;
+extern s32 g_current_level_index SDATA(g_current_level_index);
 
 extern int g_hero_moby NOT_SDA;
 
@@ -202,7 +203,7 @@ extern QuadCorner resident_effect_quad_offsets[8] NOT_SDA;
 extern QuadCorner resident_effect_quad_offsets_variant1[2] NOT_SDA;
 extern QuadCorner resident_effect_quad_offsets_variant2[2] NOT_SDA;
 extern QuadCorner resident_effect_quad_corners[10] NOT_SDA;
-extern short resident_effect_quad_counts;
+extern int resident_effect_quad_counts[4] SDATA(resident_effect_quad_counts);
 
 void FastVecScale_f(float, void *, void *) __asm__("func_001F9C30");
 
@@ -235,7 +236,7 @@ void DrawResidentEffectQuads(struct Moby *moby) {
         quad.uv[point][1] = resident_effect_quad_uvs[point][1];
     }
     FastVecScale_f(1.0f / 1024.0f, &pos, moby);
-    for (flame = 0; flame < ((int *)&resident_effect_quad_counts)[level_render_state.ship_model]; flame++) {
+    for (flame = 0; flame < resident_effect_quad_counts[level_render_state.ship_model]; flame++) {
         int brightness = moby->command;
         unsigned int color;
         float size;
@@ -259,7 +260,7 @@ void DrawResidentEffectQuads(struct Moby *moby) {
 extern float warp_texture_coordinates[4][2];
 extern unsigned int trail_color_new[][2] __asm__("D_001D9DC0");
 extern unsigned int trail_color_old[][2] __asm__("D_001D9DC4");
-extern short warp_trail_widths;
+extern float warp_trail_widths[4] SDATA(warp_trail_widths);
 
 /* Point n of the trail of an engine. */
 static __inline__ Vec4 *trail_point(int engine, int n) {
@@ -353,7 +354,7 @@ void draw_ship_engine_trails(int unused) {
                                                              trail_color_old[level_render_state.ship_model][0], t);
                             t = 1.0f - t * t;
                             fast_vec_normalize(position_first, &workspace.side[vertex],
-                                               t * ((float *)&warp_trail_widths)[level_render_state.ship_model]);
+                                               t * warp_trail_widths[level_render_state.ship_model]);
                             FastVecAdd(position_first, position_first,
                                        trail_point(engine, (ring_index + step) & (SPACE_TRAIL_POINTS - 1)));
                             position_first++;
@@ -372,8 +373,7 @@ void draw_ship_engine_trails(int unused) {
                             age--;
                             t = IntToFloat(segment - age) * (1.0f / SPACE_TRAIL_POINTS);
                             fast_vec_normalize(position_second, normal_second,
-                                               (1.0f - t * t) *
-                                                   ((float *)&warp_trail_widths)[level_render_state.ship_model]);
+                                               (1.0f - t * t) * warp_trail_widths[level_render_state.ship_model]);
                             FastVecAdd(position_second, position_second,
                                        trail_point(engine, (ring_index + step) & (SPACE_TRAIL_POINTS - 1)));
                             normal_second++;
@@ -390,7 +390,7 @@ void draw_ship_engine_trails(int unused) {
 extern long resident_quad_texture MACRO_ADDR;
 extern float resident_quad_scale_by_level[];
 extern float resident_quad_base_positions[][4];
-extern short resident_quad_pos;
+extern Vec4 resident_quad_pos SDATA(resident_quad_pos);
 extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
 
 /* Draws the planet that the ship flies to. */
@@ -462,10 +462,6 @@ typedef struct SpaceArchive {
 } SpaceArchive;
 
 /* The colours of the trail for each ship, at the new and at the old end: alpha, blue, green, red. */
-typedef struct TrailColors {
-    u32 newest;
-    u32 oldest;
-} TrailColors;
 
 #define SCENE_CHUNKS 70
 #define SEQUENCE_CLEARED 448 /* the part of a CutsceneState that starts from 0 */
@@ -495,6 +491,14 @@ extern f32 level_render_depth_by_mode[] NOT_SDA;
 extern f32 cam_mode_min_fov[] NOT_SDA;
 extern u8 level_available[20] NOT_SDA;
 
+/* Puts a moby on the first frame of an animation, with no blend from the old one. */
+static inline void set_moby_sequence(Moby *moby, int seq) {
+    moby->seq = seq;
+    moby->next_seq = seq;
+    moby->frame = 0;
+    moby->next_frame = 0;
+}
+
 /* One frame of the flight through space. It plays cutscenes, each in parts of 96 frames: four of the way in any order,
    over and over until the files of the level are read, and then the arrival. The sky moves past the ship. */
 void update_flight_in_space(void) {
@@ -502,7 +506,6 @@ void update_flight_in_space(void) {
     Vec4 next_pos;
     Vec4 left_engine[4];
     Vec4 right_engine[4];
-    u16 seq;
     Moby *moby;
     Moby *old_moby;
     s32 more;
@@ -621,13 +624,8 @@ void update_flight_in_space(void) {
             places = moby->pvars;
             FastVecScale(&pos, places + frame * 16, 1.0f - blend);
             FastVecScale(&next_pos, places + next_frame * 16, moby->anim_time);
-            /* FAKEMATCH: the u16 copy gives the second 2 its own register. */
-            seq = 2;
             FastVecAdd(&moby->pos, &pos, &next_pos);
-            moby->seq = 2;
-            moby->next_seq = seq;
-            moby->frame = 0;
-            moby->next_frame = 0;
+            set_moby_sequence(moby, 2);
             update_moby_animation_state(moby);
             FastMemCopy((char *)moby->cur_frame_data + 16, (void *)frame_data, 32);
             FastMemCopy((char *)moby->next_frame_data + 16, (void *)next_frame_data, 32);
@@ -1446,7 +1444,7 @@ extern s32 part_active_count MACRO_ADDR;
 extern u8 part_slot_bitmap[];
 extern s32 occl_fog_count MACRO_ADDR;
 extern s32 part_clip_dist MACRO_ADDR;
-extern short resident_quad_start_pos;
+extern Vec4 resident_quad_start_pos SDATA(resident_quad_start_pos);
 extern u8 level_init_cleared_block[];
 extern u8 level_init_cleared_block2[];
 
@@ -1842,7 +1840,7 @@ void show_story_slides(s32 language, s32 first_slide, s32 second_slide, s32 dura
 
     prepare_loading_slide_textures(language, first_slide, second_slide, &back_tex0, &first_tex0, &second_tex0);
     if (loads_level != 0) {
-        load_level_archive_table_r((*(s32 *)&g_current_level_index));
+        load_level_archive_table_r(g_current_level_index);
         level_archive_load_state_r[0] = 0;
         level_archive_load_busy_r[0] = 0;
     }

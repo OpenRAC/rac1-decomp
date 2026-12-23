@@ -35,7 +35,7 @@ int particle_texture_range_count[] DATA_SECTION(D_001601C0) = {
 #include "data_inc/D_001601C0.inc"
 };
 
-int D_00160588[] DATA_SECTION(D_00160588) = {
+int cutscene_moby_ids_by_content_variant[] DATA_SECTION(D_00160588) = {
 #include "data_inc/D_00160588.inc"
 };
 
@@ -63,9 +63,9 @@ u32 class_material_maps[96] DATA_SECTION(D_001CBF60) = {0};
 
 u16 class_runtime_indices[400] DATA_SECTION(D_001CC0E0) = {0};
 
-Pair_2F00 D_001CDD00[128] DATA_SECTION(D_001CDD00) = {0};
+Pair_2F00 resident_particle_texture_ranges[128] DATA_SECTION(D_001CDD00) = {0};
 
-u32 D_001CE500[80] DATA_SECTION(D_001CE500) = {0};
+u32 resident_lookup_payload[80] DATA_SECTION(D_001CE500) = {0};
 
 u16 shrub_render_class_ids[64] DATA_SECTION(D_001D83C0) = {0};
 
@@ -79,6 +79,6 @@ u32 D_001D9740[] DATA_SECTION(D_001D9740) = {
 
 u16 object_render_class_ids[128] DATA_SECTION(D_001E1C00) = {0};
 
-u32 object_render_class_fixed_thresholds[128] DATA_SECTION(D_001E3100) = {0};
+int object_render_class_fixed_thresholds[128] DATA_SECTION(D_001E3100) = {0};
 
 u32 object_render_class_material_maps[512] DATA_SECTION(D_001E3900) = {0};

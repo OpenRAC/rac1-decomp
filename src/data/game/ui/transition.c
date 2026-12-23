@@ -1,5 +1,6 @@
 /* Data owned by src/game/ui/transition.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
+#include "structs/data/game_ui_transition.h"
 
 short intro_overlay_tex0[4] DATA_SECTION(D_0015F048) = {0};
 
@@ -7,7 +8,7 @@ s32 intro_overlay_alpha DATA_SECTION(D_0015F050) = {0};
 
 s32 language_intro_overlay_alpha DATA_SECTION(D_0015F054) = {0};
 
-u32 intro_overlay_timer DATA_SECTION(D_0015F058) = 0;
+s32 intro_overlay_timer DATA_SECTION(D_0015F058) = {0};
 
 int help_msg_data[] DATA_SECTION(D_0015F060) = {
 #include "data_inc/D_0015F060.inc"
@@ -21,7 +22,7 @@ u32 menu_panel_sound_defs[] DATA_SECTION(D_001862E0) = {
 #include "data_inc/D_001862E0.inc"
 };
 
-u32 transition_sound_cues[] DATA_SECTION(D_001863B0) = {
+SceneSoundCue transition_sound_cues[] DATA_SECTION(D_001863B0) = {
 #include "data_inc/D_001863B0.inc"
 };
 
@@ -33,8 +34,8 @@ u32 level_start_cleared_state[96] DATA_SECTION(D_001AADC0) = {0};
 
 u32 moby_grids[8552] DATA_SECTION(D_001B7A60) = {0};
 
-u32 D_001C7A60[24] DATA_SECTION(D_001C7A60) = {0};
+u32 moby_grid_block_bitmap[24] DATA_SECTION(D_001C7A60) = {0};
 
-u32 D_001E79D8[] DATA_SECTION(D_001E79D8) = {
+u32 too_many_directional_lights_message[] DATA_SECTION(D_001E79D8) = {
 #include "data_inc/D_001E79D8.inc"
 };

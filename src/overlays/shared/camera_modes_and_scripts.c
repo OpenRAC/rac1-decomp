@@ -48,7 +48,7 @@ extern int vendor_stock[] MACRO_ADDR;
 /* A word behind the vendor's stock: how fast the camera turns, 0 to 2, the third entry of the camera options in the
    menu. The game starts with 1. */
 #define CAMERA_SPEED_SETTING vendor_stock[5]
-extern short follow_camera_yaw_rate_table; /* KEPT: three floats, 1, 1.3 and 1.6 degrees a frame */
+extern float follow_camera_yaw_rate_table[3] SDATA(follow_camera_yaw_rate_table); /* 1, 1.3 and 1.6 degrees a frame */
 extern float follow_camera_yaw_speed SDATA(follow_camera_yaw_speed); /* the one in use */
 extern void apply_follow_camera_translation();
 
@@ -57,7 +57,7 @@ extern void apply_follow_camera_translation();
    nothing. */
 void follow_camera_update(Camera *camera) {
     char *collision = *(char **)&camera->state_buf + 464; /* FollowCameraState.collision */
-    follow_camera_yaw_speed = ((float *)&follow_camera_yaw_rate_table)[CAMERA_SPEED_SETTING];
+    follow_camera_yaw_speed = follow_camera_yaw_rate_table[CAMERA_SPEED_SETTING];
     apply_follow_camera_translation(camera);
     follow_camera_apply_overrides(camera);
     Profile_Mark(camera);
@@ -1097,7 +1097,7 @@ void update_target_tracking_camera_position(Camera *cam) {
             best = 1000.0f;
             current_target = (char *)g_hero_h.swing_target_moby;
             /* FAKEMATCH: a dead compare with 10.0f loads that constant early, which fixes the
-             * register order of the loop constants and of turn. */
+             * register order of the loop constants and of turn (179 bytes; 28 when turn is set before chosen). */
             if (target == 10.0f) {
             }
             /* The targets of one chain share a group: turn toward the next one the hero faces, the near ones and those

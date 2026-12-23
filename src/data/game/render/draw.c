@@ -30,7 +30,7 @@ u32 font_text_cursor DATA_SECTION(D_0015F100) =
 #include "data_inc/D_0015F100.inc"
     ;
 
-u32 font_text_slot_index DATA_SECTION(D_0015F104) = 0;
+int font_text_slot_index DATA_SECTION(D_0015F104) = {0};
 
 u32 font_text_format[] DATA_SECTION(D_0015F108) = {
 #include "data_inc/D_0015F108.inc"
@@ -40,10 +40,10 @@ int screen_tint_quad_enabled[4] DATA_SECTION(D_0015F430) = {0};
 
 short strip_depth_bias[2] DATA_SECTION(D_0015F448) = {0};
 
-u32 screen_overlay_enabled DATA_SECTION(D_0015F44C) = 0;
+int screen_overlay_enabled DATA_SECTION(D_0015F44C) = {0};
 
 #include "data_inc/D_0015F450.refs"
-u32 screen_color_effect_now[] DATA_SECTION(D_0015F450) = {
+int screen_color_effect_now[] DATA_SECTION(D_0015F450) = {
 #include "data_inc/D_0015F450.inc"
 };
 
@@ -51,59 +51,59 @@ short draw_unused_reset_flag[8] DATA_SECTION(D_0015F460) = {0};
 
 short occl_debug_overlay_enabled[8] DATA_SECTION(D_0015F470) = {0};
 
-char D_0015F480[] DATA_SECTION(D_0015F480) =
+char render_setup_label[] DATA_SECTION(D_0015F480) =
 #include "data_inc/D_0015F480.inc"
     ;
 
-u32 D_0015F490[] DATA_SECTION(D_0015F490) = {
+u32 sky_draw_label[] DATA_SECTION(D_0015F490) = {
 #include "data_inc/D_0015F490.inc"
 };
 
-u32 D_0015F4A0[] DATA_SECTION(D_0015F4A0) = {
+u32 pre_effects_label[] DATA_SECTION(D_0015F4A0) = {
 #include "data_inc/D_0015F4A0.inc"
 };
 
-u32 D_0015F4B0[] DATA_SECTION(D_0015F4B0) = {
+u32 vu_effects_label[] DATA_SECTION(D_0015F4B0) = {
 #include "data_inc/D_0015F4B0.inc"
 };
 
-char D_0015F4C0[] DATA_SECTION(D_0015F4C0) =
+char moby_effects_label[] DATA_SECTION(D_0015F4C0) =
 #include "data_inc/D_0015F4C0.inc"
     ;
 
-u32 D_0015F4D0[] DATA_SECTION(D_0015F4D0) = {
+u32 part_draw_label[] DATA_SECTION(D_0015F4D0) = {
 #include "data_inc/D_0015F4D0.inc"
 };
 
-char D_0015F4E0[] DATA_SECTION(D_0015F4E0) =
+char post_effects_label[] DATA_SECTION(D_0015F4E0) =
 #include "data_inc/D_0015F4E0.inc"
     ;
 
-char D_0015F4F0[] DATA_SECTION(D_0015F4F0) =
+char aa_blur_label[] DATA_SECTION(D_0015F4F0) =
 #include "data_inc/D_0015F4F0.inc"
     ;
 
-u32 D_0015F4F8[] DATA_SECTION(D_0015F4F8) = {
+u32 hud_label[] DATA_SECTION(D_0015F4F8) = {
 #include "data_inc/D_0015F4F8.inc"
 };
 
-char D_0015F500[] DATA_SECTION(D_0015F500) =
+char screen_overlays_label[] DATA_SECTION(D_0015F500) =
 #include "data_inc/D_0015F500.inc"
     ;
 
-u32 D_0015F510[2] DATA_SECTION(D_0015F510) = {0};
+u32 dma_sync_empty_label[2] DATA_SECTION(D_0015F510) = {0};
 
-char D_0015F518[] DATA_SECTION(D_0015F518) =
+char tie_patch_light_label[] DATA_SECTION(D_0015F518) =
 #include "data_inc/D_0015F518.inc"
     ;
 
-char D_0015F528[] DATA_SECTION(D_0015F528) =
+char moby_patch_label[] DATA_SECTION(D_0015F528) =
 #include "data_inc/D_0015F528.inc"
     ;
 
 int letterbox_bar_height[2] DATA_SECTION(D_0015F548) = {0};
 
-u32 D_0015F550 DATA_SECTION(D_0015F550) = 0;
+u32 gif_page_marker DATA_SECTION(D_0015F550) = 0;
 
 u32 gif_paging_tail_tag DATA_SECTION(D_0015F554) = 0;
 
@@ -119,7 +119,7 @@ int level_fog_mode DATA_SECTION(D_0015F598) = {0};
 
 float draw_frame_time_ratio[6] DATA_SECTION(D_0015F6F8) = {0};
 
-u32 D_0015F720 DATA_SECTION(D_0015F720) = 0;
+u32 camera_visibility_grid DATA_SECTION(D_0015F720) = 0;
 
 u32 occl_oct DATA_SECTION(D_0015F724) = 0;
 
@@ -139,7 +139,7 @@ u32 textured_quad_header[] DATA_SECTION(D_00160940) = {
 #include "data_inc/D_00160940.inc"
 };
 
-u32 D_00160960[] DATA_SECTION(D_00160960) = {
+u32 textured_rectangle_packet_header_template[] DATA_SECTION(D_00160960) = {
 #include "data_inc/D_00160960.inc"
 };
 
@@ -177,7 +177,7 @@ u32 D_0018CB40[] DATA_SECTION(D_0018CB40) = {
 #include "data_inc/D_0018CB40.inc"
 };
 
-u32 D_0018CBA0[] DATA_SECTION(D_0018CBA0) = {
+u32 light_quad_vertex_template[] DATA_SECTION(D_0018CBA0) = {
 #include "data_inc/D_0018CBA0.inc"
 };
 
@@ -189,7 +189,7 @@ u32 view_context_projection[48] DATA_SECTION(D_0018CEC0) = {0};
 
 float screen_projection_focal[4] DATA_SECTION(D_0018D010) = {0};
 
-u32 sky_view_mtx[4] DATA_SECTION(D_0018D080) = {0};
+float sky_view_mtx[4] DATA_SECTION(D_0018D080) = {0};
 
 u32 D_0018D090[4] DATA_SECTION(D_0018D090) = {0};
 
@@ -233,7 +233,7 @@ u32 D_00194180[16] DATA_SECTION(D_00194180) = {0};
 
 u32 camera_sample_points[8] DATA_SECTION(D_001941E0) = {0};
 
-Vec4f D_001DEA90[3] DATA_SECTION(D_001DEA90) = {0};
+Vec4f view_screen_offset_scale_guard_constants[3] DATA_SECTION(D_001DEA90) = {0};
 
 u32 tfrag_vu_const_block[] DATA_SECTION(D_001DEAC0) = {
 #include "data_inc/D_001DEAC0.inc"
@@ -247,11 +247,11 @@ u32 shrub_vu1_constants[] DATA_SECTION(D_001DED30) = {
 #include "data_inc/D_001DED30.inc"
 };
 
-u32 D_001DED80[] DATA_SECTION(D_001DED80) = {
+u32 view_fog_register_constants[] DATA_SECTION(D_001DED80) = {
 #include "data_inc/D_001DED80.inc"
 };
 
-u32 D_001DEDC0[] DATA_SECTION(D_001DEDC0) = {
+u32 view_screen_scale_bias_constants[] DATA_SECTION(D_001DEDC0) = {
 #include "data_inc/D_001DEDC0.inc"
 };
 
@@ -271,10 +271,10 @@ char camera_sample_text_name[] DATA_SECTION(D_001E7AF8) =
 #include "data_inc/D_001E7AF8.inc"
     ;
 
-u32 D_001E7BA0[] DATA_SECTION(D_001E7BA0) = {
+u32 tfrag_patch_light_label[] DATA_SECTION(D_001E7BA0) = {
 #include "data_inc/D_001E7BA0.inc"
 };
 
-u32 D_001E7BB8[] DATA_SECTION(D_001E7BB8) = {
+u32 shrub_patch_light_label[] DATA_SECTION(D_001E7BB8) = {
 #include "data_inc/D_001E7BB8.inc"
 };

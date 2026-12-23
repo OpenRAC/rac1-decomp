@@ -4,6 +4,8 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/checkpoint.h"
+#include "structs/vector.h"
 
 float D_L10_00166500[] DATA_SECTION(D_L10_00166500) = {
 #include "data_inc/l10/D_L10_00166500.inc"
@@ -13,7 +15,7 @@ u32 orxon_player_camera[80] DATA_SECTION(D_L10_00167180) = {0};
 
 u32 orxon_camera_pos[70] DATA_SECTION(D_L10_001672C0) = {0};
 
-u32 orxon_camera_fade_rate[62] DATA_SECTION(D_L10_001673D8) = {0};
+float orxon_camera_fade_rate[62] DATA_SECTION(D_L10_001673D8) = {0};
 
 u32 orxon_camera_matrix[] DATA_SECTION(D_L10_001674D0) = {
 #include "data_inc/l10/D_L10_001674D0.inc"
@@ -67,7 +69,7 @@ u32 orxon_coll_hit_point[2] DATA_SECTION(D_L10_00174360) = {0};
 
 u32 D_L10_00174368[6] DATA_SECTION(D_L10_00174368) = {0};
 
-u32 orxon_coll_hit_normal[4128] DATA_SECTION(D_L10_00174380) = {0};
+Vec4 orxon_coll_hit_normal[1032] DATA_SECTION(D_L10_00174380) = {0};
 
 u32 orxon_coll_sphere_moby_hits[128] DATA_SECTION(D_L10_00178400) = {0};
 
@@ -1507,9 +1509,9 @@ u32 D_L10_001BAB10[14] DATA_SECTION(D_L10_001BAB10) = {0};
 
 u32 D_L10_001BAB48[70] DATA_SECTION(D_L10_001BAB48) = {0};
 
-u32 orxon_session_moby_killed[64] DATA_SECTION(D_L10_001BAC60) = {0};
+int orxon_session_moby_killed[64] DATA_SECTION(D_L10_001BAC60) = {0};
 
-u32 orxon_current_level_state[792] DATA_SECTION(D_L10_001BAD60) = {0};
+CheckpointState orxon_current_level_state DATA_SECTION(D_L10_001BAD60) = {0};
 
 u32 orxon_checkpoint_level_state[] DATA_SECTION(D_L10_001BB9C0) = {
 #include "data_inc/l10/D_L10_001BB9C0.inc"
@@ -1689,7 +1691,7 @@ u32 orxon_force_field_quad_vertex_offsets[] DATA_SECTION(D_L10_001DA2E0) = {
 #include "data_inc/l10/D_L10_001DA2E0.inc"
 };
 
-u32 quad_layer_colors[] DATA_SECTION(D_L10_001DA520) = {
+int quad_layer_colors[] DATA_SECTION(D_L10_001DA520) = {
 #include "data_inc/l10/D_L10_001DA520.inc"
 };
 
@@ -1697,7 +1699,7 @@ float quad_layer_uv_phase_divisors[] DATA_SECTION(D_L10_001DA540) = {
 #include "data_inc/l10/D_L10_001DA540.inc"
 };
 
-u32 quad_layer_uv_cosine_selectors[] DATA_SECTION(D_L10_001DA580) = {
+int quad_layer_uv_cosine_selectors[] DATA_SECTION(D_L10_001DA580) = {
 #include "data_inc/l10/D_L10_001DA580.inc"
 };
 

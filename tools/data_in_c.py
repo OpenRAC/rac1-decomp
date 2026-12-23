@@ -383,8 +383,8 @@ def write_all(table, blocks, names):
 
 
 def alignment_allows(label, words, size):
-    """A block not on 8 bytes can only be one whole record: GCC would put an array of them on 8."""
-    return address(label) % 8 == 0 or words * 4 == size
+    """A block holds at least one record. One not on 8 bytes can only be one whole record: GCC would put an array on 8."""
+    return words * 4 >= size and (address(label) % 8 == 0 or words * 4 == size)
 
 
 def set_types(pairs):
@@ -398,7 +398,7 @@ def set_types(pairs):
         if name and element == "u32":
             try:
                 if not alignment_allows(label, len(parse(blocks[label])[1]), types[name][1]):
-                    raise ValueError("it is not on 8 bytes, and it is more than one record")
+                    raise ValueError("it is smaller than a record, or not on 8 bytes and more than one")
                 render_typed(parse(blocks[label])[1], types[name][2], types[name][1])
                 element = name
             except ValueError as problem:

@@ -1922,7 +1922,12 @@ extern float fleet_jet_sharp_pitch_rate SDATA(fleet_jet_sharp_pitch_rate);
 extern float fleet_jet_sharp_yaw_rate SDATA(fleet_jet_sharp_yaw_rate);
 extern float fighter_jet_camera_base_offset_x_gp SDATA(fighter_jet_camera_base_offset_x_gp);
 extern float fighter_jet_camera_base_offset_z_gp SDATA(fighter_jet_camera_base_offset_z_gp);
+/* The US version has it at an address of its own that the tools cannot find. */
+#if defined(VERSION_US)
+extern float fleet_jet_near_cam_x SDATA(D_U_L17_0016203C);
+#else
 extern float fleet_jet_near_cam_x SDATA(fleet_jet_near_cam_x);
+#endif
 extern float fleet_jet_near_cam_z SDATA(fleet_jet_near_cam_z);
 extern float fleet_jet_cam_roll_per_yaw_steer SDATA(fleet_jet_cam_roll_per_yaw_steer);
 extern float fleet_jet_cam_roll_follow SDATA(fleet_jet_cam_roll_follow);
@@ -1976,7 +1981,7 @@ extern float fleet_jet_model_roll_per_yaw_steer SDATA(fleet_jet_model_roll_per_y
 extern float fleet_jet_model_pitch_per_pitch_steer SDATA(fleet_jet_model_pitch_per_pitch_steer);
 extern float fleet_jet_model_yaw_per_yaw_steer SDATA(fleet_jet_model_yaw_per_yaw_steer);
 extern short l17_fighter_jet_collision_death_respawn_delay;
-extern short fleet_jet_default_heading_target;
+extern Vec4 fleet_jet_default_heading_target SDATA(fleet_jet_default_heading_target);
 
 typedef float VecA[4] __attribute__((aligned(16)));
 

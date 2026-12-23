@@ -78,6 +78,7 @@
 #include "structs/radar.h"
 #include "structs/palette.h"
 #include "overlays/shared/frame_counts.h"
+extern char g_controller_state[];
 extern char g_controller_state[]; /* a PadState */
 extern unsigned char g_hero[]; /* a Hero */
 extern MoveUsage usage_stats[];
@@ -506,12 +507,12 @@ void draw_ship_hud(Moby *moby) {
 }
 
 /* KEPT: floats, declared as shorts for the same code */
-extern short ship_shot_speed_gp;
-extern short l11_ship_shot_cooldown_frames; /* and this one is an int */
+extern float ship_shot_speed_gp SDATA(ship_shot_speed_gp);
+extern int l11_ship_shot_cooldown_frames SDATA(l11_ship_shot_cooldown_frames);
 extern short ship_speed_scale_d __asm__("D_L11_00162120");
 extern unsigned char pad_globals_base[];
 /* The same as g_controller_state */
-#define PAD ((PadState *)(pad_globals_base + 0x2460))
+#define PAD ((PadState *)g_controller_state)
 
 
 #define SHOT_RANGE 200.0f
@@ -526,14 +527,14 @@ void update_ship_shot_firing_and_reticle(Moby *moby, JetFighterVars *vars, float
     char ahead[16];
     char aim[16];
 
-    BuildSphericalOffset((f32 *)velocity, *(float *)&ship_shot_speed_gp * *(float *)&ship_speed_scale_d, yaw, pitch);
+    BuildSphericalOffset((f32 *)velocity, ship_shot_speed_gp * *(float *)&ship_speed_scale_d, yaw, pitch);
     FastVecAdd(velocity, velocity, vars);
     if (fast_dec_timer(&vars->shot_cooldown) && (PAD->raw_held & (PAD_SQUARE | PAD_L1))) {
         vec_scale_to_length(ahead, velocity, 2.2f);
         moby_point_position(moby, 3 + (vars->shot_muzzle & 1), muzzle);
         FastVecAdd(muzzle, muzzle, ahead);
         spawn_fighter_jet_missile(moby, (float *)velocity, (float *)muzzle, SHOT_RANGE, -1.0f);
-        vars->shot_cooldown = *(int *)&l11_ship_shot_cooldown_frames;
+        vars->shot_cooldown = l11_ship_shot_cooldown_frames;
         vars->shot_muzzle ^= 1;
         Moby_PlaySound(3, 0, (int)moby);
     }
@@ -2778,7 +2779,7 @@ void distribute_group_blarg_ship_1319_mobys_along_path(Moby *tanker, int path) {
 }
 
 extern int oil_tanker_link_drop_chance_gp SDATA(oil_tanker_link_drop_chance_gp);
-extern short oil_tanker_link_drop_local_offset_gp; /* a vector */
+extern Vec4 oil_tanker_link_drop_local_offset_gp SDATA(oil_tanker_link_drop_local_offset_gp); /* a vector */
 extern float oil_tanker_link_drop_size_min_gp SDATA(oil_tanker_link_drop_size_min_gp);
 extern float oil_tanker_link_drop_size_max_gp SDATA(oil_tanker_link_drop_size_max_gp);
 extern float oil_tanker_link_drop_random_speed_gp SDATA(oil_tanker_link_drop_random_speed_gp);
@@ -2786,8 +2787,7 @@ extern float oil_tanker_link_fragment_velocity_scale_gp SDATA(oil_tanker_link_fr
 extern int pokitaru_free_moby_slot_count SDATA(pokitaru_free_moby_slot_count);
 extern char pokitaru_ocean_height[] MACRO_ADDR;
 
-extern char *spawn_class_5f4_moby_with_random_rotation_5(void *, void *, void *, int,
-                                                         float) __asm__("func_L11_0031C210");
+extern char *spawn_oil_tanker_drop_v(void *, void *, void *, int, float) __asm__("func_L11_0031C210");
 
 extern void *SpawnBreakFragment_s(char *, int, void *, void *, int, int, float *, float *, float,
                                   float *) __asm__("func_L00_00265050");
@@ -2810,7 +2810,7 @@ void oil_tanker_link_update(Moby *m) {
                 FastVecSub(velocity, &m->pos, &vars->last_pos);
                 velocity[2] -= g_frame_time + g_frame_time;
                 FastVecAdd(velocity, velocity, random);
-                spawn_class_5f4_moby_with_random_rotation_5(
+                spawn_oil_tanker_drop_v(
                     pos, velocity, pokitaru_ocean_height, 0,
                     random_float_between(oil_tanker_link_drop_size_min_gp, oil_tanker_link_drop_size_max_gp));
             }

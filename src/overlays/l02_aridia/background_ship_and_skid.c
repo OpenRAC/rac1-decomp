@@ -76,7 +76,7 @@ extern unsigned char help_stats_base[];
 extern unsigned char item_available[]; /* has it now */
 extern unsigned char items_acquired[]; /* got it once */
 extern char skids_agent_dialogue_name[]; /* "McGuffin Surfer"; Skid is "Surfer Agent" (data) */
-extern short skids_agent_prop_offset; /* KEPT: a vector. `short` reads its address from $gp */
+extern Vec4 skids_agent_prop_offset SDATA(skids_agent_prop_offset); /* a vector */
 extern int g_current_level_index MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int aridia_game_mode MACRO_ADDR;

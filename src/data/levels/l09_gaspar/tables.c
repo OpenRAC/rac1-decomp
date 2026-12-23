@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u32 D_L09_00209600[] DATA_SECTION(D_L09_00209600) = {
+u32 gaspar_moby_update_table[] DATA_SECTION(D_L09_00209600) = {
 #include "data_inc/l09/D_L09_00209600.inc"
 };
 
@@ -23,10 +23,10 @@ u32 D_L09_00209D98[] DATA_SECTION(D_L09_00209D98) = {
 #include "data_inc/l09/D_L09_00209D98.inc"
 };
 
-u32 D_L09_00209E00[] DATA_SECTION(D_L09_00209E00) = {
+u32 gaspar_camera_types[] DATA_SECTION(D_L09_00209E00) = {
 #include "data_inc/l09/D_L09_00209E00.inc"
 };
 
-u32 D_L09_00209F00[] DATA_SECTION(D_L09_00209F00) = {
+u32 gaspar_sound_box_updates[] DATA_SECTION(D_L09_00209F00) = {
 #include "data_inc/l09/D_L09_00209F00.inc"
 };

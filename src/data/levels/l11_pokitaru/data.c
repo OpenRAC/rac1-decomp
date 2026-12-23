@@ -5,9 +5,11 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 #include "structs/checkpoint.h"
+#include "structs/gs.h"
 #include "structs/hero.h"
 #include "structs/hero_speed_step.h"
 #include "structs/hero_views.h"
+#include "structs/radar.h"
 #include "structs/vector.h"
 
 float D_L11_00166A80[] DATA_SECTION(D_L11_00166A80) = {
@@ -16,13 +18,13 @@ float D_L11_00166A80[] DATA_SECTION(D_L11_00166A80) = {
 
 u32 l11_camera[80] DATA_SECTION(D_L11_00167700) = {0};
 
-u32 pokitaru_camera_pos[2] DATA_SECTION(D_L11_00167840) = {0};
+float pokitaru_camera_pos[2] DATA_SECTION(D_L11_00167840) = {0};
 
-u32 pokitaru_camera_pos_z[2] DATA_SECTION(D_L11_00167848) = {0};
+float pokitaru_camera_pos_z[2] DATA_SECTION(D_L11_00167848) = {0};
 
-u32 pokitaru_camera_rot[2] DATA_SECTION(D_L11_00167850) = {0};
+float pokitaru_camera_rot[2] DATA_SECTION(D_L11_00167850) = {0};
 
-u32 pokitaru_camera_yaw[126] DATA_SECTION(D_L11_00167858) = {0};
+float pokitaru_camera_yaw[126] DATA_SECTION(D_L11_00167858) = {0};
 
 u32 pokitaru_camera_matrix[4] DATA_SECTION(D_L11_00167A50) = {0};
 
@@ -34,7 +36,7 @@ u32 D_L11_0016AAC0[] DATA_SECTION(D_L11_0016AAC0) = {
 #include "data_inc/l11/D_L11_0016AAC0.inc"
 };
 
-u32 pokitaru_render_setup_packet_default[] DATA_SECTION(D_L11_0016D200) = {
+int pokitaru_render_setup_packet_default[] DATA_SECTION(D_L11_0016D200) = {
 #include "data_inc/l11/D_L11_0016D200.inc"
 };
 
@@ -44,9 +46,9 @@ u32 pokitaru_cutscene_hero_pos[116] DATA_SECTION(D_L11_0016D2F0) = {0};
 
 u32 pokitaru_view_params[44] DATA_SECTION(D_L11_0016D4C0) = {0};
 
-u32 pokitaru_view_tan_half_fov[420] DATA_SECTION(D_L11_0016D570) = {0};
+float pokitaru_view_tan_half_fov[420] DATA_SECTION(D_L11_0016D570) = {0};
 
-u32 pokitaru_effect_textures[] DATA_SECTION(D_L11_0016DC00) = {
+EffectTexture pokitaru_effect_textures[] DATA_SECTION(D_L11_0016DC00) = {
 #include "data_inc/l11/D_L11_0016DC00.inc"
 };
 
@@ -1798,7 +1800,7 @@ float pokitaru_wave_scroll_speed[] DATA_SECTION(D_L11_001D9DC0) = {
 
 Vec3f l11_ocean_strip_vertex_positions[64] DATA_SECTION(D_L11_001D9DD8) = {0};
 
-u32 ocean_strip_vertex_colors[64] DATA_SECTION(D_L11_001DA0D8) = {0};
+int ocean_strip_vertex_colors[64] DATA_SECTION(D_L11_001DA0D8) = {0};
 
 u32 l11_ocean_wave_grid_vertex_positions DATA_SECTION(D_L11_001DA1D8) = 0;
 
@@ -1806,7 +1808,7 @@ u32 D_L11_001DA1DC DATA_SECTION(D_L11_001DA1DC) = 0;
 
 u32 D_L11_001DA1E0[190] DATA_SECTION(D_L11_001DA1E0) = {0};
 
-u32 pokitaru_water_sheet_colors[66] DATA_SECTION(D_L11_001DA4D8) = {0};
+int pokitaru_water_sheet_colors[66] DATA_SECTION(D_L11_001DA4D8) = {0};
 
 u32 l11_ocean_strip_vertex_uvs[128] DATA_SECTION(D_L11_001DA5E0) = {0};
 
@@ -1878,11 +1880,11 @@ u32 ship_hud_missile_pip[] DATA_SECTION(D_L11_001F0FB8) = {
 #include "data_inc/l11/D_L11_001F0FB8.inc"
 };
 
-u32 l11_ship_radar_icon_definitions[] DATA_SECTION(D_L11_001F1318) = {
+RadarIconPicture l11_ship_radar_icon_definitions[] DATA_SECTION(D_L11_001F1318) = {
 #include "data_inc/l11/D_L11_001F1318.inc"
 };
 
-u32 ship_hud_clut_backup[] DATA_SECTION(D_L11_001F1348) = {
+int ship_hud_clut_backup[] DATA_SECTION(D_L11_001F1348) = {
 #include "data_inc/l11/D_L11_001F1348.inc"
 };
 
@@ -1962,7 +1964,7 @@ u32 D_L11_001F4BA0[] DATA_SECTION(D_L11_001F4BA0) = {
 #include "data_inc/l11/D_L11_001F4BA0.inc"
 };
 
-u32 green_pool_half_gray_vertex_counts[] DATA_SECTION(D_L11_001F4C38) = {
+int green_pool_half_gray_vertex_counts[] DATA_SECTION(D_L11_001F4C38) = {
 #include "data_inc/l11/D_L11_001F4C38.inc"
 };
 
@@ -2142,11 +2144,11 @@ u32 D_L11_001F9B60[] DATA_SECTION(D_L11_001F9B60) = {
 #include "data_inc/l11/D_L11_001F9B60.inc"
 };
 
-u32 green_pool_half_gray_rgba_tables[] DATA_SECTION(D_L11_001F9D08) = {
+int green_pool_half_gray_rgba_tables[] DATA_SECTION(D_L11_001F9D08) = {
 #include "data_inc/l11/D_L11_001F9D08.inc"
 };
 
-u32 green_pool_quarter_gray_vertex_counts[] DATA_SECTION(D_L11_001F9D38) = {
+int green_pool_quarter_gray_vertex_counts[] DATA_SECTION(D_L11_001F9D38) = {
 #include "data_inc/l11/D_L11_001F9D38.inc"
 };
 
@@ -2274,15 +2276,15 @@ u32 D_L11_001FF870[] DATA_SECTION(D_L11_001FF870) = {
 #include "data_inc/l11/D_L11_001FF870.inc"
 };
 
-u32 green_pool_quarter_gray_rgba_tables[] DATA_SECTION(D_L11_001FF9F0) = {
+int green_pool_quarter_gray_rgba_tables[] DATA_SECTION(D_L11_001FF9F0) = {
 #include "data_inc/l11/D_L11_001FF9F0.inc"
 };
 
 u32 green_pool_uv_scroll[2] DATA_SECTION(D_L11_001FFA10) = {0};
 
-u32 green_pool_sine_output_pair[6] DATA_SECTION(D_L11_001FFA18) = {0};
+int green_pool_sine_output_pair[6] DATA_SECTION(D_L11_001FFA18) = {0};
 
-u32 green_pool_scrolled_uvs[372] DATA_SECTION(D_L11_001FFA30) = {0};
+int green_pool_scrolled_uvs[372] DATA_SECTION(D_L11_001FFA30) = {0};
 
 u8 D_L11_00200000 DATA_SECTION(D_L11_00200000) = 0;
 
@@ -2312,7 +2314,7 @@ float D_L11_00200100[] DATA_SECTION(D_L11_00200100) = {
 #include "data_inc/l11/D_L11_00200100.inc"
 };
 
-u32 green_falls_texture_2a_batch_vertex_counts[] DATA_SECTION(D_L11_002009E8) = {
+int green_falls_texture_2a_batch_vertex_counts[] DATA_SECTION(D_L11_002009E8) = {
 #include "data_inc/l11/D_L11_002009E8.inc"
 };
 
@@ -2468,19 +2470,19 @@ u32 D_L11_00207AF0[] DATA_SECTION(D_L11_00207AF0) = {
 #include "data_inc/l11/D_L11_00207AF0.inc"
 };
 
-u32 green_falls_texture_2a_batch_position_tables[] DATA_SECTION(D_L11_00207B20) = {
+int green_falls_texture_2a_batch_position_tables[] DATA_SECTION(D_L11_00207B20) = {
 #include "data_inc/l11/D_L11_00207B20.inc"
 };
 
-u32 green_falls_texture_2a_batch_uv_tables[] DATA_SECTION(D_L11_00207B48) = {
+int green_falls_texture_2a_batch_uv_tables[] DATA_SECTION(D_L11_00207B48) = {
 #include "data_inc/l11/D_L11_00207B48.inc"
 };
 
-u32 green_falls_texture_2a_batch_color_tables[] DATA_SECTION(D_L11_00207B98) = {
+int green_falls_texture_2a_batch_color_tables[] DATA_SECTION(D_L11_00207B98) = {
 #include "data_inc/l11/D_L11_00207B98.inc"
 };
 
-u32 green_falls_batch_vertex_counts[] DATA_SECTION(D_L11_00207BC0) = {
+int green_falls_batch_vertex_counts[] DATA_SECTION(D_L11_00207BC0) = {
 #include "data_inc/l11/D_L11_00207BC0.inc"
 };
 
@@ -2804,19 +2806,19 @@ u32 D_L11_002152C8[] DATA_SECTION(D_L11_002152C8) = {
 #include "data_inc/l11/D_L11_002152C8.inc"
 };
 
-u32 green_falls_batch_position_tables[] DATA_SECTION(D_L11_00215408) = {
+int green_falls_batch_position_tables[] DATA_SECTION(D_L11_00215408) = {
 #include "data_inc/l11/D_L11_00215408.inc"
 };
 
-u32 green_falls_batch_uv_tables[] DATA_SECTION(D_L11_00215450) = {
+int green_falls_batch_uv_tables[] DATA_SECTION(D_L11_00215450) = {
 #include "data_inc/l11/D_L11_00215450.inc"
 };
 
-u32 green_falls_batch_color_tables[] DATA_SECTION(D_L11_002154E0) = {
+int green_falls_batch_color_tables[] DATA_SECTION(D_L11_002154E0) = {
 #include "data_inc/l11/D_L11_002154E0.inc"
 };
 
-u32 green_falls_texture_2b_batch_vertex_counts[] DATA_SECTION(D_L11_00215528) = {
+int green_falls_texture_2b_batch_vertex_counts[] DATA_SECTION(D_L11_00215528) = {
 #include "data_inc/l11/D_L11_00215528.inc"
 };
 
@@ -2900,21 +2902,21 @@ u32 D_L11_00217928[] DATA_SECTION(D_L11_00217928) = {
 #include "data_inc/l11/D_L11_00217928.inc"
 };
 
-u32 green_falls_texture_2b_batch_position_tables[] DATA_SECTION(D_L11_002179B8) = {
+int green_falls_texture_2b_batch_position_tables[] DATA_SECTION(D_L11_002179B8) = {
 #include "data_inc/l11/D_L11_002179B8.inc"
 };
 
-u32 green_falls_texture_2b_batch_uv_tables[] DATA_SECTION(D_L11_002179D0) = {
+int green_falls_texture_2b_batch_uv_tables[] DATA_SECTION(D_L11_002179D0) = {
 #include "data_inc/l11/D_L11_002179D0.inc"
 };
 
-u32 green_falls_texture_2b_batch_color_tables[] DATA_SECTION(D_L11_00217A00) = {
+int green_falls_texture_2b_batch_color_tables[] DATA_SECTION(D_L11_00217A00) = {
 #include "data_inc/l11/D_L11_00217A00.inc"
 };
 
 u32 green_falls_uv_offsets[2] DATA_SECTION(D_L11_00217A18) = {0};
 
-u32 green_falls_sine_output_pair[4] DATA_SECTION(D_L11_00217A20) = {0};
+int green_falls_sine_output_pair[4] DATA_SECTION(D_L11_00217A20) = {0};
 
 u32 green_falls_scrolled_uvs[] DATA_SECTION(D_L11_00217A30) = {
 #include "data_inc/l11/D_L11_00217A30.inc"

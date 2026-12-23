@@ -1,15 +1,15 @@
 /* Data owned by src/core/mpeg/ipu.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
 
-u32 D_00133150[] DATA_SECTION(D_00133150) = {
+u32 ipu_default_quantization_matrices[] DATA_SECTION(D_00133150) = {
 #include "data_inc/D_00133150.inc"
 };
 
-u32 D_001331A0[] DATA_SECTION(D_001331A0) = {
+u32 ipu_default_vq_table[] DATA_SECTION(D_001331A0) = {
 #include "data_inc/D_001331A0.inc"
 };
 
-u16 D_001331D0[] DATA_SECTION(D_001331D0) = {
+u16 t10k_time_zone[] DATA_SECTION(D_001331D0) = {
 #include "data_inc/D_001331D0.inc"
 };
 
@@ -23,11 +23,11 @@ u32 scf_romver_path[] DATA_SECTION(D_00153D00) = {
 #include "data_inc/D_00153D00.inc"
 };
 
-char D_00153D10[] DATA_SECTION(D_00153D10) =
+char rom_version_open_error_message[] DATA_SECTION(D_00153D10) =
 #include "data_inc/D_00153D10.inc"
     ;
 
-char D_00153D28[] DATA_SECTION(D_00153D28) =
+char rom_version_read_error_message[] DATA_SECTION(D_00153D28) =
 #include "data_inc/D_00153D28.inc"
     ;
 

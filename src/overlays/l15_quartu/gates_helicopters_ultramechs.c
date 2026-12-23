@@ -1158,14 +1158,10 @@ typedef struct HelicopterVars {
 
 /* Flies toward `goal`, faster and faster but so that it can stop there, and looks at `look`. Its step is 0.9 of the
    last one and 0.1 of the new one, so it turns slowly. It leans into the way it moves, and stays at its own height. */
-void steer_helicopter(struct Moby *moby, Vec4 *goal, Vec4 *look) {
-    Vec4 target;
-    Vec4 look_copy;
+void steer_helicopter(struct Moby *moby, Vec4 goal, Vec4 look) {
     Vec4 forward;
     Vec4 origin;
     Vec4 delta;
-    Vec4 *look_at = &look_copy;
-    Vec4 *target_at = &target;
     HelicopterVars *vars = (HelicopterVars *)moby->pvars;
     float distance;
     float accel;
@@ -1177,19 +1173,12 @@ void steer_helicopter(struct Moby *moby, Vec4 *goal, Vec4 *look) {
     float aside;
     float pitch;
     float roll;
-    float dx;
-    float dy;
     float braking_distance;
     float speed_sq;
     float twice_accel;
-    float height;
-    float pos_x;
-    float pos_y;
 
-    target.q = goal->q;
-    look_copy.q = look->q;
     origin.q = *(VecQuad *)&moby->pos;
-    distance = fast_vec_dist(&moby->pos, target_at);
+    distance = fast_vec_dist(&moby->pos, &goal);
     accel = g_frame_time_sq * 10.0f;
     old_speed = vars->speed;
     speed_sq = old_speed * old_speed;
@@ -1208,25 +1197,15 @@ void steer_helicopter(struct Moby *moby, Vec4 *goal, Vec4 *look) {
         }
     }
 
-    FastVecSub(&delta, target_at, &moby->pos);
+    FastVecSub(&delta, &goal, &moby->pos);
     forward.q = delta.q;
     vec_scale_to_length_v(vars->speed * 0.1f, &forward, &forward);
     FastVecScale_v(0.9f, &delta, &vars->step);
     vars->step.q = delta.q;
     add_vectors(&delta, &vars->step, &forward);
     move_moby_with_sphere_collision(1.0f, 2.0f, moby, &vars->step, 0);
-    height = vars->height;
-    pos_x = moby->pos.x;
-    /* FAKEMATCH: volatile: this store stays before the next load (22/816 bytes differ without it). */
-    *(volatile float *)&moby->pos.z = height;
-    pos_y = moby->pos.y;
-    /* FAKEMATCH: volatile: a nop stays, and so does the size (10/816 bytes differ without it). */
-    dy = *(volatile float *)&look_at->f[1];
-    /* FAKEMATCH: volatile: a nop stays, and so does the size (14/816 bytes differ without it). */
-    dx = *(volatile float *)&look_at->f[0];
-    dy = dy - pos_y;
-    dx = dx - pos_x;
-    facing = fast_atan2(dx, dy);
+    moby->pos.z = vars->height;
+    facing = fast_atan2(look.f[0] - moby->pos.x, look.f[1] - moby->pos.y);
     moby->rot.z = SpringTurn(&vars->turn_velocity, moby->rot.z, facing, 0.01f, 0.3f, 0.1f);
     FastVecSub(&delta, &moby->pos, &origin);
     vars->step.q = delta.q;
@@ -1564,7 +1543,7 @@ void helicopter_update(Moby *moby) {
             }
             step.f[2] = target->pos.z + 7.5f;
             place.q = *(VecQuad *)&target->pos;
-            steer_helicopter(moby, &step, &place);
+            steer_helicopter(moby, step, place);
             if (vec_distance_xy(&step, &moby->pos) < 1.0f || point_in_path_xy(&moby->pos, path->points, path->count)) {
                 if (lock.result != LOCK_NONE) {
                     moby->state = HELI_FIGHTS;
@@ -1580,7 +1559,7 @@ void helicopter_update(Moby *moby) {
             path = quartu_paths[vars->area];
             step.q = *(VecQuad *)&moby->pos;
             place.q = *(VecQuad *)&target->pos;
-            steer_helicopter(moby, &step, &place);
+            steer_helicopter(moby, step, place);
             if (lock.result == LOCK_NONE) {
                 break;
             }
@@ -1597,7 +1576,7 @@ void helicopter_update(Moby *moby) {
             if (lock.result != LOCK_NONE) {
                 compute_helicopter_flocking_steering_point(moby, step.f, lock);
                 point.q = *(VecQuad *)&target->pos;
-                steer_helicopter(moby, &step, &point);
+                steer_helicopter(moby, step, point);
                 if (FastDecTimer(&vars->shot_timer) && vars->shot == 0) {
                     vars->shot_timer = scale_ticks(60);
                     qcopy(&other_point, &lock);
@@ -1610,7 +1589,7 @@ void helicopter_update(Moby *moby) {
             } else {
                 point.q = *(VecQuad *)&moby->pos;
                 other_point.q = *(VecQuad *)&target->pos;
-                steer_helicopter(moby, &point, &other_point);
+                steer_helicopter(moby, point, other_point);
                 moby->state = HELI_WAITS;
             }
             break;
@@ -2926,12 +2905,12 @@ typedef struct UvPairs {
 
 extern int quartu_frame_count MACRO_ADDR;
 /* KEPT: shorts, so that the compiler does not take them for small data. They are lists of ints, one for each part. */
-extern short ripple_mesh_buffers_vertex_counts;
-extern short ripple_mesh_buffers_world_vertex_tables;
-extern short ripple_mesh_buffers_scrolled_uv_tables;
-extern short ripple_mesh_buffers_colour_tables;
+extern int ripple_mesh_buffers_vertex_counts[4] SDATA(ripple_mesh_buffers_vertex_counts);
+extern int ripple_mesh_buffers_world_vertex_tables[4] SDATA(ripple_mesh_buffers_world_vertex_tables);
+extern int ripple_mesh_buffers_scrolled_uv_tables[4] SDATA(ripple_mesh_buffers_scrolled_uv_tables);
+extern int ripple_mesh_buffers_colour_tables[4] SDATA(ripple_mesh_buffers_colour_tables);
 extern int ripple_mesh_buffers_template_vertex_tables SDATA(ripple_mesh_buffers_template_vertex_tables);
-extern short ripple_mesh_buffers_template_uv_tables;
+extern int ripple_mesh_buffers_template_uv_tables[7] SDATA(ripple_mesh_buffers_template_uv_tables);
 extern int ripple_mesh_buffers_alpha_1_fix SDATA(ripple_mesh_buffers_alpha_1_fix);
 extern int ripple_mesh_buffers_effect_texture_id SDATA(ripple_mesh_buffers_effect_texture_id);
 extern int ripple_mesh_buffers_vertex_alpha SDATA(ripple_mesh_buffers_vertex_alpha);
@@ -2962,7 +2941,7 @@ void draw_moby_radial_ripple_mesh_buffers(char *moby) {
     get_moby_color(moby, &r, &g, &b);
     color = (ripple_mesh_buffers_vertex_alpha << 24) | (b << 16) | (g << 8) | r;
     for (i = 0; i < RIPPLE_STRIPS; i++) {
-        for (j = 0; j < ((int *)&ripple_mesh_buffers_vertex_counts)[i]; j++) {
+        for (j = 0; j < ripple_mesh_buffers_vertex_counts[i]; j++) {
             int *corners = &ripple_mesh_buffers_template_vertex_tables + i;
             float *corner = (float *)(*corners + j * 12);
             float wave = quartu_ripple_wave_height *
@@ -2971,33 +2950,31 @@ void draw_moby_radial_ripple_mesh_buffers(char *moby) {
                                                           ripple_mesh_buffers_radial_wavelength_gp) *
                                                 DEG(360) / ripple_mesh_buffers_radial_wavelength_gp),
                              vars->phase));
-            *(float *)(j * 12 + ((int *)&ripple_mesh_buffers_world_vertex_tables)[i]) = corner[0] + m->pos.x;
-            *(float *)(j * 12 + ((int *)&ripple_mesh_buffers_world_vertex_tables)[i] + 4) = corner[1] + m->pos.y;
-            *(float *)(j * 12 + ((int *)&ripple_mesh_buffers_world_vertex_tables)[i] + 8) = corner[2] + m->pos.z + wave;
-            *(int *)(j * 4 + ((int *)&ripple_mesh_buffers_colour_tables)[i]) = color;
+            *(float *)(j * 12 + ripple_mesh_buffers_world_vertex_tables[i]) = corner[0] + m->pos.x;
+            *(float *)(j * 12 + ripple_mesh_buffers_world_vertex_tables[i] + 4) = corner[1] + m->pos.y;
+            *(float *)(j * 12 + ripple_mesh_buffers_world_vertex_tables[i] + 8) = corner[2] + m->pos.z + wave;
+            *(int *)(j * 4 + ripple_mesh_buffers_colour_tables[i]) = color;
         }
     }
     for (i = 0; i < 2; i++) {
         for (uv_buffer_index = 0; uv_buffer_index < RIPPLE_STRIPS; uv_buffer_index++) {
-            for (uv_vertex_index = 0; uv_vertex_index < ((int *)&ripple_mesh_buffers_vertex_counts)[uv_buffer_index];
+            for (uv_vertex_index = 0; uv_vertex_index < ripple_mesh_buffers_vertex_counts[uv_buffer_index];
                  uv_vertex_index++) {
                 UvPairs uv_scroll_factors = ripple_mesh_buffers_uv_scroll_factors;
-                *(float *)(uv_vertex_index * 8 + ((int *)&ripple_mesh_buffers_scrolled_uv_tables)[uv_buffer_index]) =
-                    *(float *)(uv_vertex_index * 8 +
-                               ((int *)&ripple_mesh_buffers_template_uv_tables)[uv_buffer_index]) +
+                *(float *)(uv_vertex_index * 8 + ripple_mesh_buffers_scrolled_uv_tables[uv_buffer_index]) =
+                    *(float *)(uv_vertex_index * 8 + ripple_mesh_buffers_template_uv_tables[uv_buffer_index]) +
                     fast_fmod(scroll * uv_scroll_factors.p[i].v[0], 1.0f);
-                *(float *)(uv_vertex_index * 8 + ((int *)&ripple_mesh_buffers_scrolled_uv_tables)[uv_buffer_index] +
-                           4) = *(float *)(uv_vertex_index * 8 +
-                                           ((int *)&ripple_mesh_buffers_template_uv_tables)[uv_buffer_index] + 4) +
-                                fast_fmod(scroll * uv_scroll_factors.p[i].v[1], 1.0f);
+                *(float *)(uv_vertex_index * 8 + ripple_mesh_buffers_scrolled_uv_tables[uv_buffer_index] + 4) =
+                    *(float *)(uv_vertex_index * 8 + ripple_mesh_buffers_template_uv_tables[uv_buffer_index] + 4) +
+                    fast_fmod(scroll * uv_scroll_factors.p[i].v[1], 1.0f);
             }
         }
         queue_strip_vu_state();
         for (draw_buffer_index = 0; draw_buffer_index < RIPPLE_STRIPS; draw_buffer_index++) {
-            draw_env_overlay_mesh(((int *)&ripple_mesh_buffers_vertex_counts)[draw_buffer_index],
-                                  ((int *)&ripple_mesh_buffers_world_vertex_tables)[draw_buffer_index],
-                                  ((int *)&ripple_mesh_buffers_colour_tables)[draw_buffer_index],
-                                  (void *)((int *)&ripple_mesh_buffers_scrolled_uv_tables)[draw_buffer_index], 1);
+            draw_env_overlay_mesh(ripple_mesh_buffers_vertex_counts[draw_buffer_index],
+                                  ripple_mesh_buffers_world_vertex_tables[draw_buffer_index],
+                                  ripple_mesh_buffers_colour_tables[draw_buffer_index],
+                                  (void *)ripple_mesh_buffers_scrolled_uv_tables[draw_buffer_index], 1);
         }
     }
 }
@@ -3009,10 +2986,10 @@ extern float ripple_mesh_template_uvs[][2];
 extern float ripple_mesh_scrolled_uvs[][2];
 
 extern UvScrollFactors ripple_mesh_uv_scroll_factors;
-extern int ripple_mesh_vertex_counts[1] SDATA(D_L15_001621A0);
-extern int ripple_mesh_world_vertex_tables[1] SDATA(D_L15_001621C0);
-extern int ripple_mesh_scrolled_uv_tables[1] SDATA(D_L15_001621C8);
-extern int ripple_mesh_colour_tables[1] SDATA(D_L15_001621D0);
+extern int ripple_mesh_vertex_counts[1] SDATA(ripple_mesh_vertex_counts);
+extern int ripple_mesh_world_vertex_tables[1] SDATA(ripple_mesh_world_vertex_tables);
+extern int ripple_mesh_scrolled_uv_tables[1] SDATA(ripple_mesh_scrolled_uv_tables);
+extern int ripple_mesh_colour_tables[1] SDATA(ripple_mesh_colour_tables);
 extern int ripple_mesh_alpha_1_fix SDATA(ripple_mesh_alpha_1_fix);
 extern int ripple_mesh_effect_texture_id SDATA(ripple_mesh_effect_texture_id);
 extern int ripple_mesh_vertex_alpha SDATA(ripple_mesh_vertex_alpha);

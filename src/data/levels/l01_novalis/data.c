@@ -4,6 +4,7 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/help.h"
 #include "structs/hero.h"
 
 float D_L01_00166500[] DATA_SECTION(D_L01_00166500) = {
@@ -14,13 +15,13 @@ u32 l01_camera[80] DATA_SECTION(D_L01_00167180) = {0};
 
 u32 novalis_camera_pos[6] DATA_SECTION(D_L01_001672C0) = {0};
 
-u32 novalis_camera_yaw[10] DATA_SECTION(D_L01_001672D8) = {0};
+float novalis_camera_yaw[10] DATA_SECTION(D_L01_001672D8) = {0};
 
-u32 novalis_current_camera DATA_SECTION(D_L01_00167300) = 0;
+int novalis_current_camera DATA_SECTION(D_L01_00167300) = {0};
 
 u32 novalis_previous_camera[11] DATA_SECTION(D_L01_00167304) = {0};
 
-u32 novalis_camera_view_up_axis[104] DATA_SECTION(D_L01_00167330) = {0};
+float novalis_camera_view_up_axis[104] DATA_SECTION(D_L01_00167330) = {0};
 
 u32 D_L01_001674D0[] DATA_SECTION(D_L01_001674D0) = {
 #include "data_inc/l01/D_L01_001674D0.inc"
@@ -30,7 +31,7 @@ u32 D_L01_0016A540[] DATA_SECTION(D_L01_0016A540) = {
 #include "data_inc/l01/D_L01_0016A540.inc"
 };
 
-u32 novalis_render_setup_packet_default[] DATA_SECTION(D_L01_0016CC80) = {
+int novalis_render_setup_packet_default[] DATA_SECTION(D_L01_0016CC80) = {
 #include "data_inc/l01/D_L01_0016CC80.inc"
 };
 
@@ -64,7 +65,7 @@ u8 D_L01_00170041[] DATA_SECTION(D_L01_00170041) = {
 #include "data_inc/l01/D_L01_00170041.inc"
 };
 
-u32 novalis_resource_buffers[16] DATA_SECTION(D_L01_00174300) = {0};
+int novalis_resource_buffers[16] DATA_SECTION(D_L01_00174300) = {0};
 
 u32 novalis_coll_hit[6] DATA_SECTION(D_L01_00174340) = {0};
 
@@ -74,7 +75,7 @@ u32 novalis_coll_hit_type DATA_SECTION(D_L01_0017435C) = 0;
 
 u32 novalis_coll_hit_point[2] DATA_SECTION(D_L01_00174360) = {0};
 
-u32 novalis_coll_hit_point_z[2] DATA_SECTION(D_L01_00174368) = {0};
+float novalis_coll_hit_point_z[2] DATA_SECTION(D_L01_00174368) = {0};
 
 u32 novalis_coll_resolved_pos[4] DATA_SECTION(D_L01_00174370) = {0};
 
@@ -86,7 +87,7 @@ u32 novalis_moby_hits[] DATA_SECTION(D_L01_00178600) = {
 #include "data_inc/l01/D_L01_00178600.inc"
 };
 
-u32 novalis_help_popup_state[] DATA_SECTION(D_L01_00179910) = {
+HelpState novalis_help_popup_state[] DATA_SECTION(D_L01_00179910) = {
 #include "data_inc/l01/D_L01_00179910.inc"
 };
 
@@ -180,7 +181,7 @@ u8 D_L01_0018003C DATA_SECTION(D_L01_0018003C) = 0;
 
 u8 D_L01_0018003D[899] DATA_SECTION(D_L01_0018003D) = {0};
 
-u32 novalis_directional_lights[256] DATA_SECTION(D_L01_001803C0) = {0};
+float novalis_directional_lights[256] DATA_SECTION(D_L01_001803C0) = {0};
 
 u32 novalis_point_lights[] DATA_SECTION(D_L01_001807C0) = {
 #include "data_inc/l01/D_L01_001807C0.inc"
@@ -1740,7 +1741,7 @@ u32 l01_gold_weapon_case_item_prices[] DATA_SECTION(D_L01_001C47B0) = {
 #include "data_inc/l01/D_L01_001C47B0.inc"
 };
 
-u32 item_scenes[] DATA_SECTION(D_L01_001CA720) = {
+int item_scenes[] DATA_SECTION(D_L01_001CA720) = {
 #include "data_inc/l01/D_L01_001CA720.inc"
 };
 
@@ -1856,13 +1857,13 @@ u32 D_L01_001D9880[] DATA_SECTION(D_L01_001D9880) = {
 
 u32 D_L01_001DEB4C[165] DATA_SECTION(D_L01_001DEB4C) = {0};
 
-u32 gold_weapon_case_item_ids_by_slot[] DATA_SECTION(D_L01_001DEDE0) = {
+s32 gold_weapon_case_item_ids_by_slot[] DATA_SECTION(D_L01_001DEDE0) = {
 #include "data_inc/l01/D_L01_001DEDE0.inc"
 };
 
 u32 sand_mouse_move_ctl[2] DATA_SECTION(D_L01_001DEE08) = {0};
 
-u32 sand_mouse_move_ctl_max_step_down[3] DATA_SECTION(D_L01_001DEE10) = {0};
+float sand_mouse_move_ctl_max_step_down[3] DATA_SECTION(D_L01_001DEE10) = {0};
 
 u32 sand_mouse_move_ctl_turn_vel[15] DATA_SECTION(D_L01_001DEE1C) = {0};
 
@@ -2030,15 +2031,15 @@ u32 pool_tile_blocks[] DATA_SECTION(D_L01_001FA850) = {
 #include "data_inc/l01/D_L01_001FA850.inc"
 };
 
-u32 pool_first[] DATA_SECTION(D_L01_001FA8A8) = {
+s32 pool_first[] DATA_SECTION(D_L01_001FA8A8) = {
 #include "data_inc/l01/D_L01_001FA8A8.inc"
 };
 
-u32 pool_count[] DATA_SECTION(D_L01_001FA8C8) = {
+s32 pool_count[] DATA_SECTION(D_L01_001FA8C8) = {
 #include "data_inc/l01/D_L01_001FA8C8.inc"
 };
 
-u32 pool_odds[] DATA_SECTION(D_L01_001FA8E8) = {
+s32 pool_odds[] DATA_SECTION(D_L01_001FA8E8) = {
 #include "data_inc/l01/D_L01_001FA8E8.inc"
 };
 
@@ -2124,11 +2125,11 @@ u8 D_L01_0020004F[177] DATA_SECTION(D_L01_0020004F) = {0};
 
 u32 D_L01_00200100[1520] DATA_SECTION(D_L01_00200100) = {0};
 
-u32 shared_teleporter_help_message_ids[] DATA_SECTION(D_L01_002018C0) = {
+int shared_teleporter_help_message_ids[] DATA_SECTION(D_L01_002018C0) = {
 #include "data_inc/l01/D_L01_002018C0.inc"
 };
 
-u32 level_17_teleporter_help_message_ids[] DATA_SECTION(D_L01_002018D8) = {
+int level_17_teleporter_help_message_ids[] DATA_SECTION(D_L01_002018D8) = {
 #include "data_inc/l01/D_L01_002018D8.inc"
 };
 
@@ -2170,7 +2171,7 @@ u32 l01_sine_modulated_scroll_layers[] DATA_SECTION(D_L01_00203040) = {
 #include "data_inc/l01/D_L01_00203040.inc"
 };
 
-u32 level01_environment_mesh_vertex_counts[] DATA_SECTION(D_L01_00203160) = {
+int level01_environment_mesh_vertex_counts[] DATA_SECTION(D_L01_00203160) = {
 #include "data_inc/l01/D_L01_00203160.inc"
 };
 
@@ -2266,7 +2267,7 @@ u32 level01_environment_mesh_position_addresses[] DATA_SECTION(D_L01_002083C8) =
 #include "data_inc/l01/D_L01_002083C8.inc"
 };
 
-u32 novalis_env_mesh_unused_args[] DATA_SECTION(D_L01_002083E0) = {
+int novalis_env_mesh_unused_args[] DATA_SECTION(D_L01_002083E0) = {
 #include "data_inc/l01/D_L01_002083E0.inc"
 };
 
@@ -2274,7 +2275,7 @@ u32 level01_environment_mesh_normal_addresses[] DATA_SECTION(D_L01_002083F8) = {
 #include "data_inc/l01/D_L01_002083F8.inc"
 };
 
-u32 level01_environment_mesh_vertex_attribute_addresses[] DATA_SECTION(D_L01_00208410) = {
+int level01_environment_mesh_vertex_attribute_addresses[] DATA_SECTION(D_L01_00208410) = {
 #include "data_inc/l01/D_L01_00208410.inc"
 };
 

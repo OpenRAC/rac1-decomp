@@ -59,7 +59,7 @@ u32 eudora_coll_hit_moby[2] DATA_SECTION(D_L04_00174058) = {0};
 
 u32 eudora_coll_hit_point[2] DATA_SECTION(D_L04_00174060) = {0};
 
-u32 eudora_coll_hit_point_z[2] DATA_SECTION(D_L04_00174068) = {0};
+float eudora_coll_hit_point_z[2] DATA_SECTION(D_L04_00174068) = {0};
 
 u32 eudora_coll_resolved_pos[4] DATA_SECTION(D_L04_00174070) = {0};
 
@@ -1499,7 +1499,7 @@ u32 D_L04_001BA810[14] DATA_SECTION(D_L04_001BA810) = {0};
 
 u32 D_L04_001BA848[70] DATA_SECTION(D_L04_001BA848) = {0};
 
-u32 eudora_moby_killed[856] DATA_SECTION(D_L04_001BA960) = {0};
+int eudora_moby_killed[856] DATA_SECTION(D_L04_001BA960) = {0};
 
 u32 eudora_checkpoint_level_state[] DATA_SECTION(D_L04_001BB6C0) = {
 #include "data_inc/l04/D_L04_001BB6C0.inc"

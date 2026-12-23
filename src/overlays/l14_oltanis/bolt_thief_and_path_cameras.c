@@ -491,7 +491,14 @@ typedef struct Level14Flags {
 } Level14Flags;
 
 extern Level14Flags oltanis_checkpoint_level_state;
+/* The other versions have it at an address of their own that the tools cannot find. */
+#if defined(VERSION_US)
+extern char oltanis_sam_dialogue_name[] __asm__("D_U_L14_00161FE8");
+#elif defined(VERSION_PAL_V1)
+extern char oltanis_sam_dialogue_name[] __asm__("D_E1_L14_00161FA8");
+#else
 extern char oltanis_sam_dialogue_name[];
+#endif
 extern CutsceneState oltanis_cutscene_state;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
@@ -865,7 +872,16 @@ Moby *create_tank_bomb(int owner, float *pos, float *velocity, int fuse, float g
 
 /* ---- The textured grid far below the city (moby 1260) ---- */
 
+/* The other versions have it at an address of their own that the tools cannot find. */
+#if defined(VERSION_US)
+extern char oltanis_textured_grid[] __asm__("D_U_L14_001E9C60");
+#elif defined(VERSION_PAL_V1)
+extern char oltanis_textured_grid[] __asm__("D_E1_L14_001E9BE0");
+#elif defined(VERSION_JP)
+extern char oltanis_textured_grid[] __asm__("D_J_L14_001EA3A0");
+#else
 extern char oltanis_textured_grid[];
+#endif
 
 /* Draws the grid in each frame, half transparent. */
 void textured_grid_update_l14(Moby *moby) {

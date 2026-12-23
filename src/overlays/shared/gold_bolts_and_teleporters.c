@@ -1848,17 +1848,17 @@ void place_teleporter_parts(Moby *moby) {
 }
 extern int level_17_teleporter_help_message_ids[];
 extern int shared_teleporter_help_message_ids[];
-extern short level_8_teleporter_help_message_ids;
-extern short level_12_teleporter_help_message_ids;
-extern short level_16_teleporter_help_message_ids;
-extern short level_18_teleporter_help_message_ids;
+extern int level_8_teleporter_help_message_ids[2] SDATA(level_8_teleporter_help_message_ids);
+extern int level_12_teleporter_help_message_ids[2] SDATA(level_12_teleporter_help_message_ids);
+extern int level_16_teleporter_help_message_ids[2] SDATA(level_16_teleporter_help_message_ids);
+extern int level_18_teleporter_help_message_ids[2] SDATA(level_18_teleporter_help_message_ids);
 
 /* Shows the text of the button for this teleporter, from the table of the level. */
 void try_set_teleporter_help_message(Moby *moby) {
     TeleporterVars *vars = (TeleporterVars *)moby->pvars;
     switch (g_current_level_index_c) {
         case LEVEL_HOVEN:
-            try_set_help_message(HELP_SLOT_TELEPORTER, ((int *)&level_12_teleporter_help_message_ids)[vars->message]);
+            try_set_help_message(HELP_SLOT_TELEPORTER, level_12_teleporter_help_message_ids[vars->message]);
             break;
         case LEVEL_FLEET:
             try_set_help_message(HELP_SLOT_TELEPORTER, level_17_teleporter_help_message_ids[vars->message]);
@@ -1869,13 +1869,13 @@ void try_set_teleporter_help_message(Moby *moby) {
             try_set_help_message(HELP_SLOT_TELEPORTER, shared_teleporter_help_message_ids[vars->message]);
             break;
         case LEVEL_BATALIA:
-            try_set_help_message(HELP_SLOT_TELEPORTER, ((int *)&level_8_teleporter_help_message_ids)[vars->message]);
+            try_set_help_message(HELP_SLOT_TELEPORTER, level_8_teleporter_help_message_ids[vars->message]);
             break;
         case LEVEL_KALEBO3:
-            try_set_help_message(HELP_SLOT_TELEPORTER, ((int *)&level_16_teleporter_help_message_ids)[vars->message]);
+            try_set_help_message(HELP_SLOT_TELEPORTER, level_16_teleporter_help_message_ids[vars->message]);
             break;
         case LEVEL_VELDIN2:
-            try_set_help_message(HELP_SLOT_TELEPORTER, ((int *)&level_18_teleporter_help_message_ids)[vars->message]);
+            try_set_help_message(HELP_SLOT_TELEPORTER, level_18_teleporter_help_message_ids[vars->message]);
             break;
     }
 }

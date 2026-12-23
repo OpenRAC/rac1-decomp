@@ -70,7 +70,7 @@ same form.
 | `pal` | 1,692 (465,644 bytes) | 1,959 (1,196,512) | 1,466 (2,051,332) | 5,117 (5,118 in the report) |
 | `pal_v1` | 1,691 (460,224) | 1,927 (1,186,028) | 1,464 (2,047,412) | 5,082 |
 | `jp` | 1,702 (467,616) | 1,935 (1,187,632) | 1,464 (2,051,012) | 5,101 |
-| `us` | 1,701 (461,232) | 1,929 (1,186,380) | 1,464 (2,047,208) | 5,094 |
+| `us` | 1,694 (461,232) | 1,929 (1,186,380) | 1,464 (2,047,208) | 5,087 |
 
 ## Checking the C against a version (`config/versions/<K>/map.tsv`)
 
@@ -214,10 +214,9 @@ On 2026-12-22, from `progress/`:
 | `SCES_509.16` (PAL v2.00) | 5,118 of 5,118 | 100.00% (3,713,584 of 3,713,584 bytes) |
 | `SCES_509.16_v1` (PAL v1.00) | 5,082 of 5,082 | 100.00% (3,693,664 of 3,693,664 bytes) |
 | `SCPS_150.37` (NTSC-J v1.02) | 5,101 of 5,101 | 100.00% (3,706,260 of 3,706,260 bytes) |
-| `SCUS_971.99` (NTSC-U v1.00), our count (`progress/us/report.json`) | 5,014 of 5,094 | 95.89% (3,542,792 of 3,694,820 bytes) |
+| `SCUS_971.99` (NTSC-U v1.00), our count (`progress/us/report.json`) | 5,087 of 5,087 | 100.00% (3,694,820 of 3,694,820 bytes) |
 | `SCUS_971.99` (NTSC-U v1.00), the NTSC decomp's own count (on ByteMatch) | 4,244 of 4,244 | 100.00% (3,547,932 of 3,547,932 bytes) |
 
 The NTSC decomp groups level copies and pieces differently, hence its 4,244 functions against our
-5,094, and counts its level data objects in C as well (not shown here).
-The code share of our NTSC-U trails its function share: the functions still to do
-are the long ones whose size changed between releases (the menus and text code). `progress/<K>/report.json` and ByteMatch have the current numbers.
+5,087, and counts its level data objects in C as well (not shown here).
+`progress/<K>/report.json` and ByteMatch have the current numbers.

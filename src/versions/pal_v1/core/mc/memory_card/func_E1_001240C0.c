@@ -1,4 +1,4 @@
-/* Only in PAL v1.00, with the code of src/core/mc/memory_card.c. */
+/* Only in the US and PAL v1.00 versions, with the code of src/core/mc/memory_card.c. */
 int func_E1_001240C0(int port, int slot, char *dir, char *cur) {
     extern char D_E1_00159FC0[];
     extern void func_E1_00124038(char *);

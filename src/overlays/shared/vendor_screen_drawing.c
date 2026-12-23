@@ -187,7 +187,8 @@ void draw_vendor_inset_quads(char *vendor) {
         vec_scale_to_length(down, down, length - vendor_glass_insets[i][3] * 2.0f);
         FastVecAdd(opposite, corner, side);
         FastVecAdd(opposite, opposite, down);
-        project_graphics_bounds_float(corner, opposite, &bounds[0], &bounds[1], &bounds[2], &bounds[3]);
+        project_graphics_bounds_float(*(Vec4 *)corner, *(Vec4 *)opposite, &bounds[0], &bounds[1], &bounds[2],
+                                      &bounds[3]);
         qcopy(quad.corner[0], corner);
         FastVecAdd(quad.corner[1], corner, side);
         FastVecAdd(quad.corner[2], corner, down);
@@ -241,10 +242,8 @@ void draw_vendor_purchase_panel(void *panel) {
     VecQuad joint_pos[3];
     PanelJoints joints;
     VecQuad edge[1];
-    VecQuad corners[4];
-    /* KEPT: nothing uses these 80 bytes, but the stack of the game has them. */
-    VecQuad unused[5];
-    VecQuad first, last;
+    WorldQuad quad; /* only the corners are used */
+    Vec4 first, last;
     int width, height, x, y;
     float length;
     joints = vendor_purchase_panel_joint_ids;
@@ -260,13 +259,13 @@ void draw_vendor_purchase_panel(void *panel) {
     vec_scale_to_length(edge, down, PANEL_EDGE_Y);
     FastVecAdd(corner, corner, edge);
     vec_scale_to_length(down, down, length - PANEL_EDGE_Y);
-    qcopy(&corners[0], corner);
-    FastVecAdd(&corners[1], corner, side);
-    FastVecAdd(&corners[2], corner, down);
-    FastVecAdd(&corners[3], &corners[2], side);
-    first = corners[0];
-    last = corners[3];
-    project_graphics_bounds(&first, &last, &width, &height, &x, &y);
+    qcopy(quad.corner[0], corner);
+    FastVecAdd(quad.corner[1], corner, side);
+    FastVecAdd(quad.corner[2], corner, down);
+    FastVecAdd(quad.corner[3], quad.corner[2], side);
+    first = *(Vec4 *)quad.corner[0];
+    last = *(Vec4 *)quad.corner[3];
+    project_graphics_bounds(first, last, &width, &height, &x, &y);
     configure_capture_target(9, 7, 1.0f);
     draw_centered_capture_background(512, 512);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));

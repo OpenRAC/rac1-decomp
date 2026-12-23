@@ -15,7 +15,7 @@ u32 l12_camera[80] DATA_SECTION(D_L12_00167180) = {0};
 
 u32 hoven_camera_pos[6] DATA_SECTION(D_L12_001672C0) = {0};
 
-u32 hoven_camera_yaw[126] DATA_SECTION(D_L12_001672D8) = {0};
+float hoven_camera_yaw[126] DATA_SECTION(D_L12_001672D8) = {0};
 
 u32 D_L12_001674D0[] DATA_SECTION(D_L12_001674D0) = {
 #include "data_inc/l12/D_L12_001674D0.inc"
@@ -25,7 +25,7 @@ u32 D_L12_0016A540[] DATA_SECTION(D_L12_0016A540) = {
 #include "data_inc/l12/D_L12_0016A540.inc"
 };
 
-u32 hoven_render_setup_packet_default[] DATA_SECTION(D_L12_0016CC80) = {
+int hoven_render_setup_packet_default[] DATA_SECTION(D_L12_0016CC80) = {
 #include "data_inc/l12/D_L12_0016CC80.inc"
 };
 
@@ -1653,7 +1653,7 @@ u32 textured_effect_gs_state_packet[] DATA_SECTION(D_L12_001CBA20) = {
 #include "data_inc/l12/D_L12_001CBA20.inc"
 };
 
-u32 hoven_pool_tile_places[80] DATA_SECTION(D_L12_001CC080) = {0};
+int hoven_pool_tile_places[80] DATA_SECTION(D_L12_001CC080) = {0};
 
 u32 hoven_ripple_patches[3984] DATA_SECTION(D_L12_001CC1C0) = {0};
 
@@ -2373,11 +2373,11 @@ float electric_arc_copy_rotations[] DATA_SECTION(D_L12_001FB870) = {
 #include "data_inc/l12/D_L12_001FB870.inc"
 };
 
-u32 planetbuster_maximus_gun_part_slots[] DATA_SECTION(D_L12_001FB930) = {
+int planetbuster_maximus_gun_part_slots[] DATA_SECTION(D_L12_001FB930) = {
 #include "data_inc/l12/D_L12_001FB930.inc"
 };
 
-u32 planetbuster_detached_part_ids[17] DATA_SECTION(D_L12_001FB948) = {0};
+int planetbuster_detached_part_ids[17] DATA_SECTION(D_L12_001FB948) = {0};
 
 u32 D_L12_001FB98C DATA_SECTION(D_L12_001FB98C) = 0;
 
@@ -2393,7 +2393,7 @@ float electric_barrier_front_corners[] DATA_SECTION(D_L12_001FB9F0) = {
 #include "data_inc/l12/D_L12_001FB9F0.inc"
 };
 
-u32 hoven_scrolling_clipped_vertex_counts[] DATA_SECTION(D_L12_001FBFD0) = {
+int hoven_scrolling_clipped_vertex_counts[] DATA_SECTION(D_L12_001FBFD0) = {
 #include "data_inc/l12/D_L12_001FBFD0.inc"
 };
 
@@ -2621,19 +2621,19 @@ u32 D_L12_00205B80[] DATA_SECTION(D_L12_00205B80) = {
 #include "data_inc/l12/D_L12_00205B80.inc"
 };
 
-u32 hoven_scrolling_clipped_vertex_position_tables[] DATA_SECTION(D_L12_00205CA0) = {
+int hoven_scrolling_clipped_vertex_position_tables[] DATA_SECTION(D_L12_00205CA0) = {
 #include "data_inc/l12/D_L12_00205CA0.inc"
 };
 
-u32 hoven_scrolling_clipped_base_uv_tables[] DATA_SECTION(D_L12_00205CC8) = {
+int hoven_scrolling_clipped_base_uv_tables[] DATA_SECTION(D_L12_00205CC8) = {
 #include "data_inc/l12/D_L12_00205CC8.inc"
 };
 
-u32 hoven_scrolling_clipped_vertex_color_tables[] DATA_SECTION(D_L12_00205D18) = {
+int hoven_scrolling_clipped_vertex_color_tables[] DATA_SECTION(D_L12_00205D18) = {
 #include "data_inc/l12/D_L12_00205D18.inc"
 };
 
-u32 hoven_scrolling_vertex_counts[] DATA_SECTION(D_L12_00205D40) = {
+int hoven_scrolling_vertex_counts[] DATA_SECTION(D_L12_00205D40) = {
 #include "data_inc/l12/D_L12_00205D40.inc"
 };
 

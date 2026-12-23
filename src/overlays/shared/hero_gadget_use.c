@@ -929,7 +929,7 @@ int select_board_boost_anim(int armed) {
         anim = HERO_ANIM_BOARD_BOOST;
     return anim;
 }
-extern short hoverboard_trick_min_frames;
+extern int hoverboard_trick_min_frames[4] SDATA(hoverboard_trick_min_frames);
 extern float g_frame_time MACRO_ADDR;
 
 /* The hoverboard crashes or lands: 1 when the hero got a new state. They crash when they hit a steep wall head-on, hit
@@ -1089,7 +1089,7 @@ landing:
         return 1;
     }
     if (g_hero.moby->next_seq >= HERO_ANIM_BOARD_TRICK_1 && g_hero.moby->next_seq <= HERO_ANIM_BOARD_TRICK_4) {
-        if (g_hero.anim_frame < (float)((int *)&hoverboard_trick_min_frames)[g_hero.air_pose_index]) {
+        if (g_hero.anim_frame < (float)hoverboard_trick_min_frames[g_hero.air_pose_index]) {
             l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
             return 1;
         }

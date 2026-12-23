@@ -172,7 +172,7 @@ void update_underwater_sound(SoundUpdater *m) {
     qcopy(voice_positions + voice * sizeof(SoundVoice), novalis_camera_pos);
     row = (VoicePoolRow *)(voice_positions - 144 + voice * sizeof(SoundVoice)); /* VOICE_ROW(voice) */
     plays = (SoundUpdater *)row->owner_context == m && row->state != VOICE_FREE;
-    if (*(int *)(novalis_camera_pos + 0x254) != 0) { /* CameraSystem.underwater; novalis_camera_pos is at 0x140 of it */
+    if (CAMERA_OF_POS(novalis_camera_pos)->underwater != 0) {
         if (!plays) {
             vars->voice =
                 play_voice(vars->sound, VOICE_NO_PAN | VOICE_FULL_VOLUME | VOICE_LOOPS, (int)m, VOICE_MAX_VOLUME);

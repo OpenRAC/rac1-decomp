@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u32 D_L04_001DCC00[] DATA_SECTION(D_L04_001DCC00) = {
+u32 eudora_moby_update_table[] DATA_SECTION(D_L04_001DCC00) = {
 #include "data_inc/l04/D_L04_001DCC00.inc"
 };
 
@@ -23,10 +23,10 @@ u32 D_L04_001DD41C[] DATA_SECTION(D_L04_001DD41C) = {
 #include "data_inc/l04/D_L04_001DD41C.inc"
 };
 
-u32 D_L04_001DD480[] DATA_SECTION(D_L04_001DD480) = {
+u32 eudora_camera_types[] DATA_SECTION(D_L04_001DD480) = {
 #include "data_inc/l04/D_L04_001DD480.inc"
 };
 
-u32 D_L04_001DD580[] DATA_SECTION(D_L04_001DD580) = {
+u32 eudora_sound_box_updates[] DATA_SECTION(D_L04_001DD580) = {
 #include "data_inc/l04/D_L04_001DD580.inc"
 };

@@ -576,7 +576,7 @@ void update_hero_condition_animation(void) {
         }
     }
 }
-extern short hero_hand_joint_lists;
+extern int hero_hand_joint_lists[2] SDATA(hero_hand_joint_lists);
 extern float g_frame_scale_sq MACRO_ADDR;
 extern unsigned char g_class_slot[];
 extern char *moby_class_headers[];
@@ -585,9 +585,8 @@ extern char hero_item_blend_pose_buffers[];
 
 #define HAND_SLOT(i) (((Hero *)VIA_BASE(g_hero))->hand_anim_slot[i])
 
-/* Which joints hand i moves: a row of the class's joint lists.
-   KEPT: declared as a short, for the gp-relative address. */
-#define HAND_JOINTS(i) (((int *)&hero_hand_joint_lists)[i])
+/* Which joints hand i moves: a row of the class's joint lists */
+#define HAND_JOINTS(i) (hero_hand_joint_lists[i])
 
 /* The sequences below this one are played from the class of the arm (MobyAnimSlot.class_header), and
    Moby_BuildFramePacket builds their poses in a buffer. The others are read from the hero's own class as they are. */
@@ -799,7 +798,7 @@ void update_hero_item_slot_blends(void) {
 }
 extern ItemDef item_defs[] __attribute__((section(".data")));
 extern char hero_globals_base[];
-extern short hero_hand_joint_lists;
+extern int hero_hand_joint_lists[2] SDATA(hero_hand_joint_lists);
 
 /* A hero who stood still while they used an item starts to move, so their own animation is a run now: starts the
    animation of using the item for each hand that has none yet. Both are control modes, before and now. Only for items
@@ -2466,6 +2465,7 @@ void hero_integrate_velocity(void) {
                 has_thruster = hero_slot_item_id(3) == ITEM_THRUSTER_PACK;
             }
         }
+#if !defined(VERSION_US) /* no sound of the Thruster-Pack here */
         if (g_current_level_index != LEVEL_OLTANIS) {
             if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK) {
                 Hero *k = &g_hero;
@@ -2474,6 +2474,7 @@ void hero_integrate_velocity(void) {
                 }
             }
         }
+#endif
         FastVecSub(from_takeoff, (char *)&hero_pos, (char *)&hero_pos + 896 /* KEPT: Hero.takeoff_pos */);
         {
             float height = gravity_z(from_takeoff);

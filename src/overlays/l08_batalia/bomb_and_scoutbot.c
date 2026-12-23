@@ -69,7 +69,7 @@
 #include "enums/game_mode.h"
 #include "enums/ground_type.h"
 #include "enums/help_record.h"
-extern char g_hero_moby[];
+extern MoveUsage help_records[];
 
 extern unsigned char gSkillPoints[];
 extern Hero g_hero;
@@ -90,7 +90,6 @@ extern char gSpecialItems[];
 /* gSkillPoints */
 #define SKILL_POINT_FIGHTER 12 /* shoot down a small fighter with the turret */
 #define SKILL_POINT_SAND_MOUSE_TANKS 13 /* destroy the tanks with Sand Mice */
-
 
 /* MobyTargetInfo.morph: 1 lets the Morph-o-Ray change the moby, which sets it to 2 and leaves the rest to the moby. */
 #define MORPH_ALLOWED 1
@@ -137,7 +136,6 @@ void initialize_bolt_pickup(Moby *moby) {
     copy_hero_light(moby);
     vars->glow = (Particle *)spawn_bolt_glow_particle(moby);
 }
-
 
 extern char *batalia_mobys_r __asm__("D_L08_00160058") MACRO_ADDR;
 extern int batalia_frame_count MACRO_ADDR;
@@ -337,7 +335,7 @@ extern int coll_sphere_mobys_v(void *, float, int, void *, void *) __asm__("func
 
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 extern float batalia_zero_vec[] MACRO_ADDR;
-extern Vec4 batalia_coll_hit_point;
+
 extern FourColors l08_bomb_moving_particle_initial_colors;
 extern float bomb_downward_acceleration_gp SDATA(bomb_downward_acceleration_gp);
 
@@ -547,7 +545,6 @@ enum BomberTankState {
 #define TANK_ANIM_DRIVES 1
 #define TANK_ANIM_FIRES 2
 
-
 extern char special_items_base[] NOT_SDA;
 extern unsigned char special_item_blarg_trespasser_used[] NOT_SDA;
 extern unsigned char gHaveHeliPack[] NOT_SDA;
@@ -555,7 +552,7 @@ extern char help_stats_base[] NOT_SDA;
 /* The same bytes by the names that retail reaches them with. */
 #define SPECIAL_ITEM_FLAG(n) (special_item_blarg_trespasser_used[(n) - 37])
 #define ITEM_OWNED(item) (gHaveHeliPack[(item) - ITEM_HELI_PACK])
-#define HELP_SHOWN(record) (((MoveUsage *)(help_stats_base + 845))[record].count)
+#define HELP_SHOWN(record) (help_records[record].count)
 extern int batalia_paths[];
 extern const float batalia_tank_look_range SDATA(batalia_tank_look_range);
 extern float batalia_tank_look_height SDATA(batalia_tank_look_height);
@@ -781,11 +778,9 @@ extern int bomber_tank_part2_destroyed MACRO_ADDR;
 extern int bomber_tank_part3_destroyed MACRO_ADDR;
 extern int bomber_tank_part4_destroyed MACRO_ADDR;
 
-
 /* KEPT: FindNearestEligibleMoby and SteerAngleWithVelocity with the arguments in another order; it decides the order of
    the code. */
 extern int FindNearestEligibleMoby_v(float, Moby *, TargetLock *, int, int, void *, int) __asm__("func_L00_00260FB0");
-
 
 extern float SteerAngleWithVelocity_v(float *, float, float *, float, float, float) __asm__("func_L00_0025CE58");
 
@@ -1535,7 +1530,6 @@ Moby *select_blarg_bombthrower_waypoint(Moby *moby) {
 extern void apply_big_head_cheat_v(Moby *, int, float, Manip *) __asm__("func_L00_00264B40");
 
 extern int FindNearestTargetMoby_v(Moby *, float, TargetLock *) __asm__("func_L00_00260D30");
-
 
 extern void MobySpringTurn_v(float, Moby *, float *, float, float, float) __asm__("func_L00_002592B0");
 
@@ -2883,7 +2877,6 @@ void small_fighter_update(Moby *moby) {
         spawn_small_fighter_fire(moby, old_pos);
     }
 }
-
 
 extern float small_fighter_fire_start_speed_scale SDATA(small_fighter_fire_start_speed_scale);
 extern float small_fighter_fire_end_speed_scale SDATA(small_fighter_fire_end_speed_scale);

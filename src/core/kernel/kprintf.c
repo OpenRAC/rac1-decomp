@@ -1132,6 +1132,16 @@ typedef struct {
     u8 b[64];
 } __attribute__((packed)) FsStat;
 
+/* What the IOP sends back for a directory entry, and for a stat: where it goes, then the record */
+typedef struct {
+    u8 head[0x14];
+    FsRcvPtr dest;
+    union {
+        FsDirent entry;
+        FsStat stat;
+    } record;
+} __attribute__((packed)) FsRcvRecord;
+
 extern volatile s32 fio_async_semas[];
 extern u32 sif_file_completion_bank_index[];
 extern s32 fs_double_buffered[];
@@ -1191,12 +1201,12 @@ void fs_receive_handler(s32 *arg) {
             }
             break;
         case FIO_DREAD:
-            u.p = *(FsRcvPtr *)(pkt + 0x14);
-            *(FsDirent *)u.p.dest = *(FsDirent *)(pkt + 0x18);
+            u.p = ((FsRcvRecord *)pkt)->dest;
+            *(FsDirent *)u.p.dest = ((FsRcvRecord *)pkt)->record.entry;
             break;
         case FIO_GETSTAT:
-            u.p = *(FsRcvPtr *)(pkt + 0x14);
-            *(FsStat *)u.p.dest = *(FsStat *)(pkt + 0x18);
+            u.p = ((FsRcvRecord *)pkt)->dest;
+            *(FsStat *)u.p.dest = ((FsRcvRecord *)pkt)->record.stat;
             break;
         case FIO_DEVCTL:
         case FIO_READLINK:

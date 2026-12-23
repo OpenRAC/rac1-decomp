@@ -350,11 +350,10 @@ void ultramech_scientist_update(Moby *moby) {
         float heading;
         float ease_rate;
         float ease_limit;
-        /* FAKEMATCH: an always-true flag around the aiming block keeps retail's register allocation. */
-        int aim = 0;
+        int tracking = 0;
         ease_rate = 0.02f;
         ease_limit = 0.3f;
-        aim = 1;
+        tracking = 1; /* the same code in other characters sets it only in some animations */
         value = vec_distance_xy(&moby->pos, (float *)(&g_hero.motion.pos));
         if (value < 8.0f) {
             player = &g_hero;
@@ -396,7 +395,7 @@ void ultramech_scientist_update(Moby *moby) {
         } else {
             qcopy(target, &vars->look_target);
         }
-        if (aim != 0) {
+        if (tracking != 0) {
             qcopy(eye, &moby->pos);
             eye[2] = eye[2] + 1.0f;
             FastVecSub(eye_to_target_vector, target, eye);
@@ -691,10 +690,10 @@ typedef struct RippleUvSpeeds {
 #define LARGE_POINTS 88
 
 extern RippleUvSpeeds l15_scaled_ripple_uv_scroll_factors;
-extern int scaled_ripple_vertex_counts[1] SDATA(D_L15_00162230);
-extern int scaled_ripple_world_vertex_tables[1] SDATA(D_L15_00162250);
-extern int scaled_ripple_scrolled_uv_tables[1] SDATA(D_L15_00162258);
-extern int scaled_ripple_colour_tables[1] SDATA(D_L15_00162260);
+extern int scaled_ripple_vertex_counts[1] SDATA(scaled_ripple_vertex_counts);
+extern int scaled_ripple_world_vertex_tables[1] SDATA(scaled_ripple_world_vertex_tables);
+extern int scaled_ripple_scrolled_uv_tables[1] SDATA(scaled_ripple_scrolled_uv_tables);
+extern int scaled_ripple_colour_tables[1] SDATA(scaled_ripple_colour_tables);
 extern int scaled_ripple_alpha_1_fix SDATA(scaled_ripple_alpha_1_fix);
 extern int scaled_ripple_effect_texture_id SDATA(scaled_ripple_effect_texture_id);
 extern int scaled_ripple_vertex_alpha SDATA(scaled_ripple_vertex_alpha);
@@ -763,10 +762,10 @@ extern int ripple_88_colours[];
 extern float ripple_88_template_uvs[][2];
 extern float ripple_88_scrolled_uvs[][2];
 extern RippleUvSpeeds l15_ripple_88_uv_scroll_factors;
-extern int ripple_88_vertex_counts[1] SDATA(D_L15_001622A0);
-extern int ripple_88_world_vertex_tables[1] SDATA(D_L15_001622C0);
-extern int ripple_88_scrolled_uv_tables[1] SDATA(D_L15_001622C8);
-extern int ripple_88_colour_tables[1] SDATA(D_L15_001622D0);
+extern int ripple_88_vertex_counts[1] SDATA(ripple_88_vertex_counts);
+extern int ripple_88_world_vertex_tables[1] SDATA(ripple_88_world_vertex_tables);
+extern int ripple_88_scrolled_uv_tables[1] SDATA(ripple_88_scrolled_uv_tables);
+extern int ripple_88_colour_tables[1] SDATA(ripple_88_colour_tables);
 extern int ripple_88_alpha_1_fix SDATA(ripple_88_alpha_1_fix);
 extern int ripple_88_effect_texture_id SDATA(ripple_88_effect_texture_id);
 extern int ripple_88_vertex_alpha SDATA(ripple_88_vertex_alpha);

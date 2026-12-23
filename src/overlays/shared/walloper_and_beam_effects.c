@@ -1361,9 +1361,9 @@ extern Vec4A morphoray_nodes[];
 extern char morphoray_previous_nodes[]; /* morphoray_nodes[-1] */
 extern float morphoray_segment_length MACRO_ADDR; /* from one node to the next */
 /* How far the textures of the ring have moved. KEPT: floats, declared as shorts. */
-extern short morphoray_ring_u_scroll;
-extern short morphoray_ring_v_scroll_a;
-extern short morphoray_ring_v_scroll_b;
+extern float morphoray_ring_u_scroll SDATA(morphoray_ring_u_scroll);
+extern float morphoray_ring_v_scroll_a SDATA(morphoray_ring_v_scroll_a);
+extern float morphoray_ring_v_scroll_b SDATA(morphoray_ring_v_scroll_b);
 extern float morphoray_rail_angle MACRO_ADDR;
 extern int morphoray_pulse_active[RAY_PULSES] MACRO_ADDR;
 extern int morphoray_pulse_spawn_timer MACRO_ADDR;
@@ -1384,9 +1384,9 @@ void reset_morphoray_beam(Moby *m) {
         for (i = 10; i >= 0; i--) {
             FastVecAdd((char *)morphoray_nodes + 16 * (11 - i), morphoray_previous_nodes + 16 * (11 - i), &step);
         }
-        *(int *)&morphoray_ring_u_scroll = 0;
-        *(int *)&morphoray_ring_v_scroll_a = 0;
-        *(int *)&morphoray_ring_v_scroll_b = 0;
+        morphoray_ring_u_scroll = 0.0f;
+        morphoray_ring_v_scroll_a = 0.0f;
+        morphoray_ring_v_scroll_b = 0.0f;
         *(int *)&morphoray_rail_angle = 0;
         morphoray_pulse_spawn_timer = 0;
         for (j = 0; j < RAY_PULSES; j++) {
@@ -1682,9 +1682,9 @@ void draw_morphoray_pulses(void *);
 void draw_morphoray_glow(Moby *);
 
 #define RING_VERTICES ((VecQuad(*)[RING_POINTS])morphoray_ring_vertices)
-#define U_SCROLL (*(float *)&morphoray_ring_u_scroll)
-#define V_SCROLL_A (*(float *)&morphoray_ring_v_scroll_a)
-#define V_SCROLL_B (*(float *)&morphoray_ring_v_scroll_b)
+#define U_SCROLL morphoray_ring_u_scroll
+#define V_SCROLL_A morphoray_ring_v_scroll_a
+#define V_SCROLL_B morphoray_ring_v_scroll_b
 
 /* Draws the beam of the Morph-o-Ray: the two rails, the pulses, the glow, and the tube between the rings of the nodes.
    Only the faces of the tube that look at the camera are drawn, twice: the texture turns around the tube both ways.

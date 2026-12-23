@@ -14,9 +14,9 @@ class GpScalarTest(unittest.TestCase):
         self.assertEqual(gp.apply(TEXT, {"D_L00_00161CA0": "float"}, {}),
                          "extern float D_L00_00161CA0 SDATA(D_L00_00161CA0);\nfloat f(void) { return D_L00_00161CA0; }\n")
 
-    def test_a_readable_name_uses_its_address(self):
+    def test_a_readable_name_stays_readable(self):
         text = "extern short speed;\nfloat f(void) { return *(float *)&speed; }\n"
-        self.assertIn("extern float speed SDATA(D_L00_00161CA0);", gp.apply(text, {"speed": "float"}, {"speed": {"D_L00_00161CA0"}}))
+        self.assertIn("extern float speed SDATA(speed);", gp.apply(text, {"speed": "float"}, {"speed": {"D_L00_00161CA0"}}))
 
     def test_two_cast_types_stay(self):
         text = TEXT + "int g(void) { return *(int *)&D_L00_00161CA0; }\n"
@@ -37,7 +37,7 @@ class GpScalarTest(unittest.TestCase):
     def test_a_trailing_comment_does_not_hide_the_declaration(self):
         text = "extern short speed; /* SDA, gp -0x78B4 */\nfloat f(void) { return *(float *)&speed; }\n"
         self.assertEqual(gp.apply(text, {"speed": "float"}, {"speed": {"D_00161CA0"}}),
-                         "extern float speed SDATA(D_00161CA0);\nfloat f(void) { return speed; }\n")
+                         "extern float speed SDATA(speed);\nfloat f(void) { return speed; }\n")
 
     def test_the_useful_part_of_a_note_stays(self):
         self.assertEqual(gp.live_note(" /* SDA, gp -0x6DB0: mismatch count */"), " /* mismatch count */")
@@ -71,7 +71,7 @@ class GpScalarTest(unittest.TestCase):
     def test_a_pointer_global(self):
         text = "extern short x;\nchar *f(void) { return *(char **)&x; }\n"
         self.assertEqual(gp.candidates(text), {"x": "char *"})
-        self.assertIn("extern char *x SDATA(D_00161CA0);", gp.apply(text, {"x": "char *"}, {"x": {"D_00161CA0"}}))
+        self.assertIn("extern char *x SDATA(x);", gp.apply(text, {"x": "char *"}, {"x": {"D_00161CA0"}}))
 
     def test_no_address_name_means_no_change(self):
         text = "extern short speed;\nfloat f(void) { return *(float *)&speed; }\n"
@@ -80,3 +80,15 @@ class GpScalarTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_a_table_and_a_vector(self):
+        aliases, sizes = {"x": {"D_00161CA0"}, "v": {"D_00161CB0"}}, {"D_00161CA0": (16, False), "D_00161CB0": (16, True)}
+        text = "extern short x;\nextern short v;\nint f(int i) { g(&v); return ((int *)&x)[i]; }\n"
+        found = gp.array_candidates(text, "", aliases, sizes)
+        self.assertEqual(found, {"x": ("int", 4), "v": ("Vec4", None)})
+        self.assertEqual(gp.apply(text, found, aliases),
+                         "extern int x[4] SDATA(x);\nextern Vec4 v SDATA(v);\nint f(int i) { g(&v); return x[i]; }\n")
+
+    def test_a_table_read_as_two_types_stays(self):
+        text = "extern short x;\nvoid f(void) { g((int *)&x); h((char *)&x); }\n"
+        self.assertEqual(gp.array_candidates(text, "", {"x": {"D_00161CA0"}}, {"D_00161CA0": (16, False)}), {})

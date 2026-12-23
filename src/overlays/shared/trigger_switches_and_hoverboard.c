@@ -1044,7 +1044,7 @@ void breakable_lamp_update(Moby *moby) {
     Vec4 way;
     Vec4 start;
     f32 distance;
-    f32 camera_distance;
+    f32 fade;
     f32 size;
     f32 glow_size;
     f32 yaw;
@@ -1063,17 +1063,13 @@ void breakable_lamp_update(Moby *moby) {
         moby->glow_color = (0x7F000000 | vars->blue << 16 | vars->green << 8) | vars->red;
         vars->light_color = vars->light_blue << 16 | vars->light_green << 8 | vars->light_red;
     }
-    /* FAKEMATCH: the distance passes through a second variable; assigned directly,
-       the compiler keeps it in $f0 and picks other registers for the fade below. */
-    camera_distance = vec_distance_xy(rilgar_camera_pos, &moby->pos);
-    distance = camera_distance;
+    distance = vec_distance_xy(rilgar_camera_pos, &moby->pos);
     if (48.0f <= distance) {
         return;
     }
     if (32.0f <= distance) {
-        distance -= 32.0f;
-        distance *= 0.0625f;
-        vars->alpha = truncate_float_to_s32(IntToFloat(vars->max_alpha) * (1.0f - distance));
+        fade = (distance - 32.0f) * 0.0625f;
+        vars->alpha = truncate_float_to_s32(IntToFloat(vars->max_alpha) * (1.0f - fade));
     } else {
         vars->alpha = vars->max_alpha;
     }

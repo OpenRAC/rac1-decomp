@@ -17,17 +17,17 @@ float follow_camera_yaw_speed[] DATA_SECTION(D_L00_0015F044) = {
 #include "data_inc/l00/D_L00_0015F044.inc"
 };
 
-u32 gCamPostUpdCountLvl DATA_SECTION(D_L00_0015F04C) = 0;
+int gCamPostUpdCountLvl DATA_SECTION(D_L00_0015F04C) = {0};
 
 u32 camera_descriptors DATA_SECTION(D_L00_0015F050) = 0;
 
-u32 gCameraDefCountLvl DATA_SECTION(D_L00_0015F054) = 0;
+int gCameraDefCountLvl DATA_SECTION(D_L00_0015F054) = {0};
 
-u32 camera_collision_mask DATA_SECTION(D_L00_0015F058) = 0;
+int camera_collision_mask DATA_SECTION(D_L00_0015F058) = {0};
 
-u32 gCamSphereMaskLvl DATA_SECTION(D_L00_0015F05C) = 0;
+int gCamSphereMaskLvl DATA_SECTION(D_L00_0015F05C) = {0};
 
-u32 gCamSphereMaskBaseLvl[8] DATA_SECTION(D_L00_0015F060) = {0};
+int gCamSphereMaskBaseLvl[8] DATA_SECTION(D_L00_0015F060) = {0};
 
 u32 camera_collision_grid[16] DATA_SECTION(D_L00_0015F080) = {0};
 
@@ -39,7 +39,7 @@ u32 debug_text_queue_count[] DATA_SECTION(D_L00_0015F0C4) = {
 #include "data_inc/l00/D_L00_0015F0C4.inc"
 };
 
-u32 debug_menu_item_ids[] DATA_SECTION(D_L00_0015F0D0) = {
+short debug_menu_item_ids[] DATA_SECTION(D_L00_0015F0D0) = {
 #include "data_inc/l00/D_L00_0015F0D0.inc"
 };
 
@@ -339,11 +339,11 @@ char D_L00_0015F3E8[] DATA_SECTION(D_L00_0015F3E8) =
 #include "data_inc/l00/D_L00_0015F3E8.inc"
     ;
 
-u32 level_reset_counter_3f0 DATA_SECTION(D_L00_0015F3F0) = 0;
+int level_reset_counter_3f0 DATA_SECTION(D_L00_0015F3F0) = {0};
 
 u32 level_reset_counter_3f4[6] DATA_SECTION(D_L00_0015F3F4) = {0};
 
-u32 visibomb_render_override_active DATA_SECTION(D_L00_0015F40C) = 0;
+int visibomb_render_override_active DATA_SECTION(D_L00_0015F40C) = {0};
 
 u32 level_render_setup_packet_copy[] DATA_SECTION(D_L00_0015F410) = {
 #include "data_inc/l00/D_L00_0015F410.inc"
@@ -351,15 +351,15 @@ u32 level_render_setup_packet_copy[] DATA_SECTION(D_L00_0015F410) = {
 
 u32 level_render_setup_packet[2] DATA_SECTION(D_L00_0015F418) = {0};
 
-u32 level_screen_fade_on DATA_SECTION(D_L00_0015F420) = 0;
+int level_screen_fade_on DATA_SECTION(D_L00_0015F420) = {0};
 
-u32 level_screen_fade_rgba DATA_SECTION(D_L00_0015F424) = 0;
+int level_screen_fade_rgba DATA_SECTION(D_L00_0015F424) = {0};
 
 u32 level_screen_fade_gs_reg[2] DATA_SECTION(D_L00_0015F428) = {0};
 
-u32 level_screen_overlay_on DATA_SECTION(D_L00_0015F430) = 0;
+int level_screen_overlay_on DATA_SECTION(D_L00_0015F430) = {0};
 
-u32 level_screen_overlay_rgba DATA_SECTION(D_L00_0015F434) = 0;
+int level_screen_overlay_rgba DATA_SECTION(D_L00_0015F434) = {0};
 
 u32 level_screen_overlay_gs_reg[] DATA_SECTION(D_L00_0015F438) = {
 #include "data_inc/l00/D_L00_0015F438.inc"
@@ -373,9 +373,9 @@ u32 gFadeLvl DATA_SECTION(D_L00_0015F4FC) = 0;
 
 u32 level_white_fade_level DATA_SECTION(D_L00_0015F500) = 0;
 
-u32 level_letterbox_enabled DATA_SECTION(D_L00_0015F504) = 0;
+int level_letterbox_enabled DATA_SECTION(D_L00_0015F504) = {0};
 
-u32 level_letterbox_bar_height DATA_SECTION(D_L00_0015F508) = 0;
+int level_letterbox_bar_height DATA_SECTION(D_L00_0015F508) = {0};
 
 u32 level_texture_data_base[3] DATA_SECTION(D_L00_0015F50C) = {0};
 
@@ -383,17 +383,17 @@ u32 D_L00_0015F518[2] DATA_SECTION(D_L00_0015F518) = {0};
 
 u32 effect_texture_data_base DATA_SECTION(D_L00_0015F520) = 0;
 
-u32 level_reset_counter_524 DATA_SECTION(D_L00_0015F524) = 0;
+int level_reset_counter_524 DATA_SECTION(D_L00_0015F524) = {0};
 
-u32 level_reset_counter_528 DATA_SECTION(D_L00_0015F528) = 0;
+int level_reset_counter_528 DATA_SECTION(D_L00_0015F528) = {0};
 
-u32 level_reset_counter_52c DATA_SECTION(D_L00_0015F52C) = 0;
+int level_reset_counter_52c DATA_SECTION(D_L00_0015F52C) = {0};
 
-u32 level_reset_counter_530 DATA_SECTION(D_L00_0015F530) = 0;
+int level_reset_counter_530 DATA_SECTION(D_L00_0015F530) = {0};
 
-u32 ground_shadow_count DATA_SECTION(D_L00_0015F534) = 0;
+int ground_shadow_count DATA_SECTION(D_L00_0015F534) = {0};
 
-u32 level_textured_sphere_count DATA_SECTION(D_L00_0015F538) = 0;
+s32 level_textured_sphere_count DATA_SECTION(D_L00_0015F538) = {0};
 
 u32 level_textured_spheres DATA_SECTION(D_L00_0015F53C) = 0;
 
@@ -405,33 +405,33 @@ u8 level_fog_color_green DATA_SECTION(D_L00_0015F545) = 0;
 
 u16 level_fog_color_blue DATA_SECTION(D_L00_0015F546) = 0;
 
-u32 level_fog_near_distance DATA_SECTION(D_L00_0015F548) = 0;
+float level_fog_near_distance DATA_SECTION(D_L00_0015F548) = 0;
 
-u32 level_fog_far_distance DATA_SECTION(D_L00_0015F54C) = 0;
+float level_fog_far_distance DATA_SECTION(D_L00_0015F54C) = 0;
 
-u32 level_fog_near_intensity DATA_SECTION(D_L00_0015F550) = 0;
+float level_fog_near_intensity DATA_SECTION(D_L00_0015F550) = 0;
 
-u32 level_fog_far_intensity DATA_SECTION(D_L00_0015F554) = 0;
+float level_fog_far_intensity DATA_SECTION(D_L00_0015F554) = 0;
 
-u32 visibomb_missile_cam_flag[] DATA_SECTION(D_L00_0015F558) = {
+int visibomb_missile_cam_flag[] DATA_SECTION(D_L00_0015F558) = {
 #include "data_inc/l00/D_L00_0015F558.inc"
 };
 
-u32 level_loop_exit_requested DATA_SECTION(D_L00_0015F650) = 0;
+int level_loop_exit_requested DATA_SECTION(D_L00_0015F650) = {0};
 
-u32 footstep_sounds_base DATA_SECTION(D_L00_0015F654) =
+int footstep_sounds_base DATA_SECTION(D_L00_0015F654) = {
 #include "data_inc/l00/D_L00_0015F654.inc"
-    ;
+};
 
-u32 level_vu1_chain_reserved_bytes[] DATA_SECTION(D_L00_0015F658) = {
+int level_vu1_chain_reserved_bytes[] DATA_SECTION(D_L00_0015F658) = {
 #include "data_inc/l00/D_L00_0015F658.inc"
 };
 
 u32 veldin1_zero_vec[4] DATA_SECTION(D_L00_0015F660) = {0};
 
-u32 help_message_frames_left DATA_SECTION(D_L00_0015F670) = 0;
+int help_message_frames_left DATA_SECTION(D_L00_0015F670) = {0};
 
-u32 level_help_message_owner DATA_SECTION(D_L00_0015F674) = 0;
+int level_help_message_owner DATA_SECTION(D_L00_0015F674) = {0};
 
 u32 current_moby_mission_complete DATA_SECTION(D_L00_0015F678) = 0;
 
@@ -439,25 +439,25 @@ float big_head_cutscene_fov_scale DATA_SECTION(D_L00_0015F67C) =
 #include "data_inc/l00/D_L00_0015F67C.inc"
     ;
 
-u32 big_head_cutscene_camera_pullback DATA_SECTION(D_L00_0015F680) = 0;
+float big_head_cutscene_camera_pullback DATA_SECTION(D_L00_0015F680) = 0;
 
-u32 level_mine_77_killed_hero DATA_SECTION(D_L00_0015F684) = 0;
+s32 level_mine_77_killed_hero DATA_SECTION(D_L00_0015F684) = {0};
 
-u32 memcard_menu_alt_route DATA_SECTION(D_L00_0015F688) = 0;
+int memcard_menu_alt_route DATA_SECTION(D_L00_0015F688) = {0};
 
-u32 pause_menu_game_won_opened DATA_SECTION(D_L00_0015F68C) = 0;
+int pause_menu_game_won_opened DATA_SECTION(D_L00_0015F68C) = {0};
 
-u32 level_game_clock_paused[5] DATA_SECTION(D_L00_0015F690) = {0};
+int level_game_clock_paused[5] DATA_SECTION(D_L00_0015F690) = {0};
 
-u32 memcard_last_save_level DATA_SECTION(D_L00_0015F6A4) = 0;
+int memcard_last_save_level DATA_SECTION(D_L00_0015F6A4) = {0};
 
 u32 level_game_mode DATA_SECTION(D_L00_0015F6A8) = 0;
 
-u32 level_game_mode_frames DATA_SECTION(D_L00_0015F6AC) = 0;
+int level_game_mode_frames DATA_SECTION(D_L00_0015F6AC) = {0};
 
 u32 level_frame_count DATA_SECTION(D_L00_0015F6B0) = 0;
 
-u32 cpu_frame_load DATA_SECTION(D_L00_0015F6B4) = 0;
+float cpu_frame_load DATA_SECTION(D_L00_0015F6B4) = 0;
 
 u32 level_draw_frame_load DATA_SECTION(D_L00_0015F6B8) = 0;
 
@@ -467,13 +467,13 @@ u32 level_sound_slot_count DATA_SECTION(D_L00_0015F6D0) = 0;
 
 u32 level_sound_slots[3] DATA_SECTION(D_L00_0015F6D4) = {0};
 
-u32 occlusion_grid DATA_SECTION(D_L00_0015F6E0) = 0;
+int occlusion_grid DATA_SECTION(D_L00_0015F6E0) = {0};
 
 u32 level_occl_oct DATA_SECTION(D_L00_0015F6E4) = 0;
 
-u32 level_occl_fallback_mode[3] DATA_SECTION(D_L00_0015F6E8) = {0};
+int level_occl_fallback_mode[3] DATA_SECTION(D_L00_0015F6E8) = {0};
 
-u32 occlusion_sample_count DATA_SECTION(D_L00_0015F6F4) = 0;
+s32 occlusion_sample_count DATA_SECTION(D_L00_0015F6F4) = {0};
 
 u32 level_collision_row_list[2] DATA_SECTION(D_L00_0015F6F8) = {0};
 
@@ -489,15 +489,15 @@ u32 D_L00_0015F708 DATA_SECTION(D_L00_0015F708) = 0;
 
 u32 D_L00_0015F70C DATA_SECTION(D_L00_0015F70C) = 0;
 
-u32 ship_level_exit_requested[2] DATA_SECTION(D_L00_0015F710) = {0};
+int ship_level_exit_requested[2] DATA_SECTION(D_L00_0015F710) = {0};
 
-u32 level_death_height DATA_SECTION(D_L00_0015F718) = 0;
+float level_death_height DATA_SECTION(D_L00_0015F718) = 0;
 
-u32 nanotech_main_ball DATA_SECTION(D_L00_0015F71C) = 0;
+int nanotech_main_ball DATA_SECTION(D_L00_0015F71C) = {0};
 
 u32 banner_frames_left[2] DATA_SECTION(D_L00_0015F720) = {0};
 
-u32 race_record_panel_end_y[] DATA_SECTION(D_L00_0015F728) = {
+int race_record_panel_end_y[] DATA_SECTION(D_L00_0015F728) = {
 #include "data_inc/l00/D_L00_0015F728.inc"
 };
 
@@ -505,31 +505,31 @@ float help_text_entries[] DATA_SECTION(D_L00_0015F740) = {
 #include "data_inc/l00/D_L00_0015F740.inc"
 };
 
-u32 hero_hover_start_tap_timer DATA_SECTION(D_L00_0015F754) = 0;
+int hero_hover_start_tap_timer DATA_SECTION(D_L00_0015F754) = {0};
 
-u32 hero_hover_end_tap_timer DATA_SECTION(D_L00_0015F758) = 0;
+int hero_hover_end_tap_timer DATA_SECTION(D_L00_0015F758) = {0};
 
 float screen_fade_step DATA_SECTION(D_L00_0015F75C) =
 #include "data_inc/l00/D_L00_0015F75C.inc"
     ;
 
-u32 screen_fade_active DATA_SECTION(D_L00_0015F760) = 0;
+int screen_fade_active DATA_SECTION(D_L00_0015F760) = {0};
 
-u32 screen_fade_phase DATA_SECTION(D_L00_0015F764) = 0;
+int screen_fade_phase DATA_SECTION(D_L00_0015F764) = {0};
 
-u32 look_stat_timer DATA_SECTION(D_L00_0015F768) = 0;
+int look_stat_timer DATA_SECTION(D_L00_0015F768) = {0};
 
-u32 look_stat_count DATA_SECTION(D_L00_0015F76C) = 0;
+int look_stat_count DATA_SECTION(D_L00_0015F76C) = {0};
 
-u32 steady_held_items DATA_SECTION(D_L00_0015F770) =
+short steady_held_items[] DATA_SECTION(D_L00_0015F770) = {
 #include "data_inc/l00/D_L00_0015F770.inc"
-    ;
+};
 
 u32 hero_item_history_delay_target[] DATA_SECTION(D_L00_0015F774) = {
 #include "data_inc/l00/D_L00_0015F774.inc"
 };
 
-u32 hero_hand_joint_lists[] DATA_SECTION(D_L00_0015F780) = {
+short hero_hand_joint_lists[] DATA_SECTION(D_L00_0015F780) = {
 #include "data_inc/l00/D_L00_0015F780.inc"
 };
 
@@ -541,25 +541,25 @@ u32 hydro_pack_hero_anims[] DATA_SECTION(D_L00_0015F798) = {
 #include "data_inc/l00/D_L00_0015F798.inc"
 };
 
-u32 l00_hero_speed_step_animation_frame_offsets[] DATA_SECTION(D_L00_0015F7A8) = {
+short l00_hero_speed_step_animation_frame_offsets[] DATA_SECTION(D_L00_0015F7A8) = {
 #include "data_inc/l00/D_L00_0015F7A8.inc"
 };
 
-u32 hero_run_step_start_frames DATA_SECTION(D_L00_0015F7B8) =
+short hero_run_step_start_frames[] DATA_SECTION(D_L00_0015F7B8) = {
 #include "data_inc/l00/D_L00_0015F7B8.inc"
-    ;
+};
 
-u32 hero_run_step_start_frames_1 DATA_SECTION(D_L00_0015F7BC) = 0;
+int hero_run_step_start_frames_1 DATA_SECTION(D_L00_0015F7BC) = {0};
 
-u32 hero_blend_curve_frame_counts[] DATA_SECTION(D_L00_0015F7C0) = {
+short hero_blend_curve_frame_counts[] DATA_SECTION(D_L00_0015F7C0) = {
 #include "data_inc/l00/D_L00_0015F7C0.inc"
 };
 
-u32 hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L00_0015F7C8) = {
+short hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L00_0015F7C8) = {
 #include "data_inc/l00/D_L00_0015F7C8.inc"
 };
 
-u32 clank_blink_joints[] DATA_SECTION(D_L00_0015F7D8) = {
+short clank_blink_joints[] DATA_SECTION(D_L00_0015F7D8) = {
 #include "data_inc/l00/D_L00_0015F7D8.inc"
 };
 
@@ -587,7 +587,7 @@ char quick_select_center_y[4] DATA_SECTION(D_L00_0015F804) =
 #include "data_inc/l00/D_L00_0015F804.inc"
     ;
 
-u32 l00_active_moby_context_selector DATA_SECTION(D_L00_0015F808) = 0;
+int l00_active_moby_context_selector DATA_SECTION(D_L00_0015F808) = {0};
 
 u32 quick_select_page[] DATA_SECTION(D_L00_0015F80C) = {
 #include "data_inc/l00/D_L00_0015F80C.inc"
@@ -609,9 +609,9 @@ float hud_bubble_radius_small DATA_SECTION(D_L00_0015F838) =
 #include "data_inc/l00/D_L00_0015F838.inc"
     ;
 
-u32 hud_bubble_rows DATA_SECTION(D_L00_0015F83C) =
+int hud_bubble_rows DATA_SECTION(D_L00_0015F83C) = {
 #include "data_inc/l00/D_L00_0015F83C.inc"
-    ;
+};
 
 char hud_meter_width[4] DATA_SECTION(D_L00_0015F840) =
 #include "data_inc/l00/D_L00_0015F840.inc"
@@ -637,11 +637,11 @@ char hud_text_panel_score_format[8] DATA_SECTION(D_L00_0015F858) =
 #include "data_inc/l00/D_L00_0015F858.inc"
     ;
 
-u32 hud_selector_fade_steps DATA_SECTION(D_L00_0015F860) =
+int hud_selector_fade_steps DATA_SECTION(D_L00_0015F860) = {
 #include "data_inc/l00/D_L00_0015F860.inc"
-    ;
+};
 
-u32 quick_select_slot_angle_offset DATA_SECTION(D_L00_0015F864) = 0;
+float quick_select_slot_angle_offset DATA_SECTION(D_L00_0015F864) = 0;
 
 float quick_select_snap_margin DATA_SECTION(D_L00_0015F868) =
 #include "data_inc/l00/D_L00_0015F868.inc"
@@ -651,49 +651,49 @@ float quick_select_ring_radius DATA_SECTION(D_L00_0015F86C) =
 #include "data_inc/l00/D_L00_0015F86C.inc"
     ;
 
-u32 quick_select_title_color_from DATA_SECTION(D_L00_0015F870) =
+int quick_select_title_color_from DATA_SECTION(D_L00_0015F870) = {
 #include "data_inc/l00/D_L00_0015F870.inc"
-    ;
+};
 
-u32 quick_select_title_color_to DATA_SECTION(D_L00_0015F874) =
+int quick_select_title_color_to DATA_SECTION(D_L00_0015F874) = {
 #include "data_inc/l00/D_L00_0015F874.inc"
-    ;
+};
 
-u32 quick_select_shadow_color_from DATA_SECTION(D_L00_0015F878) = 0;
+int quick_select_shadow_color_from DATA_SECTION(D_L00_0015F878) = {0};
 
-u32 quick_select_shadow_color_to DATA_SECTION(D_L00_0015F87C) =
+int quick_select_shadow_color_to DATA_SECTION(D_L00_0015F87C) = {
 #include "data_inc/l00/D_L00_0015F87C.inc"
-    ;
+};
 
 char quick_select_no_ammo_color_from[] DATA_SECTION(D_L00_0015F880) =
 #include "data_inc/l00/D_L00_0015F880.inc"
     ;
 
-u32 quick_select_no_ammo_color_to DATA_SECTION(D_L00_0015F884) =
+int quick_select_no_ammo_color_to DATA_SECTION(D_L00_0015F884) = {
 #include "data_inc/l00/D_L00_0015F884.inc"
-    ;
+};
 
 char quick_select_ammo_color_from[] DATA_SECTION(D_L00_0015F888) =
 #include "data_inc/l00/D_L00_0015F888.inc"
     ;
 
-u32 quick_select_ammo_color_to DATA_SECTION(D_L00_0015F88C) =
+int quick_select_ammo_color_to DATA_SECTION(D_L00_0015F88C) = {
 #include "data_inc/l00/D_L00_0015F88C.inc"
-    ;
+};
 
-u32 quick_select_pulse_period DATA_SECTION(D_L00_0015F890) =
+int quick_select_pulse_period DATA_SECTION(D_L00_0015F890) = {
 #include "data_inc/l00/D_L00_0015F890.inc"
-    ;
+};
 
-u32 quick_select_title_y_with_ammo DATA_SECTION(D_L00_0015F894) =
+int quick_select_title_y_with_ammo DATA_SECTION(D_L00_0015F894) = {
 #include "data_inc/l00/D_L00_0015F894.inc"
-    ;
+};
 
-u32 quick_select_title_y_two_lines DATA_SECTION(D_L00_0015F898) =
+int quick_select_title_y_two_lines DATA_SECTION(D_L00_0015F898) = {
 #include "data_inc/l00/D_L00_0015F898.inc"
-    ;
+};
 
-u32 quick_select_title_y_one_line DATA_SECTION(D_L00_0015F89C) = 0;
+int quick_select_title_y_one_line DATA_SECTION(D_L00_0015F89C) = {0};
 
 float quick_select_unselected_alpha_scale DATA_SECTION(D_L00_0015F8A0) =
 #include "data_inc/l00/D_L00_0015F8A0.inc"
@@ -711,35 +711,35 @@ char gadgebot_selector_label_color_from[] DATA_SECTION(D_L00_0015F8B4) =
 #include "data_inc/l00/D_L00_0015F8B4.inc"
     ;
 
-u32 gadgebot_selector_label_color_to DATA_SECTION(D_L00_0015F8B8) =
+int gadgebot_selector_label_color_to DATA_SECTION(D_L00_0015F8B8) = {
 #include "data_inc/l00/D_L00_0015F8B8.inc"
-    ;
+};
 
-u32 gadgebot_selector_label_y_offset DATA_SECTION(D_L00_0015F8BC) =
+int gadgebot_selector_label_y_offset DATA_SECTION(D_L00_0015F8BC) = {
 #include "data_inc/l00/D_L00_0015F8BC.inc"
-    ;
+};
 
 u32 gadgebot_selector_label_texts[] DATA_SECTION(D_L00_0015F8C0) = {
 #include "data_inc/l00/D_L00_0015F8C0.inc"
 };
 
-u32 hud_panel_fade_steps[] DATA_SECTION(D_L00_0015F8D0) = {
+int hud_panel_fade_steps[] DATA_SECTION(D_L00_0015F8D0) = {
 #include "data_inc/l00/D_L00_0015F8D0.inc"
 };
 
-u32 health_hud_bubble_places_4[] DATA_SECTION(D_L00_0015F8D8) = {
+short health_hud_bubble_places_4[] DATA_SECTION(D_L00_0015F8D8) = {
 #include "data_inc/l00/D_L00_0015F8D8.inc"
 };
 
-u32 health_hud_base_y_offset DATA_SECTION(D_L00_0015F8E8) =
+int health_hud_base_y_offset DATA_SECTION(D_L00_0015F8E8) = {
 #include "data_inc/l00/D_L00_0015F8E8.inc"
-    ;
+};
 
-u32 health_hud_panel_row_y_step DATA_SECTION(D_L00_0015F8EC) =
+int health_hud_panel_row_y_step DATA_SECTION(D_L00_0015F8EC) = {
 #include "data_inc/l00/D_L00_0015F8EC.inc"
-    ;
+};
 
-u32 health_hud_panel_y_offset[] DATA_SECTION(D_L00_0015F8F0) = {
+int health_hud_panel_y_offset[] DATA_SECTION(D_L00_0015F8F0) = {
 #include "data_inc/l00/D_L00_0015F8F0.inc"
 };
 
@@ -747,53 +747,53 @@ char health_hud_panel_cap_size[4] DATA_SECTION(D_L00_0015F8FC) =
 #include "data_inc/l00/D_L00_0015F8FC.inc"
     ;
 
-u32 health_hud_panel_max_alpha DATA_SECTION(D_L00_0015F900) =
+int health_hud_panel_max_alpha DATA_SECTION(D_L00_0015F900) = {
 #include "data_inc/l00/D_L00_0015F900.inc"
-    ;
+};
 
-u32 bolt_panel_open_steps_gp DATA_SECTION(D_L00_0015F904) =
+int bolt_panel_open_steps_gp DATA_SECTION(D_L00_0015F904) = {
 #include "data_inc/l00/D_L00_0015F904.inc"
-    ;
+};
 
-u32 bolt_text_fade_steps_gp DATA_SECTION(D_L00_0015F908) =
+int bolt_text_fade_steps_gp DATA_SECTION(D_L00_0015F908) = {
 #include "data_inc/l00/D_L00_0015F908.inc"
-    ;
+};
 
-u32 bolt_text_color_clear DATA_SECTION(D_L00_0015F90C) =
+s32 bolt_text_color_clear DATA_SECTION(D_L00_0015F90C) = {
 #include "data_inc/l00/D_L00_0015F90C.inc"
-    ;
+};
 
-u32 bolt_text_color_opaque DATA_SECTION(D_L00_0015F910) =
+s32 bolt_text_color_opaque DATA_SECTION(D_L00_0015F910) = {
 #include "data_inc/l00/D_L00_0015F910.inc"
-    ;
+};
 
-u32 bolt_count_text_x DATA_SECTION(D_L00_0015F914) =
+s32 bolt_count_text_x DATA_SECTION(D_L00_0015F914) = {
 #include "data_inc/l00/D_L00_0015F914.inc"
-    ;
+};
 
-u32 bolt_count_text_y DATA_SECTION(D_L00_0015F918) =
+s32 bolt_count_text_y DATA_SECTION(D_L00_0015F918) = {
 #include "data_inc/l00/D_L00_0015F918.inc"
-    ;
+};
 
-u32 bolt_separator_x DATA_SECTION(D_L00_0015F91C) =
+s32 bolt_separator_x DATA_SECTION(D_L00_0015F91C) = {
 #include "data_inc/l00/D_L00_0015F91C.inc"
-    ;
+};
 
-u32 bolt_separator_y DATA_SECTION(D_L00_0015F920) =
+s32 bolt_separator_y DATA_SECTION(D_L00_0015F920) = {
 #include "data_inc/l00/D_L00_0015F920.inc"
-    ;
+};
 
-u32 bolt_separator_alt_x DATA_SECTION(D_L00_0015F924) =
+s32 bolt_separator_alt_x DATA_SECTION(D_L00_0015F924) = {
 #include "data_inc/l00/D_L00_0015F924.inc"
-    ;
+};
 
 char bolt_separator_alt_y[4] DATA_SECTION(D_L00_0015F928) =
 #include "data_inc/l00/D_L00_0015F928.inc"
     ;
 
-u32 bolt_count_digit_width DATA_SECTION(D_L00_0015F92C) =
+s32 bolt_count_digit_width DATA_SECTION(D_L00_0015F92C) = {
 #include "data_inc/l00/D_L00_0015F92C.inc"
-    ;
+};
 
 char bolt_count_format[8] DATA_SECTION(D_L00_0015F930) =
 #include "data_inc/l00/D_L00_0015F930.inc"
@@ -811,29 +811,29 @@ char bolt_exclamation_panel_alpha[4] DATA_SECTION(D_L00_0015F9CC) =
 #include "data_inc/l00/D_L00_0015F9CC.inc"
     ;
 
-u32 bolt_exclamation_panel_width DATA_SECTION(D_L00_0015F9D0) =
+int bolt_exclamation_panel_width DATA_SECTION(D_L00_0015F9D0) = {
 #include "data_inc/l00/D_L00_0015F9D0.inc"
-    ;
+};
 
-u32 bolt_exclamation_panel_right_x DATA_SECTION(D_L00_0015F9D4) =
+int bolt_exclamation_panel_right_x DATA_SECTION(D_L00_0015F9D4) = {
 #include "data_inc/l00/D_L00_0015F9D4.inc"
-    ;
+};
 
-u32 bolt_exclamation_text_x DATA_SECTION(D_L00_0015F9D8) =
+int bolt_exclamation_text_x DATA_SECTION(D_L00_0015F9D8) = {
 #include "data_inc/l00/D_L00_0015F9D8.inc"
-    ;
+};
 
-u32 bolt_exclamation_text_y DATA_SECTION(D_L00_0015F9DC) =
+int bolt_exclamation_text_y DATA_SECTION(D_L00_0015F9DC) = {
 #include "data_inc/l00/D_L00_0015F9DC.inc"
-    ;
+};
 
 char bolt_exclamation_color_from[4] DATA_SECTION(D_L00_0015F9E0) =
 #include "data_inc/l00/D_L00_0015F9E0.inc"
     ;
 
-u32 bolt_exclamation_color_to DATA_SECTION(D_L00_0015F9E4) =
+int bolt_exclamation_color_to DATA_SECTION(D_L00_0015F9E4) = {
 #include "data_inc/l00/D_L00_0015F9E4.inc"
-    ;
+};
 
 char bolt_exclamation_pulse_ticks[8] DATA_SECTION(D_L00_0015F9E8) =
 #include "data_inc/l00/D_L00_0015F9E8.inc"
@@ -843,13 +843,13 @@ char bolt_exclamation_label_format[4] DATA_SECTION(D_L00_0015F9F0) =
 #include "data_inc/l00/D_L00_0015F9F0.inc"
     ;
 
-u32 weapon_hud_open_steps DATA_SECTION(D_L00_0015F9F4) =
+int weapon_hud_open_steps DATA_SECTION(D_L00_0015F9F4) = {
 #include "data_inc/l00/D_L00_0015F9F4.inc"
-    ;
+};
 
-u32 weapon_hud_text_fade_steps DATA_SECTION(D_L00_0015F9F8) =
+int weapon_hud_text_fade_steps DATA_SECTION(D_L00_0015F9F8) = {
 #include "data_inc/l00/D_L00_0015F9F8.inc"
-    ;
+};
 
 char ammo_hud_frame_width_below_100[4] DATA_SECTION(D_L00_0015F9FC) =
 #include "data_inc/l00/D_L00_0015F9FC.inc"
@@ -859,51 +859,51 @@ char ammo_hud_frame_width_at_least_100[4] DATA_SECTION(D_L00_0015FA00) =
 #include "data_inc/l00/D_L00_0015FA00.inc"
     ;
 
-u32 ammo_hud_nonzero_text_color_blend_start DATA_SECTION(D_L00_0015FA04) =
+int ammo_hud_nonzero_text_color_blend_start DATA_SECTION(D_L00_0015FA04) = {
 #include "data_inc/l00/D_L00_0015FA04.inc"
-    ;
+};
 
-u32 ammo_hud_nonzero_text_color_blend_end DATA_SECTION(D_L00_0015FA08) =
+int ammo_hud_nonzero_text_color_blend_end DATA_SECTION(D_L00_0015FA08) = {
 #include "data_inc/l00/D_L00_0015FA08.inc"
-    ;
+};
 
-u32 ammo_hud_zero_text_color_blend_start DATA_SECTION(D_L00_0015FA0C) =
+int ammo_hud_zero_text_color_blend_start DATA_SECTION(D_L00_0015FA0C) = {
 #include "data_inc/l00/D_L00_0015FA0C.inc"
-    ;
+};
 
-u32 ammo_hud_zero_text_color_blend_end DATA_SECTION(D_L00_0015FA10) =
+int ammo_hud_zero_text_color_blend_end DATA_SECTION(D_L00_0015FA10) = {
 #include "data_inc/l00/D_L00_0015FA10.inc"
-    ;
+};
 
-u32 ammo_hud_text_right_x_offset DATA_SECTION(D_L00_0015FA14) =
+int ammo_hud_text_right_x_offset DATA_SECTION(D_L00_0015FA14) = {
 #include "data_inc/l00/D_L00_0015FA14.inc"
-    ;
+};
 
-u32 ammo_hud_text_y_offset[] DATA_SECTION(D_L00_0015FA18) = {
+int ammo_hud_text_y_offset[] DATA_SECTION(D_L00_0015FA18) = {
 #include "data_inc/l00/D_L00_0015FA18.inc"
 };
 
-u32 weapon_hud_suspended DATA_SECTION(D_L00_0015FA40) = 0;
+int weapon_hud_suspended DATA_SECTION(D_L00_0015FA40) = {0};
 
-u32 weapon_hud_item DATA_SECTION(D_L00_0015FA44) = 0;
+int weapon_hud_item DATA_SECTION(D_L00_0015FA44) = {0};
 
-u32 weapon_hud_handle[] DATA_SECTION(D_L00_0015FA48) = {
+int weapon_hud_handle[] DATA_SECTION(D_L00_0015FA48) = {
 #include "data_inc/l00/D_L00_0015FA48.inc"
 };
 
-u32 l00_inactive_moby_array_start DATA_SECTION(D_L00_0015FB28) = 0;
+int l00_inactive_moby_array_start DATA_SECTION(D_L00_0015FB28) = {0};
 
-u32 l00_inactive_loaded_moby_end DATA_SECTION(D_L00_0015FB2C) = 0;
+int l00_inactive_loaded_moby_end DATA_SECTION(D_L00_0015FB2C) = {0};
 
-u32 l00_inactive_moby_pool_last_slot DATA_SECTION(D_L00_0015FB30) = 0;
+int l00_inactive_moby_pool_last_slot DATA_SECTION(D_L00_0015FB30) = {0};
 
 u32 l00_inactive_moby_pool_end[5] DATA_SECTION(D_L00_0015FB34) = {0};
 
-u32 quick_select_slot_count DATA_SECTION(D_L00_0015FB48) = 0;
+int quick_select_slot_count DATA_SECTION(D_L00_0015FB48) = {0};
 
-u32 quick_select_close_frame DATA_SECTION(D_L00_0015FB4C) = 0;
+int quick_select_close_frame DATA_SECTION(D_L00_0015FB4C) = {0};
 
-u32 quick_select_last_state DATA_SECTION(D_L00_0015FB50) = 0;
+int quick_select_last_state DATA_SECTION(D_L00_0015FB50) = {0};
 
 u32 quick_select_last_slot[5] DATA_SECTION(D_L00_0015FB54) = {0};
 
@@ -925,7 +925,7 @@ u32 glow_quad_z_offset[] DATA_SECTION(D_L00_0015FBC0) = {
 #include "data_inc/l00/D_L00_0015FBC0.inc"
 };
 
-u32 level_circle_zone_count[12] DATA_SECTION(D_L00_0015FC10) = {0};
+int level_circle_zone_count[12] DATA_SECTION(D_L00_0015FC10) = {0};
 
 u32 level_circle_zones[16] DATA_SECTION(D_L00_0015FC40) = {0};
 
@@ -967,7 +967,7 @@ u32 height_map_min_height DATA_SECTION(D_L00_0015FD60) = 0;
 
 u32 height_map_max_height DATA_SECTION(D_L00_0015FD64) = 0;
 
-u32 height_map_data[2] DATA_SECTION(D_L00_0015FD68) = {0};
+s32 height_map_data[2] DATA_SECTION(D_L00_0015FD68) = {0};
 
 char level_bss_unaligned_msg[8] DATA_SECTION(D_L00_0015FD70) =
 #include "data_inc/l00/D_L00_0015FD70.inc"
@@ -1053,7 +1053,7 @@ char D_L00_0015FEA8[16] DATA_SECTION(D_L00_0015FEA8) =
 #include "data_inc/l00/D_L00_0015FEA8.inc"
     ;
 
-u32 rotated_map_transform_enabled[2] DATA_SECTION(D_L00_0015FEB8) = {0};
+s32 rotated_map_transform_enabled[2] DATA_SECTION(D_L00_0015FEB8) = {0};
 
 u32 map_source_file_name[] DATA_SECTION(D_L00_0015FEC0) = {
 #include "data_inc/l00/D_L00_0015FEC0.inc"
@@ -1155,37 +1155,37 @@ u32 D_L00_00160040[] DATA_SECTION(D_L00_00160040) = {
 
 u32 free_moby_slot_count DATA_SECTION(D_L00_0016007C) = 0;
 
-u32 moby_class_count[2] DATA_SECTION(D_L00_00160080) = {0};
+s32 moby_class_count[2] DATA_SECTION(D_L00_00160080) = {0};
 
-u32 moby_texture_count[4] DATA_SECTION(D_L00_00160088) = {0};
+s32 moby_texture_count[4] DATA_SECTION(D_L00_00160088) = {0};
 
 u32 moby_array_start DATA_SECTION(D_L00_00160098) = 0;
 
-u32 level_mobys_end DATA_SECTION(D_L00_0016009C) = 0;
+s32 level_mobys_end DATA_SECTION(D_L00_0016009C) = {0};
 
-u32 moby_array_last DATA_SECTION(D_L00_001600A0) = 0;
+int moby_array_last DATA_SECTION(D_L00_001600A0) = {0};
 
 u32 updated_mobys DATA_SECTION(D_L00_001600A4) = 0;
 
-u32 level_moby_memory_end[2] DATA_SECTION(D_L00_001600A8) = {0};
+int level_moby_memory_end[2] DATA_SECTION(D_L00_001600A8) = {0};
 
 u32 moby_draw_distance DATA_SECTION(D_L00_001600B0) = 0;
 
 u32 moby_group_count[4] DATA_SECTION(D_L00_001600B4) = {0};
 
-u32 saved_sound_bank_handle DATA_SECTION(D_L00_001600C4) = 0;
+s32 saved_sound_bank_handle DATA_SECTION(D_L00_001600C4) = {0};
 
-u32 swap_class_row_count DATA_SECTION(D_L00_001600C8) = 0;
+s32 swap_class_row_count DATA_SECTION(D_L00_001600C8) = {0};
 
 u32 loaded_swap_moby_class_set DATA_SECTION(D_L00_001600CC) = 0;
 
-u32 swap_moby_class_block_field_8 DATA_SECTION(D_L00_001600D0) = 0;
+s32 swap_moby_class_block_field_8 DATA_SECTION(D_L00_001600D0) = {0};
 
 u32 environment_sample_count[11] DATA_SECTION(D_L00_001600D4) = {0};
 
 u32 environment_samples[16] DATA_SECTION(D_L00_00160100) = {0};
 
-u32 blaster_damage_by_weight_lvl[] DATA_SECTION(D_L00_00160140) = {
+short blaster_damage_by_weight_lvl[] DATA_SECTION(D_L00_00160140) = {
 #include "data_inc/l00/D_L00_00160140.inc"
 };
 
@@ -1203,27 +1203,27 @@ u32 bolt_drop_float_scale_format[] DATA_SECTION(D_L00_00160180) = {
 
 u32 level_clip_volumes DATA_SECTION(D_L00_001601A4) = 0;
 
-u32 level_clip_volume_count DATA_SECTION(D_L00_001601A8) = 0;
+int level_clip_volume_count DATA_SECTION(D_L00_001601A8) = {0};
 
 u32 level_cuboids DATA_SECTION(D_L00_001601AC) = 0;
 
-u32 level_cuboid_count DATA_SECTION(D_L00_001601B0) = 0;
+int level_cuboid_count DATA_SECTION(D_L00_001601B0) = {0};
 
-u32 level_spheres DATA_SECTION(D_L00_001601B4) = 0;
+int level_spheres DATA_SECTION(D_L00_001601B4) = {0};
 
-u32 level_sphere_count DATA_SECTION(D_L00_001601B8) = 0;
+int level_sphere_count DATA_SECTION(D_L00_001601B8) = {0};
 
 u32 level_cylinders DATA_SECTION(D_L00_001601BC) = 0;
 
-u32 level_cylinder_count DATA_SECTION(D_L00_001601C0) = 0;
+int level_cylinder_count DATA_SECTION(D_L00_001601C0) = {0};
 
-u32 level_path_count DATA_SECTION(D_L00_001601C4) = 0;
+int level_path_count DATA_SECTION(D_L00_001601C4) = {0};
 
 u32 level_path_data DATA_SECTION(D_L00_001601C8) = 0;
 
 u32 moby_group_entry_cursor DATA_SECTION(D_L00_001601CC) = 0;
 
-u32 moby_group_iter_index DATA_SECTION(D_L00_001601D0) = 0;
+short moby_group_iter_index[2] DATA_SECTION(D_L00_001601D0) = {0};
 
 u32 moby_group_iter_moby[] DATA_SECTION(D_L00_001601D4) = {
 #include "data_inc/l00/D_L00_001601D4.inc"
@@ -1243,35 +1243,35 @@ u32 D_L00_00160200[] DATA_SECTION(D_L00_00160200) = {
 
 u32 particle_pool DATA_SECTION(D_L00_0016022C) = 0;
 
-u32 particle_pool_field_4 DATA_SECTION(D_L00_00160230) = 0;
+int particle_pool_field_4 DATA_SECTION(D_L00_00160230) = {0};
 
-u32 particle_pool_field_8 DATA_SECTION(D_L00_00160234) = 0;
+int particle_pool_field_8 DATA_SECTION(D_L00_00160234) = {0};
 
-u32 level_particle_count DATA_SECTION(D_L00_00160238) = 0;
+int level_particle_count DATA_SECTION(D_L00_00160238) = {0};
 
 u32 level_particle_clip_dist[] DATA_SECTION(D_L00_0016023C) = {
 #include "data_inc/l00/D_L00_0016023C.inc"
 };
 
-u32 rotating_gray_particle_fade_ticks DATA_SECTION(D_L00_00160264) =
+int rotating_gray_particle_fade_ticks DATA_SECTION(D_L00_00160264) = {
 #include "data_inc/l00/D_L00_00160264.inc"
-    ;
+};
 
-u32 flame_particle_start_color_from DATA_SECTION(D_L00_00160268) =
+int flame_particle_start_color_from DATA_SECTION(D_L00_00160268) = {
 #include "data_inc/l00/D_L00_00160268.inc"
-    ;
+};
 
-u32 flame_particle_start_color_to DATA_SECTION(D_L00_0016026C) =
+int flame_particle_start_color_to DATA_SECTION(D_L00_0016026C) = {
 #include "data_inc/l00/D_L00_0016026C.inc"
-    ;
+};
 
-u32 flame_particle_end_color_from DATA_SECTION(D_L00_00160270) =
+int flame_particle_end_color_from DATA_SECTION(D_L00_00160270) = {
 #include "data_inc/l00/D_L00_00160270.inc"
-    ;
+};
 
-u32 flame_particle_end_color_to DATA_SECTION(D_L00_00160274) =
+int flame_particle_end_color_to DATA_SECTION(D_L00_00160274) = {
 #include "data_inc/l00/D_L00_00160274.inc"
-    ;
+};
 
 float flame_particle_start_size DATA_SECTION(D_L00_00160278) =
 #include "data_inc/l00/D_L00_00160278.inc"
@@ -1281,29 +1281,29 @@ float flame_particle_end_size DATA_SECTION(D_L00_0016027C) =
 #include "data_inc/l00/D_L00_0016027C.inc"
     ;
 
-u32 flame_particle_life_min DATA_SECTION(D_L00_00160280) =
+int flame_particle_life_min DATA_SECTION(D_L00_00160280) = {
 #include "data_inc/l00/D_L00_00160280.inc"
-    ;
+};
 
-u32 flame_particle_life_max DATA_SECTION(D_L00_00160284) =
+int flame_particle_life_max DATA_SECTION(D_L00_00160284) = {
 #include "data_inc/l00/D_L00_00160284.inc"
-    ;
+};
 
-u32 flame_particle_alt_start_color_from DATA_SECTION(D_L00_00160288) =
+int flame_particle_alt_start_color_from DATA_SECTION(D_L00_00160288) = {
 #include "data_inc/l00/D_L00_00160288.inc"
-    ;
+};
 
-u32 flame_particle_alt_start_color_to DATA_SECTION(D_L00_0016028C) =
+int flame_particle_alt_start_color_to DATA_SECTION(D_L00_0016028C) = {
 #include "data_inc/l00/D_L00_0016028C.inc"
-    ;
+};
 
-u32 flame_particle_alt_end_color_from DATA_SECTION(D_L00_00160290) =
+int flame_particle_alt_end_color_from DATA_SECTION(D_L00_00160290) = {
 #include "data_inc/l00/D_L00_00160290.inc"
-    ;
+};
 
-u32 flame_particle_alt_end_color_to DATA_SECTION(D_L00_00160294) =
+int flame_particle_alt_end_color_to DATA_SECTION(D_L00_00160294) = {
 #include "data_inc/l00/D_L00_00160294.inc"
-    ;
+};
 
 float flame_particle_alt_start_size DATA_SECTION(D_L00_00160298) =
 #include "data_inc/l00/D_L00_00160298.inc"
@@ -1313,9 +1313,9 @@ float flame_particle_alt_end_size DATA_SECTION(D_L00_0016029C) =
 #include "data_inc/l00/D_L00_0016029C.inc"
     ;
 
-u32 flame_particle_alt_life_min DATA_SECTION(D_L00_001602A0) =
+int flame_particle_alt_life_min DATA_SECTION(D_L00_001602A0) = {
 #include "data_inc/l00/D_L00_001602A0.inc"
-    ;
+};
 
 char flame_particle_alt_life_max[4] DATA_SECTION(D_L00_001602A4) =
 #include "data_inc/l00/D_L00_001602A4.inc"
@@ -1341,11 +1341,11 @@ float animated_on_moby_particle_size DATA_SECTION(D_L00_001602C0) =
 #include "data_inc/l00/D_L00_001602C0.inc"
     ;
 
-u32 animated_on_moby_particle_color DATA_SECTION(D_L00_001602C4) =
+int animated_on_moby_particle_color DATA_SECTION(D_L00_001602C4) = {
 #include "data_inc/l00/D_L00_001602C4.inc"
-    ;
+};
 
-u32 animated_on_moby_particle_camera_offset DATA_SECTION(D_L00_001602C8) = 0;
+float animated_on_moby_particle_camera_offset DATA_SECTION(D_L00_001602C8) = 0;
 
 u32 animated_on_moby_particle_spin_step DATA_SECTION(D_L00_001602CC) =
 #include "data_inc/l00/D_L00_001602CC.inc"
@@ -1373,7 +1373,7 @@ u32 particle_clearance[2] DATA_SECTION(D_L00_00160318) = {0};
 
 u32 particle_min_ground[4] DATA_SECTION(D_L00_00160320) = {0};
 
-u32 pause_menu_panel_bg_color[] DATA_SECTION(D_L00_00160330) = {
+int pause_menu_panel_bg_color[] DATA_SECTION(D_L00_00160330) = {
 #include "data_inc/l00/D_L00_00160330.inc"
 };
 
@@ -1395,17 +1395,17 @@ u32 D_L00_00160370[4] DATA_SECTION(D_L00_00160370) = {0};
 
 u32 D_L00_00160380[4] DATA_SECTION(D_L00_00160380) = {0};
 
-u32 misc_animation_stash_tag[] DATA_SECTION(D_L00_00160390) = {
+int misc_animation_stash_tag[] DATA_SECTION(D_L00_00160390) = {
 #include "data_inc/l00/D_L00_00160390.inc"
 };
 
-u32 unlock_code_input_count[] DATA_SECTION(D_L00_001604B8) = {
+int unlock_code_input_count[] DATA_SECTION(D_L00_001604B8) = {
 #include "data_inc/l00/D_L00_001604B8.inc"
 };
 
 u32 D_L00_001604CC DATA_SECTION(D_L00_001604CC) = 0;
 
-u32 level_preview_animation_request_count[] DATA_SECTION(D_L00_001604D0) = {
+int level_preview_animation_request_count[] DATA_SECTION(D_L00_001604D0) = {
 #include "data_inc/l00/D_L00_001604D0.inc"
 };
 
@@ -1413,7 +1413,7 @@ char D_L00_00160540[16] DATA_SECTION(D_L00_00160540) =
 #include "data_inc/l00/D_L00_00160540.inc"
     ;
 
-u32 level_shrub_count DATA_SECTION(D_L00_00160550) = 0;
+int level_shrub_count DATA_SECTION(D_L00_00160550) = {0};
 
 u32 level_shrub_instances DATA_SECTION(D_L00_00160554) = 0;
 
@@ -1423,7 +1423,7 @@ u32 shrub_matrices DATA_SECTION(D_L00_0016055C) = 0;
 
 u32 shrub_vertex_colors DATA_SECTION(D_L00_00160560) = 0;
 
-u32 shrub_draw_distance[2] DATA_SECTION(D_L00_00160564) = {0};
+float shrub_draw_distance[2] DATA_SECTION(D_L00_00160564) = {0};
 
 u32 shrub_texture_ref_count[5] DATA_SECTION(D_L00_0016056C) = {0};
 
@@ -1431,43 +1431,43 @@ u32 sky_shell_rotation_phase_step[] DATA_SECTION(D_L00_00160580) = {
 #include "data_inc/l00/D_L00_00160580.inc"
 };
 
-u32 sky_type2_base_colors[] DATA_SECTION(D_L00_001605B0) = {
+short sky_type2_base_colors[] DATA_SECTION(D_L00_001605B0) = {
 #include "data_inc/l00/D_L00_001605B0.inc"
 };
 
-u32 sky_star_colors[] DATA_SECTION(D_L00_001605C0) = {
+short sky_star_colors[] DATA_SECTION(D_L00_001605C0) = {
 #include "data_inc/l00/D_L00_001605C0.inc"
 };
 
-u32 sky_data DATA_SECTION(D_L00_001605DC) = 0;
+s32 sky_data DATA_SECTION(D_L00_001605DC) = {0};
 
 u32 sky_shell_origin[8] DATA_SECTION(D_L00_001605E0) = {0};
 
 u32 ship_level_entry_active[2] DATA_SECTION(D_L00_00160600) = {0};
 
-u32 ship_class_ids[] DATA_SECTION(D_L00_00160608) = {
+int ship_class_ids[] DATA_SECTION(D_L00_00160608) = {
 #include "data_inc/l00/D_L00_00160608.inc"
 };
 
-u32 ship_part_class_ids[] DATA_SECTION(D_L00_00160618) = {
+int ship_part_class_ids[] DATA_SECTION(D_L00_00160618) = {
 #include "data_inc/l00/D_L00_00160618.inc"
 };
 
-u32 ship_loaded_flag_624 DATA_SECTION(D_L00_00160624) =
+int ship_loaded_flag_624 DATA_SECTION(D_L00_00160624) = {
 #include "data_inc/l00/D_L00_00160624.inc"
-    ;
+};
 
-u32 ship_loaded_flag_628 DATA_SECTION(D_L00_00160628) =
+int ship_loaded_flag_628 DATA_SECTION(D_L00_00160628) = {
 #include "data_inc/l00/D_L00_00160628.inc"
-    ;
+};
 
-u32 ship_loaded_flag_62c DATA_SECTION(D_L00_0016062C) = 0;
+int ship_loaded_flag_62c DATA_SECTION(D_L00_0016062C) = {0};
 
-u32 ship_exit_scene_frames[] DATA_SECTION(D_L00_00160630) = {
+short ship_exit_scene_frames[] DATA_SECTION(D_L00_00160630) = {
 #include "data_inc/l00/D_L00_00160630.inc"
 };
 
-u32 ship_flame_counts[] DATA_SECTION(D_L00_00160640) = {
+int ship_flame_counts[] DATA_SECTION(D_L00_00160640) = {
 #include "data_inc/l00/D_L00_00160640.inc"
 };
 
@@ -1519,11 +1519,11 @@ u32 D_L00_001607E0[] DATA_SECTION(D_L00_001607E0) = {
 #include "data_inc/l00/D_L00_001607E0.inc"
 };
 
-u32 bomb_hit_skip_update_fn[] DATA_SECTION(D_L00_00160830) = {
+int bomb_hit_skip_update_fn[] DATA_SECTION(D_L00_00160830) = {
 #include "data_inc/l00/D_L00_00160830.inc"
 };
 
-u32 shrub_color_buffer_descriptor[] DATA_SECTION(D_L00_00160C30) = {
+int shrub_color_buffer_descriptor[] DATA_SECTION(D_L00_00160C30) = {
 #include "data_inc/l00/D_L00_00160C30.inc"
 };
 
@@ -1771,7 +1771,7 @@ u32 D_L00_00160FC0[] DATA_SECTION(D_L00_00160FC0) = {
 
 u32 tfrag_records DATA_SECTION(D_L00_0016100C) = 0;
 
-u32 tfrag_count DATA_SECTION(D_L00_00161010) = 0;
+int tfrag_count DATA_SECTION(D_L00_00161010) = {0};
 
 u32 tfrag_texture_ref_count[11] DATA_SECTION(D_L00_00161014) = {0};
 
@@ -1789,9 +1789,9 @@ u32 tie_instance_count[2] DATA_SECTION(D_L00_0016108C) = {0};
 
 u32 tie_texture_ref_count[3] DATA_SECTION(D_L00_00161094) = {0};
 
-u32 level_tie_draw_distance[4] DATA_SECTION(D_L00_001610A0) = {0};
+float level_tie_draw_distance[4] DATA_SECTION(D_L00_001610A0) = {0};
 
-u32 controller_idle_frames_gp[2] DATA_SECTION(D_L00_001610B0) = {0};
+int controller_idle_frames_gp[2] DATA_SECTION(D_L00_001610B0) = {0};
 
 char level_profile_mark_after_mobys[16] DATA_SECTION(D_L00_001610B8) =
 #include "data_inc/l00/D_L00_001610B8.inc"
@@ -1813,15 +1813,15 @@ char level_profile_mark_after_sound[16] DATA_SECTION(D_L00_001610F8) =
 #include "data_inc/l00/D_L00_001610F8.inc"
     ;
 
-u32 queued_movie_request DATA_SECTION(D_L00_00161108) = 0;
+int queued_movie_request DATA_SECTION(D_L00_00161108) = {0};
 
-u32 movie_request_size DATA_SECTION(D_L00_0016110C) = 0;
+int movie_request_size DATA_SECTION(D_L00_0016110C) = {0};
 
-u32 movie_request_language DATA_SECTION(D_L00_00161110) = 0;
+int movie_request_language DATA_SECTION(D_L00_00161110) = {0};
 
-u32 movie_request_decoder_buffer DATA_SECTION(D_L00_00161114) = 0;
+int movie_request_decoder_buffer DATA_SECTION(D_L00_00161114) = {0};
 
-u32 movie_request_decoder_memory[2] DATA_SECTION(D_L00_00161118) = {0};
+int movie_request_decoder_memory[2] DATA_SECTION(D_L00_00161118) = {0};
 
 char vendor_camera_eye_local_offset[8] DATA_SECTION(D_L00_00161120) =
 #include "data_inc/l00/D_L00_00161120.inc"
@@ -1867,7 +1867,7 @@ float vendor_exit_cutscene_local_offset_gp[] DATA_SECTION(D_L00_001611B0) = {
 #include "data_inc/l00/D_L00_001611B0.inc"
 };
 
-u32 vendor_exit_hero_local_offset_gp[] DATA_SECTION(D_L00_001611C0) = {
+short vendor_exit_hero_local_offset_gp[] DATA_SECTION(D_L00_001611C0) = {
 #include "data_inc/l00/D_L00_001611C0.inc"
 };
 
@@ -1899,23 +1899,23 @@ u32 vendor_purchase_panel_joint_ids[] DATA_SECTION(D_L00_00161238) = {
 #include "data_inc/l00/D_L00_00161238.inc"
 };
 
-u32 vendor_hologram_cone_uv_scroll DATA_SECTION(D_L00_00161244) = 0;
+float vendor_hologram_cone_uv_scroll DATA_SECTION(D_L00_00161244) = 0;
 
 u32 shopkeeper_active DATA_SECTION(D_L00_00161248) = 0;
 
-u32 shopkeeper_load_pending DATA_SECTION(D_L00_0016124C) = 0;
+s32 shopkeeper_load_pending DATA_SECTION(D_L00_0016124C) = {0};
 
-u32 vendor_auxiliary_reaction_started DATA_SECTION(D_L00_00161250) = 0;
+int vendor_auxiliary_reaction_started DATA_SECTION(D_L00_00161250) = {0};
 
 u32 vendor_auxiliary_reaction_reset_flag[3] DATA_SECTION(D_L00_00161254) = {0};
 
-u32 debug_text_flush_wait_flag[] DATA_SECTION(D_L00_00161260) = {
+s32 debug_text_flush_wait_flag[] DATA_SECTION(D_L00_00161260) = {
 #include "data_inc/l00/D_L00_00161260.inc"
 };
 
 u32 dma_packet_cursor[2] DATA_SECTION(D_L00_00161280) = {0};
 
-u32 lvl_vu_chain_buffer_size_base DATA_SECTION(D_L00_00161288) = 0;
+int lvl_vu_chain_buffer_size_base DATA_SECTION(D_L00_00161288) = {0};
 
 u32 lvl_vu_chain_buffer_size[5] DATA_SECTION(D_L00_0016128C) = {0};
 
@@ -1923,19 +1923,19 @@ u32 walker_jump_distance_debug_format[] DATA_SECTION(D_L00_001612A0) = {
 #include "data_inc/l00/D_L00_001612A0.inc"
 };
 
-u32 l00_pool_height_write_bank_index[] DATA_SECTION(D_L00_001612D8) = {
+int l00_pool_height_write_bank_index[] DATA_SECTION(D_L00_001612D8) = {
 #include "data_inc/l00/D_L00_001612D8.inc"
 };
 
-u32 l00_pool_height_additive_read_bank_index[] DATA_SECTION(D_L00_001612E0) = {
+int l00_pool_height_additive_read_bank_index[] DATA_SECTION(D_L00_001612E0) = {
 #include "data_inc/l00/D_L00_001612E0.inc"
 };
 
-u32 level_pool_draw_tiles DATA_SECTION(D_L00_00161390) = 0;
+int level_pool_draw_tiles DATA_SECTION(D_L00_00161390) = {0};
 
-u32 level_pool_draw_places DATA_SECTION(D_L00_00161394) = 0;
+int level_pool_draw_places DATA_SECTION(D_L00_00161394) = {0};
 
-u32 level_pool_draw_count DATA_SECTION(D_L00_00161398) = 0;
+int level_pool_draw_count DATA_SECTION(D_L00_00161398) = {0};
 
 u32 water_patches_field_c[] DATA_SECTION(D_L00_0016139C) = {
 #include "data_inc/l00/D_L00_0016139C.inc"
@@ -1953,33 +1953,33 @@ char smoke_fade_out_ticks_gp[4] DATA_SECTION(D_L00_00161438) =
 #include "data_inc/l00/D_L00_00161438.inc"
     ;
 
-u32 smoke_scroll_offset DATA_SECTION(D_L00_0016143C) = 0;
+float smoke_scroll_offset DATA_SECTION(D_L00_0016143C) = 0;
 
 float smoke_scroll_speed_gp DATA_SECTION(D_L00_00161440) =
 #include "data_inc/l00/D_L00_00161440.inc"
     ;
 
-u32 smoke_particle_stagger_ticks DATA_SECTION(D_L00_00161444) = 0;
+int smoke_particle_stagger_ticks DATA_SECTION(D_L00_00161444) = {0};
 
 u32 smoke_fade_in_ticks DATA_SECTION(D_L00_00161448) = 0;
 
-u32 smoke_fade_in_ticks_inv DATA_SECTION(D_L00_0016144C) = 0;
+float smoke_fade_in_ticks_inv DATA_SECTION(D_L00_0016144C) = 0;
 
 u32 smoke_fade_out_ticks DATA_SECTION(D_L00_00161450) = 0;
 
-u32 smoke_fade_out_ticks_inv DATA_SECTION(D_L00_00161454) = 0;
+float smoke_fade_out_ticks_inv DATA_SECTION(D_L00_00161454) = 0;
 
-u32 smoke_particle_count DATA_SECTION(D_L00_00161458) = 0;
+int smoke_particle_count DATA_SECTION(D_L00_00161458) = {0};
 
-u32 vendor_sparkle_uv_scroll DATA_SECTION(D_L00_0016145C) = 0;
+float vendor_sparkle_uv_scroll DATA_SECTION(D_L00_0016145C) = 0;
 
-u32 vendor_glow_phase DATA_SECTION(D_L00_00161460) = 0;
+float vendor_glow_phase DATA_SECTION(D_L00_00161460) = 0;
 
-u32 vendor_ring_a_angle DATA_SECTION(D_L00_00161464) = 0;
+float vendor_ring_a_angle DATA_SECTION(D_L00_00161464) = 0;
 
-u32 vendor_ring_b_angle DATA_SECTION(D_L00_00161468) = 0;
+float vendor_ring_b_angle DATA_SECTION(D_L00_00161468) = 0;
 
-u32 vendor_glow_pulse_phase DATA_SECTION(D_L00_0016146C) = 0;
+float vendor_glow_pulse_phase DATA_SECTION(D_L00_0016146C) = 0;
 
 float bolt_spin_angle_limit_degrees_gp DATA_SECTION(D_L00_00161470) =
 #include "data_inc/l00/D_L00_00161470.inc"
@@ -1993,7 +1993,7 @@ float wrench_trail_uv_scale DATA_SECTION(D_L00_00161484) =
 #include "data_inc/l00/D_L00_00161484.inc"
     ;
 
-u32 wrench_trail_last_frame DATA_SECTION(D_L00_00161488) = 0;
+int wrench_trail_last_frame DATA_SECTION(D_L00_00161488) = {0};
 
 float l00_missile_spawn_scale_multiplier DATA_SECTION(D_L00_0016148C) =
 #include "data_inc/l00/D_L00_0016148C.inc"
@@ -2003,13 +2003,13 @@ u32 giant_clank_charged_blast_moby[] DATA_SECTION(D_L00_00161490) = {
 #include "data_inc/l00/D_L00_00161490.inc"
 };
 
-u32 mine_force_burst DATA_SECTION(D_L00_001614A0) = 0;
+int mine_force_burst DATA_SECTION(D_L00_001614A0) = {0};
 
 float mine_bounce_ramp_duration[] DATA_SECTION(D_L00_001614A4) = {
 #include "data_inc/l00/D_L00_001614A4.inc"
 };
 
-u32 impact_marker_euler DATA_SECTION(D_L00_001614B0) = 0;
+float impact_marker_euler DATA_SECTION(D_L00_001614B0) = 0;
 
 u32 D_L00_001614B4 DATA_SECTION(D_L00_001614B4) = 0;
 
@@ -2029,13 +2029,13 @@ float bomb_trail_spark_jitter DATA_SECTION(D_L00_001614C8) =
 #include "data_inc/l00/D_L00_001614C8.inc"
     ;
 
-u32 bomb_trail_spark_in_ticks DATA_SECTION(D_L00_001614CC) =
+int bomb_trail_spark_in_ticks DATA_SECTION(D_L00_001614CC) = {
 #include "data_inc/l00/D_L00_001614CC.inc"
-    ;
+};
 
-u32 bomb_trail_spark_mid_ticks DATA_SECTION(D_L00_001614D0) =
+int bomb_trail_spark_mid_ticks DATA_SECTION(D_L00_001614D0) = {
 #include "data_inc/l00/D_L00_001614D0.inc"
-    ;
+};
 
 char bomb_trail_spark_out_ticks[4] DATA_SECTION(D_L00_001614D4) =
 #include "data_inc/l00/D_L00_001614D4.inc"
@@ -2061,27 +2061,27 @@ float bomb_trail_spark_end_size_max DATA_SECTION(D_L00_001614E8) =
 #include "data_inc/l00/D_L00_001614E8.inc"
     ;
 
-u32 bomb_trail_spark_start_color_a DATA_SECTION(D_L00_001614EC) =
+int bomb_trail_spark_start_color_a DATA_SECTION(D_L00_001614EC) = {
 #include "data_inc/l00/D_L00_001614EC.inc"
-    ;
+};
 
-u32 bomb_trail_spark_start_color_b DATA_SECTION(D_L00_001614F0) =
+int bomb_trail_spark_start_color_b DATA_SECTION(D_L00_001614F0) = {
 #include "data_inc/l00/D_L00_001614F0.inc"
-    ;
+};
 
-u32 bomb_trail_spark_end_color_a DATA_SECTION(D_L00_001614F4) =
+int bomb_trail_spark_end_color_a DATA_SECTION(D_L00_001614F4) = {
 #include "data_inc/l00/D_L00_001614F4.inc"
-    ;
+};
 
-u32 bomb_trail_spark_end_color_b DATA_SECTION(D_L00_001614F8) =
+int bomb_trail_spark_end_color_b DATA_SECTION(D_L00_001614F8) = {
 #include "data_inc/l00/D_L00_001614F8.inc"
-    ;
+};
 
-u32 bomb_trail_spark_count DATA_SECTION(D_L00_001614FC) =
+int bomb_trail_spark_count DATA_SECTION(D_L00_001614FC) = {
 #include "data_inc/l00/D_L00_001614FC.inc"
-    ;
+};
 
-u32 bomb_trail_spark_texture[] DATA_SECTION(D_L00_00161500) = {
+int bomb_trail_spark_texture[] DATA_SECTION(D_L00_00161500) = {
 #include "data_inc/l00/D_L00_00161500.inc"
 };
 
@@ -2089,7 +2089,7 @@ u32 debris_spark_colors[] DATA_SECTION(D_L00_00161508) = {
 #include "data_inc/l00/D_L00_00161508.inc"
 };
 
-u32 crate_fragment_spin_min_degrees_gp DATA_SECTION(D_L00_00161518) = 0;
+float crate_fragment_spin_min_degrees_gp DATA_SECTION(D_L00_00161518) = 0;
 
 float crate_fragment_spin_max_degrees_gp[] DATA_SECTION(D_L00_0016151C) = {
 #include "data_inc/l00/D_L00_0016151C.inc"
@@ -2099,13 +2099,13 @@ float crate_fragment_shrink_factor_gp DATA_SECTION(D_L00_00161540) =
 #include "data_inc/l00/D_L00_00161540.inc"
     ;
 
-u32 crate_fragment_fade_step_gp DATA_SECTION(D_L00_00161544) =
+int crate_fragment_fade_step_gp DATA_SECTION(D_L00_00161544) = {
 #include "data_inc/l00/D_L00_00161544.inc"
-    ;
+};
 
-u32 linked_moby_selection_delay_gp[2] DATA_SECTION(D_L00_00161548) = {0};
+int linked_moby_selection_delay_gp[2] DATA_SECTION(D_L00_00161548) = {0};
 
-u32 linked_moby_hit_cooldown_gp[2] DATA_SECTION(D_L00_00161550) = {0};
+int linked_moby_hit_cooldown_gp[2] DATA_SECTION(D_L00_00161550) = {0};
 
 u32 thruster_flame_alt_joint_ids[] DATA_SECTION(D_L00_00161558) = {
 #include "data_inc/l00/D_L00_00161558.inc"
@@ -2147,13 +2147,13 @@ float taunter_effect_travel_speed_gp DATA_SECTION(D_L00_00161588) =
 #include "data_inc/l00/D_L00_00161588.inc"
     ;
 
-u32 taunter_effect_alpha DATA_SECTION(D_L00_0016158C) =
+int taunter_effect_alpha DATA_SECTION(D_L00_0016158C) = {
 #include "data_inc/l00/D_L00_0016158C.inc"
-    ;
+};
 
-u32 taunter_effect_quad_rgb_gp DATA_SECTION(D_L00_00161590) =
+int taunter_effect_quad_rgb_gp DATA_SECTION(D_L00_00161590) = {
 #include "data_inc/l00/D_L00_00161590.inc"
-    ;
+};
 
 float taunter_effect_quad_initial_scale_gp DATA_SECTION(D_L00_00161594) =
 #include "data_inc/l00/D_L00_00161594.inc"
@@ -2163,17 +2163,17 @@ float taunter_effect_quad_final_scale_gp DATA_SECTION(D_L00_00161598) =
 #include "data_inc/l00/D_L00_00161598.inc"
     ;
 
-u32 taunter_effect_reset_pending DATA_SECTION(D_L00_0016159C) = 0;
+s32 taunter_effect_reset_pending DATA_SECTION(D_L00_0016159C) = {0};
 
-u32 taunter_effect_spawn_timer DATA_SECTION(D_L00_001615A0) = 0;
+int taunter_effect_spawn_timer DATA_SECTION(D_L00_001615A0) = {0};
 
-u32 taunter_effect_emission_disabled DATA_SECTION(D_L00_001615A4) = 0;
+s32 taunter_effect_emission_disabled DATA_SECTION(D_L00_001615A4) = {0};
 
-u32 taunter_effect_lifetime_frames DATA_SECTION(D_L00_001615A8) = 0;
+int taunter_effect_lifetime_frames DATA_SECTION(D_L00_001615A8) = {0};
 
-u32 taunter_effect_inv_lifetime DATA_SECTION(D_L00_001615AC) = 0;
+float taunter_effect_inv_lifetime DATA_SECTION(D_L00_001615AC) = 0;
 
-u32 taunter_effect_origin[4] DATA_SECTION(D_L00_001615B0) = {0};
+float taunter_effect_origin[4] DATA_SECTION(D_L00_001615B0) = {0};
 
 float pyrocitor_light_color_start_x_gp[] DATA_SECTION(D_L00_001615C0) = {
 #include "data_inc/l00/D_L00_001615C0.inc"
@@ -2183,7 +2183,7 @@ float pyrocitor_light_color_end_x_gp[] DATA_SECTION(D_L00_001615D0) = {
 #include "data_inc/l00/D_L00_001615D0.inc"
 };
 
-float D_L00_001615E0 DATA_SECTION(D_L00_001615E0) =
+float pyrocitor_glow_size DATA_SECTION(D_L00_001615E0) =
 #include "data_inc/l00/D_L00_001615E0.inc"
     ;
 
@@ -2191,13 +2191,13 @@ float pyrocitor_flame_maximum_speed_gp DATA_SECTION(D_L00_001615E4) =
 #include "data_inc/l00/D_L00_001615E4.inc"
     ;
 
-u32 pyrocitor_flame_primary_particle_count_gp DATA_SECTION(D_L00_001615E8) =
+int pyrocitor_flame_primary_particle_count_gp DATA_SECTION(D_L00_001615E8) = {
 #include "data_inc/l00/D_L00_001615E8.inc"
-    ;
+};
 
-u32 pyrocitor_flame_extra_particle_count_gp DATA_SECTION(D_L00_001615EC) =
+int pyrocitor_flame_extra_particle_count_gp DATA_SECTION(D_L00_001615EC) = {
 #include "data_inc/l00/D_L00_001615EC.inc"
-    ;
+};
 
 float pyrocitor_flame_base_range_gp DATA_SECTION(D_L00_001615F0) =
 #include "data_inc/l00/D_L00_001615F0.inc"
@@ -2211,11 +2211,11 @@ float pyrocitor_flame_zero_length_random_range_gp DATA_SECTION(D_L00_001615F8) =
 #include "data_inc/l00/D_L00_001615F8.inc"
     ;
 
-u32 pyrocitor_spark_texture_gp DATA_SECTION(D_L00_001615FC) =
+int pyrocitor_spark_texture_gp DATA_SECTION(D_L00_001615FC) = {
 #include "data_inc/l00/D_L00_001615FC.inc"
-    ;
+};
 
-u32 pyrocitor_ammo_use_interval_frames_gp[] DATA_SECTION(D_L00_00161600) = {
+int pyrocitor_ammo_use_interval_frames_gp[] DATA_SECTION(D_L00_00161600) = {
 #include "data_inc/l00/D_L00_00161600.inc"
 };
 
@@ -2231,37 +2231,37 @@ float pyrocitor_spark_end_size DATA_SECTION(D_L00_00161610) =
 #include "data_inc/l00/D_L00_00161610.inc"
     ;
 
-u32 pyrocitor_spark_initial_color_start_gp DATA_SECTION(D_L00_00161614) =
+int pyrocitor_spark_initial_color_start_gp DATA_SECTION(D_L00_00161614) = {
 #include "data_inc/l00/D_L00_00161614.inc"
-    ;
+};
 
-u32 pyrocitor_spark_initial_color_end_gp DATA_SECTION(D_L00_00161618) =
+int pyrocitor_spark_initial_color_end_gp DATA_SECTION(D_L00_00161618) = {
 #include "data_inc/l00/D_L00_00161618.inc"
-    ;
+};
 
-u32 pyrocitor_spark_second_color_start_gp DATA_SECTION(D_L00_0016161C) =
+int pyrocitor_spark_second_color_start_gp DATA_SECTION(D_L00_0016161C) = {
 #include "data_inc/l00/D_L00_0016161C.inc"
-    ;
+};
 
-u32 pyrocitor_spark_second_color_end_gp DATA_SECTION(D_L00_00161620) =
+int pyrocitor_spark_second_color_end_gp DATA_SECTION(D_L00_00161620) = {
 #include "data_inc/l00/D_L00_00161620.inc"
-    ;
+};
 
 char pyrocitor_spark_random_frame_count_min_gp[4] DATA_SECTION(D_L00_00161624) =
 #include "data_inc/l00/D_L00_00161624.inc"
     ;
 
-u32 pyrocitor_spark_random_frame_count_max_gp DATA_SECTION(D_L00_00161628) =
+int pyrocitor_spark_random_frame_count_max_gp DATA_SECTION(D_L00_00161628) = {
 #include "data_inc/l00/D_L00_00161628.inc"
-    ;
+};
 
 u32 pyrocitor_spark_burst_count_gp[] DATA_SECTION(D_L00_0016162C) = {
 #include "data_inc/l00/D_L00_0016162C.inc"
 };
 
-u32 tesla_beam_start_pending DATA_SECTION(D_L00_00161660) =
+int tesla_beam_start_pending DATA_SECTION(D_L00_00161660) = {
 #include "data_inc/l00/D_L00_00161660.inc"
-    ;
+};
 
 float tesla_beam_length DATA_SECTION(D_L00_00161664) =
 #include "data_inc/l00/D_L00_00161664.inc"
@@ -2329,25 +2329,25 @@ u32 tesla_inner_alpha[] DATA_SECTION(D_L00_001616AC) = {
 #include "data_inc/l00/D_L00_001616AC.inc"
 };
 
-u32 tesla_beam_wave_jitter_min DATA_SECTION(D_L00_001616B4) = 0;
+float tesla_beam_wave_jitter_min DATA_SECTION(D_L00_001616B4) = 0;
 
 float tesla_beam_wave_jitter_max DATA_SECTION(D_L00_001616B8) =
 #include "data_inc/l00/D_L00_001616B8.inc"
     ;
 
-u32 tesla_scroll DATA_SECTION(D_L00_001616BC) = 0;
+float tesla_scroll DATA_SECTION(D_L00_001616BC) = 0;
 
 float tesla_scroll_speed DATA_SECTION(D_L00_001616C0) =
 #include "data_inc/l00/D_L00_001616C0.inc"
     ;
 
-u32 tesla_outer_color DATA_SECTION(D_L00_001616C4) =
+int tesla_outer_color DATA_SECTION(D_L00_001616C4) = {
 #include "data_inc/l00/D_L00_001616C4.inc"
-    ;
+};
 
-u32 tesla_color DATA_SECTION(D_L00_001616C8) =
+int tesla_color DATA_SECTION(D_L00_001616C8) = {
 #include "data_inc/l00/D_L00_001616C8.inc"
-    ;
+};
 
 float tesla_outer_half_width DATA_SECTION(D_L00_001616CC) =
 #include "data_inc/l00/D_L00_001616CC.inc"
@@ -2357,9 +2357,9 @@ float tesla_inner_half_width DATA_SECTION(D_L00_001616D0) =
 #include "data_inc/l00/D_L00_001616D0.inc"
     ;
 
-u32 tesla_side_outer_alpha DATA_SECTION(D_L00_001616D4) =
+int tesla_side_outer_alpha DATA_SECTION(D_L00_001616D4) = {
 #include "data_inc/l00/D_L00_001616D4.inc"
-    ;
+};
 
 char tesla_side_inner_alpha[4] DATA_SECTION(D_L00_001616D8) =
 #include "data_inc/l00/D_L00_001616D8.inc"
@@ -2393,15 +2393,15 @@ float tesla_side_inner_overlap DATA_SECTION(D_L00_00161704) =
 #include "data_inc/l00/D_L00_00161704.inc"
     ;
 
-u32 tesla_outer_texture DATA_SECTION(D_L00_00161708) =
+int tesla_outer_texture DATA_SECTION(D_L00_00161708) = {
 #include "data_inc/l00/D_L00_00161708.inc"
-    ;
+};
 
-u32 tesla_inner_texture DATA_SECTION(D_L00_0016170C) =
+int tesla_inner_texture DATA_SECTION(D_L00_0016170C) = {
 #include "data_inc/l00/D_L00_0016170C.inc"
-    ;
+};
 
-u32 tesla_glow_color[] DATA_SECTION(D_L00_00161710) = {
+int tesla_glow_color[] DATA_SECTION(D_L00_00161710) = {
 #include "data_inc/l00/D_L00_00161710.inc"
 };
 
@@ -2441,9 +2441,9 @@ u16 tesla_arc_bright_times_2 DATA_SECTION(D_L00_00161744) = 0;
 
 u16 tesla_arc_bright_times_3 DATA_SECTION(D_L00_00161746) = 0;
 
-u32 tesla_beam_scaled_initial_frame_count DATA_SECTION(D_L00_00161748) = 0;
+int tesla_beam_scaled_initial_frame_count DATA_SECTION(D_L00_00161748) = {0};
 
-u32 tesla_beam_reset_word DATA_SECTION(D_L00_0016174C) = 0;
+int tesla_beam_reset_word DATA_SECTION(D_L00_0016174C) = {0};
 
 char walloper_arc_outer_color[] DATA_SECTION(D_L00_00161750) =
 #include "data_inc/l00/D_L00_00161750.inc"
@@ -2465,21 +2465,21 @@ float walloper_arc_step DATA_SECTION(D_L00_00161774) =
 #include "data_inc/l00/D_L00_00161774.inc"
     ;
 
-u32 walloper_fade_in_time DATA_SECTION(D_L00_00161778) =
+int walloper_fade_in_time DATA_SECTION(D_L00_00161778) = {
 #include "data_inc/l00/D_L00_00161778.inc"
-    ;
+};
 
-u32 walloper_fade_out_time DATA_SECTION(D_L00_0016177C) =
+int walloper_fade_out_time DATA_SECTION(D_L00_0016177C) = {
 #include "data_inc/l00/D_L00_0016177C.inc"
-    ;
+};
 
-u32 walloper_arc_outer_texture DATA_SECTION(D_L00_00161780) =
+int walloper_arc_outer_texture DATA_SECTION(D_L00_00161780) = {
 #include "data_inc/l00/D_L00_00161780.inc"
-    ;
+};
 
-u32 walloper_arc_inner_texture DATA_SECTION(D_L00_00161784) =
+int walloper_arc_inner_texture DATA_SECTION(D_L00_00161784) = {
 #include "data_inc/l00/D_L00_00161784.inc"
-    ;
+};
 
 float walloper_glow_size DATA_SECTION(D_L00_00161788) =
 #include "data_inc/l00/D_L00_00161788.inc"
@@ -2489,23 +2489,23 @@ float walloper_glow_offset DATA_SECTION(D_L00_0016178C) =
 #include "data_inc/l00/D_L00_0016178C.inc"
     ;
 
-u32 walloper_glow_color DATA_SECTION(D_L00_00161790) =
+int walloper_glow_color DATA_SECTION(D_L00_00161790) = {
 #include "data_inc/l00/D_L00_00161790.inc"
-    ;
+};
 
-u32 walloper_glow_flash_color DATA_SECTION(D_L00_00161794) =
+int walloper_glow_flash_color DATA_SECTION(D_L00_00161794) = {
 #include "data_inc/l00/D_L00_00161794.inc"
-    ;
+};
 
-u32 walloper_glow_texture DATA_SECTION(D_L00_00161798) =
+int walloper_glow_texture DATA_SECTION(D_L00_00161798) = {
 #include "data_inc/l00/D_L00_00161798.inc"
-    ;
+};
 
-u32 walloper_fade_in_timer DATA_SECTION(D_L00_0016179C) = 0;
+int walloper_fade_in_timer DATA_SECTION(D_L00_0016179C) = {0};
 
-u32 walloper_fade_out_timer DATA_SECTION(D_L00_001617A0) = 0;
+int walloper_fade_out_timer DATA_SECTION(D_L00_001617A0) = {0};
 
-u32 walloper_brightness DATA_SECTION(D_L00_001617A4) = 0;
+float walloper_brightness DATA_SECTION(D_L00_001617A4) = 0;
 
 float morphoray_aim_angle DATA_SECTION(D_L00_001617A8) =
 #include "data_inc/l00/D_L00_001617A8.inc"
@@ -2519,15 +2519,15 @@ float morphoray_drain_rate[] DATA_SECTION(D_L00_001617B0) = {
 #include "data_inc/l00/D_L00_001617B0.inc"
 };
 
-u32 morphoray_meter DATA_SECTION(D_L00_001617BC) = 0;
+int morphoray_meter DATA_SECTION(D_L00_001617BC) = {0};
 
 float morphoray_segment_ratio DATA_SECTION(D_L00_001617C0) =
 #include "data_inc/l00/D_L00_001617C0.inc"
     ;
 
-u32 morphoray_straight_segments DATA_SECTION(D_L00_001617C4) =
+int morphoray_straight_segments DATA_SECTION(D_L00_001617C4) = {
 #include "data_inc/l00/D_L00_001617C4.inc"
-    ;
+};
 
 float morphoray_rail_turn_speed DATA_SECTION(D_L00_001617C8) =
 #include "data_inc/l00/D_L00_001617C8.inc"
@@ -2557,13 +2557,13 @@ float morphoray_ring_v_step DATA_SECTION(D_L00_001617E4) =
 #include "data_inc/l00/D_L00_001617E4.inc"
     ;
 
-u32 morphoray_ring_u_scroll DATA_SECTION(D_L00_001617E8) = 0;
+short morphoray_ring_u_scroll[2] DATA_SECTION(D_L00_001617E8) = {0};
 
 float morphoray_ring_u_speed DATA_SECTION(D_L00_001617EC) =
 #include "data_inc/l00/D_L00_001617EC.inc"
     ;
 
-u32 morphoray_ring_v_scroll_a DATA_SECTION(D_L00_001617F0) = 0;
+short morphoray_ring_v_scroll_a[2] DATA_SECTION(D_L00_001617F0) = {0};
 
 u32 morphoray_ring_v_scroll_b DATA_SECTION(D_L00_001617F4) = 0;
 
@@ -2603,7 +2603,7 @@ char morphoray_pulse_lifetime[4] DATA_SECTION(D_L00_0016181C) =
 #include "data_inc/l00/D_L00_0016181C.inc"
     ;
 
-u32 morphoray_pulse_fade_time[] DATA_SECTION(D_L00_00161820) = {
+int morphoray_pulse_fade_time[] DATA_SECTION(D_L00_00161820) = {
 #include "data_inc/l00/D_L00_00161820.inc"
 };
 
@@ -2623,17 +2623,17 @@ u8 morphoray_pulse_start_alpha DATA_SECTION(D_L00_00161833) =
 #include "data_inc/l00/D_L00_00161833.inc"
     ;
 
-u32 morphoray_gold_pulse_color DATA_SECTION(D_L00_00161834) =
+int morphoray_gold_pulse_color DATA_SECTION(D_L00_00161834) = {
 #include "data_inc/l00/D_L00_00161834.inc"
-    ;
+};
 
 float morphoray_pulse_fade_step DATA_SECTION(D_L00_00161838) =
 #include "data_inc/l00/D_L00_00161838.inc"
     ;
 
-u32 morphoray_rail_outer_alpha DATA_SECTION(D_L00_0016183C) =
+int morphoray_rail_outer_alpha DATA_SECTION(D_L00_0016183C) = {
 #include "data_inc/l00/D_L00_0016183C.inc"
-    ;
+};
 
 char morphoray_rail_inner_alpha[4] DATA_SECTION(D_L00_00161840) =
 #include "data_inc/l00/D_L00_00161840.inc"
@@ -2651,19 +2651,19 @@ float morphoray_rail_inner_overlap DATA_SECTION(D_L00_0016184C) =
 #include "data_inc/l00/D_L00_0016184C.inc"
     ;
 
-u32 morphoray_rail_outer_color DATA_SECTION(D_L00_00161850) =
+int morphoray_rail_outer_color DATA_SECTION(D_L00_00161850) = {
 #include "data_inc/l00/D_L00_00161850.inc"
-    ;
+};
 
-u32 morphoray_rail_a_color DATA_SECTION(D_L00_00161854) =
+int morphoray_rail_a_color DATA_SECTION(D_L00_00161854) = {
 #include "data_inc/l00/D_L00_00161854.inc"
-    ;
+};
 
-u32 morphoray_rail_b_color DATA_SECTION(D_L00_00161858) =
+int morphoray_rail_b_color DATA_SECTION(D_L00_00161858) = {
 #include "data_inc/l00/D_L00_00161858.inc"
-    ;
+};
 
-u32 morphoray_rail_scroll DATA_SECTION(D_L00_0016185C) = 0;
+float morphoray_rail_scroll DATA_SECTION(D_L00_0016185C) = 0;
 
 float morphoray_rail_scroll_speed DATA_SECTION(D_L00_00161860) =
 #include "data_inc/l00/D_L00_00161860.inc"
@@ -2673,21 +2673,21 @@ float morphoray_ring_color DATA_SECTION(D_L00_00161864) =
 #include "data_inc/l00/D_L00_00161864.inc"
     ;
 
-u32 morphoray_gold_ring_color DATA_SECTION(D_L00_00161868) =
+int morphoray_gold_ring_color DATA_SECTION(D_L00_00161868) = {
 #include "data_inc/l00/D_L00_00161868.inc"
-    ;
+};
 
 u32 morphoray_ring_texture[] DATA_SECTION(D_L00_0016186C) = {
 #include "data_inc/l00/D_L00_0016186C.inc"
 };
 
-u32 morphoray_rail_outer_texture DATA_SECTION(D_L00_00161874) =
+int morphoray_rail_outer_texture DATA_SECTION(D_L00_00161874) = {
 #include "data_inc/l00/D_L00_00161874.inc"
-    ;
+};
 
-u32 morphoray_rail_inner_texture DATA_SECTION(D_L00_00161878) =
+int morphoray_rail_inner_texture DATA_SECTION(D_L00_00161878) = {
 #include "data_inc/l00/D_L00_00161878.inc"
-    ;
+};
 
 float morphoray_glow_outer_size DATA_SECTION(D_L00_0016187C) =
 #include "data_inc/l00/D_L00_0016187C.inc"
@@ -2701,51 +2701,51 @@ float morphoray_glow_offset DATA_SECTION(D_L00_00161884) =
 #include "data_inc/l00/D_L00_00161884.inc"
     ;
 
-u32 morphoray_glow_color DATA_SECTION(D_L00_00161888) =
+int morphoray_glow_color DATA_SECTION(D_L00_00161888) = {
 #include "data_inc/l00/D_L00_00161888.inc"
-    ;
+};
 
-u32 morphoray_beam_is_new DATA_SECTION(D_L00_0016188C) = 0;
+int morphoray_beam_is_new DATA_SECTION(D_L00_0016188C) = {0};
 
-u32 morphoray_light_slot DATA_SECTION(D_L00_00161890) = 0;
+int morphoray_light_slot DATA_SECTION(D_L00_00161890) = {0};
 
-u32 morphoray_light_fade_timer DATA_SECTION(D_L00_00161894) = 0;
+int morphoray_light_fade_timer DATA_SECTION(D_L00_00161894) = {0};
 
-u32 morphoray_beam_voice DATA_SECTION(D_L00_00161898) = 0;
+int morphoray_beam_voice DATA_SECTION(D_L00_00161898) = {0};
 
-u32 morphoray_segment_length DATA_SECTION(D_L00_0016189C) = 0;
+float morphoray_segment_length DATA_SECTION(D_L00_0016189C) = 0;
 
-u32 morphoray_rail_angle[2] DATA_SECTION(D_L00_001618A0) = {0};
+float morphoray_rail_angle[2] DATA_SECTION(D_L00_001618A0) = {0};
 
-u32 morphoray_pulse_timers[4] DATA_SECTION(D_L00_001618A8) = {0};
+int morphoray_pulse_timers[4] DATA_SECTION(D_L00_001618A8) = {0};
 
-u32 morphoray_pulse_alphas[4] DATA_SECTION(D_L00_001618B8) = {0};
+float morphoray_pulse_alphas[4] DATA_SECTION(D_L00_001618B8) = {0};
 
-u32 morphoray_pulse_distances[4] DATA_SECTION(D_L00_001618C8) = {0};
+float morphoray_pulse_distances[4] DATA_SECTION(D_L00_001618C8) = {0};
 
-u32 morphoray_pulse_sizes[4] DATA_SECTION(D_L00_001618D8) = {0};
+float morphoray_pulse_sizes[4] DATA_SECTION(D_L00_001618D8) = {0};
 
-u32 morphoray_pulse_active[3] DATA_SECTION(D_L00_001618E8) = {0};
+int morphoray_pulse_active[3] DATA_SECTION(D_L00_001618E8) = {0};
 
-u32 morphoray_pulse_spawn_timer DATA_SECTION(D_L00_001618F4) = 0;
+int morphoray_pulse_spawn_timer DATA_SECTION(D_L00_001618F4) = {0};
 
 char l00_trespasser_pickup_initial_height_offset[8] DATA_SECTION(D_L00_001618F8) =
 #include "data_inc/l00/D_L00_001618F8.inc"
     ;
 
-u32 trespasser_pickup_z_rotation_step_gp[2] DATA_SECTION(D_L00_00161900) = {0};
+float trespasser_pickup_z_rotation_step_gp[2] DATA_SECTION(D_L00_00161900) = {0};
 
-u32 ammo_pickup_sound_frame DATA_SECTION(D_L00_00161908) = 0;
+int ammo_pickup_sound_frame DATA_SECTION(D_L00_00161908) = {0};
 
-u32 glove_of_doom_ring_index DATA_SECTION(D_L00_0016190C) = 0;
+int glove_of_doom_ring_index DATA_SECTION(D_L00_0016190C) = {0};
 
 u32 morphoray_chicken_suck_anims[] DATA_SECTION(D_L00_00161910) = {
 #include "data_inc/l00/D_L00_00161910.inc"
 };
 
-u32 chicken_head_joint DATA_SECTION(D_L00_00161920) = 0;
+int chicken_head_joint DATA_SECTION(D_L00_00161920) = {0};
 
-u32 morphoray_chicken_next_slot DATA_SECTION(D_L00_00161924) = 0;
+int morphoray_chicken_next_slot DATA_SECTION(D_L00_00161924) = {0};
 
 float morphoray_chicken_feather_pitch_spread_degrees DATA_SECTION(D_L00_00161928) =
 #include "data_inc/l00/D_L00_00161928.inc"
@@ -2763,7 +2763,7 @@ float morphoray_chicken_feather_lift DATA_SECTION(D_L00_00161934) =
 #include "data_inc/l00/D_L00_00161934.inc"
     ;
 
-u32 morphoray_chicken_feather_radius_min DATA_SECTION(D_L00_00161938) = 0;
+float morphoray_chicken_feather_radius_min DATA_SECTION(D_L00_00161938) = 0;
 
 float morphoray_chicken_feather_radius_max DATA_SECTION(D_L00_0016193C) =
 #include "data_inc/l00/D_L00_0016193C.inc"
@@ -2797,7 +2797,7 @@ float homing_shot_attached_particle_size[] DATA_SECTION(D_L00_00161958) = {
 #include "data_inc/l00/D_L00_00161958.inc"
 };
 
-u32 homing_shot_look_up_angles DATA_SECTION(D_L00_00161960) = 0;
+float homing_shot_look_up_angles DATA_SECTION(D_L00_00161960) = 0;
 
 float homing_shot_pitch_bias[] DATA_SECTION(D_L00_00161964) = {
 #include "data_inc/l00/D_L00_00161964.inc"
@@ -2827,71 +2827,71 @@ float crate_drop_vertical_launch_speed_max_gp DATA_SECTION(D_L00_001619A0) =
 #include "data_inc/l00/D_L00_001619A0.inc"
     ;
 
-u32 crate_break_sound_frame DATA_SECTION(D_L00_001619A4) = 0;
+int crate_break_sound_frame DATA_SECTION(D_L00_001619A4) = {0};
 
-u32 crate_break_effect_frame DATA_SECTION(D_L00_001619A8) = 0;
+int crate_break_effect_frame DATA_SECTION(D_L00_001619A8) = {0};
 
-u32 veldin_ship_glow_alpha_a DATA_SECTION(D_L00_001619AC) = 0;
+s32 veldin_ship_glow_alpha_a DATA_SECTION(D_L00_001619AC) = {0};
 
-u32 veldin_ship_glow_alpha_b DATA_SECTION(D_L00_001619B0) =
+s32 veldin_ship_glow_alpha_b DATA_SECTION(D_L00_001619B0) = {
 #include "data_inc/l00/D_L00_001619B0.inc"
-    ;
+};
 
-u32 veldin_ship_glow_alpha_c DATA_SECTION(D_L00_001619B4) = 0;
+s32 veldin_ship_glow_alpha_c DATA_SECTION(D_L00_001619B4) = {0};
 
-u32 veldin_ship_glow_alpha_d DATA_SECTION(D_L00_001619B8) =
+s32 veldin_ship_glow_alpha_d DATA_SECTION(D_L00_001619B8) = {
 #include "data_inc/l00/D_L00_001619B8.inc"
-    ;
+};
 
-u32 veldin_ship_glow_alpha_fix DATA_SECTION(D_L00_001619BC) =
+s32 veldin_ship_glow_alpha_fix DATA_SECTION(D_L00_001619BC) = {
 #include "data_inc/l00/D_L00_001619BC.inc"
-    ;
+};
 
-u32 veldin_ship_glow_texture DATA_SECTION(D_L00_001619C0) =
+s32 veldin_ship_glow_texture DATA_SECTION(D_L00_001619C0) = {
 #include "data_inc/l00/D_L00_001619C0.inc"
-    ;
+};
 
 u32 veldin_ship_glow_color[] DATA_SECTION(D_L00_001619C4) = {
 #include "data_inc/l00/D_L00_001619C4.inc"
 };
 
-u32 metal_detector_trail_blend_minuend_selector_gp DATA_SECTION(D_L00_001619D0) = 0;
+int metal_detector_trail_blend_minuend_selector_gp DATA_SECTION(D_L00_001619D0) = {0};
 
-u32 metal_detector_trail_blend_subtrahend_selector_gp DATA_SECTION(D_L00_001619D4) =
+int metal_detector_trail_blend_subtrahend_selector_gp DATA_SECTION(D_L00_001619D4) = {
 #include "data_inc/l00/D_L00_001619D4.inc"
-    ;
+};
 
-u32 metal_detector_trail_blend_alpha_factor_selector_gp DATA_SECTION(D_L00_001619D8) = 0;
+int metal_detector_trail_blend_alpha_factor_selector_gp DATA_SECTION(D_L00_001619D8) = {0};
 
-u32 metal_detector_trail_blend_addend_selector_gp DATA_SECTION(D_L00_001619DC) =
+int metal_detector_trail_blend_addend_selector_gp DATA_SECTION(D_L00_001619DC) = {
 #include "data_inc/l00/D_L00_001619DC.inc"
-    ;
+};
 
-u32 metal_detector_trail_blend_fixed_alpha_gp DATA_SECTION(D_L00_001619E0) =
+int metal_detector_trail_blend_fixed_alpha_gp DATA_SECTION(D_L00_001619E0) = {
 #include "data_inc/l00/D_L00_001619E0.inc"
-    ;
+};
 
 char metal_detector_trail_initial_quad_color_gp[] DATA_SECTION(D_L00_001619E4) =
 #include "data_inc/l00/D_L00_001619E4.inc"
     ;
 
-u32 metal_detector_trail_texture_selector_gp DATA_SECTION(D_L00_001619E8) =
+int metal_detector_trail_texture_selector_gp DATA_SECTION(D_L00_001619E8) = {
 #include "data_inc/l00/D_L00_001619E8.inc"
-    ;
+};
 
-u32 metal_detector_aim_perpendicular_cross_direction_row_index_gp DATA_SECTION(D_L00_001619EC) =
+s32 metal_detector_aim_perpendicular_cross_direction_row_index_gp DATA_SECTION(D_L00_001619EC) = {
 #include "data_inc/l00/D_L00_001619EC.inc"
-    ;
+};
 
-u32 metal_detector_aim_direction_row_index_gp DATA_SECTION(D_L00_001619F0) = 0;
+s32 metal_detector_aim_direction_row_index_gp DATA_SECTION(D_L00_001619F0) = {0};
 
 u32 metal_detector_aim_perpendicular_row_index_gp[] DATA_SECTION(D_L00_001619F4) = {
 #include "data_inc/l00/D_L00_001619F4.inc"
 };
 
-u32 metal_detector_aim_direction_normalization_length_gp DATA_SECTION(D_L00_001619FC) =
+s32 metal_detector_aim_direction_normalization_length_gp DATA_SECTION(D_L00_001619FC) = {
 #include "data_inc/l00/D_L00_001619FC.inc"
-    ;
+};
 
 char metal_detector_aim_perpendicular_normalization_length_gp[16] DATA_SECTION(D_L00_00161A00) =
 #include "data_inc/l00/D_L00_00161A00.inc"
@@ -2953,9 +2953,9 @@ u32 infobot_lowest_speed[] DATA_SECTION(D_L00_00161A60) = {
 #include "data_inc/l00/D_L00_00161A60.inc"
 };
 
-u32 smoke_fire_particle_steady_alpha_gp DATA_SECTION(D_L00_00161A68) =
+int smoke_fire_particle_steady_alpha_gp DATA_SECTION(D_L00_00161A68) = {
 #include "data_inc/l00/D_L00_00161A68.inc"
-    ;
+};
 
 float k_smoke_alpha_scale DATA_SECTION(D_L00_00161A6C) =
 #include "data_inc/l00/D_L00_00161A6C.inc"
@@ -2977,17 +2977,17 @@ float smoke_spark_growth DATA_SECTION(D_L00_00161A88) =
 #include "data_inc/l00/D_L00_00161A88.inc"
     ;
 
-u32 smoke_sparks_per_frame DATA_SECTION(D_L00_00161A8C) =
+int smoke_sparks_per_frame DATA_SECTION(D_L00_00161A8C) = {
 #include "data_inc/l00/D_L00_00161A8C.inc"
-    ;
+};
 
-u32 smoke_spark_spin_min DATA_SECTION(D_L00_00161A90) = 0;
+int smoke_spark_spin_min DATA_SECTION(D_L00_00161A90) = {0};
 
-u32 smoke_spark_spin_max DATA_SECTION(D_L00_00161A94) =
+int smoke_spark_spin_max DATA_SECTION(D_L00_00161A94) = {
 #include "data_inc/l00/D_L00_00161A94.inc"
-    ;
+};
 
-u32 smoke_fire_emitted_particle_base_color_gp[] DATA_SECTION(D_L00_00161A98) = {
+int smoke_fire_emitted_particle_base_color_gp[] DATA_SECTION(D_L00_00161A98) = {
 #include "data_inc/l00/D_L00_00161A98.inc"
 };
 
@@ -3011,7 +3011,7 @@ float nanotech_dot_size DATA_SECTION(D_L00_00161ACC) =
 #include "data_inc/l00/D_L00_00161ACC.inc"
     ;
 
-u32 nanotech_dot_color[] DATA_SECTION(D_L00_00161AD0) = {
+int nanotech_dot_color[] DATA_SECTION(D_L00_00161AD0) = {
 #include "data_inc/l00/D_L00_00161AD0.inc"
 };
 
@@ -3027,19 +3027,19 @@ u32 nanotech_orbit_radius[] DATA_SECTION(D_L00_00161AE4) = {
 #include "data_inc/l00/D_L00_00161AE4.inc"
 };
 
-u32 nanotech_collect_time DATA_SECTION(D_L00_00161B0C) =
+int nanotech_collect_time DATA_SECTION(D_L00_00161B0C) = {
 #include "data_inc/l00/D_L00_00161B0C.inc"
-    ;
+};
 
 char nanotech_invincible_time[4] DATA_SECTION(D_L00_00161B10) =
 #include "data_inc/l00/D_L00_00161B10.inc"
     ;
 
-u32 nanotech_flight_time_min DATA_SECTION(D_L00_00161B14) =
+int nanotech_flight_time_min DATA_SECTION(D_L00_00161B14) = {
 #include "data_inc/l00/D_L00_00161B14.inc"
-    ;
+};
 
-u32 nanotech_flight_time_max[] DATA_SECTION(D_L00_00161B18) = {
+int nanotech_flight_time_max[] DATA_SECTION(D_L00_00161B18) = {
 #include "data_inc/l00/D_L00_00161B18.inc"
 };
 
@@ -3071,9 +3071,9 @@ char nanotech_spark_life[4] DATA_SECTION(D_L00_00161B38) =
 #include "data_inc/l00/D_L00_00161B38.inc"
     ;
 
-u32 nanotech_spark_color_a DATA_SECTION(D_L00_00161B3C) =
+int nanotech_spark_color_a DATA_SECTION(D_L00_00161B3C) = {
 #include "data_inc/l00/D_L00_00161B3C.inc"
-    ;
+};
 
 float nanotech_spark_color_b DATA_SECTION(D_L00_00161B40) =
 #include "data_inc/l00/D_L00_00161B40.inc"
@@ -3091,11 +3091,11 @@ float nanotech_ring_color_a DATA_SECTION(D_L00_00161B4C) =
 #include "data_inc/l00/D_L00_00161B4C.inc"
     ;
 
-u32 nanotech_ring_color_b DATA_SECTION(D_L00_00161B50) =
+s32 nanotech_ring_color_b DATA_SECTION(D_L00_00161B50) = {
 #include "data_inc/l00/D_L00_00161B50.inc"
-    ;
+};
 
-u32 nanotech_ring_blends DATA_SECTION(D_L00_00161B54) = 0;
+s32 nanotech_ring_blends DATA_SECTION(D_L00_00161B54) = {0};
 
 char nanotech_ring_texture[8] DATA_SECTION(D_L00_00161B58) =
 #include "data_inc/l00/D_L00_00161B58.inc"
@@ -3113,25 +3113,25 @@ float nanotech_ring_heights[] DATA_SECTION(D_L00_00161B80) = {
 #include "data_inc/l00/D_L00_00161B80.inc"
 };
 
-u32 nanotech_blend_a DATA_SECTION(D_L00_00161B90) = 0;
+int nanotech_blend_a DATA_SECTION(D_L00_00161B90) = {0};
 
-u32 nanotech_blend_b DATA_SECTION(D_L00_00161B94) =
+int nanotech_blend_b DATA_SECTION(D_L00_00161B94) = {
 #include "data_inc/l00/D_L00_00161B94.inc"
-    ;
+};
 
-u32 nanotech_blend_c DATA_SECTION(D_L00_00161B98) = 0;
+int nanotech_blend_c DATA_SECTION(D_L00_00161B98) = {0};
 
-u32 nanotech_blend_d DATA_SECTION(D_L00_00161B9C) =
+int nanotech_blend_d DATA_SECTION(D_L00_00161B9C) = {
 #include "data_inc/l00/D_L00_00161B9C.inc"
-    ;
+};
 
-u32 nanotech_blend_fixed DATA_SECTION(D_L00_00161BA0) =
+int nanotech_blend_fixed DATA_SECTION(D_L00_00161BA0) = {
 #include "data_inc/l00/D_L00_00161BA0.inc"
-    ;
+};
 
-u32 nanotech_mesh_texture DATA_SECTION(D_L00_00161BA4) =
+int nanotech_mesh_texture DATA_SECTION(D_L00_00161BA4) = {
 #include "data_inc/l00/D_L00_00161BA4.inc"
-    ;
+};
 
 u32 nanotech_quad_color DATA_SECTION(D_L00_00161BA8) =
 #include "data_inc/l00/D_L00_00161BA8.inc"
@@ -3145,9 +3145,9 @@ u32 nanotech_halo_color DATA_SECTION(D_L00_00161BB0) =
 #include "data_inc/l00/D_L00_00161BB0.inc"
     ;
 
-u32 nanotech_glass_texture DATA_SECTION(D_L00_00161BB4) =
+int nanotech_glass_texture DATA_SECTION(D_L00_00161BB4) = {
 #include "data_inc/l00/D_L00_00161BB4.inc"
-    ;
+};
 
 float nanotech_glass_uv_size DATA_SECTION(D_L00_00161BB8) =
 #include "data_inc/l00/D_L00_00161BB8.inc"
@@ -3159,7 +3159,7 @@ float nanotech_halo_outer_scale DATA_SECTION(D_L00_00161BBC) =
 
 u32 nanotech_center_offset[8] DATA_SECTION(D_L00_00161BC0) = {0};
 
-u32 nanotech_halo_alpha[4] DATA_SECTION(D_L00_00161BE0) = {0};
+int nanotech_halo_alpha[4] DATA_SECTION(D_L00_00161BE0) = {0};
 
 float suck_store_angles[] DATA_SECTION(D_L00_00161BF0) = {
 #include "data_inc/l00/D_L00_00161BF0.inc"
@@ -3169,33 +3169,33 @@ float suck_fire_angles[] DATA_SECTION(D_L00_00161C00) = {
 #include "data_inc/l00/D_L00_00161C00.inc"
 };
 
-u32 suck_beam_rebuild DATA_SECTION(D_L00_00161C10) =
+int suck_beam_rebuild DATA_SECTION(D_L00_00161C10) = {
 #include "data_inc/l00/D_L00_00161C10.inc"
-    ;
+};
 
-u32 suck_beam_clear_particles DATA_SECTION(D_L00_00161C14) =
+int suck_beam_clear_particles DATA_SECTION(D_L00_00161C14) = {
 #include "data_inc/l00/D_L00_00161C14.inc"
-    ;
+};
 
-u32 suck_beam_u DATA_SECTION(D_L00_00161C18) = 0;
+float suck_beam_u DATA_SECTION(D_L00_00161C18) = 0;
 
-u32 suck_beam_v DATA_SECTION(D_L00_00161C1C) = 0;
+float suck_beam_v DATA_SECTION(D_L00_00161C1C) = 0;
 
 float suck_beam_scroll_speed DATA_SECTION(D_L00_00161C20) =
 #include "data_inc/l00/D_L00_00161C20.inc"
     ;
 
-u32 suck_beam_wobble_frames DATA_SECTION(D_L00_00161C24) = 0;
+int suck_beam_wobble_frames DATA_SECTION(D_L00_00161C24) = {0};
 
-u32 suck_beam_wave[2] DATA_SECTION(D_L00_00161C28) = {0};
+short suck_beam_wave[4] DATA_SECTION(D_L00_00161C28) = {0};
 
 u32 suck_beam_wobble_from[4] DATA_SECTION(D_L00_00161C30) = {0};
 
 u32 suck_beam_wobble_to[4] DATA_SECTION(D_L00_00161C40) = {0};
 
-u32 suck_beam_wobble_angle DATA_SECTION(D_L00_00161C50) = 0;
+float suck_beam_wobble_angle DATA_SECTION(D_L00_00161C50) = 0;
 
-u32 suck_beam_segment_length[3] DATA_SECTION(D_L00_00161C54) = {0};
+float suck_beam_segment_length[3] DATA_SECTION(D_L00_00161C54) = {0};
 
 char red_orb_color_a[] DATA_SECTION(D_L00_00161C60) =
 #include "data_inc/l00/D_L00_00161C60.inc"
@@ -3259,21 +3259,21 @@ float beam_endpoint_light_radius_gp[] DATA_SECTION(D_L00_00161CC0) = {
 
 u32 beam_slot_state[4] DATA_SECTION(D_L00_00161CC8) = {0};
 
-u32 beam_amplitude_phase[4] DATA_SECTION(D_L00_00161CD8) = {0};
+s32 beam_amplitude_phase[4] DATA_SECTION(D_L00_00161CD8) = {0};
 
-u32 beam_twist_phase[4] DATA_SECTION(D_L00_00161CE8) = {0};
+s32 beam_twist_phase[4] DATA_SECTION(D_L00_00161CE8) = {0};
 
-u32 beam_swell_phase[4] DATA_SECTION(D_L00_00161CF8) = {0};
+s32 beam_swell_phase[4] DATA_SECTION(D_L00_00161CF8) = {0};
 
-u32 beam_origin_light[4] DATA_SECTION(D_L00_00161D08) = {0};
+s32 beam_origin_light[4] DATA_SECTION(D_L00_00161D08) = {0};
 
-u32 beam_tip_light[4] DATA_SECTION(D_L00_00161D18) = {0};
+s32 beam_tip_light[4] DATA_SECTION(D_L00_00161D18) = {0};
 
-u32 beam_endpoint_effect_flags[4] DATA_SECTION(D_L00_00161D28) = {0};
+s32 beam_endpoint_effect_flags[4] DATA_SECTION(D_L00_00161D28) = {0};
 
-u32 beam_endpoint_spark_tag_mode[4] DATA_SECTION(D_L00_00161D38) = {0};
+s32 beam_endpoint_spark_tag_mode[4] DATA_SECTION(D_L00_00161D38) = {0};
 
-u32 beam_texture_scroll[4] DATA_SECTION(D_L00_00161D48) = {0};
+s32 beam_texture_scroll[4] DATA_SECTION(D_L00_00161D48) = {0};
 
 u32 beam_slot_id[4] DATA_SECTION(D_L00_00161D58) = {0};
 
@@ -3413,15 +3413,15 @@ float follow_camera_position_transition_end_damping_gp DATA_SECTION(D_L00_00161E
 #include "data_inc/l00/D_L00_00161E04.inc"
     ;
 
-u32 follow_camera_ground_aware_focus_transition_frames_gp DATA_SECTION(D_L00_00161E08) =
+short follow_camera_ground_aware_focus_transition_frames_gp[] DATA_SECTION(D_L00_00161E08) = {
 #include "data_inc/l00/D_L00_00161E08.inc"
-    ;
+};
 
 char l00_follow_camera_ground_focus_exit_transition_frames_gp[4] DATA_SECTION(D_L00_00161E0C) =
 #include "data_inc/l00/D_L00_00161E0C.inc"
     ;
 
-u32 follow_cam_high_jump_move_time[] DATA_SECTION(D_L00_00161E10) = {
+int follow_cam_high_jump_move_time[] DATA_SECTION(D_L00_00161E10) = {
 #include "data_inc/l00/D_L00_00161E10.inc"
 };
 
@@ -3433,9 +3433,9 @@ char follow_camera_heli_jump_move_ticks_gp[4] DATA_SECTION(D_L00_00161E1C) =
 #include "data_inc/l00/D_L00_00161E1C.inc"
     ;
 
-u32 follow_camera_focus_blend_transition_frames_gp DATA_SECTION(D_L00_00161E20) =
+short follow_camera_focus_blend_transition_frames_gp[] DATA_SECTION(D_L00_00161E20) = {
 #include "data_inc/l00/D_L00_00161E20.inc"
-    ;
+};
 
 u32 l00_follow_camera_post_blend_focus_transition_frames_gp DATA_SECTION(D_L00_00161E24) =
 #include "data_inc/l00/D_L00_00161E24.inc"
@@ -3449,13 +3449,13 @@ char follow_camera_double_jump_move_ticks_gp[4] DATA_SECTION(D_L00_00161E2C) =
 #include "data_inc/l00/D_L00_00161E2C.inc"
     ;
 
-u32 follow_camera_hold_focus_transition_frames_gp DATA_SECTION(D_L00_00161E30) =
+short follow_camera_hold_focus_transition_frames_gp[] DATA_SECTION(D_L00_00161E30) = {
 #include "data_inc/l00/D_L00_00161E30.inc"
-    ;
+};
 
-u32 follow_camera_hold_focus_exit_base_frames_gp DATA_SECTION(D_L00_00161E34) =
+int follow_camera_hold_focus_exit_base_frames_gp DATA_SECTION(D_L00_00161E34) = {
 #include "data_inc/l00/D_L00_00161E34.inc"
-    ;
+};
 
 float follow_camera_double_jump_offset_gp DATA_SECTION(D_L00_00161E38) =
 #include "data_inc/l00/D_L00_00161E38.inc"
@@ -3465,9 +3465,9 @@ u32 follow_cam_wrench_slam_move_time[] DATA_SECTION(D_L00_00161E3C) = {
 #include "data_inc/l00/D_L00_00161E3C.inc"
 };
 
-u32 follow_camera_slam_end_blend_frames_gp DATA_SECTION(D_L00_00161E48) =
+short follow_camera_slam_end_blend_frames_gp[] DATA_SECTION(D_L00_00161E48) = {
 #include "data_inc/l00/D_L00_00161E48.inc"
-    ;
+};
 
 float follow_camera_slam_offset_gp DATA_SECTION(D_L00_00161E4C) =
 #include "data_inc/l00/D_L00_00161E4C.inc"
@@ -3485,11 +3485,11 @@ float follow_camera_rotation_slide_lateral_spring_target_gp DATA_SECTION(D_L00_0
 #include "data_inc/l00/D_L00_00161E58.inc"
     ;
 
-u32 follow_cam_manual_turn_frames DATA_SECTION(D_L00_00161E5C) = 0;
+int follow_cam_manual_turn_frames DATA_SECTION(D_L00_00161E5C) = {0};
 
-u32 follow_cam_manual_turn_counted DATA_SECTION(D_L00_00161E60) = 0;
+int follow_cam_manual_turn_counted DATA_SECTION(D_L00_00161E60) = {0};
 
-u32 follow_camera_rotation_slide_enabled_gp DATA_SECTION(D_L00_00161E64) = 0;
+s32 follow_camera_rotation_slide_enabled_gp DATA_SECTION(D_L00_00161E64) = {0};
 
 float follow_cam_giant_clank_look_height DATA_SECTION(D_L00_00161E68) =
 #include "data_inc/l00/D_L00_00161E68.inc"
@@ -3515,7 +3515,7 @@ float follow_camera_yaw_rate_table[] DATA_SECTION(D_L00_00161E80) = {
 #include "data_inc/l00/D_L00_00161E80.inc"
 };
 
-u32 hero_aligned_camera_rotation_gain_at_zero_input_gp DATA_SECTION(D_L00_00161E90) = 0;
+float hero_aligned_camera_rotation_gain_at_zero_input_gp DATA_SECTION(D_L00_00161E90) = 0;
 
 float hero_aligned_camera_rotation_gain_at_unit_input_gp DATA_SECTION(D_L00_00161E94) =
 #include "data_inc/l00/D_L00_00161E94.inc"
@@ -3529,7 +3529,7 @@ float hero_aligned_camera_input_damping_gp DATA_SECTION(D_L00_00161E9C) =
 #include "data_inc/l00/D_L00_00161E9C.inc"
     ;
 
-u32 hero_aligned_camera_input_step_limit_gp DATA_SECTION(D_L00_00161EA0) = 0;
+float hero_aligned_camera_input_step_limit_gp DATA_SECTION(D_L00_00161EA0) = 0;
 
 u32 orbit_cam_target_offset_x DATA_SECTION(D_L00_00161EA4) =
 #include "data_inc/l00/D_L00_00161EA4.inc"

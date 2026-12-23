@@ -853,7 +853,14 @@ void PostHitMessage(Moby *m, float damage, char *source, int flags, void *place,
     coll_hit_result.next_message = (slot + 1) & (MOBY_HITS - 1);
 }
 
+/* The other versions have it at an address of their own that the tools cannot find. */
+#if defined(VERSION_US)
+extern char veldin1_zero_vec[] __asm__("D_U_L10_0015F580") MACRO_ADDR;
+#elif defined(VERSION_PAL_V1)
+extern char veldin1_zero_vec[] __asm__("D_E1_L10_0015F560") MACRO_ADDR;
+#else
 extern char veldin1_zero_vec[] MACRO_ADDR;
+#endif
 extern void PostHitMessage_r(unsigned char *, int, int, void *, void *, float) __asm__("func_L00_0025AC00");
 
 /* PostHitMessage without a push.
@@ -991,7 +998,7 @@ HitMessage *MobyGetHitMessage(Moby *m, int mask, int keep) {
 INCLUDE_ASM("asm/overlays", func_L00_0025B4AC);
 extern Hero g_hero_v __asm__("D_0013F450");
 extern unsigned char hero_globals_base[];
-extern short blaster_damage_by_weight_lvl; /* KEPT: float[HIT_WEIGHTS]; `short` reads it from $gp */
+extern float blaster_damage_by_weight_lvl[8] SDATA(blaster_damage_by_weight_lvl);
 extern float hit_push_scales_lvl[][8]; /* for each weight, by HitMessage.kind */
 extern unsigned char hit_response_table_lvl[][HIT_WEIGHTS]; /* HitResponse for each HitRow */
 
@@ -1016,7 +1023,7 @@ int ComputeHitResponse(Moby *m, HitMessage *hit, MobyTargetInfo *info, unsigned 
         (((Moby *)hit->source)->oclass == MOBY_CLASS_BLASTER_SHOT ||
          ((Moby *)hit->source)->oclass == MOBY_CLASS_BLASTER) &&
         info) {
-        hit->damage = ((float *)&blaster_damage_by_weight_lvl)[info->weight];
+        hit->damage = blaster_damage_by_weight_lvl[info->weight];
     }
     if (!m) {
         if (info) {

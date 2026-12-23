@@ -1463,6 +1463,7 @@ void leaf_update(Moby *moby) {
             vars->life = vars->timer = random_int_between(120, 2400);
             vars->full_scale = moby->scale * random_float_between(0.8f, 1.2f);
             moby->state = LEAF_WAITS;
+            moby->scale = 0.0f;
             break;
         case LEAF_WAITS:
             if (!(vec_distance_xy(&moby->pos, &eudora_camera_pos) < 32.0f)) {
@@ -1552,17 +1553,11 @@ void leaf_update(Moby *moby) {
                 return;
             }
             qcopy(&moby->pos, &vars->home);
-            ticks = random_int_between(120, 2400);
-            /* FAKEMATCH: volatile: a nop stays in this delay slot (7/1572 bytes differ without it). */
-            *(volatile int *)&vars->life = ticks;
-            /* FAKEMATCH: volatile: a nop stays in this delay slot (7/1572 bytes differ without it). */
-            *(volatile int *)&vars->timer = ticks;
+            vars->life = vars->timer = random_int_between(120, 2400);
             moby->state = LEAF_WAITS;
+            moby->scale = 0.0f;
             break;
-        default:
-            return;
     }
-    moby->scale = 0.0f;
 }
 
 /* ---- Doors ---- */
@@ -1735,7 +1730,6 @@ void suck_cannon_update(Moby *moby) {
    draw_infobot_sparkles in overlays/shared/crates_and_veldin_ship.c does the same.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l04/unclassified_002ca420.c, FUN_L04_002e1d00. */
-/* FAKEMATCH: a redeclaration with another type can steer how the global is addressed. */
 void update_suck_cannon_particles(Moby *moby) {
     SuckCannonPickupVars *vars = (SuckCannonPickupVars *)moby->pvars;
     float place[4] __attribute__((aligned(16)));

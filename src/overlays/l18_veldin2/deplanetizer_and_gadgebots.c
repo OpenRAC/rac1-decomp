@@ -430,7 +430,16 @@ extern float deplanetizer_flash_cam_offset_x MACRO_ADDR;
 /* KEPT: volatile: retail writes these two in the order of the code. */
 extern volatile float deplanetizer_flash_cam_offset_y MACRO_ADDR;
 extern volatile float deplanetizer_flash_cam_offset_z MACRO_ADDR;
+/* The other versions have it at an address of their own that the tools cannot find. */
+#if defined(VERSION_US)
+extern float deplanetizer_flash_cam_offset_w __asm__("D_U_L18_0016255C") MACRO_ADDR;
+#elif defined(VERSION_PAL_V1)
+extern float deplanetizer_flash_cam_offset_w __asm__("D_E1_L18_001624DC") MACRO_ADDR;
+#elif defined(VERSION_JP)
+extern float deplanetizer_flash_cam_offset_w __asm__("D_J_L18_001625DC") MACRO_ADDR;
+#else
 extern float deplanetizer_flash_cam_offset_w MACRO_ADDR;
+#endif
 extern int deplanetizer_flash_outer_color SDATA(deplanetizer_flash_outer_color);
 extern int deplanetizer_flash_inner_color SDATA(deplanetizer_flash_inner_color);
 extern float veldin2_deplanetizer_quad_corners[4][4];
@@ -560,7 +569,16 @@ extern float deplanetizer_beam_inner_half_width
     SDATA(deplanetizer_beam_inner_half_width); /* 2: half of its width, metres */
 extern float deplanetizer_beam_middle_half_width SDATA(deplanetizer_beam_middle_half_width); /* 2.5 */
 extern float deplanetizer_beam_outer_half_width SDATA(deplanetizer_beam_outer_half_width); /* 3 */
+/* The other versions have it at an address of their own that the tools cannot find. */
+#if defined(VERSION_US)
+extern float deplanetizer_beam_quad_corners[4][4] __asm__("D_U_L18_001DFBD0");
+#elif defined(VERSION_PAL_V1)
+extern float deplanetizer_beam_quad_corners[4][4] __asm__("D_E1_L18_001DFAD0");
+#elif defined(VERSION_JP)
+extern float deplanetizer_beam_quad_corners[4][4] __asm__("D_J_L18_001E0290");
+#else
 extern float deplanetizer_beam_quad_corners[4][4]; /* x is -1 to 1 along the beam, 0 the mouth; z -1 or 1 across */
+#endif
 
 /* One picture of the beam, as long as it is now. */
 #define DRAW_BEAM(shape, width)                                 \

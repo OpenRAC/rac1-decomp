@@ -1,5 +1,6 @@
 #include "common.h"
 #include "callees.h"
+#include "structs/libc_stat.h"
 #include "structs/misc.h"
 #include "core/kernel/libkernl_glue.h"
 #include "asm_functions/executable.h"
@@ -271,9 +272,9 @@ int libc_glue_isatty(void) {
 
 /* fstat for newlib: every file is a character device, with block size 0. */
 int libc_glue_fstat(void *fd, void *st) {
-    char *p = (char *)st;
-    *(long *)(p + 0x48) = 0;
-    *(int *)(p + 0x4) = 0x2000;
+    Stat *stat = st;
+    stat->st_blksize = 0;
+    stat->st_mode = S_IFCHR;
     return 0;
 }
 

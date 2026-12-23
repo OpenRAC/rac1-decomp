@@ -1,4 +1,4 @@
-/* Only in PAL v1.00, with the code of src/overlays/shared/hero_mapped_animations.c.
+/* Only in the US and PAL v1.00 versions, with the code of src/overlays/shared/hero_mapped_animations.c.
    The first half of HeroAttachManipulators: the size of the hero of a cutscene. PAL v1.00 has no glow here. */
 void func_E1_L00_00234718(char *obj) {
     float f20 = hero_scale;

@@ -1346,7 +1346,6 @@ extern int g_current_level_index MACRO_ADDR;
 extern u8 saved_mission_state[]; /* 16 for each level; 255: done, also when that was a moment ago */
 extern float frame_scale MACRO_ADDR;
 
-
 /* The wings of the doors: each door has two mobys, which slide away from each other */
 #define DOOR_LEFT_WING_CLASS 1013
 #define DOOR_RIGHT_WING_CLASS 1014
@@ -1503,7 +1502,16 @@ void sliding_door_wing_update(Moby *moby) {
 
 /* ---- Ocean ---- */
 
+/* The other versions have it at an address of their own that the tools cannot find. */
+#if defined(VERSION_US)
+extern char umbris_ocean_grid[] __asm__("D_U_L07_00208560");
+#elif defined(VERSION_PAL_V1)
+extern char umbris_ocean_grid[] __asm__("D_E1_L07_00208460");
+#elif defined(VERSION_JP)
+extern char umbris_ocean_grid[] __asm__("D_J_L07_00208C20");
+#else
 extern char umbris_ocean_grid[];
+#endif
 
 enum OceanState { OCEAN_STARTS = 0, OCEAN_RUNS = 1 };
 
@@ -2485,8 +2493,6 @@ typedef struct WaterChangeTable {
 #define WATER_TABLE(symbol) ((WaterChangeTable *)&(symbol))->to
 #define NO_CHANGE 255
 
-#define HERO_OF_MOTION(place) ((Hero *)((char *)(place) - 0x80))
-
 /* KEPT: MobySpringTurn and handle_sharkigator_contact_attack with their arguments in another order, for the same
    code */
 extern void MobySpringTurn_f(void *moby, float goal, float *velocity, float accel, float damping,
@@ -2543,7 +2549,7 @@ void SharkigatorUpdate(Moby *moby) {
         hero = &g_hero.motion;
         inside = point_in_path_xy(&hero->pos, detect->points, detect->count) != 0;
         if (vec_distance_xy(&moby->pos, &hero->pos) < 30.0f) {
-            target.moby = HERO_OF_MOTION(hero)->moby;
+            target.moby = HERO_OF_POS(hero)->moby;
             qcopy(&target.pos, &hero->pos);
             qcopy(&target.rot, &hero->rot);
             qcopy(&target.ground_point, &hero->near_ground_point);

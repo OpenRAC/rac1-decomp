@@ -8,7 +8,7 @@
 extern int activate_drek_fight_missiles_in_group(void *, int, void *);
 extern int get_camera_transition_phase(void *);
 extern void *create_damage_ring(void *, void *, float);
-extern void *create_class_29_moby(void *, void *, void *, int);
+extern void *spawn_tank_rocket(void *, void *, void *, int);
 extern void *spawn_drek_boss_electric_ball(void *, void *, int);
 extern void *create_rocket_moby(void *, void *, void *, float, float, int, int);
 extern void lower_red_lock(void *);

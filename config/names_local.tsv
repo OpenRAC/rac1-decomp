@@ -8147,3 +8147,4 @@ D_L12_001620BC	hoven_unused_word_001620BC	nothing reads it; the name of the NTSC
 D_L15_001620BC	quartu_unused_word_001620BC	nothing reads it; the name of the NTSC decomp belongs to D_L15_0016203C	
 D_L14_001620BC	oltanis_sam_dialogue_name_part	inside the text oltanis_sam_dialogue_name (0x001620B8)	
 D_L11_001625EC	green_pool_uv_table_3	entry 3 of green_pool_uv_tables (0x001625E0), an address	
+func_L18_002A87D0	spawn_tank_rocket	fires the rocket of the rocket tank (class 41): its owner, start, speed, and whether it flies at the hero	clash

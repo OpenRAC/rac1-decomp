@@ -15,7 +15,7 @@ u32 l02_camera[80] DATA_SECTION(D_L02_00167300) = {0};
 
 u32 aridia_camera_pos[6] DATA_SECTION(D_L02_00167440) = {0};
 
-u32 aridia_camera_yaw[10] DATA_SECTION(D_L02_00167458) = {0};
+float aridia_camera_yaw[10] DATA_SECTION(D_L02_00167458) = {0};
 
 u32 aridia_current_camera[4] DATA_SECTION(D_L02_00167480) = {0};
 
@@ -27,9 +27,9 @@ u32 D_L02_00167650[12] DATA_SECTION(D_L02_00167650) = {0};
 
 u32 aridia_target_look[3] DATA_SECTION(D_L02_00167680) = {0};
 
-u32 target_look_strength[2041] DATA_SECTION(D_L02_0016768C) = {0};
+float target_look_strength[2041] DATA_SECTION(D_L02_0016768C) = {0};
 
-u32 camera_update_callbacks[] DATA_SECTION(D_L02_00169670) = {
+int camera_update_callbacks[] DATA_SECTION(D_L02_00169670) = {
 #include "data_inc/l02/D_L02_00169670.inc"
 };
 
@@ -37,7 +37,7 @@ u32 D_L02_0016A6C0[] DATA_SECTION(D_L02_0016A6C0) = {
 #include "data_inc/l02/D_L02_0016A6C0.inc"
 };
 
-u32 aridia_render_setup_packet_default[] DATA_SECTION(D_L02_0016CE00) = {
+int aridia_render_setup_packet_default[] DATA_SECTION(D_L02_0016CE00) = {
 #include "data_inc/l02/D_L02_0016CE00.inc"
 };
 
@@ -163,9 +163,9 @@ u8 D_L02_00172833[] DATA_SECTION(D_L02_00172833) = {
 
 u32 aridia_coll_hit[8] DATA_SECTION(D_L02_001744C0) = {0};
 
-u32 aridia_coll_hit_point[2] DATA_SECTION(D_L02_001744E0) = {0};
+float aridia_coll_hit_point[2] DATA_SECTION(D_L02_001744E0) = {0};
 
-u32 aridia_coll_hit_point_z[2] DATA_SECTION(D_L02_001744E8) = {0};
+float aridia_coll_hit_point_z[2] DATA_SECTION(D_L02_001744E8) = {0};
 
 u32 aridia_coll_resolved_pos[4] DATA_SECTION(D_L02_001744F0) = {0};
 
@@ -229,7 +229,7 @@ u32 D_L02_0017E220[] DATA_SECTION(D_L02_0017E220) = {
 #include "data_inc/l02/D_L02_0017E220.inc"
 };
 
-u32 aridia_hud_skip_update[] DATA_SECTION(D_L02_0017EB88) = {
+int aridia_hud_skip_update[] DATA_SECTION(D_L02_0017EB88) = {
 #include "data_inc/l02/D_L02_0017EB88.inc"
 };
 
@@ -705,7 +705,7 @@ u8 D_L02_001A2A33[771] DATA_SECTION(D_L02_001A2A33) = {0};
 
 u16 D_L02_001A2D36[18949] DATA_SECTION(D_L02_001A2D36) = {0};
 
-u32 aridia_moby_groups[4016] DATA_SECTION(D_L02_001AC140) = {0};
+int aridia_moby_groups[4016] DATA_SECTION(D_L02_001AC140) = {0};
 
 u16 D_L02_001B0000 DATA_SECTION(D_L02_001B0000) = 0;
 
@@ -2055,7 +2055,7 @@ u32 D_L02_001BAC90[14] DATA_SECTION(D_L02_001BAC90) = {0};
 
 u32 D_L02_001BACC8[70] DATA_SECTION(D_L02_001BACC8) = {0};
 
-u32 aridia_session_moby_killed[856] DATA_SECTION(D_L02_001BADE0) = {0};
+int aridia_session_moby_killed[856] DATA_SECTION(D_L02_001BADE0) = {0};
 
 u32 aridia_checkpoint_level_state[] DATA_SECTION(D_L02_001BBB40) = {
 #include "data_inc/l02/D_L02_001BBB40.inc"
@@ -2443,7 +2443,7 @@ u32 trespasser_backdrop_corners[] DATA_SECTION(D_L02_001D35E0) = {
 #include "data_inc/l02/D_L02_001D35E0.inc"
 };
 
-u32 trespasser_arrow_corners[744] DATA_SECTION(D_L02_001D3680) = {0};
+float trespasser_arrow_corners[744] DATA_SECTION(D_L02_001D3680) = {0};
 
 u32 level02_elevator_ring_segment_uvs[] DATA_SECTION(D_L02_001D4220) = {
 #include "data_inc/l02/D_L02_001D4220.inc"

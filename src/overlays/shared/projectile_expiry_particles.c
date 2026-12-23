@@ -12,7 +12,7 @@
 #include "core/libc/printf_rand.h"
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
-extern unsigned char *umbris_part_type51_textures;
+extern unsigned char *umbris_part_type51_textures[]; /* part_type_textures from PART_TYPE_PUFF on */
 
 /* A puff of blue-grey smoke at `pos` that moves by `velocity` per frame. 0 when there is no room for a particle. */
 void *spawn_puff_particle(void *pos, void *velocity) {
@@ -27,7 +27,7 @@ void *spawn_puff_particle(void *pos, void *velocity) {
         part->blend = PART_ADDS;
         part->shape = 0;
         part->spin = 0;
-        part->texture = *umbris_part_type51_textures;
+        part->texture = *umbris_part_type51_textures[0];
         part->timer = 120;
         part->size = 6300.0f;
     }
@@ -35,7 +35,7 @@ void *spawn_puff_particle(void *pos, void *velocity) {
 }
 
 extern int truncate_float_to_s32(float);
-extern unsigned char *umbris_part_type61_textures;
+extern unsigned char *umbris_part_type61_textures[]; /* and from PART_TYPE_ANIMATED_GLOW_ON_JOINT on */
 extern float frame_scale MACRO_ADDR;
 extern float umbris_camera_pos[];
 
@@ -60,15 +60,11 @@ void *spawn_animated_glow_on_joint_particle(void *moby, short joint, float size,
         }
         part->spin = rand();
         part->color = 0x7F7F7F;
-        /* FAKEMATCH: volatile: store order draw_range, blend, shape, size (10/376 bytes differ without it). */
-        *(volatile unsigned char *)&part->draw_range = truncate_float_to_s32(4.0f) + 64;
-        /* FAKEMATCH: volatile: store order draw_range, blend, shape, size (4/376 bytes differ without it). */
-        *(volatile unsigned char *)&part->blend = PART_ADDS;
-        /* FAKEMATCH: volatile: store order draw_range, blend, shape, size (6/376 bytes differ without it). */
-        *(volatile unsigned char *)&part->shape = 0;
-        /* FAKEMATCH: volatile: store order draw_range, blend, shape, size (6/376 bytes differ without it). */
-        *(volatile float *)&part->size = size;
-        part->texture = umbris_part_type61_textures[data->picture];
+        part->draw_range = truncate_float_to_s32(4.0f) + 64;
+        part->blend = PART_ADDS;
+        part->shape = 0;
+        part->size = size;
+        part->texture = umbris_part_type61_textures[0][data->picture];
         data->alpha_step = frame_scale * 0.015f;
         data->joint = joint;
         part->spin = truncate_float_to_s32(data->turn * 255.0f);

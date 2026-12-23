@@ -3218,14 +3218,11 @@ void follow_smooth_path(Moby *moby) {
             break;
         case TRAFFIC_CLASS_64:
         case TRAFFIC_CLASS_68:
-            /* FAKEMATCH: duplicating the reset preserves retail's voice-call argument scheduling. */
-            if (vars->horn_timer != -1) {
-                if (!FastDecTimer(&vars->horn_timer))
-                    break;
-                Moby_PlaySound((random_integer_below(100) & 1) ? 1 : 2, 0, (int)moby);
+            if (vars->horn_timer == -1) {
                 vars->horn_timer =
                     scale_ticks(random_int_between(vars->horn_wait, vars->horn_wait + vars->horn_random_wait));
-            } else {
+            } else if (FastDecTimer(&vars->horn_timer)) {
+                Moby_PlaySound((random_integer_below(100) & 1) ? 1 : 2, 0, (int)moby);
                 vars->horn_timer =
                     scale_ticks(random_int_between(vars->horn_wait, vars->horn_wait + vars->horn_random_wait));
             }

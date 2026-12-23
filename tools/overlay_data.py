@@ -252,7 +252,17 @@ def struct_types():
 def typed_values(element, at, raw, types):
     """A block's values as ELEMENT, a type of config/data_types.tsv, one per field (tools/data_in_c.py).
 
+    The plain elements are not in that table; float is taken when all words can be written as floats.
     Raises ValueError if the block is not whole records of it, or a field cannot hold its bytes."""
+    if element == "float":
+        found = [] if at % 4 or len(raw) % 4 else values(element, raw)
+        if not found or None in found:
+            raise ValueError("not all of its words are floats")
+        return found
+    if element in ("u16", "u8"):
+        if at % SIZE[element] or len(raw) % SIZE[element]:
+            raise ValueError(f"{len(raw)} bytes do not divide into {element}")
+        return values(element, raw)
     if element not in types:
         raise ValueError(f"{element} is not in config/data_types.tsv (tools/data_types.py learn)")
     size, fields = types[element][1], types[element][2]
@@ -363,7 +373,8 @@ def rewrite(table=None):
         for label, element, source in items:
             files.setdefault(source, []).append(declaration(label, element, raw[label], names, types))
             if element in types:
-                headers.setdefault(source, set()).add(types[element][0])
+                if types[element][0]:  # a plain type has no header
+                    headers.setdefault(source, set()).add(types[element][0])
                 typed += 1
             named += label in names
         for source, decls in files.items():
@@ -436,7 +447,9 @@ def generate():
                     sys.exit(f"*** {label}: its block is not {element}: {problem}")
                 written += 1
                 continue
-            if element_of(at, piece) != element and not (element == "u32" and element_of(at, piece) == "float"):
+            found = element_of(at, piece)
+            # set-type may give a block u16 where its size would also allow u32
+            if found != element and (element, found) not in (("u32", "float"), ("u16", "u32"), ("u16", "float")):
                 sys.exit(f"*** {label}: its block is not plain {element}")
             (out / f"{label}.inc").write_text(render(values(element, piece)))
             written += 1

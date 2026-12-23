@@ -51,10 +51,12 @@
         g_hero.motion.velocity.f[1] = FastSin(g_hero.motion.rot.f[2]) * g_hero.ledge_jump_speed;
 #endif
     } else if (state == HERO_STATE_HIGH_JUMP || state == HERO_STATE_JUMP_12) {
+#if !defined(VERSION_US) /* no sound of the Thruster-Pack here */
         if (g_current_level_index != LEVEL_OLTANIS && hero_slot_item_id(3) == ITEM_THRUSTER_PACK &&
             g_hero.state_timer == scale_ticks(5)) {
             play_hero_sound(1, 0);
         }
+#endif
         g_hero.motion.move_yaw = g_hero.takeoff_yaw;
         turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * DEG(400));
         if (g_hero.high_jump_dir != STICK_BACK) {

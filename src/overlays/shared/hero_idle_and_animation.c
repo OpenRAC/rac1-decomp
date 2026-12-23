@@ -553,7 +553,7 @@ extern s32 truncate_float_to_s32(f32);
 
 extern unsigned char gCheats[] MACRO_ADDR;
 extern int sound_volume MACRO_ADDR;
-extern short clank_blink_joints;
+extern int clank_blink_joints[4] SDATA(clank_blink_joints);
 extern Quad_56a8 clank_blink_quaternions[];
 extern Quad_56a8 clank_blink_scales[];
 extern Quad_56a8 clank_blink_translations[];
@@ -650,7 +650,7 @@ void update_hero_glow_and_extra_manipulators(void) {
         s32 j;
         for (i = 0; i < CLANK_BLINK_JOINTS; i++) {
             if (g_hero.clank_manipulators[i].attached == 0) {
-                AttachManipulator(clank, ((s32 *)&clank_blink_joints)[i], &g_hero.clank_manipulators[i]);
+                AttachManipulator(clank, clank_blink_joints[i], &g_hero.clank_manipulators[i]);
                 g_hero.clank_manipulators[i].absolute = 1;
                 qcopy(&g_hero.clank_manipulators[i].quat, &clank_blink_quaternions[i]);
                 qcopy(&g_hero.clank_manipulators[i].scale, &clank_blink_scales[i]);

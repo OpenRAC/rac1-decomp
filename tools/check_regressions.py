@@ -35,9 +35,10 @@ def map_rows(text):
 
 
 def map_regressions(old_text, new_text):
-    """Functions that were a match and are not now, or are gone."""
+    """Functions that were a match and are not now, or are gone. A piece of a function before it (joined) still matches:
+    tools/version_check.py gives it that status only when that function and the bytes of the piece do."""
     old, new = map_rows(old_text), map_rows(new_text)
-    return sorted(name for name, status in old.items() if status == "match" and new.get(name) != "match")
+    return sorted(name for name, status in old.items() if status == "match" and new.get(name) not in ("match", "joined"))
 
 
 def main():

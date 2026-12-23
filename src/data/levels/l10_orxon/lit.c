@@ -33,9 +33,9 @@ u32 D_L10_0015F3E8[] DATA_SECTION(D_L10_0015F3E8) = {
 #include "data_inc/l10/D_L10_0015F3E8.inc"
 };
 
-u32 orxon_rendered_frame_count DATA_SECTION(D_L10_0015F4F8) = 0;
+int orxon_rendered_frame_count DATA_SECTION(D_L10_0015F4F8) = {0};
 
-u32 orxon_fade_level[2] DATA_SECTION(D_L10_0015F4FC) = {0};
+float orxon_fade_level[2] DATA_SECTION(D_L10_0015F4FC) = {0};
 
 u32 orxon_letterbox_enabled[] DATA_SECTION(D_L10_0015F504) = {
 #include "data_inc/l10/D_L10_0015F504.inc"
@@ -45,11 +45,11 @@ float orxon_zero_vec[] DATA_SECTION(D_L10_0015F660) = {
 #include "data_inc/l10/D_L10_0015F660.inc"
 };
 
-u32 orxon_game_mode[2] DATA_SECTION(D_L10_0015F6A8) = {0};
+int orxon_game_mode[2] DATA_SECTION(D_L10_0015F6A8) = {0};
 
-u32 orxon_frame_count[28] DATA_SECTION(D_L10_0015F6B0) = {0};
+int orxon_frame_count[28] DATA_SECTION(D_L10_0015F6B0) = {0};
 
-u32 orxon_banner_frames_left[] DATA_SECTION(D_L10_0015F720) = {
+int orxon_banner_frames_left[] DATA_SECTION(D_L10_0015F720) = {
 #include "data_inc/l10/D_L10_0015F720.inc"
 };
 
@@ -487,7 +487,7 @@ u32 D_L10_00160F28[] DATA_SECTION(D_L10_00160F28) = {
 #include "data_inc/l10/D_L10_00160F28.inc"
 };
 
-u32 orxon_relocation_reset_flag[] DATA_SECTION(D_L10_00161410) = {
+int orxon_relocation_reset_flag[] DATA_SECTION(D_L10_00161410) = {
 #include "data_inc/l10/D_L10_00161410.inc"
 };
 
@@ -499,7 +499,7 @@ char telepot_pad_fade_ticks[4] DATA_SECTION(D_L10_00161924) =
 #include "data_inc/l10/D_L10_00161924.inc"
     ;
 
-u32 gadgebot_telepot_camera_effect_remaining_frames[] DATA_SECTION(D_L10_00161928) = {
+int gadgebot_telepot_camera_effect_remaining_frames[] DATA_SECTION(D_L10_00161928) = {
 #include "data_inc/l10/D_L10_00161928.inc"
 };
 
@@ -511,9 +511,9 @@ char l10_bombthrower_grass_launch_delay_min_frames[4] DATA_SECTION(D_L10_00161C7
 #include "data_inc/l10/D_L10_00161C70.inc"
     ;
 
-u32 l10_bombthrower_grass_launch_delay_max_frames DATA_SECTION(D_L10_00161C74) =
+int l10_bombthrower_grass_launch_delay_max_frames DATA_SECTION(D_L10_00161C74) = {
 #include "data_inc/l10/D_L10_00161C74.inc"
-    ;
+};
 
 float bombthrower_grass_yaw_spread DATA_SECTION(D_L10_00161C78) =
 #include "data_inc/l10/D_L10_00161C78.inc"
@@ -543,21 +543,21 @@ u32 lab_door_half_width[] DATA_SECTION(D_L10_00161C90) = {
 #include "data_inc/l10/D_L10_00161C90.inc"
 };
 
-u32 orxon_force_field_blend_minuend_selector DATA_SECTION(D_L10_00161CF0) = 0;
+short orxon_force_field_blend_minuend_selector[2] DATA_SECTION(D_L10_00161CF0) = {0};
 
 u32 orxon_force_field_blend_subtrahend_selector DATA_SECTION(D_L10_00161CF4) =
 #include "data_inc/l10/D_L10_00161CF4.inc"
     ;
 
-u32 orxon_force_field_blend_alpha_factor_selector DATA_SECTION(D_L10_00161CF8) = 0;
+short orxon_force_field_blend_alpha_factor_selector[2] DATA_SECTION(D_L10_00161CF8) = {0};
 
 u32 orxon_force_field_blend_addend_selector[] DATA_SECTION(D_L10_00161CFC) = {
 #include "data_inc/l10/D_L10_00161CFC.inc"
 };
 
-u32 force_field_lightning_color DATA_SECTION(D_L10_00161D10) =
+short force_field_lightning_color[] DATA_SECTION(D_L10_00161D10) = {
 #include "data_inc/l10/D_L10_00161D10.inc"
-    ;
+};
 
 u32 force_field_lightning_color_ends DATA_SECTION(D_L10_00161D14) =
 #include "data_inc/l10/D_L10_00161D14.inc"
@@ -587,9 +587,9 @@ float orxon_force_field_row_uv_phase_step DATA_SECTION(D_L10_00161DE0) =
 #include "data_inc/l10/D_L10_00161DE0.inc"
     ;
 
-u32 force_field_strand_life_ticks DATA_SECTION(D_L10_00161DE4) = 0;
+s32 force_field_strand_life_ticks DATA_SECTION(D_L10_00161DE4) = {0};
 
-u32 force_field_strand_fade_out_ticks[] DATA_SECTION(D_L10_00161DE8) = {
+s32 force_field_strand_fade_out_ticks[] DATA_SECTION(D_L10_00161DE8) = {
 #include "data_inc/l10/D_L10_00161DE8.inc"
 };
 
@@ -597,9 +597,9 @@ float l10_darter_attack_distance DATA_SECTION(D_L10_00161E7C) =
 #include "data_inc/l10/D_L10_00161E7C.inc"
     ;
 
-u32 orxon_group_command_ticks DATA_SECTION(D_L10_00161E80) =
+int orxon_group_command_ticks DATA_SECTION(D_L10_00161E80) = {
 #include "data_inc/l10/D_L10_00161E80.inc"
-    ;
+};
 
 float l10_darter_min_wander_height_offset DATA_SECTION(D_L10_00161E84) =
 #include "data_inc/l10/D_L10_00161E84.inc"
@@ -805,27 +805,27 @@ u32 orxon_vent_spark_percent[] DATA_SECTION(D_L10_00161F84) = {
 #include "data_inc/l10/D_L10_00161F84.inc"
 };
 
-u32 hero_at_screamer_skill_point[] DATA_SECTION(D_L10_00161FB8) = {
+int hero_at_screamer_skill_point[] DATA_SECTION(D_L10_00161FB8) = {
 #include "data_inc/l10/D_L10_00161FB8.inc"
 };
 
-u32 quad_layer_count[] DATA_SECTION(D_L10_00161FC0) = {
+int quad_layer_count[] DATA_SECTION(D_L10_00161FC0) = {
 #include "data_inc/l10/D_L10_00161FC0.inc"
 };
 
-u32 quad_layer_alpha_a_selectors[] DATA_SECTION(D_L10_00161FC8) = {
+short quad_layer_alpha_a_selectors[] DATA_SECTION(D_L10_00161FC8) = {
 #include "data_inc/l10/D_L10_00161FC8.inc"
 };
 
-u32 quad_layer_alpha_b_selectors[] DATA_SECTION(D_L10_00161FD0) = {
+short quad_layer_alpha_b_selectors[] DATA_SECTION(D_L10_00161FD0) = {
 #include "data_inc/l10/D_L10_00161FD0.inc"
 };
 
-u32 quad_layer_alpha_c_selectors[] DATA_SECTION(D_L10_00161FD8) = {
+short quad_layer_alpha_c_selectors[] DATA_SECTION(D_L10_00161FD8) = {
 #include "data_inc/l10/D_L10_00161FD8.inc"
 };
 
-u32 quad_layer_alpha_d_selectors[] DATA_SECTION(D_L10_00161FE0) = {
+short quad_layer_alpha_d_selectors[] DATA_SECTION(D_L10_00161FE0) = {
 #include "data_inc/l10/D_L10_00161FE0.inc"
 };
 

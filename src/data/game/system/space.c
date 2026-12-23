@@ -1,17 +1,18 @@
 /* Data owned by src/game/system/space.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
+#include "structs/data/game_system_space.h"
 
 #include "structs/vector.h"
 
-u8 D_0013E130[32] DATA_SECTION(D_0013E130) = {0};
+u8 level_render_state[32] DATA_SECTION(D_0013E130) = {0};
 
 int ship_substate[16] DATA_SECTION(D_0013E150) = {0};
 
 u8 hero_spawn_pose[960] DATA_SECTION(D_0013E190) = {0};
 
-u32 environment_mapping_uv_refresh_state DATA_SECTION(D_001605A4) =
+s32 environment_mapping_uv_refresh_state DATA_SECTION(D_001605A4) = {
 #include "data_inc/D_001605A4.inc"
-    ;
+};
 
 short env_map_was_active[] DATA_SECTION(D_001605A8) = {
 #include "data_inc/D_001605A8.inc"
@@ -27,7 +28,7 @@ short resident_quad_start_pos[] DATA_SECTION(D_001605E0) = {
 
 short resident_quad_pos[8] DATA_SECTION(D_001605F0) = {0};
 
-u32 D_00160600[] DATA_SECTION(D_00160600) = {
+u32 resident_quad_step[] DATA_SECTION(D_00160600) = {
 #include "data_inc/D_00160600.inc"
 };
 
@@ -69,7 +70,7 @@ u32 resident_banner_texture[] DATA_SECTION(D_00160688) = {
 #include "data_inc/D_00160688.inc"
 };
 
-u32 D_00160950[] DATA_SECTION(D_00160950) = {
+u32 loading_quad_packet_header_template[] DATA_SECTION(D_00160950) = {
 #include "data_inc/D_00160950.inc"
 };
 
@@ -79,21 +80,21 @@ s32 render_sequence_slots[26] DATA_SECTION(D_0018CD98) = {0};
 
 int level_resource_buffer_base DATA_SECTION(D_001941D4) = {0};
 
-s32 D_001B5D00[256] DATA_SECTION(D_001B5D00) = {0};
+s32 moby_texture_lookup_table[256] DATA_SECTION(D_001B5D00) = {0};
 
 u32 resident_class_material_maps[896] DATA_SECTION(D_001B6C00) = {0};
 
 u32 space_flight_paths[240] DATA_SECTION(D_001CC730) = {0};
 
-u32 D_001D9AD0[] DATA_SECTION(D_001D9AD0) = {
+u32 default_directional_light_template[] DATA_SECTION(D_001D9AD0) = {
 #include "data_inc/D_001D9AD0.inc"
 };
 
-u32 D_001D9B40[] DATA_SECTION(D_001D9B40) = {
+u32 unit_quad_texture_coordinates[] DATA_SECTION(D_001D9B40) = {
 #include "data_inc/D_001D9B40.inc"
 };
 
-float D_001D9B60[] DATA_SECTION(D_001D9B60) = {
+float light_flare_corner_offsets[] DATA_SECTION(D_001D9B60) = {
 #include "data_inc/D_001D9B60.inc"
 };
 
@@ -101,23 +102,23 @@ float warp_texture_coordinates[] DATA_SECTION(D_001D9DA0) = {
 #include "data_inc/D_001D9DA0.inc"
 };
 
-u32 warp_trail_colors[] DATA_SECTION(D_001D9DC0) = {
+TrailColors warp_trail_colors[] DATA_SECTION(D_001D9DC0) = {
 #include "data_inc/D_001D9DC0.inc"
 };
 
-float D_001D9DE0[] DATA_SECTION(D_001D9DE0) = {
+float resident_quad_base_positions[] DATA_SECTION(D_001D9DE0) = {
 #include "data_inc/D_001D9DE0.inc"
 };
 
-float D_001D9E20[] DATA_SECTION(D_001D9E20) = {
+float resident_quad_scale_by_level[] DATA_SECTION(D_001D9E20) = {
 #include "data_inc/D_001D9E20.inc"
 };
 
-u32 D_001D9E70[] DATA_SECTION(D_001D9E70) = {
+u32 level_render_motion_vectors_by_mode[] DATA_SECTION(D_001D9E70) = {
 #include "data_inc/D_001D9E70.inc"
 };
 
-float D_001D9EC0[] DATA_SECTION(D_001D9EC0) = {
+float level_render_depth_by_mode[] DATA_SECTION(D_001D9EC0) = {
 #include "data_inc/D_001D9EC0.inc"
 };
 
@@ -125,15 +126,15 @@ float cam_mode_min_fov[] DATA_SECTION(D_001D9ED8) = {
 #include "data_inc/D_001D9ED8.inc"
 };
 
-float D_001D9EF0[] DATA_SECTION(D_001D9EF0) = {
+float spark_spawn_points_by_variant[] DATA_SECTION(D_001D9EF0) = {
 #include "data_inc/D_001D9EF0.inc"
 };
 
-Vec4f D_001DC870[102] DATA_SECTION(D_001DC870) = {0};
+Vec4f environment_mapping_transformed_vertex_positions[102] DATA_SECTION(D_001DC870) = {0};
 
-float D_001DCED0[204] DATA_SECTION(D_001DCED0) = {0};
+float environment_mapping_vertex_uvs[204] DATA_SECTION(D_001DCED0) = {0};
 
-float D_001DD200[204] DATA_SECTION(D_001DD200) = {0};
+float environment_mapping_saved_vertex_uvs[204] DATA_SECTION(D_001DD200) = {0};
 
 u32 unloaded_sound_bank_format[] DATA_SECTION(D_001E8CB8) = {
 #include "data_inc/D_001E8CB8.inc"

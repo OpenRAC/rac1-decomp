@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u32 D_L01_0020BE00[] DATA_SECTION(D_L01_0020BE00) = {
+u32 novalis_moby_update_table[] DATA_SECTION(D_L01_0020BE00) = {
 #include "data_inc/l01/D_L01_0020BE00.inc"
 };
 
@@ -31,10 +31,10 @@ u32 D_L01_0020C70C[] DATA_SECTION(D_L01_0020C70C) = {
 #include "data_inc/l01/D_L01_0020C70C.inc"
 };
 
-u32 D_L01_0020C780[] DATA_SECTION(D_L01_0020C780) = {
+u32 novalis_camera_types[] DATA_SECTION(D_L01_0020C780) = {
 #include "data_inc/l01/D_L01_0020C780.inc"
 };
 
-u32 D_L01_0020C880[] DATA_SECTION(D_L01_0020C880) = {
+u32 novalis_sound_box_updates[] DATA_SECTION(D_L01_0020C880) = {
 #include "data_inc/l01/D_L01_0020C880.inc"
 };

@@ -1588,7 +1588,7 @@ cannot:
     return 0;
 }
 
-extern short suck_store_angles; /* three angles. KEPT: declared as a short */
+extern Vec4 suck_store_angles SDATA(suck_store_angles); /* three angles */
 
 /* A moby is in the Suck Cannon now: it goes to the muzzle, counts as dead and gets size 0. 0 when it cannot.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_002d7f88.c, FUN_L00_002dbb20. */
@@ -2229,8 +2229,8 @@ extern char suck_beam_wobble_from[] MACRO_ADDR;
 extern char suck_beam_wobble_to[] MACRO_ADDR;
 extern float suck_beam_wobble_angle MACRO_ADDR;
 extern int suck_beam_wobble_frames SDATA(suck_beam_wobble_frames);
-extern short suck_beam_wave; /* its rings get wider and narrower. KEPT: a float, declared as a short */
-#define SUCK_BEAM_WAVE (*(float *)&suck_beam_wave)
+extern float suck_beam_wave SDATA(suck_beam_wave); /* its rings get wider and narrower */
+#define SUCK_BEAM_WAVE suck_beam_wave
 extern char level_coll_hit_point[];
 
 #define SCROLL(place, speed) \
@@ -2387,7 +2387,7 @@ void suck_beam_build(Moby *cannon, char *muzzle) {
     }
     suck_beam_scroll_speed = 0.006f;
     suck_beam_wobble_frames = 0;
-    *(int *)&suck_beam_wave = 0;
+    suck_beam_wave = 0.0f;
     if (suck_beam_clear_particles != 0) {
         suck_beam_clear_particles = 0;
         for (j = SUCK_BEAM_SPARKS - 1; j >= 0; j--)

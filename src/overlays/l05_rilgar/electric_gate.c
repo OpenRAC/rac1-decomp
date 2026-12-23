@@ -2695,7 +2695,7 @@ void help_hints_update_l05(Moby *moby) {
         data->button = -1;
     }
     qcopy(data->last_pos, hero_pos);
-    if (!*(short *)(hero_pos + 0x28E)) {
+    if (!HERO_OF_POS(hero_pos)->air_frames.s) {
         qcopy(data->last_ground_pos, hero_pos);
     }
 }

@@ -185,7 +185,7 @@ void emit_sand_shark_dust_puffs_along_segment(Moby *moby, float *a, float *b, in
 /* Corners of a sand shark, in pairs: x, y, z, and the size of the dust there. They are measured from
    sand_shark_dust_point_origin. */
 extern float sand_shark_dust_points[][4];
-extern short sand_shark_dust_point_origin; /* KEPT: a vector. `short` reads its address from $gp */
+extern Vec4 sand_shark_dust_point_origin SDATA(sand_shark_dust_point_origin); /* a vector */
 extern float sand_shark_dust_size_scale SDATA(sand_shark_dust_size_scale);
 
 /* Dust along the line from corner a to corner b of the moby. */
@@ -339,7 +339,7 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int aridia_frame_count MACRO_ADDR;
 extern int aridia_mobys_m __asm__("D_L02_00160058") MACRO_ADDR;
 extern int sand_shark_updates_disabled SDATA(sand_shark_updates_disabled); /* 0 (data); nothing sets it */
-extern short sand_shark_suck_anims; /* KEPT: its animations for the Suck Cannon; `short`: address from $gp */
+extern unsigned char sand_shark_suck_anims[16] SDATA(sand_shark_suck_anims); /* its animations for the Suck Cannon */
 extern unsigned char sand_shark_look_range;
 extern float sand_shark_sink_depth SDATA(sand_shark_sink_depth);
 extern int sand_shark_puff_start_color SDATA(sand_shark_puff_start_color);
@@ -419,7 +419,7 @@ void sand_shark_update(Moby *moby) {
             if (rand() & 1) {
                 moby->flags |= MOBY_MIRRORED;
             }
-            vars->suck.anims = (u8 *)&sand_shark_suck_anims;
+            vars->suck.anims = sand_shark_suck_anims;
             if (vars->jump_cuboids[0] >= 0) {
                 if (vars->first_nest == -1) {
                     DeleteMoby(moby);

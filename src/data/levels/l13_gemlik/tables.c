@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u32 D_L13_001F5B80[] DATA_SECTION(D_L13_001F5B80) = {
+u32 gemlik_moby_update_table[] DATA_SECTION(D_L13_001F5B80) = {
 #include "data_inc/l13/D_L13_001F5B80.inc"
 };
 
@@ -23,10 +23,10 @@ u32 D_L13_001F648C[] DATA_SECTION(D_L13_001F648C) = {
 #include "data_inc/l13/D_L13_001F648C.inc"
 };
 
-u32 D_L13_001F6500[] DATA_SECTION(D_L13_001F6500) = {
+u32 gemlik_camera_types[] DATA_SECTION(D_L13_001F6500) = {
 #include "data_inc/l13/D_L13_001F6500.inc"
 };
 
-u32 D_L13_001F6600[] DATA_SECTION(D_L13_001F6600) = {
+u32 gemlik_sound_box_updates[] DATA_SECTION(D_L13_001F6600) = {
 #include "data_inc/l13/D_L13_001F6600.inc"
 };

@@ -617,7 +617,6 @@ void scenery_ship_update(Moby *moby) {
 }
 
 /* Flies a ship on along its path, round and round, and leans it over in the turns. */
-/* FAKEMATCH: a redeclaration with another type can steer how the global is addressed. */
 void advance_scenery_ship_along_path(Moby *moby, LevelPath *path) {
     SceneryShipVars *vars = (SceneryShipVars *)moby->pvars;
     vars->path_pos = vars->path_pos + rilgar_scenery_ship_speed * g_frame_time / vars->piece_length;
@@ -1682,7 +1681,6 @@ extern Moby *rilgar_mobys_m __asm__("D_L05_00160098") MACRO_ADDR; /* rilgar_moby
 
 /* The nearest moby of a group that is a target, within 120; 0 when there is none. A burst amoeboid (AMOEBOID_AWAY)
    still counts: nothing here takes MOBY_IS_TARGET from it. */
-/* FAKEMATCH: a redeclaration with another type can steer how the global is addressed. */
 Moby *find_nearest_extermibot_group_target(Moby *self, int group) {
     short *list = rilgar_moby_groups[group];
     float nearest = 120.0f;
@@ -1827,7 +1825,7 @@ extern void handle_extermitank_hits_and_sync_children(Moby *moby);
 extern void process_extermitank_particle_hits(Moby *moby);
 
 extern float extermitank_move_speed SDATA(extermitank_move_speed);
-extern short extermitank_look_range;
+extern float extermitank_look_range SDATA(extermitank_look_range);
 extern float extermitank_look_height SDATA(extermitank_look_height);
 extern float extermitank_spray_size_start SDATA(extermitank_spray_size_start);
 extern float extermitank_spray_size_end SDATA(extermitank_spray_size_end);
@@ -1941,13 +1939,8 @@ void extermitank_update(Moby *moby) {
             vars->info.health = 6.0f;
             vars->unk_180 = scale_ticks(60);
             vars->barrel_pitch = 0.0f;
-            {
-                /* KEPT: the short declaration is for $gp, so volatile has to be in the cast. */
-                float look_range = *(volatile float *)&extermitank_look_range;
-                /* FAKEMATCH: volatile: a nop stays in this delay slot (8/3672 bytes differ without it). */
-                vars->turret_yaw = *(volatile float *)&moby->rot.z;
-                vars->info.look_range = truncate_float_to_s32(look_range);
-            }
+            vars->turret_yaw = moby->rot.z;
+            vars->info.look_range = truncate_float_to_s32(extermitank_look_range);
             vars->info.look_height = truncate_float_to_s32(extermitank_look_height * 8.0f); /* in eighths */
             break;
         }

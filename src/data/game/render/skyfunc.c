@@ -1,7 +1,7 @@
 /* Data owned by src/game/render/skyfunc.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
 
-char D_00160550[] DATA_SECTION(D_00160550) =
+char sky_textures_label[] DATA_SECTION(D_00160550) =
 #include "data_inc/D_00160550.inc"
     ;
 

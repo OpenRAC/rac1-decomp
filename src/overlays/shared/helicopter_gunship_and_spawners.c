@@ -1960,7 +1960,16 @@ void qwark_rilgar_update(Moby *m) {
     update_joint_turn(m, (char *)&vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
+/* The other versions have it at an address of their own that the tools cannot find. */
+#if defined(VERSION_US)
+extern char kerwan_textured_grid[] __asm__("D_U_L03_001DC1A0");
+#elif defined(VERSION_PAL_V1)
+extern char kerwan_textured_grid[] __asm__("D_E1_L03_001DC0A0");
+#elif defined(VERSION_JP)
+extern char kerwan_textured_grid[] __asm__("D_J_L03_001DC860");
+#else
 extern char kerwan_textured_grid[];
+#endif
 
 /* ---- Sea of Kerwan (994): a plane of 1680 by 1400 with moving pictures, at -24, under the whole level. That it is the
    sea is assumed: the ocean of Umbris has nearly the same code. ---- */

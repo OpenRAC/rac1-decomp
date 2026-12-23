@@ -59,21 +59,20 @@ void transition_load_wad(void) {
     for (i = 0; i < tfrag_texture_definition_count; i++) {
         tfrag_texture_size_table[i] = TEXTURE_LOOKUP(images, textures[i]);
     }
-    /* FAKEMATCH: table, also in the next two; it gives the address a register of its own. */
-    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->moby_textures));
+    table = (LevelTextureRow *)(((u8 *)hdr) + hdr->moby_textures);
     resident_indexed_texture_count = hdr->moby_texture_count;
     for (k = 0; k < resident_indexed_texture_count; k++) {
-        moby_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
+        moby_texture_lookup_table[k] = TEXTURE_LOOKUP(images, table[k]);
     }
-    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->tie_textures));
+    table = (LevelTextureRow *)(((u8 *)hdr) + hdr->tie_textures);
     object_render_texture_definition_count = hdr->tie_texture_count;
     for (k = 0; k < object_render_texture_definition_count; k++) {
-        object_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
+        object_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, table[k]);
     }
-    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->shrub_textures));
+    table = (LevelTextureRow *)(((u8 *)hdr) + hdr->shrub_textures);
     shrub_render_texture_definition_count = hdr->shrub_texture_count;
     for (k = 0; k < shrub_render_texture_definition_count; k++) {
-        shrub_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
+        shrub_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, table[k]);
     }
     initialize_tfrag_render_data(data + hdr->tfrags, ((u8 *)hdr) + hdr->tfrag_textures);
     relocate_sky_definition(data + hdr->sky);

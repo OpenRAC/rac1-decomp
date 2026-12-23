@@ -169,7 +169,7 @@ void deactivate_plasmabot(char *moby);
 extern float probe_ground_height_v(float, void *, int) __asm__("func_00214358");
 
 int request_plasmabot_hatch_open(int i);
-extern int check_listed_plasmabots_not_starting_path_traversal(unsigned char *);
+extern int check_listed_plasmabots_not_starting_path_traversal(Moby *);
 
 void activate_plasmabot(char *moby);
 
@@ -321,7 +321,7 @@ void plasmabot_update(Moby *m) {
                 return;
             if (request_plasmabot_hatch_open(data->hatch) == 0)
                 return;
-            if (check_listed_plasmabots_not_starting_path_traversal((unsigned char *)m) == 0)
+            if (check_listed_plasmabots_not_starting_path_traversal(m) == 0)
                 return;
             data->wait_timer = scale_ticks(plasmabot_path_traversal_delay_frames);
             activate_plasmabot(m);
@@ -1092,11 +1092,12 @@ int count_listed_plasmabots_preparing_or_sweeping_beam(int index) {
 }
 INCLUDE_ASM("asm/overlays", func_L14_002B4B84);
 /* 0 when another Plasmabot of the group is just coming out of the hatch, else 1. */
-int check_listed_plasmabots_not_starting_path_traversal(unsigned char *m) {
+int check_listed_plasmabots_not_starting_path_traversal(Moby *m) {
     unsigned short *p;
-    /* FAKEMATCH: volatile: this byte loads before the table address (15/128 bytes differ without it). */
-    if (*(volatile unsigned char *)&((Moby *)m)->group == NO_GROUP ||
-        (p = (unsigned short *)oltanis_moby_groups[((Moby *)m)->group]) == 0)
+    if (m->group == NO_GROUP)
+        return 1;
+    p = (unsigned short *)oltanis_moby_groups[m->group];
+    if (p == 0)
         return 1;
     do {
         struct Moby *moby = (struct Moby *)(oltanis_mobys + ((*p & 0x7FFF) << 8));
@@ -1909,12 +1910,12 @@ enum ElectricBeamState {
 };
 
 /* Four switches for testing, all 0 in the game, and a number of pulses to give. */
-extern short l14_electric_beam_update_disabled;
-extern short electric_beam_damage_disabled_gp;
-extern short l14_electric_beam_pending_pulse_count;
-extern short electric_beam_anim_disabled;
+extern int l14_electric_beam_update_disabled SDATA(l14_electric_beam_update_disabled);
+extern int electric_beam_damage_disabled_gp SDATA(electric_beam_damage_disabled_gp);
+extern int l14_electric_beam_pending_pulse_count SDATA(l14_electric_beam_pending_pulse_count);
+extern int electric_beam_anim_disabled SDATA(electric_beam_anim_disabled);
 extern short electric_beam_fade_end_ticks_s __asm__("D_L14_00162198");
-extern short electric_beam_draw_disabled;
+extern int electric_beam_draw_disabled SDATA(electric_beam_draw_disabled);
 extern LevelCuboid *l14_cuboids_t __asm__("D_L14_001601AC") MACRO_ADDR;
 
 extern void start_electric_beam_pulse(char *);
@@ -1936,7 +1937,7 @@ void electric_beam_update(Moby *m) {
             return;
         }
     }
-    if (*(int *)&l14_electric_beam_update_disabled != 0) {
+    if (l14_electric_beam_update_disabled != 0) {
         return;
     }
     state = m->state;
@@ -1950,9 +1951,9 @@ void electric_beam_update(Moby *m) {
             vars->trace_down = 1;
             break;
         case BEAM_ON_CALL:
-            if (*(int *)&l14_electric_beam_pending_pulse_count != 0) {
+            if (l14_electric_beam_pending_pulse_count != 0) {
                 if (vars->pulse == 0) {
-                    *(int *)&l14_electric_beam_pending_pulse_count = *(int *)&l14_electric_beam_pending_pulse_count - 1;
+                    l14_electric_beam_pending_pulse_count = l14_electric_beam_pending_pulse_count - 1;
                     start_electric_beam_pulse(m);
                 }
             }
@@ -1978,17 +1979,17 @@ void electric_beam_update(Moby *m) {
             }
             break;
     }
-    if (*(int *)&electric_beam_damage_disabled_gp == 0) {
+    if (electric_beam_damage_disabled_gp == 0) {
         if (vec_distance_xy(&m->pos, hero_pos) < 10.0f) {
             apply_electric_beam_damage(m);
         }
     }
     if (vars->pulse != 0) {
-        if (*(int *)&electric_beam_anim_disabled == 0) {
+        if (electric_beam_anim_disabled == 0) {
             update_electric_beam_animation(m);
         }
         if (*(int *)&electric_beam_fade_end_ticks_s < vars->pulse) {
-            if (*(int *)&electric_beam_draw_disabled != 0) {
+            if (electric_beam_draw_disabled != 0) {
                 return;
             }
             add_late_draw_callback(draw_electric_beam, m);

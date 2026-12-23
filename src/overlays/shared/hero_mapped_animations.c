@@ -304,7 +304,7 @@ void sync_hero_mapped_moby_animation_frames(void) {
 
 extern unsigned char gCheats[] MACRO_ADDR;
 extern char hero_anim_slot_positions[];
-extern short hero_blend_curve_frame_counts;
+extern int hero_blend_curve_frame_counts[2] SDATA(hero_blend_curve_frame_counts);
 
 extern int truncate_float_to_s32(float);
 extern void clear_hero_queued_animation(void);
@@ -370,7 +370,7 @@ void set_hero_animation(int anim, int frame, float blend) {
     moby->loop_sound = moby->pclass->seqs[anim]->loop_sound;
     changer->anim_changing = 1;
     if (blend < 0.0f) {
-        blend = ((int *)&hero_blend_curve_frame_counts)[changer->anim_blend_curve];
+        blend = hero_blend_curve_frame_counts[changer->anim_blend_curve];
     }
     if (changer->vehicle_mode == HERO_AS_RATCHET) {
         blend_hero_slot3_mapped_animation_pair(anim, frame, blend);

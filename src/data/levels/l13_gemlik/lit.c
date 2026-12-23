@@ -33,11 +33,11 @@ u32 D_L13_0015F3E8[] DATA_SECTION(D_L13_0015F3E8) = {
 #include "data_inc/l13/D_L13_0015F3E8.inc"
 };
 
-u32 gemlik_fade_level[2] DATA_SECTION(D_L13_0015F4FC) = {0};
+float gemlik_fade_level[2] DATA_SECTION(D_L13_0015F4FC) = {0};
 
 u32 gemlik_letterbox_enabled[7] DATA_SECTION(D_L13_0015F504) = {0};
 
-u32 gemlik_effect_texture_data_base[] DATA_SECTION(D_L13_0015F520) = {
+unsigned int gemlik_effect_texture_data_base[] DATA_SECTION(D_L13_0015F520) = {
 #include "data_inc/l13/D_L13_0015F520.inc"
 };
 
@@ -45,15 +45,15 @@ float gemlik_zero_vec[] DATA_SECTION(D_L13_0015F660) = {
 #include "data_inc/l13/D_L13_0015F660.inc"
 };
 
-u32 gemlik_game_mode[2] DATA_SECTION(D_L13_0015F6A8) = {0};
+int gemlik_game_mode[2] DATA_SECTION(D_L13_0015F6A8) = {0};
 
-u32 gemlik_frame_count DATA_SECTION(D_L13_0015F6B0) = 0;
+int gemlik_frame_count DATA_SECTION(D_L13_0015F6B0) = {0};
 
-u32 gemlik_cpu_frame_load DATA_SECTION(D_L13_0015F6B4) = 0;
+float gemlik_cpu_frame_load DATA_SECTION(D_L13_0015F6B4) = 0;
 
-u32 gemlik_draw_frame_load[12] DATA_SECTION(D_L13_0015F6B8) = {0};
+float gemlik_draw_frame_load[12] DATA_SECTION(D_L13_0015F6B8) = {0};
 
-u32 gemlik_occl_fallback_mode[] DATA_SECTION(D_L13_0015F6E8) = {
+int gemlik_occl_fallback_mode[] DATA_SECTION(D_L13_0015F6E8) = {
 #include "data_inc/l13/D_L13_0015F6E8.inc"
 };
 
@@ -509,11 +509,11 @@ u32 D_L13_00160F28[] DATA_SECTION(D_L13_00160F28) = {
 #include "data_inc/l13/D_L13_00160F28.inc"
 };
 
-u32 gemlik_dma_packet_cursor[] DATA_SECTION(D_L13_00161240) = {
+int gemlik_dma_packet_cursor[] DATA_SECTION(D_L13_00161240) = {
 #include "data_inc/l13/D_L13_00161240.inc"
 };
 
-u32 gemlik_water_fog_near_dist DATA_SECTION(D_L13_00161288) = 0;
+int gemlik_water_fog_near_dist DATA_SECTION(D_L13_00161288) = {0};
 
 float gemlik_water_fog_far_dist DATA_SECTION(D_L13_0016128C) =
 #include "data_inc/l13/D_L13_0016128C.inc"
@@ -531,7 +531,7 @@ u32 gemlik_pool_draw_tiles DATA_SECTION(D_L13_00161350) = 0;
 
 u32 gemlik_pool_draw_places DATA_SECTION(D_L13_00161354) = 0;
 
-u32 gemlik_pool_draw_count[] DATA_SECTION(D_L13_00161358) = {
+int gemlik_pool_draw_count[] DATA_SECTION(D_L13_00161358) = {
 #include "data_inc/l13/D_L13_00161358.inc"
 };
 
@@ -539,9 +539,9 @@ float gemlik_turret_shot_speed DATA_SECTION(D_L13_00161410) =
 #include "data_inc/l13/D_L13_00161410.inc"
     ;
 
-u32 l13_blarg_turret_fire_interval_frames DATA_SECTION(D_L13_00161414) =
+int l13_blarg_turret_fire_interval_frames DATA_SECTION(D_L13_00161414) = {
 #include "data_inc/l13/D_L13_00161414.inc"
-    ;
+};
 
 float robosquawker_knockback_lift DATA_SECTION(D_L13_00161418) =
 #include "data_inc/l13/D_L13_00161418.inc"
@@ -559,39 +559,39 @@ float robosquawker_jump_gravity DATA_SECTION(D_L13_00161424) =
 #include "data_inc/l13/D_L13_00161424.inc"
     ;
 
-u32 robosquawker_suck_anims[] DATA_SECTION(D_L13_00161428) = {
+short robosquawker_suck_anims[] DATA_SECTION(D_L13_00161428) = {
 #include "data_inc/l13/D_L13_00161428.inc"
 };
 
-u32 robosquawker_explosion_slots[] DATA_SECTION(D_L13_00161438) = {
+int robosquawker_explosion_slots[] DATA_SECTION(D_L13_00161438) = {
 #include "data_inc/l13/D_L13_00161438.inc"
 };
 
 u32 jet_hud_palette DATA_SECTION(D_L13_00161450) = 0;
 
-u32 jet_hud_palette_ready DATA_SECTION(D_L13_00161454) = 0;
+int jet_hud_palette_ready DATA_SECTION(D_L13_00161454) = {0};
 
-u32 l13_fighter_jet_offscreen_arrow_vertices[] DATA_SECTION(D_L13_00161458) = {
+short l13_fighter_jet_offscreen_arrow_vertices[] DATA_SECTION(D_L13_00161458) = {
 #include "data_inc/l13/D_L13_00161458.inc"
 };
 
-u32 gemlik_jet_first_flame[] DATA_SECTION(D_L13_00161468) = {
+short gemlik_jet_first_flame[] DATA_SECTION(D_L13_00161468) = {
 #include "data_inc/l13/D_L13_00161468.inc"
 };
 
-u32 gemlik_jet_second_flame[] DATA_SECTION(D_L13_00161478) = {
+short gemlik_jet_second_flame[] DATA_SECTION(D_L13_00161478) = {
 #include "data_inc/l13/D_L13_00161478.inc"
 };
 
-u32 gemlik_jet_third_flame[] DATA_SECTION(D_L13_00161488) = {
+short gemlik_jet_third_flame[] DATA_SECTION(D_L13_00161488) = {
 #include "data_inc/l13/D_L13_00161488.inc"
 };
 
-u32 gemlik_jet_side_flame[] DATA_SECTION(D_L13_00161498) = {
+short gemlik_jet_side_flame[] DATA_SECTION(D_L13_00161498) = {
 #include "data_inc/l13/D_L13_00161498.inc"
 };
 
-u32 gemlik_jet_last_flame[] DATA_SECTION(D_L13_001614A8) = {
+short gemlik_jet_last_flame[] DATA_SECTION(D_L13_001614A8) = {
 #include "data_inc/l13/D_L13_001614A8.inc"
 };
 
@@ -599,7 +599,7 @@ float gemlik_level_middle[] DATA_SECTION(D_L13_001614C0) = {
 #include "data_inc/l13/D_L13_001614C0.inc"
 };
 
-u32 classes_stopped_in_flight[] DATA_SECTION(D_L13_001614D0) = {
+short classes_stopped_in_flight[] DATA_SECTION(D_L13_001614D0) = {
 #include "data_inc/l13/D_L13_001614D0.inc"
 };
 
@@ -611,11 +611,11 @@ u32 hovering_rocket_attacker_launch_vector_speed[] DATA_SECTION(D_L13_0016152C) 
 #include "data_inc/l13/D_L13_0016152C.inc"
 };
 
-u32 l13_starfighter_won_voice_line_index DATA_SECTION(D_L13_001619E0) = 0;
+int l13_starfighter_won_voice_line_index DATA_SECTION(D_L13_001619E0) = {0};
 
-u32 l13_starfighter_boss_start_counter DATA_SECTION(D_L13_001619E4) =
+int l13_starfighter_boss_start_counter DATA_SECTION(D_L13_001619E4) = {
 #include "data_inc/l13/D_L13_001619E4.inc"
-    ;
+};
 
 char qwarks_starfighter_high_elapsed_time_adjustment_message[16] DATA_SECTION(D_L13_001619E8) =
 #include "data_inc/l13/D_L13_001619E8.inc"
@@ -625,9 +625,9 @@ u32 qwarks_starfighter_mid_elapsed_time_adjustment_message[] DATA_SECTION(D_L13_
 #include "data_inc/l13/D_L13_001619F8.inc"
 };
 
-u32 poison_vessel_blast_ticks DATA_SECTION(D_L13_00161EBC) =
+int poison_vessel_blast_ticks DATA_SECTION(D_L13_00161EBC) = {
 #include "data_inc/l13/D_L13_00161EBC.inc"
-    ;
+};
 
 float poison_vessel_blast_radius_start DATA_SECTION(D_L13_00161EC0) =
 #include "data_inc/l13/D_L13_00161EC0.inc"
@@ -685,9 +685,9 @@ u32 commando_wave_lifetime_frames[] DATA_SECTION(D_L13_00161F14) = {
 #include "data_inc/l13/D_L13_00161F14.inc"
 };
 
-u32 commando_wave_spark_start_color DATA_SECTION(D_L13_00161F40) =
+int commando_wave_spark_start_color DATA_SECTION(D_L13_00161F40) = {
 #include "data_inc/l13/D_L13_00161F40.inc"
-    ;
+};
 
 float commando_wave_spark_end_color DATA_SECTION(D_L13_00161F44) =
 #include "data_inc/l13/D_L13_00161F44.inc"
@@ -745,35 +745,35 @@ float commando_wave_spark_chance DATA_SECTION(D_L13_00161F78) =
 #include "data_inc/l13/D_L13_00161F78.inc"
     ;
 
-u32 commando_wave_spark_texture DATA_SECTION(D_L13_00161F7C) =
+int commando_wave_spark_texture DATA_SECTION(D_L13_00161F7C) = {
 #include "data_inc/l13/D_L13_00161F7C.inc"
-    ;
+};
 
-u32 gemlik_pool_override_tile_index DATA_SECTION(D_L13_00161F80) =
+int gemlik_pool_override_tile_index DATA_SECTION(D_L13_00161F80) = {
 #include "data_inc/l13/D_L13_00161F80.inc"
-    ;
+};
 
 u32 gemlik_pool_override_blocks[] DATA_SECTION(D_L13_00161F84) = {
 #include "data_inc/l13/D_L13_00161F84.inc"
 };
 
-u32 vessel_fragment_first_start_color DATA_SECTION(D_L13_00161F98) =
+int vessel_fragment_first_start_color DATA_SECTION(D_L13_00161F98) = {
 #include "data_inc/l13/D_L13_00161F98.inc"
-    ;
+};
 
-u32 vessel_fragment_first_end_color DATA_SECTION(D_L13_00161F9C) =
+int vessel_fragment_first_end_color DATA_SECTION(D_L13_00161F9C) = {
 #include "data_inc/l13/D_L13_00161F9C.inc"
-    ;
+};
 
-u32 vessel_fragment_second_start_color DATA_SECTION(D_L13_00161FA0) =
+int vessel_fragment_second_start_color DATA_SECTION(D_L13_00161FA0) = {
 #include "data_inc/l13/D_L13_00161FA0.inc"
-    ;
+};
 
-u32 vessel_fragment_second_end_color DATA_SECTION(D_L13_00161FA4) =
+int vessel_fragment_second_end_color DATA_SECTION(D_L13_00161FA4) = {
 #include "data_inc/l13/D_L13_00161FA4.inc"
-    ;
+};
 
-u32 vessel_fragment_first_in_ticks DATA_SECTION(D_L13_00161FA8) = 0;
+float vessel_fragment_first_in_ticks DATA_SECTION(D_L13_00161FA8) = 0;
 
 float vessel_fragment_first_mid_ticks DATA_SECTION(D_L13_00161FAC) =
 #include "data_inc/l13/D_L13_00161FAC.inc"
@@ -795,7 +795,7 @@ float vessel_fragment_first_start_rise_speed DATA_SECTION(D_L13_00161FC0) =
 #include "data_inc/l13/D_L13_00161FC0.inc"
     ;
 
-u32 vessel_fragment_second_in_ticks DATA_SECTION(D_L13_00161FC4) = 0;
+float vessel_fragment_second_in_ticks DATA_SECTION(D_L13_00161FC4) = 0;
 
 float vessel_fragment_second_mid_ticks DATA_SECTION(D_L13_00161FC8) =
 #include "data_inc/l13/D_L13_00161FC8.inc"

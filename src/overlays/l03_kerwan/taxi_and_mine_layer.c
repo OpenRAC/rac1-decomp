@@ -620,7 +620,6 @@ Moby *spawn_mine_layer_projectile(Moby *parent, void *pos, float *launch_velocit
     return mine;
 }
 
-
 /* ---- Taxi ---- */
 
 /* How a taxi or the lift is on its way along a path (advance_moby_along_rail_path). */
@@ -949,7 +948,6 @@ void update_taxi_bobbing_and_rocking(Moby *m) {
                 taxi_rocking_second_phase_rate_degrees * DEG_TO_RAD * g_frame_time);
 }
 
-
 /* ---- Sign of the Robo Shack ---- */
 
 /* Turns the sign, by 27.5 degrees each second. The hero can stand on it (MobyRide).
@@ -982,7 +980,6 @@ typedef struct HomingRocketVars {
 } HomingRocketVars;
 
 enum HomingRocketState { HOMING_ROCKET_FLIES = 1, HOMING_ROCKET_BURSTS = 2 };
-
 
 /* Fires a homing rocket from `pos` with a velocity per frame. Returns it, or 0. When there is a wall between the owner
    and `pos` it bursts there at once. A robot of src/overlays/l03_kerwan/train_locomotive.c fires it.
@@ -1142,7 +1139,6 @@ void apply_helga_big_head_cutscene_adjustments(Moby *moby) {
     }
 }
 
-
 /* ---- What Helga and Big Al share ---- */
 
 extern unsigned char help_stats_base[], special_items_base[], special_item_veldin2_red_lock_down[],
@@ -1226,9 +1222,6 @@ enum TalkerState { TALKER_STARTS = 0, TALKER_WAITS = 1, TALKER_TALKS = 2 };
     } else if (pitch < -DEG(30)) {                             \
         pitch = -DEG(30);                                      \
     }
-
-/* KEPT: the hero again from &hero->motion.pos: the code keeps only that address. */
-#define HERO_OF_POS(pos) ((Hero *)((char *)(pos) - 128))
 
 /* ---- Helga ---- */
 
@@ -1381,7 +1374,6 @@ void helga_update(struct Moby *m) {
     update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
     update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
-
 
 /* ---- Moving ramps ---- */
 
@@ -1682,7 +1674,6 @@ void big_al_update(struct Moby *m) {
     update_joint_turn(m, &vars->body, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
-
 /* ---- Robot Qwark ---- */
 
 /* Vars of the Robot Qwark */
@@ -1977,9 +1968,7 @@ void update_rail_lift_oscillation(Moby *m) {
                 kerwan_rail_lift_rock_rate_b_deg * DEG_TO_RAD * g_frame_time);
 }
 
-
 /* ---- Hints of the Helpdesk ---- */
-
 
 /* gSpecialItems of Kerwan. TALKED_TO_ROBOT_QWARK is 25. */
 #define SPECIAL_KERWAN_PLACE 24 /* was in place_volume (which place: not known); a mission asks for it */
@@ -2252,7 +2241,6 @@ void TutorialHintTriggerUpdate(Moby *moby) {
     }
 }
 
-
 /* ---- Effects of the scenes ---- */
 
 /* Vars of the moby that adds particles to scenes: none. Its scenes: */
@@ -2317,7 +2305,6 @@ void kerwan_cutscene_effects_update(Moby *m) {
 /* ---- Lamppost ---- */
 
 enum LamppostState { LAMPPOST_STARTS = 0, LAMPPOST_STANDS = 1, LAMPPOST_BREAKS = 2 };
-
 
 /* Lamppost: any hit that hurts breaks it, for bolts. */
 void lightpost_update(Moby *m) {

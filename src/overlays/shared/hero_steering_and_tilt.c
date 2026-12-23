@@ -913,7 +913,8 @@ void spawn_hero_radial_particle_burst(void) {
         pos.f[1] += FastSin(yaw) * radius;
         spawn_growing_spark_particle(&pos, &velocity, 0x7000C0F0, 28912, life, start_size, end_size, 1);
     } while (i >= 0);
-    /* FAKEMATCH: the empty test keeps yaw alive after the loop, which puts i-- where retail has it. */
+    /* FAKEMATCH: something stood after the loop that the compiler deletes late: any such code (this empty test, a
+       store that is not used, a loop of no turns) puts i-- where retail has it; 8 bytes differ without it. */
     if (!yaw) {
     }
 }

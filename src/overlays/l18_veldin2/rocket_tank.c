@@ -205,9 +205,9 @@ void rocket_tank_update(Moby *tank) {
                 Moby_PlaySound(0, 0, (int)tank);
                 spawn_gun_smoke(tank, muzzle, 0);
                 if (vec_distance_xy(&tank->pos, &g_hero.motion.pos) > TANK_PREFERS_HERO_WITHIN) {
-                    create_class_29_moby(tank, muzzle, velocity, 0);
+                    spawn_tank_rocket(tank, muzzle, velocity, 0);
                 } else {
-                    create_class_29_moby(tank, muzzle, velocity, 1);
+                    spawn_tank_rocket(tank, muzzle, velocity, 1);
                 }
             }
             if (vars->target.result == LOCK_NONE) {

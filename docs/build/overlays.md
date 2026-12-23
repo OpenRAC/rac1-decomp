@@ -214,16 +214,19 @@ locally from your own `baserom/overlays/`, never committed (LEGAL.md).
   `u8` where the address or size is not word-aligned, `char` for a string, and
   plain C for a block of zeros.
 - **Names.** A block takes the name `include/names.h` gives its label, as the
-  executable's do (6,352 of them). `names.h` makes the name the label again,
+  executable's do (6,427 of them). `names.h` makes the name the label again,
   so the object does not change. When a name changes, `tools/names.py rename`
   writes the new one here too, if the levels are dumped. Otherwise it says to
   run `python3 tools/overlay_data.py rewrite`.
-- **Types.** A block can have a struct type from `config/data_types.tsv`
-  (66 do), set the way `tools/data_in_c.py set-type` sets one:
+- **Types.** A block can have a type from `config/data_types.tsv` (1,606 do:
+  most are ints and shorts, 118 are records), set the way
+  `tools/data_in_c.py set-type` sets one:
   `python3 tools/overlay_data.py set-type D_L00_001B2908=MenuPage`. The
   block must be whole records of the type, and each field must hold its bytes:
   a float field a float, a union only zeros. A pointer field holds retail's
-  number, cast to `void *`. The rest are still raw shapes.
+  number, cast to `void *`. `tools/tidy/level_data_types.py --write` gives every
+  block the type that the level code declares it with. The rest are still raw
+  shapes.
 - **Jump tables** (352, 39,264 bytes) are not data blocks: they come with
   their functions in `asm/overlays/`. When a function has several, splat runs
   each one to the end of the last, so `tools/overlay_data.py` stops a table

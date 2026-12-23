@@ -18,11 +18,11 @@ int vu_chain_table[] DATA_SECTION(D_001DE338) = {
 #include "data_inc/D_001DE338.inc"
 };
 
-u32 D_001DE740[] DATA_SECTION(D_001DE740) = {
+u32 normal_gs_regs_dma_payload[] DATA_SECTION(D_001DE740) = {
 #include "data_inc/D_001DE740.inc"
 };
 
-u32 D_001DE770[] DATA_SECTION(D_001DE770) = {
+u32 vu1_gs_regs_alt_dma_source[] DATA_SECTION(D_001DE770) = {
 #include "data_inc/D_001DE770.inc"
 };
 
@@ -30,22 +30,22 @@ u32 vu1_gs_regs_tex_flush[] DATA_SECTION(D_001DF180) = {
 #include "data_inc/D_001DF180.inc"
 };
 
-u32 D_001E8CF8[] DATA_SECTION(D_001E8CF8) = {
+u32 vu1_chain_overflow_message[] DATA_SECTION(D_001E8CF8) = {
 #include "data_inc/D_001E8CF8.inc"
 };
 
-char D_001E8D10[] DATA_SECTION(D_001E8D10) =
+char vu1_chain_sync_timeout_message[] DATA_SECTION(D_001E8D10) =
 #include "data_inc/D_001E8D10.inc"
     ;
 
-char D_001E8D38[] DATA_SECTION(D_001E8D38) =
+char dmac_bus_error_message[] DATA_SECTION(D_001E8D38) =
 #include "data_inc/D_001E8D38.inc"
     ;
 
-char D_001E8D50[] DATA_SECTION(D_001E8D50) =
+char dma1_register_values_format[] DATA_SECTION(D_001E8D50) =
 #include "data_inc/D_001E8D50.inc"
     ;
 
-char D_001E8D68[] DATA_SECTION(D_001E8D68) =
+char dma_halt_question_message[] DATA_SECTION(D_001E8D68) =
 #include "data_inc/D_001E8D68.inc"
     ;

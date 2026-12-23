@@ -2446,12 +2446,17 @@ extern float drip_time_spread SDATA(orxon_drip_time_spread_gp), drip_gravity SDA
     drip_start_size_min SDATA(orxon_drip_start_size_min_gp), drip_start_size_max SDATA(orxon_drip_start_size_max_gp),
     drip_end_size_min SDATA(orxon_drip_end_size_min_gp), drip_end_size_max SDATA(orxon_drip_end_size_max_gp);
 extern int drip_pause_min SDATA(orxon_drip_pause_ticks_min_gp), drip_pause_max SDATA(orxon_drip_pause_ticks_max_gp),
-    drip_burst_min SDATA(orxon_drip_burst_ticks_min), drip_burst_max SDATA(orxon_drip_burst_ticks_max_gp),
-    drip_in_time SDATA(orxon_drip_in_ticks_gp), drip_out_time SDATA(orxon_drip_out_ticks_gp),
-    drip_start_color_a SDATA(orxon_drip_start_color_a), drip_start_color_b SDATA(orxon_drip_start_color_b),
-    drip_end_color_a SDATA(orxon_drip_end_color_a), drip_end_color_b SDATA(orxon_drip_end_color_b),
-    drip_texture SDATA(orxon_drip_texture), drip_interval_min SDATA(orxon_drip_interval_min_gp),
-    drip_interval_max SDATA(orxon_drip_interval_max_gp);
+    drip_burst_max SDATA(orxon_drip_burst_ticks_max_gp), drip_in_time SDATA(orxon_drip_in_ticks_gp),
+    drip_out_time SDATA(orxon_drip_out_ticks_gp), drip_start_color_a SDATA(orxon_drip_start_color_a),
+    drip_start_color_b SDATA(orxon_drip_start_color_b), drip_end_color_a SDATA(orxon_drip_end_color_a),
+    drip_end_color_b SDATA(orxon_drip_end_color_b), drip_texture SDATA(orxon_drip_texture),
+    drip_interval_min SDATA(orxon_drip_interval_min_gp), drip_interval_max SDATA(orxon_drip_interval_max_gp);
+/* The US version has it at an address of its own that the tools cannot find. */
+#if defined(VERSION_US)
+extern int drip_burst_min SDATA(D_U_L10_0016203C);
+#else
+extern int drip_burst_min SDATA(orxon_drip_burst_ticks_min);
+#endif
 
 /* Drips in bursts, as emit_burst_spark_particle. BUG: a drip lives as long as it takes to
    fall `height`, but the caller gives the z of the ground there, not how far it is below. */

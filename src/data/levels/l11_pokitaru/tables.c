@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u32 D_L11_0021BC00[] DATA_SECTION(D_L11_0021BC00) = {
+u32 pokitaru_moby_update_table[] DATA_SECTION(D_L11_0021BC00) = {
 #include "data_inc/l11/D_L11_0021BC00.inc"
 };
 
@@ -31,10 +31,10 @@ u32 D_L11_0021C338[] DATA_SECTION(D_L11_0021C338) = {
 #include "data_inc/l11/D_L11_0021C338.inc"
 };
 
-u32 D_L11_0021C380[] DATA_SECTION(D_L11_0021C380) = {
+u32 pokitaru_camera_types[] DATA_SECTION(D_L11_0021C380) = {
 #include "data_inc/l11/D_L11_0021C380.inc"
 };
 
-u32 D_L11_0021C480[] DATA_SECTION(D_L11_0021C480) = {
+u32 pokitaru_sound_box_updates[] DATA_SECTION(D_L11_0021C480) = {
 #include "data_inc/l11/D_L11_0021C480.inc"
 };

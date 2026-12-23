@@ -50,6 +50,7 @@
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
 #include "structs/gs_packet.h"
+#include "structs/world_quad.h"
 #include "enums/card_menu.h"
 #include "enums/moby_class.h"
 #include "enums/game_mode.h"
@@ -99,8 +100,8 @@ extern MobyClass *moby_class_headers[] NOT_SDA;
 extern int pause_menu_game_won_opened MACRO_ADDR;
 extern int decode_mode MACRO_ADDR;
 extern Vec4 level_moby_lights_14_direction[];
-extern short pause_menu_light_direction;
-extern short pause_menu_light_color;
+extern Vec4 pause_menu_light_direction SDATA(pause_menu_light_direction);
+extern Vec4 pause_menu_light_color SDATA(pause_menu_light_color);
 extern Vec4 level_camera_pos[];
 extern ViewParams render_view_params;
 extern int rendered_frame_count MACRO_ADDR;
@@ -695,10 +696,8 @@ extern int pause_menu_panel_bg_color SDATA(pause_menu_panel_bg_color);
 /* Draws the menu: the copy of the screen, darker, then the panels, and on each panel its screen. Most screens are drawn
    to a texture first, which is then put on the panel. background_only: no more than the copy of the screen. */
 void draw_pause_menu_pages(int background_only) {
-    VecQuad corners[4];
-    /* KEPT: nothing uses these 80 bytes, but the stack of the game has them. */
-    VecQuad unused[5];
-    VecQuad box[2];
+    WorldQuad quad; /* only the corners are used */
+    Vec4 box[2];
     struct {
         int w;
         int h;
@@ -747,13 +746,13 @@ void draw_pause_menu_pages(int background_only) {
             continue;
         }
         panel = (PanelMobyPvars *)pause_menu_panel_mobys[k]->pvars;
-        qcopy(&corners[0], panel);
-        qcopy(&corners[1], &panel->frame_vectors[1]);
-        qcopy(&corners[2], &panel->frame_vectors[2]);
-        qcopy(&corners[3], &panel->frame_vectors[3]);
-        box[0] = corners[0];
-        box[1] = corners[3];
-        project_graphics_bounds(&box[0], &box[1], &rect.w, &rect.h, &rect.x, &rect.y);
+        qcopy(quad.corner[0], panel);
+        qcopy(quad.corner[1], &panel->frame_vectors[1]);
+        qcopy(quad.corner[2], &panel->frame_vectors[2]);
+        qcopy(quad.corner[3], &panel->frame_vectors[3]);
+        box[0] = *(Vec4 *)quad.corner[0];
+        box[1] = *(Vec4 *)quad.corner[3];
+        project_graphics_bounds(box[0], box[1], &rect.w, &rect.h, &rect.x, &rect.y);
         value = rect.w;
         rect.x++;
         rect.y++;
@@ -1062,7 +1061,7 @@ extern int unlock_code_input_count SDATA(unlock_code_input_count);
 
 /* What a code gives, by its number. The table of keys is read from the third row on, so row n is code n - 2. */
 #define FIRST_CODE_ROW 2
-#define CODE_ROWS_END 147 /* 145 codes are tried, but only 91 of them do something */
+#define CODES 145 /* that are tried; only 91 of them do something */
 #define CODE_ITEMS 37 /* 0 to 36: ITEM_... */
 #define CODE_PLANETS 18 /* 37 to 54: the planets 1 to 18 */
 #define FIRST_SPECIAL_ITEM_CODE (CODE_ITEMS + CODE_PLANETS)
@@ -1077,7 +1076,7 @@ enum CodeKey { KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SQUARE, KEY_CIRCLE };
    as a list; each is worked out from a table of 256 keys. Letting go of L1 or R2 starts again. */
 void process_unlock_code_input(void) {
     PadDwords *pad = (PadDwords *)&g_controller_state;
-    int rows_end_on_stack, rows_end;
+    int codes;
     int planet, special, skill_point;
     int pressed, key, count, j, code, row, matched;
     if ((pad->unmasked.l & (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1)) == (PAD_R2 | PAD_L1)) {
@@ -1103,11 +1102,8 @@ void process_unlock_code_input(void) {
         if (count != UNLOCK_CODE_LENGTH)
             return;
         code = -1;
-        row = FIRST_CODE_ROW;
-        /* FAKEMATCH: the number through memory; as a plain constant it is not kept in a register. */
-        rows_end_on_stack = CODE_ROWS_END;
-        rows_end = *(int *)&rows_end_on_stack;
-        for (; row < rows_end; row++) {
+        codes = CODES;
+        for (row = FIRST_CODE_ROW; row < codes + FIRST_CODE_ROW; row++) {
             matched = 1;
             for (j = 0; j < UNLOCK_CODE_LENGTH; j++) {
                 if (unlock_code_input[j] != unlock_code_key_table[(j * row + row) & 255]) {
@@ -1293,7 +1289,9 @@ int find_or_assign_bolt_source_slot(int level, int save_id) {
 
 extern MobyStates current_moby_states;
 /* The same memory as checkpoint_level_state.mobys. */
-#if defined(VERSION_PAL_V1)
+#if defined(VERSION_US)
+extern MobyStates checkpoint_moby_states __asm__("D_U_L00_001BB280");
+#elif defined(VERSION_PAL_V1)
 extern MobyStates checkpoint_moby_states __asm__("D_E1_L00_001BB280");
 #elif defined(VERSION_JP)
 extern MobyStates checkpoint_moby_states __asm__("D_J_L00_001BB410");

@@ -1,6 +1,9 @@
 /* Data with no one owner: several files use it, or no C file does yet. Its values come from your own baserom
    (tools/data_in_c.py). */
 #include "common.h"
+#include "structs/world_quad.h"
+#include "structs/data/game_ui_pause.h"
+#include "structs/gs_packet.h"
 
 extern u32 D_0012F580[];
 extern char D_0012F898[];
@@ -912,7 +915,7 @@ u32 D_001303E8[] DATA_SECTION(D_001303E8) = {
 #include "data_inc/D_001303E8.inc"
 };
 
-int D_001313D0 DATA_SECTION(D_001313D0) = {0};
+int cd_debug DATA_SECTION(D_001313D0) = {0};
 
 int cd_ncmd_sema DATA_SECTION(D_001313E8) = {
 #include "data_inc/D_001313E8.inc"
@@ -922,17 +925,17 @@ int cd_scmd_sema DATA_SECTION(D_001313EC) = {
 #include "data_inc/D_001313EC.inc"
 };
 
-int D_001313F0 DATA_SECTION(D_001313F0) = {0};
+int cd_read_pending DATA_SECTION(D_001313F0) = {0};
 
 int cd_read_mode_flags DATA_SECTION(D_001313F4) = {0};
 
 int cd_callback_num DATA_SECTION(D_00131414) = {0};
 
-u32 D_00132590[12] DATA_SECTION(D_00132590) = {0};
+u32 cd_ncmd_client[12] DATA_SECTION(D_00132590) = {0};
 
-int D_001325C0[272] DATA_SECTION(D_001325C0) = {0};
+int cd_scmd_result[272] DATA_SECTION(D_001325C0) = {0};
 
-u32 D_00132E08[] DATA_SECTION(D_00132E08) = {
+u32 cd_scmd_client[] DATA_SECTION(D_00132E08) = {
 #include "data_inc/D_00132E08.inc"
 };
 
@@ -940,7 +943,7 @@ u32 D_00132F00[] DATA_SECTION(D_00132F00) = {
 #include "data_inc/D_00132F00.inc"
 };
 
-u32 snd_sync_buffer[16] DATA_SECTION(D_00133200) = {0};
+int snd_sync_buffer[16] DATA_SECTION(D_00133200) = {0};
 
 u8 disc_table[2080] DATA_SECTION(D_00137C80) = {0};
 
@@ -948,7 +951,7 @@ u8 g_controller_state[256] DATA_SECTION(D_0013CA40) = {0};
 
 u8 g_controller_state_analog[160] DATA_SECTION(D_0013CB40) = {0};
 
-u8 D_0013CBE0[16] DATA_SECTION(D_0013CBE0) = {0};
+u8 pad_held[16] DATA_SECTION(D_0013CBE0) = {0};
 
 u8 D_0013CBF0[416] DATA_SECTION(D_0013CBF0) = {0};
 
@@ -996,7 +999,7 @@ u8 special_item_eudora_lock_2_open DATA_SECTION(D_0013D4AD) = 0;
 
 u8 special_item_eudora_crank_1_done DATA_SECTION(D_0013D4AE) = 0;
 
-u8 D_0013D4AF DATA_SECTION(D_0013D4AF) = 0;
+u8 special_item_eudora_crank_2_done DATA_SECTION(D_0013D4AF) = 0;
 
 u32 blarg_lift_reached[4] DATA_SECTION(D_0013D4B0) = {0};
 
@@ -1020,7 +1023,7 @@ u8 special_item_pokitaru_sewer_door_0_open DATA_SECTION(D_0013D4E7) = 0;
 
 u32 special_item_pokitaru_sewer_door_1_open[4] DATA_SECTION(D_0013D4E8) = {0};
 
-u8 D_0013D4F8[23] DATA_SECTION(D_0013D4F8) = {0};
+u8 special_item_oltanis_saw_arrival[23] DATA_SECTION(D_0013D4F8) = {0};
 
 u8 special_item_veldin2_red_lock_down DATA_SECTION(D_0013D50F) = 0;
 
@@ -1028,7 +1031,7 @@ u8 gSkillPoints[32] DATA_SECTION(D_0013D510) = {0};
 
 u8 weapon_ammo_counts[152] DATA_SECTION(D_0013D530) = {0};
 
-u32 item_available[10] DATA_SECTION(D_0013D5C8) = {0};
+int item_available[10] DATA_SECTION(D_0013D5C8) = {0};
 
 u32 items_acquired[10] DATA_SECTION(D_0013D5F0) = {0};
 
@@ -1042,17 +1045,17 @@ u8 kalebo3_available[8] DATA_SECTION(D_0013DE58) = {0};
 
 u32 level_visit_state[6] DATA_SECTION(D_0013DE60) = {0};
 
-u8 D_0013DE78[152] DATA_SECTION(D_0013DE78) = {0};
+u8 weapon_ammo_bought_totals[152] DATA_SECTION(D_0013DE78) = {0};
 
-u8 D_0013DF10[152] DATA_SECTION(D_0013DF10) = {0};
+u8 weapon_ammo_pickup_totals[152] DATA_SECTION(D_0013DF10) = {0};
 
-u8 D_0013DFA8[152] DATA_SECTION(D_0013DFA8) = {0};
+u8 weapon_ammo_used_counts[152] DATA_SECTION(D_0013DFA8) = {0};
 
 u8 level_bolts[80] DATA_SECTION(D_0013E040) = {0};
 
 u8 level_hero_hit_counts[80] DATA_SECTION(D_0013E090) = {0};
 
-u8 D_0013E0E0[80] DATA_SECTION(D_0013E0E0) = {0};
+u8 hero_respawn_counts_by_level[80] DATA_SECTION(D_0013E0E0) = {0};
 
 u8 D_0013E550[176] DATA_SECTION(D_0013E550) = {0};
 
@@ -1078,11 +1081,11 @@ u8 D_0013F3D0[128] DATA_SECTION(D_0013F3D0) = {0};
 
 u8 g_hero[128] DATA_SECTION(D_0013F450) = {0};
 
-u8 D_0013F4D0[8] DATA_SECTION(D_0013F4D0) = {0};
+u8 hero_pos[8] DATA_SECTION(D_0013F4D0) = {0};
 
 u8 g_hero_pos_z[8] DATA_SECTION(D_0013F4D8) = {0};
 
-u8 D_0013F4E0[64] DATA_SECTION(D_0013F4E0) = {0};
+u8 hero_motion_rotation_for_local_pivot[64] DATA_SECTION(D_0013F4E0) = {0};
 
 u8 g_hero_body_center[16] DATA_SECTION(D_0013F520) = {0};
 
@@ -1110,7 +1113,7 @@ u8 D_0013F6F0[16] DATA_SECTION(D_0013F6F0) = {0};
 
 u8 D_0013F700[64] DATA_SECTION(D_0013F700) = {0};
 
-u8 D_0013F740[96] DATA_SECTION(D_0013F740) = {0};
+u8 hero_water_surface_z[96] DATA_SECTION(D_0013F740) = {0};
 
 u8 D_0013F7A0[176] DATA_SECTION(D_0013F7A0) = {0};
 
@@ -1122,7 +1125,7 @@ u8 D_0013FA30[96] DATA_SECTION(D_0013FA30) = {0};
 
 u8 hero_basis[32] DATA_SECTION(D_0013FA90) = {0};
 
-u8 D_0013FAB0[704] DATA_SECTION(D_0013FAB0) = {0};
+u8 hero_basis_up[704] DATA_SECTION(D_0013FAB0) = {0};
 
 u8 D_0013FD70[224] DATA_SECTION(D_0013FD70) = {0};
 
@@ -1130,23 +1133,23 @@ u8 D_0013FE50[168] DATA_SECTION(D_0013FE50) = {0};
 
 u8 D_0013FEF8[24] DATA_SECTION(D_0013FEF8) = {0};
 
-u8 D_0013FF10[576] DATA_SECTION(D_0013FF10) = {0};
+u8 hero_joint_world_matrices[576] DATA_SECTION(D_0013FF10) = {0};
 
 u8 D_00140150[864] DATA_SECTION(D_00140150) = {0};
 
-u8 D_001404B0[16] DATA_SECTION(D_001404B0) = {0};
+u8 hero_idle_rotation_timers[16] DATA_SECTION(D_001404B0) = {0};
 
-u8 D_001404C0[32] DATA_SECTION(D_001404C0) = {0};
+u8 wrench_return_position[32] DATA_SECTION(D_001404C0) = {0};
 
 u8 g_hero_item_slot0_moby[24] DATA_SECTION(D_001404E0) = {0};
 
 u8 D_001404F8[16] DATA_SECTION(D_001404F8) = {0};
 
-u8 D_001405A8[1256] DATA_SECTION(D_001405A8) = {0};
+u8 g_hero_items_2_item_id[1256] DATA_SECTION(D_001405A8) = {0};
 
 u8 D_00140A90[368] DATA_SECTION(D_00140A90) = {0};
 
-u8 D_00140C00[1360] DATA_SECTION(D_00140C00) = {0};
+u8 thrown_wrench_transform_history[1360] DATA_SECTION(D_00140C00) = {0};
 
 u8 D_00141170[16] DATA_SECTION(D_00141170) = {0};
 
@@ -1222,7 +1225,7 @@ u8 D_00141B88[48] DATA_SECTION(D_00141B88) = {0};
 
 u8 D_00141BB8[80] DATA_SECTION(D_00141BB8) = {0};
 
-u8 D_00141C08[80] DATA_SECTION(D_00141C08) = {0};
+u8 pilots_helmet_help_record[80] DATA_SECTION(D_00141C08) = {0};
 
 u8 D_00141C58[128] DATA_SECTION(D_00141C58) = {0};
 
@@ -1248,11 +1251,11 @@ u8 D_00141FB0[8] DATA_SECTION(D_00141FB0) = {0};
 
 u8 D_00141FB8[8] DATA_SECTION(D_00141FB8) = {0};
 
-u8 D_00141FC0[40960] DATA_SECTION(D_00141FC0) = {0};
+u8 map_coverage_pages[40960] DATA_SECTION(D_00141FC0) = {0};
 
 u8 gold_bolts_collected[72] DATA_SECTION(D_0014BFC0) = {0};
 
-u8 D_0014C010[64] DATA_SECTION(D_0014C010) = {0};
+u8 buried_bolt_states[64] DATA_SECTION(D_0014C010) = {0};
 
 u8 D_0014C050[256] DATA_SECTION(D_0014C050) = {0};
 
@@ -1260,11 +1263,11 @@ u8 saved_mission_state[64] DATA_SECTION(D_0014C150) = {0};
 
 u8 D_0014C190[256] DATA_SECTION(D_0014C190) = {0};
 
-u8 D_0014C290[5120] DATA_SECTION(D_0014C290) = {0};
+u8 level_moby_killed[5120] DATA_SECTION(D_0014C290) = {0};
 
-u8 D_0014D690[5120] DATA_SECTION(D_0014D690) = {0};
+u8 bolt_source_stats[5120] DATA_SECTION(D_0014D690) = {0};
 
-u8 D_0014EA90[1024] DATA_SECTION(D_0014EA90) = {0};
+u8 hero_respawn_counts_by_level_and_source_category[1024] DATA_SECTION(D_0014EA90) = {0};
 
 u8 D_0014EE90[256] DATA_SECTION(D_0014EE90) = {0};
 
@@ -1272,7 +1275,7 @@ u8 mission_death_counts[64] DATA_SECTION(D_0014EF90) = {0};
 
 u8 cd_read_active[24] DATA_SECTION(D_001517D8) = {0};
 
-u8 D_00151800[8] DATA_SECTION(D_00151800) = {0};
+u8 cd_read_request_mode_template[8] DATA_SECTION(D_00151800) = {0};
 
 u8 D_00151808[24] DATA_SECTION(D_00151808) = {0};
 
@@ -1284,7 +1287,7 @@ u32 D_00152300[] DATA_SECTION(D_00152300) = {
 #include "data_inc/D_00152300.inc"
 };
 
-u8 D_00152420[] DATA_SECTION(D_00152420) = {
+u8 dtoa_nan_text[] DATA_SECTION(D_00152420) = {
 #include "data_inc/D_00152420.inc"
 };
 
@@ -1370,7 +1373,7 @@ u32 D_001537D8[] DATA_SECTION(D_001537D8) = {
 #include "data_inc/D_001537D8.inc"
 };
 
-u32 D_00153870[] DATA_SECTION(D_00153870) = {
+u32 intra_skip_mb_error_message[] DATA_SECTION(D_00153870) = {
 #include "data_inc/D_00153870.inc"
 };
 
@@ -1452,7 +1455,7 @@ u32 gBolts[2] DATA_SECTION(D_0015EE98) = {0};
 
 u32 gCheats[4] DATA_SECTION(D_0015EEB0) = {0};
 
-u32 D_0015EEDC DATA_SECTION(D_0015EEDC) =
+u32 aim_is_inverted DATA_SECTION(D_0015EEDC) =
 #include "data_inc/D_0015EEDC.inc"
     ;
 
@@ -1482,7 +1485,7 @@ int skill_point_18_kill_count DATA_SECTION(D_0015EF00) = {0};
 
 int helicopter_hit_count DATA_SECTION(D_0015EF04) = {0};
 
-u32 fighter_shot_down_count[2] DATA_SECTION(D_0015EF08) = {0};
+int fighter_shot_down_count[2] DATA_SECTION(D_0015EF08) = {0};
 
 int elite_commando_reward_hit_count DATA_SECTION(D_0015EF10) = {0};
 
@@ -1616,7 +1619,7 @@ float fog_near_intensity DATA_SECTION(D_0015F590) = {0};
 
 float fog_far_intensity DATA_SECTION(D_0015F594) = {0};
 
-int D_0015F59C DATA_SECTION(D_0015F59C) = {0};
+int font_color_codes_enabled DATA_SECTION(D_0015F59C) = {0};
 
 s32 font_window_active[] DATA_SECTION(D_0015F5A0) = {
 #include "data_inc/D_0015F5A0.inc"
@@ -1642,7 +1645,7 @@ u32 D_0015F6C4 DATA_SECTION(D_0015F6C4) = 0;
 
 u32 boot_level_active DATA_SECTION(D_0015F6C8) = 0;
 
-u32 pause_restart_reset_flag DATA_SECTION(D_0015F6CC) = 0;
+int pause_restart_reset_flag DATA_SECTION(D_0015F6CC) = {0};
 
 u32 space_load_level DATA_SECTION(D_0015F6E4) = 0;
 
@@ -1661,7 +1664,7 @@ int vu1_chain_safe_end DATA_SECTION(D_0015F71C) = {0};
 int occl_fallback_mode DATA_SECTION(D_0015F728) = {0};
 
 #include "data_inc/D_0015F780.refs"
-u32 help_msgs[] DATA_SECTION(D_0015F780) = {
+int help_msgs[] DATA_SECTION(D_0015F780) = {
 #include "data_inc/D_0015F780.inc"
 };
 
@@ -1742,7 +1745,7 @@ char str_default[] DATA_SECTION(D_00160370) =
 
 u32 str_empty_menu_label[2] DATA_SECTION(D_00160378) = {0};
 
-char D_001603E8[] DATA_SECTION(D_001603E8) =
+char fallback_prompt_text[] DATA_SECTION(D_001603E8) =
 #include "data_inc/D_001603E8.inc"
     ;
 
@@ -1770,7 +1773,7 @@ u32 shrub_colors[3] DATA_SECTION(D_001604E0) = {0};
 
 s32 shrub_render_texture_definition_count DATA_SECTION(D_001604EC) = {0};
 
-u32 sky_shell_scroll_step DATA_SECTION(D_00160500) = 0;
+f32 sky_shell_scroll_step DATA_SECTION(D_00160500) = {0};
 
 f32 sky_shell_base_rot_z DATA_SECTION(D_00160504) = {0};
 
@@ -1792,11 +1795,11 @@ short resident_effect_quad_counts[] DATA_SECTION(D_001605C0) = {
 #include "data_inc/D_001605C0.inc"
 };
 
-u32 D_00160820[] DATA_SECTION(D_00160820) = {
+u32 view_projection_scale_bias_constants[] DATA_SECTION(D_00160820) = {
 #include "data_inc/D_00160820.inc"
 };
 
-u32 shrub_color_dma_ref_tag[] DATA_SECTION(D_00160BB0) = {
+struct DmaTag shrub_color_dma_ref_tag[] DATA_SECTION(D_00160BB0) = {
 #include "data_inc/D_00160BB0.inc"
 };
 
@@ -1830,11 +1833,11 @@ float tfrag_draw_distance[3] DATA_SECTION(D_00160FC0) = {0};
 
 u32 D_00160FCC DATA_SECTION(D_00160FCC) = 0;
 
-u32 vif_chain_flags[] DATA_SECTION(D_00160FE0) = {
+int vif_chain_flags[] DATA_SECTION(D_00160FE0) = {
 #include "data_inc/D_00160FE0.inc"
 };
 
-u32 g_render_packet_cursor DATA_SECTION(D_00161000) = 0;
+int g_render_packet_cursor DATA_SECTION(D_00161000) = {0};
 
 int vu1_chain_limit DATA_SECTION(D_00161008) = {0};
 
@@ -1862,7 +1865,7 @@ u32 D_00161078[] DATA_SECTION(D_00161078) = {
 #include "data_inc/D_00161078.inc"
 };
 
-int D_00161290 DATA_SECTION(D_00161290) = {0};
+int surface_height_tiles DATA_SECTION(D_00161290) = {0};
 
 int water_box_count DATA_SECTION(D_00161298) = {0};
 
@@ -1878,7 +1881,7 @@ u32 D_001612EC DATA_SECTION(D_001612EC) = 0;
 
 u32 D_001612F0[2] DATA_SECTION(D_001612F0) = {0};
 
-u32 D_0016130C DATA_SECTION(D_0016130C) = 0;
+u32 decoder_state DATA_SECTION(D_0016130C) = 0;
 
 u32 D_00165E00[] DATA_SECTION(D_00165E00) = {
 #include "data_inc/D_00165E00.inc"
@@ -1960,7 +1963,7 @@ u32 D_0019ACC0[128] DATA_SECTION(D_0019ACC0) = {0};
 
 u32 dir_lights[228] DATA_SECTION(D_0019BEC0) = {0};
 
-u32 D_0019C2C0[128] DATA_SECTION(D_0019C2C0) = {0};
+u32 point_lights[128] DATA_SECTION(D_0019C2C0) = {0};
 
 u32 point_light_data[2144] DATA_SECTION(D_0019C4C0) = {0};
 
@@ -2268,7 +2271,7 @@ u32 D_001B3180[32] DATA_SECTION(D_001B3180) = {0};
 
 u32 moby_class_resources[224] DATA_SECTION(D_001B3580) = {0};
 
-int D_001B3900[224] DATA_SECTION(D_001B3900) = {0};
+int moby_class_updates[224] DATA_SECTION(D_001B3900) = {0};
 
 u32 resident_class_slot_by_id[1744] DATA_SECTION(D_001B3E40) = {0};
 
@@ -2288,7 +2291,7 @@ u32 D_001C8480[256] DATA_SECTION(D_001C8480) = {0};
 
 u32 D_001C8880[96] DATA_SECTION(D_001C8880) = {0};
 
-float D_001CAE00[16] DATA_SECTION(D_001CAE00) = {0};
+float shadow_direction[16] DATA_SECTION(D_001CAE00) = {0};
 
 u32 resident_indexed_textures[1024] DATA_SECTION(D_001CAE40) = {0};
 
@@ -2914,7 +2917,7 @@ u32 D_001D09A8[] DATA_SECTION(D_001D09A8) = {
 #include "data_inc/D_001D09A8.inc"
 };
 
-u32 D_001D0A50[] DATA_SECTION(D_001D0A50) = {
+u32 heli_pack_label_text_ids[] DATA_SECTION(D_001D0A50) = {
 #include "data_inc/D_001D0A50.inc"
 };
 
@@ -3331,7 +3334,7 @@ u32 D_001D2610[] DATA_SECTION(D_001D2610) = {
 };
 
 #include "data_inc/D_001D2678.refs"
-u32 D_001D2678[] DATA_SECTION(D_001D2678) = {
+u32 planet_list_page[] DATA_SECTION(D_001D2678) = {
 #include "data_inc/D_001D2678.inc"
 };
 
@@ -3978,13 +3981,13 @@ int menu_system_next_page[42] DATA_SECTION(D_001D5F78) = {0};
 
 u32 preview_request_address_base[2] DATA_SECTION(D_001D6218) = {0};
 
-u32 current_preview_animation_request[14] DATA_SECTION(D_001D6410) = {0};
+PreviewAnimationRequest current_preview_animation_request DATA_SECTION(D_001D6410) = {0};
 
 u32 shrub_render_classes[64] DATA_SECTION(D_001D82C0) = {0};
 
 u8 shrub_render_class_slot_by_id[1024] DATA_SECTION(D_001D8440) = {0};
 
-s32 D_001D8840[256] DATA_SECTION(D_001D8840) = {0};
+s32 shrub_render_texture_lookup_table[256] DATA_SECTION(D_001D8840) = {0};
 
 u32 shrub_scratchpad_copy[256] DATA_SECTION(D_001D9240) = {0};
 
@@ -4004,7 +4007,7 @@ float resident_effect_quad_offsets_variant2[] DATA_SECTION(D_001D9CE0) = {
 #include "data_inc/D_001D9CE0.inc"
 };
 
-u32 resident_effect_quad_corners[] DATA_SECTION(D_001D9D00) = {
+QuadCorner resident_effect_quad_corners[] DATA_SECTION(D_001D9D00) = {
 #include "data_inc/D_001D9D00.inc"
 };
 
@@ -4190,7 +4193,7 @@ u32 object_render_classes[128] DATA_SECTION(D_001E1A00) = {0};
 
 u8 object_render_class_slot_by_id[3072] DATA_SECTION(D_001E1D00) = {0};
 
-s32 D_001E2900[256] DATA_SECTION(D_001E2900) = {0};
+s32 object_render_texture_lookup_table[256] DATA_SECTION(D_001E2900) = {0};
 
 u32 tie_light_data[256] DATA_SECTION(D_001E3500) = {0};
 

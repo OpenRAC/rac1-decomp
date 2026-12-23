@@ -3,9 +3,9 @@
 
 #include "structs/data/game_ui_menu.h"
 
-u8 D_0013D668[80] DATA_SECTION(D_0013D668) = {0};
+u8 max_coverage_save_result_by_level[80] DATA_SECTION(D_0013D668) = {0};
 
-u32 D_0015FE60[] DATA_SECTION(D_0015FE60) = {
+u32 menu_item_decimal_format[] DATA_SECTION(D_0015FE60) = {
 #include "data_inc/D_0015FE60.inc"
 };
 
@@ -17,7 +17,7 @@ int marker_half_size[] DATA_SECTION(D_0015FE70) = {
 #include "data_inc/D_0015FE70.inc"
 };
 
-u32 map_point_mobys[] DATA_SECTION(D_00199578) = {
+int map_point_mobys[] DATA_SECTION(D_00199578) = {
 #include "data_inc/D_00199578.inc"
 };
 
@@ -49,10 +49,10 @@ u32 menu_state_handlers[] DATA_SECTION(D_001A0538) = {
 #include "data_inc/D_001A0538.inc"
 };
 
-int D_001E06B8[] DATA_SECTION(D_001E06B8) = {
+int level_object_index_boundaries[] DATA_SECTION(D_001E06B8) = {
 #include "data_inc/D_001E06B8.inc"
 };
 
-NibbleBits D_001E83B0 DATA_SECTION(D_001E83B0) = {
+NibbleBits map_coverage_nibble_contribution_table DATA_SECTION(D_001E83B0) = {
 #include "data_inc/D_001E83B0.inc"
 };

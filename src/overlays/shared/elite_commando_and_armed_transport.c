@@ -1368,7 +1368,7 @@ void update_armed_transport_joint_animation(char *moby) {
 
 extern float grindrail_barrier_ring_rotation_speed SDATA(grindrail_barrier_ring_rotation_speed);
 extern float grindrail_barrier_ring_phase_speed SDATA(grindrail_barrier_ring_phase_speed);
-extern short grindrail_barrier_accent_rotation_speeds;
+extern float grindrail_barrier_accent_rotation_speeds[4] SDATA(grindrail_barrier_accent_rotation_speeds);
 
 extern int Moby_PlaySound_r(int, int, void *) __asm__("func_0022ED80");
 
@@ -1404,8 +1404,8 @@ void grindrail_barrier_update(unsigned char *m) {
                 FastAddRots(barrier_data->turn, grindrail_barrier_ring_rotation_speed * DEG_TO_RAD * g_frame_time);
             beam_angles = &barrier_data->beam_angles[0];
             for (i = 0; i < 4; i++) {
-                beam_angles[i] = FastAddRots(beam_angles[i], ((float *)&grindrail_barrier_accent_rotation_speeds)[i] *
-                                                                 DEG_TO_RAD * g_frame_time);
+                beam_angles[i] = FastAddRots(beam_angles[i],
+                                             grindrail_barrier_accent_rotation_speeds[i] * DEG_TO_RAD * g_frame_time);
             }
             if (barrier_moby->visible)
                 AddDrawCallback(draw_grindrail_barrier_effect, barrier_moby);

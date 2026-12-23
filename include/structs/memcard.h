@@ -253,21 +253,22 @@ typedef struct MemoryCardState {
 #if !defined(VERSION_PAL_V1) && !defined(VERSION_US)
     s32 cmd;                  /* 0xC0 */
     s32 result;               /* 0xC4 */
-#endif /* US and PAL v1.00 do not have these two: what follows is 8 bytes lower there. */
-    s32 chosen_card;          /* 0xC8: -1: none */
-    s32 cur;                  /* 0xCC: the card in work (only 0); in CARD_IDLE a count of frames */
-    s32 level_index;          /* 0xD0: the level whose data is read or written */
-    s32 busy;                 /* 0xD4: 1 if async op is busy */
-    s32 fd;                   /* 0xD8: file descriptor */
-    s32 state;                /* 0xDC: enum CardStep */
-    s32 sub;                  /* 0xE0: the part of the step: LOOK_STEP_, CREATE_STEP_, ... */
-    s32 job;                  /* 0xE4: what to do next: a state, CARD_JOB_..., -1: nothing */
-    s32 job_card;             /* 0xE8 */
-    s32 error;                /* 0xEC: enum CardError, 0: none */
-    s32 error_card;           /* 0xF0 */
-    void *buf;                /* 0xF4: what is read or written now; the save to write */
-    s32 size;                 /* 0xF8: its bytes */
-    s32 save_requests;        /* 0xFC: memcard_Save adds its slot; also passed to mode_freeze_init */
-} MemoryCardState;            /* 0x100 */
+#endif /* KEPT: US and PAL v1.00 have these two, but not used_blocks and request in McCard. Left out here they give the
+          right places from chosen_card on. MemoryCardStateV1 (func_00209E68.c in us_pal_v1) is the real form. */
+    s32 chosen_card; /* 0xC8: -1: none */
+    s32 cur; /* 0xCC: the card in work (only 0); in CARD_IDLE a count of frames */
+    s32 level_index; /* 0xD0: the level whose data is read or written */
+    s32 busy; /* 0xD4: 1 if async op is busy */
+    s32 fd; /* 0xD8: file descriptor */
+    s32 state; /* 0xDC: enum CardStep */
+    s32 sub; /* 0xE0: the part of the step: LOOK_STEP_, CREATE_STEP_, ... */
+    s32 job; /* 0xE4: what to do next: a state, CARD_JOB_..., -1: nothing */
+    s32 job_card; /* 0xE8 */
+    s32 error; /* 0xEC: enum CardError, 0: none */
+    s32 error_card; /* 0xF0 */
+    void *buf; /* 0xF4: what is read or written now; the save to write */
+    s32 size; /* 0xF8: its bytes */
+    s32 save_requests; /* 0xFC: memcard_Save adds its slot; also passed to mode_freeze_init */
+} MemoryCardState; /* 0x100 */
 
 #endif /* MEMCARD_H */

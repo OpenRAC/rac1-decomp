@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u32 D_L05_00219000[] DATA_SECTION(D_L05_00219000) = {
+u32 rilgar_moby_update_table[] DATA_SECTION(D_L05_00219000) = {
 #include "data_inc/l05/D_L05_00219000.inc"
 };
 
@@ -27,10 +27,10 @@ u32 D_L05_00219780[] DATA_SECTION(D_L05_00219780) = {
 #include "data_inc/l05/D_L05_00219780.inc"
 };
 
-u32 D_L05_00219800[] DATA_SECTION(D_L05_00219800) = {
+u32 rilgar_camera_types[] DATA_SECTION(D_L05_00219800) = {
 #include "data_inc/l05/D_L05_00219800.inc"
 };
 
-u32 D_L05_00219900[] DATA_SECTION(D_L05_00219900) = {
+u32 rilgar_sound_box_updates[] DATA_SECTION(D_L05_00219900) = {
 #include "data_inc/l05/D_L05_00219900.inc"
 };

@@ -215,7 +215,25 @@ void update_trick_combo_hud(HudElement *element) {
 extern int FontPrintCenterLarge_x(int, int, u64, int, int) __asm__("func_001F6FD8");
 
 extern char rilgar_fmt_number[];
+#if defined(VERSION_US)
+extern char rilgar_fmt_poses[] __asm__("D_U_L05_0015F8D0");
+#else
 extern char rilgar_fmt_count_and_word[];
+#endif
+#if defined(VERSION_US) /* other places, the tools do not find them */
+#undef trick_combo_count_text_x
+#undef trick_combo_count_text_y
+#undef trick_combo_result_x
+#undef trick_combo_result_y
+#undef rilgar_fmt_string
+#undef rilgar_fmt_single_trick_line
+#define trick_combo_count_text_x D_U_L05_0015F8BC
+#define trick_combo_count_text_y D_U_L05_0015F8C0
+#define trick_combo_result_x D_U_L05_0015F8C4
+#define trick_combo_result_y D_U_L05_0015F8C8
+#define rilgar_fmt_string D_U_L05_0015F8E0
+#define rilgar_fmt_single_trick_line D_U_L05_0015F8E8
+#endif
 extern char rilgar_fmt_string[];
 extern char rilgar_fmt_single_trick_line[];
 extern char rilgar_fmt_double_trick_line[];
@@ -288,8 +306,12 @@ int draw_trick_combo_hud(HudElement *element) {
         if (fade[2] == TRICK_HUD_COUNTS || fade[2] == TRICK_HUD_FAILED) {
             FontPrintCenterLarge_x(trick_combo_spin_text_x + 1, trick_combo_spin_text_y + 1, shadow, (int)text, -1);
             FontPrintCenterLarge_x(trick_combo_spin_text_x, trick_combo_spin_text_y, colour, (int)text, -1);
+#if defined(VERSION_US) /* "x%d Poses" for one too */
+            sprintf(text, rilgar_fmt_poses, trick_combo_trick_count);
+#else
             sprintf(text, rilgar_fmt_count_and_word, trick_combo_trick_count,
                     msg_string(trick_combo_trick_count == 1 ? TEXT_POSE : TEXT_POSES));
+#endif
             FontPrintCenterLarge_x(trick_combo_count_text_x + 1, trick_combo_count_text_y + 1, shadow, (int)text, -1);
             FontPrintCenterLarge_x(trick_combo_count_text_x, trick_combo_count_text_y, colour, (int)text, -1);
         } else if (fade[2] == TRICK_HUD_LANDED) {
@@ -341,9 +363,14 @@ int draw_trick_combo_hud(HudElement *element) {
                     trick_combo_score = trick_combo_spins * POINTS_PER_TURN_1_POSE;
                     sprintf(text, rilgar_fmt_number, trick_combo_score);
                     draw_framed_text(trick_combo_result_x, trick_combo_result_y - TRICK_LINE, colour, (int)text);
+#if defined(VERSION_US) /* "%s + %d Flips" */
+                    sprintf(text, rilgar_fmt_single_trick_line, msg_string(poses[0] + TEXT_TRICK_FIRST),
+                            trick_combo_spins);
+#else
                     /* BUG: this counts turns, not degrees, so one turn gives "1 Flips". */
                     sprintf(text, rilgar_fmt_single_trick_line, msg_string(poses[0] + TEXT_TRICK_FIRST),
                             trick_combo_spins, msg_string(trick_combo_spins == 360 ? TEXT_FLIP : TEXT_FLIPS));
+#endif
                     draw_framed_text(trick_combo_result_x, trick_combo_result_y, colour, (int)text);
                 } else {
                     trick_combo_score = trick_combo_spins * POINTS_PER_TURN_2_POSES;
@@ -432,9 +459,19 @@ extern short rilgar_progress_rank_right_x;
 extern short race_place_with_rockets_x;
 extern short race_place_with_rockets_y;
 extern short rilgar_counter_frame_width;
+#if defined(VERSION_US)
+#undef rilgar_fmt_rank_label
+#define rilgar_fmt_rank_label D_U_L05_0015FA08
+#endif
 extern char rilgar_fmt_label[];
 extern char rilgar_fmt_progress_number[];
 extern char rilgar_fmt_rank_label[];
+#if defined(VERSION_US)
+extern char rilgar_fmt_place_first[] __asm__("D_U_L05_0015F9E8");
+extern char rilgar_fmt_place_second[] __asm__("D_U_L05_0015F9F0");
+extern char rilgar_fmt_place_third[] __asm__("D_U_L05_0015F9F8");
+extern char rilgar_fmt_place_other[] __asm__("D_U_L05_0015FA00");
+#endif
 
 extern void print_text_with_texture_3(int, int, long, char *, int);
 
@@ -462,9 +499,8 @@ static inline int above_bottom(int screen_height, int pal, short *from_bottom) {
    the screen. Every text is drawn twice, first its shadow. */
 int draw_hud_progress_and_rank(HudElement *e) {
     char text[80] __attribute__((aligned(16))); /* the number of rockets is at 64 */
-    int frame_y, y, shadow_y, x, rockets_x, rockets_y, width;
+    int frame_y, y, x, rockets_x, rockets_y, width;
     int pal;
-    struct Hero *racer;
     Hero *hero;
 
     if (e->slide <= 0)
@@ -472,18 +508,16 @@ int draw_hud_progress_and_rank(HudElement *e) {
     pal = pal_mode;
     frame_y = above_bottom(g_screen_extent[1], pal, &rilgar_progress_frame_bottom);
     y = above_bottom(g_screen_extent[1], pal, &rilgar_progress_text_bottom);
-    racer = &g_hero;
-    shadow_y = y + 1;
     draw_stretchable_ui_frame(*(int *)&(rilgar_progress_frame_x), frame_y, *(int *)&(rilgar_progress_frame_width),
                               *(int *)&(rilgar_progress_frame_height), *(int *)&(rilgar_progress_frame_alpha));
     x = *(int *)&(rilgar_progress_label_x);
     sprintf(text, rilgar_fmt_label, msg_string(TEXT_LAP));
-    print_text_with_texture_3(x - 1, shadow_y, SHADOW_COLOUR, text, -1);
+    print_text_with_texture_3(x - 1, y + 1, SHADOW_COLOUR, text, -1);
     print_text_with_texture_3(x, y, *(int *)&(rilgar_progress_label_color), text, -1);
     width = measure_text_width_regular(text, -1);
     x = x + width;
     {
-        int lap = racer->race_lap + 1;
+        int lap = g_hero.race_lap + 1;
         if (!(lap < RACE_LAPS + 1))
             lap = RACE_LAPS;
         sprintf(text, rilgar_fmt_progress_number, lap);
@@ -491,26 +525,39 @@ int draw_hud_progress_and_rank(HudElement *e) {
     print_text_with_texture_3(x - 1, y + 2, SHADOW_COLOUR, text, -1);
     print_text_with_texture_3(x, y, *(int *)&(rilgar_progress_value_color), text, -1);
     /* The place, from the right to the left: "1st", and before it the word. */
+#if defined(VERSION_US)
+    x = *(int *)&(rilgar_progress_rank_right_x);
+    if (g_hero.race_position == 1) {
+        sprintf(text, rilgar_fmt_place_first, 1);
+    } else if (g_hero.race_position == 2) {
+        sprintf(text, rilgar_fmt_place_second, 2);
+    } else if (g_hero.race_position == 3) {
+        sprintf(text, rilgar_fmt_place_third, 3);
+    } else {
+        sprintf(text, rilgar_fmt_place_other, g_hero.race_position);
+    }
+#else
     {
-        int place = racer->race_position;
+        int place = g_hero.race_position;
         x = *(int *)&(rilgar_progress_rank_right_x);
         place = place - 1;
         if (!(place < RACE_PLACES))
             place = RACE_PLACES - 1;
         sprintf(text, rilgar_fmt_string, msg_string(place + TEXT_PLACE_FIRST));
     }
+#endif
     width = measure_text_width_regular(text, -1);
     x = x - width;
-    print_text_with_texture_3(x + 1, shadow_y, SHADOW_COLOUR, text, -1);
+    print_text_with_texture_3(x + 1, y + 1, SHADOW_COLOUR, text, -1);
     print_text_with_texture_3(x, y, *(int *)&(rilgar_progress_value_color), text, -1);
     sprintf(text, rilgar_fmt_rank_label, msg_string(TEXT_PLACE));
     width = measure_text_width_regular(text, -1);
     x = x - width;
-    print_text_with_texture_3(x + 1, shadow_y, SHADOW_COLOUR, text, -1);
+    print_text_with_texture_3(x + 1, y + 1, SHADOW_COLOUR, text, -1);
     print_text_with_texture_3(x, y, *(int *)&(rilgar_progress_label_color), text, -1);
     if (g_current_level_index != LEVEL_KALEBO3)
         return e->w;
-    sprintf(text + 64, rilgar_fmt_number, racer->race_ammo);
+    sprintf(text + 64, rilgar_fmt_number, g_hero.race_ammo);
     rockets_y = pal_mode ? MARGIN_PAL : MARGIN_NTSC;
     rockets_x = e->x;
     /* Another place when the score is shown too (draw_hud_timer). */
@@ -534,6 +581,27 @@ int draw_hud_progress_and_rank(HudElement *e) {
 
 /* ---- Score and time ---- */
 
+/* The tools do not find the places of these in the US version. */
+#if defined(VERSION_US)
+#undef rilgar_race_timer_frame_x
+#undef rilgar_race_timer_frame_bottom
+#undef rilgar_race_timer_frame_width
+#undef rilgar_race_timer_frame_height
+#undef rilgar_race_timer_frame_alpha
+#undef rilgar_race_timer_label_color
+#undef rilgar_race_timer_value_color
+#undef rilgar_race_timer_center_x
+#undef rilgar_race_timer_score_bottom
+#define rilgar_race_timer_frame_x D_U_L05_0015FA14
+#define rilgar_race_timer_frame_bottom D_U_L05_0015FA18
+#define rilgar_race_timer_frame_width D_U_L05_0015FA1C
+#define rilgar_race_timer_frame_height D_U_L05_0015FA20
+#define rilgar_race_timer_frame_alpha D_U_L05_0015FA24
+#define rilgar_race_timer_label_color D_U_L05_0015FA28
+#define rilgar_race_timer_value_color D_U_L05_0015FA2C
+#define rilgar_race_timer_center_x D_U_L05_0015FA30
+#define rilgar_race_timer_score_bottom D_U_L05_0015FA34
+#endif
 extern int rilgar_race_timer_frame_x SDATA(rilgar_race_timer_frame_x);
 extern int rilgar_race_timer_frame_bottom SDATA(rilgar_race_timer_frame_bottom);
 extern int rilgar_race_timer_frame_width SDATA(rilgar_race_timer_frame_width);

@@ -5,7 +5,7 @@ extern char __malloc_av_[];
 extern void *malloc_split_remainder_bin_head[];
 extern char D_0012FC70[];
 
-void *D_0012F890[] DATA_SECTION(D_0012F890) = {
+void *malloc_split_remainder_bin_head[] DATA_SECTION(D_0012F890) = {
     __malloc_av_,
     __malloc_av_,
 };

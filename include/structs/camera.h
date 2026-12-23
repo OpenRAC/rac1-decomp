@@ -978,4 +978,7 @@ CAMERA_AT(LookCameraInfo, target_cuboid, 0x48);
 #undef CAMERA_AT
 #undef CAMERA_SIZE
 
+/* The camera system again from &camera->pos (0x140), for code that keeps only that address */
+#define CAMERA_OF_POS(pos) ((CameraSystem *)((char *)(pos) - 0x140))
+
 #endif /* CAMERA_H */

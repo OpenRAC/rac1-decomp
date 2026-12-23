@@ -743,10 +743,10 @@ void draw_seven_sky_shells_with_modulo_40000_and_60000_rotation(void) {
     SkyDrawShell(6);
 }
 
-extern short sky_shell_rotation_phase_step; /* KEPT: float; `short` reads it from $gp */
+extern float sky_shell_rotation_phase_step SDATA(sky_shell_rotation_phase_step);
 extern VecQuad sky_shell_origin MACRO_ADDR; /* the middle of all shells */
 
-#define SHELL_PHASE_STEP (*(float *)&sky_shell_rotation_phase_step)
+#define SHELL_PHASE_STEP sky_shell_rotation_phase_step
 #define SHELL_PHASES 10000 /* of SkyShell.turn, in a whole turn */
 
 /* Dead: draw_level_sky calls it for a level 19, and there is none. The same sky as DrawSkyShellsScrolling of the

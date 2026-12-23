@@ -68,6 +68,7 @@
 #include "enums/skill_point.h"
 #include "enums/help_record.h"
 #include "enums/ground_type.h"
+extern PadState g_controller_state;
 extern Hero g_hero;
 extern char hero_pos[];
 extern char gSkillPoints[];
@@ -532,8 +533,7 @@ extern int pad_color_empty_gp SDATA(D_L02_00161B38);
 extern int pad_color_no_tool_gp SDATA(D_L02_00161B34);
 extern int pad_color_ready_gp SDATA(D_L02_00161B30);
 extern Hero g_hero_r __asm__("D_0013F450");
-extern char pad_globals_base_r[] __asm__("D_0013A5E0");
-#define PAD ((PadState *)(pad_globals_base_r + 9312))
+#define PAD (&g_controller_state)
 
 #define RING_TURN_SPEED DEG(360) /* per second */
 #define SLOT_ANGLE DEG(30)
@@ -2412,7 +2412,9 @@ extern int background_ship_2_level_10_spark_start_color_a SDATA(background_ship_
 extern int background_ship_2_level_10_spark_start_color_b SDATA(background_ship_2_level_10_spark_start_color_b);
 extern int background_ship_2_level_10_spark_end_color_a SDATA(background_ship_2_level_10_spark_end_color_a);
 /* The last colour. The other versions have it at an address of their own that the tools cannot find. */
-#if defined(VERSION_PAL_V1)
+#if defined(VERSION_US)
+extern int orxon_ship_last_spark_color_gp SDATA(D_U_L02_0016202C);
+#elif defined(VERSION_PAL_V1)
 extern int orxon_ship_last_spark_color_gp SDATA(D_E1_L02_00161FAC);
 #elif defined(VERSION_JP)
 extern int orxon_ship_last_spark_color_gp SDATA(D_J_L02_001620AC);
@@ -2584,12 +2586,11 @@ void update_camera_offset_effect_state(void) {
 
 extern CameraSystem l02_camera;
 extern char pad_globals_base[];
-#define RIGHT_STICK_Y (((PadState *)(pad_globals_base + 9312))->analog[1])
+#define RIGHT_STICK_Y (g_controller_state.analog[1])
 
 /* Each Swingshot target calls this: takes it when it is the nearest one that is above the hero and in front of the
    camera. (It compares its distance from the hero with that of the last one from the camera.) Not while the player
    moves the camera up or down. */
-/* FAKEMATCH: a redeclaration with another type can steer how the global is addressed. */
 void try_select_camera_offset_effect_moby(Moby *moby) {
     float to_target[4];
     CameraSystem *system = &l02_camera;
@@ -2684,7 +2685,12 @@ typedef struct MobyCameraDef {
 } MobyCameraDef;
 
 extern MobyCameraDef *aridia_camera_descriptors MACRO_ADDR;
+/* The US version has it at an address of its own that the tools cannot find. */
+#if defined(VERSION_US)
+extern Moby *aridia_camera_follow_override_moby __asm__("D_U_L02_001674DC");
+#else
 extern Moby *aridia_camera_follow_override_moby;
+#endif
 
 /* Is the hero where this camera works?
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:

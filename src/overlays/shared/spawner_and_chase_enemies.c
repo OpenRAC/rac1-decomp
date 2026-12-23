@@ -1481,8 +1481,7 @@ void spawner_1885_update(Moby *moby) {
     }
 }
 
-/* Makes an egg of a spawner, at three tenths of its size; it goes in the place `slot` of SpawnerVars.eggs.
-   FAKEMATCH: a redeclaration with another type can steer how the global is addressed. */
+/* Makes an egg of a spawner, at three tenths of its size; it goes in the place `slot` of SpawnerVars.eggs. */
 char *spawn_spawner_egg(int owner, void *pos, void *velocity, unsigned char child_grows, unsigned char slot) {
     Moby *m = CreateMoby(MOBY_CLASS_SPAWNER_EGG);
     if (m) {

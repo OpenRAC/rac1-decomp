@@ -149,7 +149,7 @@ extern int occl_fog_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern unsigned char saved_mission_state[];
 extern unsigned char debug_mission_state_mirror[] MACRO_ADDR;
-extern short debug_weapon_item_ids;
+extern unsigned char debug_weapon_item_ids[16] SDATA(debug_weapon_item_ids);
 extern int weapon_ammo_counts[];
 extern int gBolts MACRO_ADDR;
 extern unsigned char gold_weapon_purchased[];
@@ -418,7 +418,7 @@ void update_render_debug_menu(void) {
             int limit = 999999;
             int *value;
             if (debug_menu_state.row < 13) {
-                unsigned char k = ((unsigned char *)&debug_weapon_item_ids)[debug_menu_state.row];
+                unsigned char k = debug_weapon_item_ids[debug_menu_state.row];
                 limit = vendor_item_prices[k].max_ammo;
                 value = &weapon_ammo_counts[k];
             } else {
@@ -460,13 +460,13 @@ void update_render_debug_menu(void) {
                 *value = limit;
             }
             if (g_controller_state.pressed & PAD_TRIANGLE) {
-                gold_weapon_purchased[((unsigned char *)&debug_weapon_item_ids)[debug_menu_state.row]]++;
+                gold_weapon_purchased[debug_weapon_item_ids[debug_menu_state.row]]++;
             }
             if (g_controller_state.pressed & PAD_SQUARE) {
-                gold_weapon_purchased[((unsigned char *)&debug_weapon_item_ids)[debug_menu_state.row]]--;
+                gold_weapon_purchased[debug_weapon_item_ids[debug_menu_state.row]]--;
             }
             {
-                unsigned char k = ((unsigned char *)&debug_weapon_item_ids)[debug_menu_state.row];
+                unsigned char k = debug_weapon_item_ids[debug_menu_state.row];
                 unsigned char *c = &gold_weapon_purchased[k];
                 ItemDef *g = &item_info_table[k];
                 if (g->max_gold < *c) {
@@ -3028,6 +3028,19 @@ extern int frame_size[];
 #define FRAME_ROW_SIZE 2048 /* 512 pixels of 32 bits */
 #define UPLOAD_ROWS 128 /* at a time */
 
+/* The packet cursor and VU1_texFlush as this function uses them. The old versions have them at places that the tools do
+   not find from here. */
+#if defined(VERSION_US)
+extern union PacketCursor upload_packet_cursor __asm__("D_U_001611C0") MACRO_ADDR;
+extern void upload_flush_textures(void) __asm__("func_U_002A0D90");
+#elif defined(VERSION_PAL_V1)
+extern union PacketCursor upload_packet_cursor __asm__("D_E1_00161180") MACRO_ADDR;
+extern void upload_flush_textures(void) __asm__("func_E1_002A0738");
+#else
+extern union PacketCursor upload_packet_cursor __asm__("D_00161000") MACRO_ADDR;
+extern void upload_flush_textures(void) __asm__("func_00234E80");
+#endif
+
 /* Sends a picture from the main memory to the one that is drawn, in pieces of UPLOAD_ROWS rows. */
 void queue_framebuffer_upload(unsigned int source) {
     int remaining = frame_size[0];
@@ -3041,13 +3054,13 @@ void queue_framebuffer_upload(unsigned int source) {
         rows = (long)remaining;
         if (rows > UPLOAD_ROWS)
             rows = UPLOAD_ROWS;
-        g_render_packet_cursor_r.tag->tag = DMA_CNT(6);
+        upload_packet_cursor.tag->tag = DMA_CNT(6);
         remaining -= UPLOAD_ROWS;
-        g_render_packet_cursor_r.tag->addr = 0;
-        g_render_packet_cursor_r.tag->vif0 = 0;
-        g_render_packet_cursor_r.tag->vif1 = VIF_DIRECT(6);
-        packet = g_render_packet_cursor_r.bytes;
-        g_render_packet_cursor_r.bytes = packet + sizeof(struct DmaTag);
+        upload_packet_cursor.tag->addr = 0;
+        upload_packet_cursor.tag->vif0 = 0;
+        upload_packet_cursor.tag->vif1 = VIF_DIRECT(6);
+        packet = upload_packet_cursor.bytes;
+        upload_packet_cursor.bytes = packet + sizeof(struct DmaTag);
         quadwords = (unsigned long)rows << 7;
         words = (unsigned long *)(packet + sizeof(struct DmaTag));
         words[0] = GIF_AD_FOUR;
@@ -3062,16 +3075,16 @@ void queue_framebuffer_upload(unsigned int source) {
         words[9] = GS_REG_TRXDIR;
         words[10] = quadwords | (GIF_IMAGE | GIF_LAST);
         words[11] = 0;
-        g_render_packet_cursor_r.bytes = packet + 112;
+        upload_packet_cursor.bytes = packet + 112;
         ((struct DmaTag *)(packet + 112))->tag = (unsigned int)(long)(int)(quadwords | DMA_REF(0));
-        g_render_packet_cursor_r.tag->addr = source;
+        upload_packet_cursor.tag->addr = source;
         source += (int)(rows * FRAME_ROW_SIZE);
         destination += (int)(rows * (FRAME_ROW_SIZE / 256));
-        g_render_packet_cursor_r.tag->vif0 = 0;
-        g_render_packet_cursor_r.tag->vif1 = (unsigned int)quadwords | VIF_DIRECT(0);
-        g_render_packet_cursor_r.tag++;
+        upload_packet_cursor.tag->vif0 = 0;
+        upload_packet_cursor.tag->vif1 = (unsigned int)quadwords | VIF_DIRECT(0);
+        upload_packet_cursor.tag++;
     } while (remaining > 0);
-    VU1_texFlush();
+    upload_flush_textures();
 }
 
 extern short strip_depth_bias; /* SDA, gp -0x78B8 */

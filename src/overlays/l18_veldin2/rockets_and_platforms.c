@@ -177,7 +177,7 @@ void rocket_tank_rocket_update(Moby *moby) {
 
 /* Fires a rocket of the rocket tank, three times as large as its class. `velocity` is per frame; homing: 1 flies at the
    hero. */
-char *create_class_29_moby(char *owner, float *pos, float *velocity, int homing) {
+char *spawn_tank_rocket(char *owner, float *pos, float *velocity, int homing) {
     Moby *moby = CreateMoby(MOBY_CLASS_ROCKET_41);
     if (moby != 0) {
         struct TankRocketVars *vars;
@@ -442,7 +442,7 @@ void draw_rocket_target_pulse_quad(Moby *moby) {
 
 extern int CarriedMobyUpdate(void *moby, void *knockback); /* step_moby_motion with the normal animations */
 extern float mine_pitch SDATA(mine_pitch); /* 2.5 */
-extern short mine_suck_anims; /* the animations for SuckRecord.anims: 2 for all */
+extern unsigned char mine_suck_anims[12] SDATA(mine_suck_anims); /* the animations for SuckRecord.anims: 2 for all */
 extern Moby *g_hero_moby NOT_SDA;
 
 /* Moby.state of a mine */
@@ -484,7 +484,7 @@ void update_mine_568_moby(Moby *moby) {
         case MINE_STARTS:
             moby->collision = 0;
             moby->flags = (moby->flags | (MOBY_HIDDEN | MOBY_NO_ANIM)) & ~MOBY_FLAG_1000;
-            vars->suck.anims = (u8 *)&mine_suck_anims;
+            vars->suck.anims = mine_suck_anims;
             vars->info.aim_height = 0.05f;
             moby->state = MINE_IS_FREE;
             break;
@@ -2573,7 +2573,7 @@ extern int electric_ball_blend_c SDATA(electric_ball_blend_c);
 extern int electric_ball_blend_d SDATA(electric_ball_blend_d);
 /* KEPT: the first of four numbers each */
 extern int electric_ball_quad_colors SDATA(electric_ball_quad_colors);
-extern short electric_ball_quad_texture_ids;
+extern int electric_ball_quad_texture_ids[5] SDATA(electric_ball_quad_texture_ids);
 
 /* The four pictures of the ball: one that is just there, one that grows with it, and two that also turn, each its own
    way. All face the camera. */
@@ -2611,7 +2611,7 @@ void draw_electric_ball(Moby *moby) {
         WorldQuad *quad;
         for (i = 0; i < BALL_QUADS; i++) {
             {
-                long tex0 = ((long (*)(int))GetEffectTex)(((int *)&electric_ball_quad_texture_ids)[i]);
+                long tex0 = ((long (*)(int))GetEffectTex)(electric_ball_quad_texture_ids[i]);
                 quad = &quads[i];
                 quad->tex0 = tex0;
             }
@@ -2725,13 +2725,16 @@ extern int electric_ball_plume_out_ticks_max SDATA(electric_ball_plume_out_ticks
 extern float electric_ball_plume_spread_radius SDATA(electric_ball_plume_spread_radius);
 extern float electric_ball_burst_first_glow_scale_multiplier SDATA(electric_ball_burst_first_glow_scale_multiplier);
 extern int electric_ball_burst_first_glow_duration_frames SDATA(electric_ball_burst_first_glow_duration_frames);
-extern short electric_ball_glow1_red; /* KEPT: a byte: red. The next three are green, blue and alpha. */
+extern unsigned char electric_ball_glow1_red
+    SDATA(electric_ball_glow1_red); /* the next three bytes are green, blue and alpha */
 extern float electric_ball_burst_second_glow_scale_multiplier SDATA(electric_ball_burst_second_glow_scale_multiplier);
 extern int electric_ball_burst_second_glow_duration_frames SDATA(electric_ball_burst_second_glow_duration_frames);
-extern short electric_ball_glow2_red; /* KEPT: a byte: red. The next three are green, blue and alpha. */
+extern unsigned char electric_ball_glow2_red
+    SDATA(electric_ball_glow2_red); /* the next three bytes are green, blue and alpha */
 extern float electric_ball_burst_third_glow_scale_multiplier SDATA(electric_ball_burst_third_glow_scale_multiplier);
 extern int electric_ball_burst_third_glow_duration_frames SDATA(electric_ball_burst_third_glow_duration_frames);
-extern short electric_ball_glow3_red; /* KEPT: a byte: red. The next three are green, blue and alpha. */
+extern unsigned char electric_ball_glow3_red
+    SDATA(electric_ball_glow3_red); /* the next three bytes are green, blue and alpha */
 extern float electric_ball_burst_shake_amplitude SDATA(electric_ball_burst_shake_amplitude);
 extern int electric_ball_burst_shake_frames SDATA(electric_ball_burst_shake_frames);
 extern unsigned char electric_ball_glow1_gba[3] MACRO_ADDR;
@@ -2796,22 +2799,22 @@ void spawn_electric_ball_explosion(Moby *moby) {
         Vec4f *pos = &moby->pos;
         int ticks = scale_ticks(electric_ball_burst_first_glow_duration_frames);
         spawn_glow_particle(moby, pos, veldin2_zero_vec, electric_ball_burst_first_glow_scale_multiplier, ticks,
-                            *(unsigned char *)&electric_ball_glow1_red, electric_ball_glow1_gba[0],
-                            electric_ball_glow1_gba[1], electric_ball_glow1_gba[2]);
+                            electric_ball_glow1_red, electric_ball_glow1_gba[0], electric_ball_glow1_gba[1],
+                            electric_ball_glow1_gba[2]);
     }
     if (electric_ball_burst_second_glow_scale_multiplier > 0.0f) {
         Vec4f *pos = &moby->pos;
         int ticks = scale_ticks(electric_ball_burst_second_glow_duration_frames);
         spawn_glow_particle(moby, pos, veldin2_zero_vec, electric_ball_burst_second_glow_scale_multiplier, ticks,
-                            *(unsigned char *)&electric_ball_glow2_red, electric_ball_glow2_gba[0],
-                            electric_ball_glow2_gba[1], electric_ball_glow2_gba[2]);
+                            electric_ball_glow2_red, electric_ball_glow2_gba[0], electric_ball_glow2_gba[1],
+                            electric_ball_glow2_gba[2]);
     }
     if (electric_ball_burst_third_glow_scale_multiplier > 0.0f) {
         Vec4f *pos = &moby->pos;
         int ticks = scale_ticks(electric_ball_burst_third_glow_duration_frames);
         spawn_glow_particle(moby, pos, veldin2_zero_vec, electric_ball_burst_third_glow_scale_multiplier, ticks,
-                            *(unsigned char *)&electric_ball_glow3_red, electric_ball_glow3_gba[0],
-                            electric_ball_glow3_gba[1], electric_ball_glow3_gba[2]);
+                            electric_ball_glow3_red, electric_ball_glow3_gba[0], electric_ball_glow3_gba[1],
+                            electric_ball_glow3_gba[2]);
     }
     if (electric_ball_burst_shake_amplitude > 0.0f) {
         CameraSystem *camera = &l18_camera;
@@ -2857,9 +2860,11 @@ extern float electric_bolt_twist_height SDATA(electric_bolt_twist_height);
 extern float electric_bolt_twist_width SDATA(electric_bolt_twist_width);
 extern float electric_bolt_swell_phase SDATA(electric_bolt_swell_phase);
 extern float electric_bolt_swell_phase_speed SDATA(electric_bolt_swell_phase_speed);
-/* The same number in every version. It is written out for these two because the table that finds the places of the data
-   in the other versions does not find this one. */
-#if defined(VERSION_PAL_V1)
+/* The same number in every version. Its place is written out because the table that finds the places of the data in
+   the other versions does not find this one. */
+#if defined(VERSION_US)
+extern float electric_bolt_swell_phase_step SDATA(D_U_L18_0016202C);
+#elif defined(VERSION_PAL_V1)
 extern float electric_bolt_swell_phase_step SDATA(D_E1_L18_00161FAC);
 #elif defined(VERSION_JP)
 extern float electric_bolt_swell_phase_step SDATA(D_J_L18_001620AC);

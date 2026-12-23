@@ -16,7 +16,7 @@ u32 l16_camera[80] DATA_SECTION(D_L16_00167100) = {0};
 
 u32 kalebo3_camera_pos[6] DATA_SECTION(D_L16_00167240) = {0};
 
-u32 kalebo3_camera_yaw[126] DATA_SECTION(D_L16_00167258) = {0};
+float kalebo3_camera_yaw[126] DATA_SECTION(D_L16_00167258) = {0};
 
 u32 D_L16_00167450[] DATA_SECTION(D_L16_00167450) = {
 #include "data_inc/l16/D_L16_00167450.inc"
@@ -26,13 +26,13 @@ u32 D_L16_0016A4C0[] DATA_SECTION(D_L16_0016A4C0) = {
 #include "data_inc/l16/D_L16_0016A4C0.inc"
 };
 
-u32 kalebo3_render_setup_packet_default[] DATA_SECTION(D_L16_0016CC00) = {
+int kalebo3_render_setup_packet_default[] DATA_SECTION(D_L16_0016CC00) = {
 #include "data_inc/l16/D_L16_0016CC00.inc"
 };
 
 u32 kalebo3_cutscene_state[12] DATA_SECTION(D_L16_0016CCE0) = {0};
 
-u32 kalebo3_cutscene_scene[] DATA_SECTION(D_L16_0016CD10) = {
+int kalebo3_cutscene_scene[] DATA_SECTION(D_L16_0016CD10) = {
 #include "data_inc/l16/D_L16_0016CD10.inc"
 };
 

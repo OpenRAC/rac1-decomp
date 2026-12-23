@@ -3061,8 +3061,9 @@ void particle_spawner_smoke_fire_update(Moby *moby) {
 
 extern int smoke_fire_particle_steady_alpha_gp SDATA(smoke_fire_particle_steady_alpha_gp);
 extern float k_smoke_alpha_scale SDATA(k_smoke_alpha_scale);
-extern u8 smoke_quad_vertex_alpha_mask[4] SDATA(D_L00_00161A70); /* 0 or 1 for each vertex: the top is not seen */
-extern u8 smoke_mesh_vertex_alpha_mask[8] SDATA(D_L00_00161A78);
+extern u8 smoke_quad_vertex_alpha_mask[4]
+    SDATA(smoke_quad_vertex_alpha_mask); /* 0 or 1 for each vertex: the top is not seen */
+extern u8 smoke_mesh_vertex_alpha_mask[8] SDATA(smoke_mesh_vertex_alpha_mask);
 /* Vertices and places in the picture of the three shapes. x is always 0: they stand up facing the camera. */
 extern int smoke_fire_mesh_quad_vertex_indices[][4]; /* six quads; the strips have only the third and fourth */
 extern float smoke_fire_mesh_particle_local_positions[][4];

@@ -48,11 +48,8 @@ void Stream_SetSlotValue(int stream, long arg) {
     }
 }
 
-/* Marks the channel as free. */
-void stream_slot_clear_state(void *unused, struct MusicStreamChannel *channel) {
-    /* FAKEMATCH: volatile on an ordinary variable forces a load or store order. */
-    *(volatile s16 *)&channel->state = STREAM_NONE; /* KEPT: volatile, as retail does not use the delay slot */
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_00267120);
 
 /* The main part of a music track is behind its start (music_primary_replace_callback). */
 void stream_slot_wake_waiting(int stream, long arg) {

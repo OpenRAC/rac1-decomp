@@ -50,9 +50,9 @@ u32 D_L15_0015F438[] DATA_SECTION(D_L15_0015F438) = {
 #include "data_inc/l15/D_L15_0015F438.inc"
 };
 
-u32 quartu_rendered_frame_count DATA_SECTION(D_L15_0015F4F8) = 0;
+int quartu_rendered_frame_count DATA_SECTION(D_L15_0015F4F8) = {0};
 
-u32 quartu_fade_level[18] DATA_SECTION(D_L15_0015F4FC) = {0};
+float quartu_fade_level[18] DATA_SECTION(D_L15_0015F4FC) = {0};
 
 u8 quartu_fog_color_red DATA_SECTION(D_L15_0015F544) = 0;
 
@@ -60,17 +60,17 @@ u8 quartu_fog_color_green DATA_SECTION(D_L15_0015F545) = 0;
 
 u16 quartu_fog_color_blue DATA_SECTION(D_L15_0015F546) = 0;
 
-u32 quartu_fog_near_distance DATA_SECTION(D_L15_0015F548) = 0;
+float quartu_fog_near_distance DATA_SECTION(D_L15_0015F548) = 0;
 
-u32 quartu_fog_far_distance DATA_SECTION(D_L15_0015F54C) = 0;
+float quartu_fog_far_distance DATA_SECTION(D_L15_0015F54C) = 0;
 
-u32 quartu_fog_near_intensity DATA_SECTION(D_L15_0015F550) = 0;
+float quartu_fog_near_intensity DATA_SECTION(D_L15_0015F550) = 0;
 
 u32 quartu_fog_far_intensity[] DATA_SECTION(D_L15_0015F554) = {
 #include "data_inc/l15/D_L15_0015F554.inc"
 };
 
-u32 quartu_zero_vec[5] DATA_SECTION(D_L15_0015F660) = {0};
+float quartu_zero_vec[5] DATA_SECTION(D_L15_0015F660) = {0};
 
 float quartu_help_message_owner[] DATA_SECTION(D_L15_0015F674) = {
 #include "data_inc/l15/D_L15_0015F674.inc"
@@ -80,13 +80,13 @@ u32 quartu_mine_77_killed_hero[9] DATA_SECTION(D_L15_0015F684) = {0};
 
 u32 quartu_game_mode[2] DATA_SECTION(D_L15_0015F6A8) = {0};
 
-u32 quartu_frame_count DATA_SECTION(D_L15_0015F6B0) = 0;
+int quartu_frame_count DATA_SECTION(D_L15_0015F6B0) = {0};
 
-u32 quartu_cpu_frame_load[25] DATA_SECTION(D_L15_0015F6B4) = {0};
+float quartu_cpu_frame_load[25] DATA_SECTION(D_L15_0015F6B4) = {0};
 
-u32 quartu_death_height[2] DATA_SECTION(D_L15_0015F718) = {0};
+float quartu_death_height[2] DATA_SECTION(D_L15_0015F718) = {0};
 
-u32 quartu_banner_frames_left[] DATA_SECTION(D_L15_0015F720) = {
+int quartu_banner_frames_left[] DATA_SECTION(D_L15_0015F720) = {
 #include "data_inc/l15/D_L15_0015F720.inc"
 };
 
@@ -94,21 +94,21 @@ float quartu_hero_hover_end_tap_timer[] DATA_SECTION(D_L15_0015F758) = {
 #include "data_inc/l15/D_L15_0015F758.inc"
 };
 
-u32 quartu_look_stat_timer DATA_SECTION(D_L15_0015F768) = 0;
+int quartu_look_stat_timer DATA_SECTION(D_L15_0015F768) = {0};
 
 u32 quartu_look_stat_count[] DATA_SECTION(D_L15_0015F76C) = {
 #include "data_inc/l15/D_L15_0015F76C.inc"
 };
 
-u32 quartu_hero_run_step_start_frames DATA_SECTION(D_L15_0015F7B8) =
+short quartu_hero_run_step_start_frames[] DATA_SECTION(D_L15_0015F7B8) = {
 #include "data_inc/l15/D_L15_0015F7B8.inc"
-    ;
+};
 
 u32 quartu_hero_run_step_start_frames_1[] DATA_SECTION(D_L15_0015F7BC) = {
 #include "data_inc/l15/D_L15_0015F7BC.inc"
 };
 
-u32 quartu_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L15_0015F7C8) = {
+short quartu_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L15_0015F7C8) = {
 #include "data_inc/l15/D_L15_0015F7C8.inc"
 };
 
@@ -274,7 +274,7 @@ char D_L15_00160031[15] DATA_SECTION(D_L15_00160031) =
 
 u32 D_L15_00160040[6] DATA_SECTION(D_L15_00160040) = {0};
 
-u32 quartu_mobys[3] DATA_SECTION(D_L15_00160058) = {0};
+int quartu_mobys[3] DATA_SECTION(D_L15_00160058) = {0};
 
 u32 quartu_updated_mobys[] DATA_SECTION(D_L15_00160064) = {
 #include "data_inc/l15/D_L15_00160064.inc"
@@ -552,11 +552,11 @@ u32 D_L15_00160F28[] DATA_SECTION(D_L15_00160F28) = {
 
 u32 quartu_pool_draw_tiles[2] DATA_SECTION(D_L15_00161350) = {0};
 
-u32 quartu_pool_draw_count[] DATA_SECTION(D_L15_00161358) = {
+int quartu_pool_draw_count[] DATA_SECTION(D_L15_00161358) = {
 #include "data_inc/l15/D_L15_00161358.inc"
 };
 
-u32 sentrybot_alert_frame DATA_SECTION(D_L15_00161470) = 0;
+int sentrybot_alert_frame DATA_SECTION(D_L15_00161470) = {0};
 
 float sentrybot_scale DATA_SECTION(D_L15_00161474) =
 #include "data_inc/l15/D_L15_00161474.inc"
@@ -578,7 +578,7 @@ float sentrybot_knock_speed DATA_SECTION(D_L15_00161484) =
 #include "data_inc/l15/D_L15_00161484.inc"
     ;
 
-u32 sentrybot_knock_drag DATA_SECTION(D_L15_00161488) = 0;
+float sentrybot_knock_drag DATA_SECTION(D_L15_00161488) = 0;
 
 float sentrybot_death_rise_speed DATA_SECTION(D_L15_0016148C) =
 #include "data_inc/l15/D_L15_0016148C.inc"
@@ -596,11 +596,11 @@ float sentrybot_shot_speed DATA_SECTION(D_L15_00161498) =
 #include "data_inc/l15/D_L15_00161498.inc"
     ;
 
-u32 sentrybots_off DATA_SECTION(D_L15_0016149C) = 0;
+int sentrybots_off DATA_SECTION(D_L15_0016149C) = {0};
 
-u32 rocket_trail_start_color DATA_SECTION(D_L15_001614A0) =
+short rocket_trail_start_color[] DATA_SECTION(D_L15_001614A0) = {
 #include "data_inc/l15/D_L15_001614A0.inc"
-    ;
+};
 
 float rocket_trail_end_color DATA_SECTION(D_L15_001614A4) =
 #include "data_inc/l15/D_L15_001614A4.inc"
@@ -646,7 +646,7 @@ float rocket_trail_end_spread_speed DATA_SECTION(D_L15_001614CC) =
 #include "data_inc/l15/D_L15_001614CC.inc"
     ;
 
-u32 rocket_trail_start_velocity_scale DATA_SECTION(D_L15_001614D0) = 0;
+short rocket_trail_start_velocity_scale[2] DATA_SECTION(D_L15_001614D0) = {0};
 
 float rocket_trail_end_velocity_scale[] DATA_SECTION(D_L15_001614D4) = {
 #include "data_inc/l15/D_L15_001614D4.inc"
@@ -660,9 +660,9 @@ float rocket_glow_size DATA_SECTION(D_L15_001614E0) =
 #include "data_inc/l15/D_L15_001614E0.inc"
     ;
 
-u32 rocket_glow_time DATA_SECTION(D_L15_001614E4) =
+int rocket_glow_time DATA_SECTION(D_L15_001614E4) = {
 #include "data_inc/l15/D_L15_001614E4.inc"
-    ;
+};
 
 char rocket_glow_alpha[4] DATA_SECTION(D_L15_001614E8) =
 #include "data_inc/l15/D_L15_001614E8.inc"
@@ -688,35 +688,35 @@ float seeking_mine_speed DATA_SECTION(D_L15_00161534) =
 #include "data_inc/l15/D_L15_00161534.inc"
     ;
 
-u32 seeking_mine_spark_color DATA_SECTION(D_L15_00161538) =
+int seeking_mine_spark_color DATA_SECTION(D_L15_00161538) = {
 #include "data_inc/l15/D_L15_00161538.inc"
-    ;
+};
 
 float seeking_mine_spark_size DATA_SECTION(D_L15_0016153C) =
 #include "data_inc/l15/D_L15_0016153C.inc"
     ;
 
-u32 seeking_mine_spark_time DATA_SECTION(D_L15_00161540) =
+int seeking_mine_spark_time DATA_SECTION(D_L15_00161540) = {
 #include "data_inc/l15/D_L15_00161540.inc"
-    ;
+};
 
 u32 seeking_mine_spark_height[] DATA_SECTION(D_L15_00161544) = {
 #include "data_inc/l15/D_L15_00161544.inc"
 };
 
-u32 force_field_blend_a[] DATA_SECTION(D_L15_00161558) = {
+short force_field_blend_a[] DATA_SECTION(D_L15_00161558) = {
 #include "data_inc/l15/D_L15_00161558.inc"
 };
 
-u32 force_field_blend_b[] DATA_SECTION(D_L15_00161560) = {
+short force_field_blend_b[] DATA_SECTION(D_L15_00161560) = {
 #include "data_inc/l15/D_L15_00161560.inc"
 };
 
-u32 force_field_blend_c[] DATA_SECTION(D_L15_00161568) = {
+short force_field_blend_c[] DATA_SECTION(D_L15_00161568) = {
 #include "data_inc/l15/D_L15_00161568.inc"
 };
 
-u32 force_field_blend_d[] DATA_SECTION(D_L15_00161570) = {
+short force_field_blend_d[] DATA_SECTION(D_L15_00161570) = {
 #include "data_inc/l15/D_L15_00161570.inc"
 };
 
@@ -792,19 +792,19 @@ u32 helicopter_bob_amplitude[] DATA_SECTION(D_L15_00161A90) = {
 #include "data_inc/l15/D_L15_00161A90.inc"
 };
 
-u32 sentrybot_alarm_effect_frame DATA_SECTION(D_L15_00161B3C) = 0;
+int sentrybot_alarm_effect_frame DATA_SECTION(D_L15_00161B3C) = {0};
 
-u32 quartu_alarm_raised DATA_SECTION(D_L15_00161B40) = 0;
+int quartu_alarm_raised DATA_SECTION(D_L15_00161B40) = {0};
 
 u32 quartu_alarm_intensity DATA_SECTION(D_L15_00161B44) = 0;
 
-u32 quartu_alarm_on DATA_SECTION(D_L15_00161B48) = 0;
+int quartu_alarm_on DATA_SECTION(D_L15_00161B48) = {0};
 
-u32 sentrybot_alarm_voice DATA_SECTION(D_L15_00161B4C) =
+int sentrybot_alarm_voice DATA_SECTION(D_L15_00161B4C) = {
 #include "data_inc/l15/D_L15_00161B4C.inc"
-    ;
+};
 
-u32 sentrybot_alarm_voice_owner DATA_SECTION(D_L15_00161B50) = 0;
+short sentrybot_alarm_voice_owner[2] DATA_SECTION(D_L15_00161B50) = {0};
 
 char alarm_flash_color[3] DATA_SECTION(D_L15_00161B54) =
 #include "data_inc/l15/D_L15_00161B54.inc"
@@ -882,37 +882,37 @@ float electric_water_on_duration_seconds DATA_SECTION(D_L15_00161C48) =
 #include "data_inc/l15/D_L15_00161C48.inc"
     ;
 
-u32 electric_water_off_duration_seconds DATA_SECTION(D_L15_00161C4C) = 0;
+float electric_water_off_duration_seconds DATA_SECTION(D_L15_00161C4C) = 0;
 
-u32 electric_water_no_bolts_gp DATA_SECTION(D_L15_00161C50) = 0;
+float electric_water_no_bolts_gp DATA_SECTION(D_L15_00161C50) = 0;
 
 char electric_water_countdown_text_x[4] DATA_SECTION(D_L15_00161C54) =
 #include "data_inc/l15/D_L15_00161C54.inc"
     ;
 
-u32 electric_water_countdown_text_y DATA_SECTION(D_L15_00161C58) =
+int electric_water_countdown_text_y DATA_SECTION(D_L15_00161C58) = {
 #include "data_inc/l15/D_L15_00161C58.inc"
-    ;
+};
 
-u32 electric_water_countdown_text_color_start DATA_SECTION(D_L15_00161C5C) =
+int electric_water_countdown_text_color_start DATA_SECTION(D_L15_00161C5C) = {
 #include "data_inc/l15/D_L15_00161C5C.inc"
-    ;
+};
 
-u32 electric_water_countdown_text_color_end DATA_SECTION(D_L15_00161C60) =
+int electric_water_countdown_text_color_end DATA_SECTION(D_L15_00161C60) = {
 #include "data_inc/l15/D_L15_00161C60.inc"
-    ;
+};
 
-u32 electric_water_countdown_frame_top_offset DATA_SECTION(D_L15_00161C64) =
+int electric_water_countdown_frame_top_offset DATA_SECTION(D_L15_00161C64) = {
 #include "data_inc/l15/D_L15_00161C64.inc"
-    ;
+};
 
-u32 electric_water_countdown_frame_bottom_offset DATA_SECTION(D_L15_00161C68) =
+int electric_water_countdown_frame_bottom_offset DATA_SECTION(D_L15_00161C68) = {
 #include "data_inc/l15/D_L15_00161C68.inc"
-    ;
+};
 
-u32 electric_water_countdown_frame_left_x_offset DATA_SECTION(D_L15_00161C6C) =
+int electric_water_countdown_frame_left_x_offset DATA_SECTION(D_L15_00161C6C) = {
 #include "data_inc/l15/D_L15_00161C6C.inc"
-    ;
+};
 
 char electric_water_countdown_frame_right_x_offset[4] DATA_SECTION(D_L15_00161C70) =
 #include "data_inc/l15/D_L15_00161C70.inc"
@@ -922,9 +922,9 @@ char electric_water_countdown_frame_color[4] DATA_SECTION(D_L15_00161C74) =
 #include "data_inc/l15/D_L15_00161C74.inc"
     ;
 
-u32 water_bolt_is_new DATA_SECTION(D_L15_00161C78) =
+int water_bolt_is_new DATA_SECTION(D_L15_00161C78) = {
 #include "data_inc/l15/D_L15_00161C78.inc"
-    ;
+};
 
 float water_bolt_start_length[] DATA_SECTION(D_L15_00161C7C) = {
 #include "data_inc/l15/D_L15_00161C7C.inc"
@@ -942,13 +942,13 @@ float water_bolt_wave_height_end DATA_SECTION(D_L15_00161C90) =
 #include "data_inc/l15/D_L15_00161C90.inc"
     ;
 
-u32 water_bolt_wave_phase DATA_SECTION(D_L15_00161C94) = 0;
+float water_bolt_wave_phase DATA_SECTION(D_L15_00161C94) = 0;
 
 float water_bolt_wave_phase_speed DATA_SECTION(D_L15_00161C98) =
 #include "data_inc/l15/D_L15_00161C98.inc"
     ;
 
-u32 water_bolt_twist_phase DATA_SECTION(D_L15_00161C9C) = 0;
+float water_bolt_twist_phase DATA_SECTION(D_L15_00161C9C) = 0;
 
 float water_bolt_twist_phase_speed DATA_SECTION(D_L15_00161CA0) =
 #include "data_inc/l15/D_L15_00161CA0.inc"
@@ -966,7 +966,7 @@ float water_bolt_twist_width DATA_SECTION(D_L15_00161CAC) =
 #include "data_inc/l15/D_L15_00161CAC.inc"
     ;
 
-u32 water_bolt_swell_phase DATA_SECTION(D_L15_00161CB0) = 0;
+float water_bolt_swell_phase DATA_SECTION(D_L15_00161CB0) = 0;
 
 float water_bolt_swell_phase_speed DATA_SECTION(D_L15_00161CB4) =
 #include "data_inc/l15/D_L15_00161CB4.inc"
@@ -984,21 +984,21 @@ u32 water_bolt_inner_alpha[] DATA_SECTION(D_L15_00161CC4) = {
 #include "data_inc/l15/D_L15_00161CC4.inc"
 };
 
-u32 water_bolt_wave_jitter_min DATA_SECTION(D_L15_00161CCC) = 0;
+float water_bolt_wave_jitter_min DATA_SECTION(D_L15_00161CCC) = 0;
 
 float water_bolt_wave_jitter_max DATA_SECTION(D_L15_00161CD0) =
 #include "data_inc/l15/D_L15_00161CD0.inc"
     ;
 
-u32 water_bolt_scroll DATA_SECTION(D_L15_00161CD4) = 0;
+float water_bolt_scroll DATA_SECTION(D_L15_00161CD4) = 0;
 
 u32 water_bolt_scroll_speed[] DATA_SECTION(D_L15_00161CD8) = {
 #include "data_inc/l15/D_L15_00161CD8.inc"
 };
 
-u32 water_bolt_color DATA_SECTION(D_L15_00161CE0) =
+int water_bolt_color DATA_SECTION(D_L15_00161CE0) = {
 #include "data_inc/l15/D_L15_00161CE0.inc"
-    ;
+};
 
 float water_bolt_outer_half_width DATA_SECTION(D_L15_00161CE4) =
 #include "data_inc/l15/D_L15_00161CE4.inc"
@@ -1008,9 +1008,9 @@ float water_bolt_inner_half_width DATA_SECTION(D_L15_00161CE8) =
 #include "data_inc/l15/D_L15_00161CE8.inc"
     ;
 
-u32 water_bolt_twist_outer_alpha DATA_SECTION(D_L15_00161CEC) =
+int water_bolt_twist_outer_alpha DATA_SECTION(D_L15_00161CEC) = {
 #include "data_inc/l15/D_L15_00161CEC.inc"
-    ;
+};
 
 char water_bolt_twist_inner_alpha[4] DATA_SECTION(D_L15_00161CF0) =
 #include "data_inc/l15/D_L15_00161CF0.inc"
@@ -1084,7 +1084,7 @@ u16 water_bolt_branch_peak_ticks_2 DATA_SECTION(D_L15_00161D5C) = 0;
 
 u16 water_bolt_branch_peak_ticks_3 DATA_SECTION(D_L15_00161D5E) = 0;
 
-u32 water_bolt_start_frames DATA_SECTION(D_L15_00161D60) = 0;
+int water_bolt_start_frames DATA_SECTION(D_L15_00161D60) = {0};
 
 u32 water_bolt_zero_at_start[] DATA_SECTION(D_L15_00161D64) = {
 #include "data_inc/l15/D_L15_00161D64.inc"
@@ -1106,33 +1106,33 @@ float poison_vessel_spawn_interval DATA_SECTION(D_L15_001620FC) =
 #include "data_inc/l15/D_L15_001620FC.inc"
     ;
 
-u32 ripple_mesh_buffers_vertex_counts[] DATA_SECTION(D_L15_00162100) = {
+short ripple_mesh_buffers_vertex_counts[] DATA_SECTION(D_L15_00162100) = {
 #include "data_inc/l15/D_L15_00162100.inc"
 };
 
-u32 ripple_mesh_buffers_world_vertex_tables[] DATA_SECTION(D_L15_00162110) = {
+short ripple_mesh_buffers_world_vertex_tables[] DATA_SECTION(D_L15_00162110) = {
 #include "data_inc/l15/D_L15_00162110.inc"
 };
 
-u32 ripple_mesh_buffers_scrolled_uv_tables[] DATA_SECTION(D_L15_00162120) = {
+short ripple_mesh_buffers_scrolled_uv_tables[] DATA_SECTION(D_L15_00162120) = {
 #include "data_inc/l15/D_L15_00162120.inc"
 };
 
-u32 ripple_mesh_buffers_colour_tables[] DATA_SECTION(D_L15_00162130) = {
+short ripple_mesh_buffers_colour_tables[] DATA_SECTION(D_L15_00162130) = {
 #include "data_inc/l15/D_L15_00162130.inc"
 };
 
-u32 ripple_mesh_buffers_template_vertex_tables[] DATA_SECTION(D_L15_00162140) = {
+int ripple_mesh_buffers_template_vertex_tables[] DATA_SECTION(D_L15_00162140) = {
 #include "data_inc/l15/D_L15_00162140.inc"
 };
 
-u32 ripple_mesh_buffers_template_uv_tables[] DATA_SECTION(D_L15_00162150) = {
+short ripple_mesh_buffers_template_uv_tables[] DATA_SECTION(D_L15_00162150) = {
 #include "data_inc/l15/D_L15_00162150.inc"
 };
 
-u32 ripple_mesh_buffers_alpha_1_fix DATA_SECTION(D_L15_0016216C) =
+int ripple_mesh_buffers_alpha_1_fix DATA_SECTION(D_L15_0016216C) = {
 #include "data_inc/l15/D_L15_0016216C.inc"
-    ;
+};
 
 char ripple_mesh_buffers_effect_texture_id[4] DATA_SECTION(D_L15_00162170) =
 #include "data_inc/l15/D_L15_00162170.inc"
@@ -1162,25 +1162,25 @@ u32 ripple_mesh_buffers_uv_scroll_factors[] DATA_SECTION(D_L15_00162188) = {
 #include "data_inc/l15/D_L15_00162188.inc"
 };
 
-u32 ripple_mesh_vertex_counts[] DATA_SECTION(D_L15_001621A0) = {
+int ripple_mesh_vertex_counts[] DATA_SECTION(D_L15_001621A0) = {
 #include "data_inc/l15/D_L15_001621A0.inc"
 };
 
-u32 ripple_mesh_world_vertex_tables[] DATA_SECTION(D_L15_001621C0) = {
+int ripple_mesh_world_vertex_tables[] DATA_SECTION(D_L15_001621C0) = {
 #include "data_inc/l15/D_L15_001621C0.inc"
 };
 
-u32 ripple_mesh_scrolled_uv_tables[] DATA_SECTION(D_L15_001621C8) = {
+int ripple_mesh_scrolled_uv_tables[] DATA_SECTION(D_L15_001621C8) = {
 #include "data_inc/l15/D_L15_001621C8.inc"
 };
 
-u32 ripple_mesh_colour_tables DATA_SECTION(D_L15_001621D0) =
+int ripple_mesh_colour_tables DATA_SECTION(D_L15_001621D0) = {
 #include "data_inc/l15/D_L15_001621D0.inc"
-    ;
+};
 
-u32 ripple_mesh_alpha_1_fix DATA_SECTION(D_L15_001621D4) =
+int ripple_mesh_alpha_1_fix DATA_SECTION(D_L15_001621D4) = {
 #include "data_inc/l15/D_L15_001621D4.inc"
-    ;
+};
 
 char ripple_mesh_effect_texture_id[4] DATA_SECTION(D_L15_001621D8) =
 #include "data_inc/l15/D_L15_001621D8.inc"
@@ -1210,13 +1210,13 @@ UvScrollFactors ripple_mesh_uv_scroll_factors DATA_SECTION(D_L15_001621F0) = {
 #include "data_inc/l15/D_L15_001621F0.inc"
 };
 
-u32 quartu_cutscene_msg_x DATA_SECTION(D_L15_00162200) =
+int quartu_cutscene_msg_x DATA_SECTION(D_L15_00162200) = {
 #include "data_inc/l15/D_L15_00162200.inc"
-    ;
+};
 
-u32 quartu_cutscene_msg_y DATA_SECTION(D_L15_00162204) =
+int quartu_cutscene_msg_y DATA_SECTION(D_L15_00162204) = {
 #include "data_inc/l15/D_L15_00162204.inc"
-    ;
+};
 
 float quartu_cutscene_msg_color DATA_SECTION(D_L15_00162208) =
 #include "data_inc/l15/D_L15_00162208.inc"
@@ -1234,33 +1234,33 @@ float quartu_bubble_rise_speed DATA_SECTION(D_L15_00162218) =
 #include "data_inc/l15/D_L15_00162218.inc"
     ;
 
-u32 l15_bubble_emission_random_range DATA_SECTION(D_L15_0016221C) =
+int l15_bubble_emission_random_range DATA_SECTION(D_L15_0016221C) = {
 #include "data_inc/l15/D_L15_0016221C.inc"
-    ;
+};
 
 u32 quartu_codebot_scale_factor[] DATA_SECTION(D_L15_00162220) = {
 #include "data_inc/l15/D_L15_00162220.inc"
 };
 
-u32 scaled_ripple_vertex_counts[] DATA_SECTION(D_L15_00162230) = {
+int scaled_ripple_vertex_counts[] DATA_SECTION(D_L15_00162230) = {
 #include "data_inc/l15/D_L15_00162230.inc"
 };
 
-u32 scaled_ripple_world_vertex_tables[] DATA_SECTION(D_L15_00162250) = {
+int scaled_ripple_world_vertex_tables[] DATA_SECTION(D_L15_00162250) = {
 #include "data_inc/l15/D_L15_00162250.inc"
 };
 
-u32 scaled_ripple_scrolled_uv_tables[] DATA_SECTION(D_L15_00162258) = {
+int scaled_ripple_scrolled_uv_tables[] DATA_SECTION(D_L15_00162258) = {
 #include "data_inc/l15/D_L15_00162258.inc"
 };
 
-u32 scaled_ripple_colour_tables DATA_SECTION(D_L15_00162260) =
+int scaled_ripple_colour_tables DATA_SECTION(D_L15_00162260) = {
 #include "data_inc/l15/D_L15_00162260.inc"
-    ;
+};
 
-u32 scaled_ripple_alpha_1_fix DATA_SECTION(D_L15_00162264) =
+int scaled_ripple_alpha_1_fix DATA_SECTION(D_L15_00162264) = {
 #include "data_inc/l15/D_L15_00162264.inc"
-    ;
+};
 
 char scaled_ripple_effect_texture_id[4] DATA_SECTION(D_L15_00162268) =
 #include "data_inc/l15/D_L15_00162268.inc"
@@ -1294,25 +1294,25 @@ float l15_scaled_ripple_uv_scroll_factors[] DATA_SECTION(D_L15_00162288) = {
 #include "data_inc/l15/D_L15_00162288.inc"
 };
 
-u32 ripple_88_vertex_counts[] DATA_SECTION(D_L15_001622A0) = {
+int ripple_88_vertex_counts[] DATA_SECTION(D_L15_001622A0) = {
 #include "data_inc/l15/D_L15_001622A0.inc"
 };
 
-u32 ripple_88_world_vertex_tables[] DATA_SECTION(D_L15_001622C0) = {
+int ripple_88_world_vertex_tables[] DATA_SECTION(D_L15_001622C0) = {
 #include "data_inc/l15/D_L15_001622C0.inc"
 };
 
-u32 ripple_88_scrolled_uv_tables[] DATA_SECTION(D_L15_001622C8) = {
+int ripple_88_scrolled_uv_tables[] DATA_SECTION(D_L15_001622C8) = {
 #include "data_inc/l15/D_L15_001622C8.inc"
 };
 
-u32 ripple_88_colour_tables DATA_SECTION(D_L15_001622D0) =
+int ripple_88_colour_tables DATA_SECTION(D_L15_001622D0) = {
 #include "data_inc/l15/D_L15_001622D0.inc"
-    ;
+};
 
-u32 ripple_88_alpha_1_fix DATA_SECTION(D_L15_001622D4) =
+int ripple_88_alpha_1_fix DATA_SECTION(D_L15_001622D4) = {
 #include "data_inc/l15/D_L15_001622D4.inc"
-    ;
+};
 
 char ripple_88_effect_texture_id[4] DATA_SECTION(D_L15_001622D8) =
 #include "data_inc/l15/D_L15_001622D8.inc"

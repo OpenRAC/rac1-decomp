@@ -10,6 +10,7 @@
  * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
  */
 #include "common.h"
+#include "structs/data/game_ui_vendor.h"
 #include "enums/text_id.h"
 #include "structs/moby.h"
 #include "callees.h"
@@ -30,6 +31,7 @@
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
 #include "structs/gs_packet.h"
+#include "structs/world_quad.h"
 #include "structs/vendor.h"
 #include "structs/item_info.h"
 #include "structs/font_window.h"
@@ -548,10 +550,8 @@ void draw_vendor_screens(char *vendor) {
         VecQuad joint_places[3];
         int joints[3] = {screen * 4, screen * 4 + 1, screen * 4 + 2};
         VecQuad offset[1]; /* also: the corner opposite CORNER */
-        VecQuad corners[4];
-        VecQuad pad[5];
-        VecQuad first_corner[1];
-        VecQuad last_corner[1];
+        WorldQuad quad; /* only the corners are used */
+        Vec4 first_corner, last_corner;
         float texture_width, texture_height, texture_x, texture_y;
         float width, height, left, top;
         get_moby_joint_places(vendor, 3, joints, (char *)joint_places);
@@ -568,7 +568,8 @@ void draw_vendor_screens(char *vendor) {
         fast_vec_normalize(down, down, len - 2.0f * vendor_screen_insets[screen][3]);
         FastVecAdd(offset, corner, side);
         FastVecAdd(offset, offset, down);
-        project_graphics_bounds_float(corner, offset, &texture_width, &texture_height, &texture_x, &texture_y);
+        project_graphics_bounds_float(*(Vec4 *)corner, *(Vec4 *)offset, &texture_width, &texture_height, &texture_x,
+                                      &texture_y);
         if (vendor_screens_grow != 0 || vendor_screens_shrink != 0) {
             shown = 1.0f;
             if (vendor_screens_shrink != 0) {
@@ -587,12 +588,12 @@ void draw_vendor_screens(char *vendor) {
             fast_vec_normalize(down, down, len * shown);
             FastVecAdd(corner, corner, offset);
         }
-        qcopy(&corners[0], corner);
-        FastVecAdd(&corners[1], corner, side);
-        FastVecAdd(&corners[2], corner, down);
-        FastVecAdd(&corners[3], &corners[2], side);
-        first_corner[0] = corners[0];
-        last_corner[0] = corners[3];
+        qcopy(quad.corner[0], corner);
+        FastVecAdd(quad.corner[1], corner, side);
+        FastVecAdd(quad.corner[2], corner, down);
+        FastVecAdd(quad.corner[3], quad.corner[2], side);
+        first_corner = *(Vec4 *)quad.corner[0];
+        last_corner = *(Vec4 *)quad.corner[3];
         project_graphics_bounds_float(first_corner, last_corner, &width, &height, &left, &top);
         configure_capture_target(9, 7, 1.0f);
         draw_centered_capture_background(512, 512);
@@ -820,9 +821,6 @@ void settle_attachment_weight_and_update(Moby *moby) {
 }
 
 /* Four joint numbers. KEPT: as bytes, so the copy is the unaligned one of the game. */
-typedef struct {
-    char b[16];
-} JointIds;
 
 extern JointIds attachment_point_indices NOT_SDA;
 

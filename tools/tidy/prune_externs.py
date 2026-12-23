@@ -9,6 +9,8 @@ Delete file-scope extern declarations that nothing in the file uses.
 A name counts as used if it appears, as a word, anywhere else in the file's code, including:
   - strings (inline assembly names symbols there)
   - the file's version fragments (src/versions/<K>/<file>/), which are spliced into it
+  - the .inc files it includes: code that several levels share
+  - a macro that builds the name with ##
   - a macro body in include/, because a macro can use a declaration from the .c file
   - its address or readable name (include/names.h)
 
@@ -124,6 +126,19 @@ def header_macro_words():
     return words
 
 
+def shared_code_text(text):
+    """The .inc files that TEXT includes, and those they include: code that uses the .c file's declarations."""
+    found, waiting = {}, re.findall(r'^\s*#\s*include\s+"([^"]+\.inc)"', text, re.M)
+    while waiting:
+        name = waiting.pop()
+        path = ROOT / "include" / name
+        if name in found or name.startswith("data_inc/") or not path.exists():
+            continue
+        found[name] = path.read_text(errors="replace")
+        waiting += re.findall(r'^\s*#\s*include\s+"([^"]+\.inc)"', found[name], re.M)
+    return "\n".join(found.values())
+
+
 def fragments_text(rel):
     """The version fragments spliced into this source file."""
     stem = rel[len("src/"):-len(".c")]
@@ -146,7 +161,10 @@ def prune(text, fragments, aliases, macro_words):
         kept_parts.append(text[last:start])
         last = end
     kept_parts.append(text[last:])
-    used = set(WORD.findall(without_comments("".join(kept_parts) + "\n" + fragments))) | macro_words
+    code = without_comments("".join(kept_parts) + "\n" + fragments)
+    used = set(WORD.findall(code)) | macro_words
+    # A macro may build a name: `SET##_speed` uses each name that ends in _speed.
+    pasted = tuple(part for part in re.findall(r"##\s*(\w+)", code) if len(part) > 2)
 
     remove, removed, provenance = [], [], 0
     for start, end, statement in statements:
@@ -156,7 +174,7 @@ def prune(text, fragments, aliases, macro_words):
         related = set(names)
         for name in names:
             related |= aliases.get(name, set())
-        if related & used:
+        if related & used or (pasted and any(name.endswith(pasted) for name in names)):
             continue
         stop = trailing_comment_end(text, end)
         if PROVENANCE.search(text[start:stop]):
@@ -190,7 +208,7 @@ def main():
     for rel in sources(paths):
         path = ROOT / rel
         text = path.read_text(errors="surrogateescape")
-        new, removed, provenance = prune(text, fragments_text(rel), aliases, macro_words)
+        new, removed, provenance = prune(text, fragments_text(rel) + "\n" + shared_code_text(text), aliases, macro_words)
         total += len(removed)
         kept_notes += provenance
         if listing:

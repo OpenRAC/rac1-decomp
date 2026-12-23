@@ -775,7 +775,7 @@ typedef struct RobosquawkerVars {
     s16 unk_208; /* 0x208 a timer that nothing reads */
     s16 kind; /* 0x20A SQUAWKER_KIND_* */
     s32 wait_timer; /* 0x20C */
-#if defined(VERSION_PAL_V1)
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
     s32 side_timer; /* 0x210 */
 #else
     s16 side_timer; /* 0x210 until it runs on the other side */
@@ -893,7 +893,7 @@ extern float robosquawker_knockback_lift SDATA(robosquawker_knockback_lift);
 extern float robosquawker_knockback_speed SDATA(robosquawker_knockback_speed);
 extern float robosquawker_jump_speed SDATA(robosquawker_jump_speed);
 extern float robosquawker_jump_gravity SDATA(robosquawker_jump_gravity);
-extern short robosquawker_suck_anims; /* its SuckRecord.anims */
+extern unsigned char robosquawker_suck_anims[16] SDATA(robosquawker_suck_anims); /* its SuckRecord.anims */
 extern float g_frame_time_v[] __asm__("D_0015EE6C") MACRO_ADDR; /* g_frame_time, then g_frame_time_sq */
 
 typedef struct {
@@ -1064,7 +1064,7 @@ void robosquawker_update(Moby *moby) {
             if (rand() & 1) {
                 moby->flags |= MOBY_MIRRORED;
             }
-            vars->suck.anims = (u8 *)&robosquawker_suck_anims;
+            vars->suck.anims = robosquawker_suck_anims;
             if (vars->fly_path != -1) {
                 vars->fly_point = select_point_index_by_distance(&moby->pos, gemlik_paths[vars->fly_path], 0.0f);
             }
@@ -2256,7 +2256,7 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern LevelCuboid *gemlik_cuboids MACRO_ADDR; /* the cuboids of the level */
 extern Camera *gemlik_current_camera; /* CameraSystem.current */
-extern short gemlik_level_middle; /* (512, 512, 320): the middle of the level */
+extern Vec4 gemlik_level_middle SDATA(gemlik_level_middle); /* (512, 512, 320): the middle of the level */
 extern CollisionHit gemlik_coll_hit;
 extern char fighter_jet_camera_mode_correction_message[];
 extern float gemlik_view_tan_half_fov;
@@ -2561,7 +2561,7 @@ extern short classes_stopped_in_flight;
 extern float gemlik_fade_level MACRO_ADDR;
 extern int gemlik_occl_fallback_mode MACRO_ADDR; /* enum OcclFallback: occl_fallback_mode of the level */
 extern char jet_no_escape_path_msg[], jet_no_destination_path_msg[];
-extern int jet_hud_palette_ready SDATA(D_L13_00161454);
+extern int jet_hud_palette_ready SDATA(jet_hud_palette_ready);
 
 #define HERO ((Hero *)VIA_BASE(g_hero))
 #define HIT_HURTS_JET (HIT_FROM_MOBY | HIT_BREAKS_METAL | HIT_HURTS_HERO) /* a mask for MobyGetHitMessage */

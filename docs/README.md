@@ -136,24 +136,18 @@ The levels, by number:
 
 ## What is left
 
-The match is finished. This is what could still read better:
+What could still read better. Counts are of 2026-12-22.
 
-- **Raw offsets and local structs.** Each one needs its record identified, so no tool can finish them. See the counts in
-  `config/ratchets.json`.
-- **Fakematch sites.** `config/fakematch.tsv` lists each one and what it does. Each has had one reasoned try at a natural
-  form, and those that are left changed the code. Only a new idea is worth another try.
-- **Fake bases.** About 270 places in shared C and 20 in version copies still reach a global through a base, as in
-  `hero_globals_base + 0xE1D`, which is written `VIA_BASE(g_hero)`. `tools/tidy/fake_bases.py` tests each function it can
-  place, local aliases included: these change the code or clash with another view.
-- **Small-data globals.** `tools/tidy/gp_scalars.py` converts `extern short x` read through one type. Those left are real
-  shorts, or are read as two types, or fail the match.
-- **Moby class numbers.** `oclass_literals` rose when raw offsets became real `oclass` fields. The classes left, like
-  0x28F, are in no name source, so they stay numbers.
-- **Hero states.** All control modes have names, but several state names say little or mislead. [hero.md](game/hero.md)
-  explains them and lists the open questions.
-- **Sound and animation IDs.** No name data exists for them.
-- **Data shapes.** All of `.data` is in C, but many blocks are still plain words of an unknown record. See
-  `config/data_in_c.tsv`, and give a block a real type with `tools/data_in_c.py set-type`.
-- **Level data.** The levels' data is in C too (`src/data/levels/`, `config/overlays/data_in_c.tsv`): 19,685 blocks,
-  6,352 of them named from `include/names.h` and 66 with a struct type. The rest are named by address and written as
-  words, halves, bytes or strings.
+| What | Left | Why |
+|---|---|---|
+| Fakematch sites | the 9 `marked` rows of `config/fakematch.tsv`, in 8 functions | The natural forms tried so far change the code. `update_tesla_beam` and `func_002181F0_r` were only measured, so they are worth a first try |
+| Fake bases | 260 places in shared C, 17 in version copies | `VIA_BASE(g_hero)` reaches a global through a base. `tools/tidy/fake_bases.py` tested each one it can place: the plain name gives other code |
+| Globals declared as `short` | 162 declarations | Real shorts, read as two types, or other code with the real type. `tools/tidy/gp_scalars.py` (and `--arrays`) converts the rest |
+| Local structs | `local_struct_typedefs` in `config/ratchets.json` | Types that one file uses. One that two files need moves to `include/structs/` |
+| Moby class numbers | 46, 821, 867, 869, 1045, 1390 and a few more | They are in no name source, and the code does not say what they are |
+| Hero states | 0x50 and what `OLD_HOVERBOARD` was | Nothing starts them ([hero.md](game/hero.md#open-questions)) |
+| Sound and animation numbers | all without a name in the code | No name data exists. A name has to come from listening or looking |
+| Data of the executable | 1,104 of 1,784 blocks are plain words or bytes | The code that reads them says no type. `tools/data_in_c.py set-type` gives one |
+| Data of the levels | 11,981 of 19,685 blocks are plain words or bytes | The same. 5,114 are numbers, 2,472 text and 118 records. `tools/tidy/level_data_types.py` takes the types from the code; run it again when the code learns a new one |
+
+No raw offsets are left: the code reaches records by field.

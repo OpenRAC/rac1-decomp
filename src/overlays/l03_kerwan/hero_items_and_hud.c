@@ -66,7 +66,12 @@ extern int kerwan_help_message_owner MACRO_ADDR;
 extern int kerwan_hero_run_step_start_frames_1 MACRO_ADDR;
 extern int kerwan_hero_hover_end_tap_timer SDATA(kerwan_hero_hover_end_tap_timer);
 
+/* The US version has it at an address of its own that the tools cannot find. */
+#if defined(VERSION_US)
+extern int kerwan_render_setup_packet_default __asm__("D_U_L03_0016C880");
+#else
 extern int kerwan_render_setup_packet_default;
+#endif
 extern struct HeroEase kerwan_hero_joint_eases[];
 extern HeroIdleFidget kerwan_idle_fidgets[];
 extern ItemDef kerwan_item_defs[];

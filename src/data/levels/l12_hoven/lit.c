@@ -4,6 +4,7 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/vector.h"
 
 u32 D_L12_0015F000[] DATA_SECTION(D_L12_0015F000) = {
 #include "data_inc/l12/D_L12_0015F000.inc"
@@ -29,21 +30,21 @@ u32 D_L12_0015F3E8[] DATA_SECTION(D_L12_0015F3E8) = {
 #include "data_inc/l12/D_L12_0015F3E8.inc"
 };
 
-u32 hoven_fade_level[2] DATA_SECTION(D_L12_0015F4FC) = {0};
+float hoven_fade_level[2] DATA_SECTION(D_L12_0015F4FC) = {0};
 
 u32 hoven_letterbox_enabled[] DATA_SECTION(D_L12_0015F504) = {
 #include "data_inc/l12/D_L12_0015F504.inc"
 };
 
-u32 hoven_zero_vec[5] DATA_SECTION(D_L12_0015F660) = {0};
+float hoven_zero_vec[5] DATA_SECTION(D_L12_0015F660) = {0};
 
 float hoven_help_message_owner[] DATA_SECTION(D_L12_0015F674) = {
 #include "data_inc/l12/D_L12_0015F674.inc"
 };
 
-u32 hoven_game_mode[2] DATA_SECTION(D_L12_0015F6A8) = {0};
+int hoven_game_mode[2] DATA_SECTION(D_L12_0015F6A8) = {0};
 
-u32 hoven_frame_count[26] DATA_SECTION(D_L12_0015F6B0) = {0};
+int hoven_frame_count[26] DATA_SECTION(D_L12_0015F6B0) = {0};
 
 u32 hoven_death_height[] DATA_SECTION(D_L12_0015F718) = {
 #include "data_inc/l12/D_L12_0015F718.inc"
@@ -53,21 +54,21 @@ float hoven_hero_hover_end_tap_timer[] DATA_SECTION(D_L12_0015F758) = {
 #include "data_inc/l12/D_L12_0015F758.inc"
 };
 
-u32 hoven_look_stat_timer DATA_SECTION(D_L12_0015F768) = 0;
+int hoven_look_stat_timer DATA_SECTION(D_L12_0015F768) = {0};
 
 u32 hoven_look_stat_count[] DATA_SECTION(D_L12_0015F76C) = {
 #include "data_inc/l12/D_L12_0015F76C.inc"
 };
 
-u32 hoven_hero_run_step_start_frames DATA_SECTION(D_L12_0015F7B8) =
+short hoven_hero_run_step_start_frames[] DATA_SECTION(D_L12_0015F7B8) = {
 #include "data_inc/l12/D_L12_0015F7B8.inc"
-    ;
+};
 
 u32 hoven_hero_run_step_start_frames_1[] DATA_SECTION(D_L12_0015F7BC) = {
 #include "data_inc/l12/D_L12_0015F7BC.inc"
 };
 
-u32 hoven_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L12_0015F7C8) = {
+short hoven_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L12_0015F7C8) = {
 #include "data_inc/l12/D_L12_0015F7C8.inc"
 };
 
@@ -503,7 +504,7 @@ u32 l12_render_packet_cursor[] DATA_SECTION(D_L12_00161240) = {
 #include "data_inc/l12/D_L12_00161240.inc"
 };
 
-u32 hoven_water_fog_near_dist DATA_SECTION(D_L12_00161288) = 0;
+int hoven_water_fog_near_dist DATA_SECTION(D_L12_00161288) = {0};
 
 float hoven_water_fog_far_dist DATA_SECTION(D_L12_0016128C) =
 #include "data_inc/l12/D_L12_0016128C.inc"
@@ -517,15 +518,15 @@ u32 hoven_water_fog_far_intensity[] DATA_SECTION(D_L12_00161294) = {
 #include "data_inc/l12/D_L12_00161294.inc"
 };
 
-u32 hoven_pool_draw_tiles DATA_SECTION(D_L12_00161350) = 0;
+int hoven_pool_draw_tiles DATA_SECTION(D_L12_00161350) = {0};
 
 u32 hoven_pool_draw_places DATA_SECTION(D_L12_00161354) = 0;
 
-u32 hoven_pool_draw_count[] DATA_SECTION(D_L12_00161358) = {
+int hoven_pool_draw_count[] DATA_SECTION(D_L12_00161358) = {
 #include "data_inc/l12/D_L12_00161358.inc"
 };
 
-u32 hoven_water_tile_slot_count[] DATA_SECTION(D_L12_00161410) = {
+int hoven_water_tile_slot_count[] DATA_SECTION(D_L12_00161410) = {
 #include "data_inc/l12/D_L12_00161410.inc"
 };
 
@@ -533,9 +534,9 @@ char l12_anklebiter_spark_burst_count[4] DATA_SECTION(D_L12_001618BC) =
 #include "data_inc/l12/D_L12_001618BC.inc"
     ;
 
-u32 l12_anklebiter_sparks_per_burst DATA_SECTION(D_L12_001618C0) =
+int l12_anklebiter_sparks_per_burst DATA_SECTION(D_L12_001618C0) = {
 #include "data_inc/l12/D_L12_001618C0.inc"
-    ;
+};
 
 float l12_anklebiter_spark_burst_origin_jitter DATA_SECTION(D_L12_001618C4) =
 #include "data_inc/l12/D_L12_001618C4.inc"
@@ -577,17 +578,17 @@ float l12_anklebiter_spark_end_size DATA_SECTION(D_L12_001618E8) =
 #include "data_inc/l12/D_L12_001618E8.inc"
     ;
 
-u32 l12_anklebiter_spark_start_color_range_start DATA_SECTION(D_L12_001618EC) =
+int l12_anklebiter_spark_start_color_range_start DATA_SECTION(D_L12_001618EC) = {
 #include "data_inc/l12/D_L12_001618EC.inc"
-    ;
+};
 
 char l12_anklebiter_spark_end_color_range_start[4] DATA_SECTION(D_L12_001618F0) =
 #include "data_inc/l12/D_L12_001618F0.inc"
     ;
 
-u32 l12_anklebiter_spark_start_color_range_end DATA_SECTION(D_L12_001618F4) =
+int l12_anklebiter_spark_start_color_range_end DATA_SECTION(D_L12_001618F4) = {
 #include "data_inc/l12/D_L12_001618F4.inc"
-    ;
+};
 
 char l12_anklebiter_spark_end_color_range_end[4] DATA_SECTION(D_L12_001618F8) =
 #include "data_inc/l12/D_L12_001618F8.inc"
@@ -597,9 +598,9 @@ char l12_anklebiter_spark_in_ticks[4] DATA_SECTION(D_L12_001618FC) =
 #include "data_inc/l12/D_L12_001618FC.inc"
     ;
 
-u32 l12_anklebiter_spark_mid_ticks DATA_SECTION(D_L12_00161900) =
+int l12_anklebiter_spark_mid_ticks DATA_SECTION(D_L12_00161900) = {
 #include "data_inc/l12/D_L12_00161900.inc"
-    ;
+};
 
 char l12_anklebiter_spark_out_ticks_base[4] DATA_SECTION(D_L12_00161904) =
 #include "data_inc/l12/D_L12_00161904.inc"
@@ -637,21 +638,21 @@ float anklebiter_snow_end_size[] DATA_SECTION(D_L12_00161924) = {
 #include "data_inc/l12/D_L12_00161924.inc"
 };
 
-u32 anklebiter_snow_in_ticks_min DATA_SECTION(D_L12_0016192C) =
+int anklebiter_snow_in_ticks_min DATA_SECTION(D_L12_0016192C) = {
 #include "data_inc/l12/D_L12_0016192C.inc"
-    ;
+};
 
 char anklebiter_snow_in_ticks_max[4] DATA_SECTION(D_L12_00161930) =
 #include "data_inc/l12/D_L12_00161930.inc"
     ;
 
-u32 anklebiter_snow_mid_ticks_min DATA_SECTION(D_L12_00161934) =
+int anklebiter_snow_mid_ticks_min DATA_SECTION(D_L12_00161934) = {
 #include "data_inc/l12/D_L12_00161934.inc"
-    ;
+};
 
-u32 anklebiter_snow_mid_ticks_max DATA_SECTION(D_L12_00161938) =
+int anklebiter_snow_mid_ticks_max DATA_SECTION(D_L12_00161938) = {
 #include "data_inc/l12/D_L12_00161938.inc"
-    ;
+};
 
 char anklebiter_snow_out_ticks_min[4] DATA_SECTION(D_L12_0016193C) =
 #include "data_inc/l12/D_L12_0016193C.inc"
@@ -661,17 +662,17 @@ char anklebiter_snow_out_ticks_max[4] DATA_SECTION(D_L12_00161940) =
 #include "data_inc/l12/D_L12_00161940.inc"
     ;
 
-u32 anklebiter_snow_start_color DATA_SECTION(D_L12_00161944) =
+int anklebiter_snow_start_color DATA_SECTION(D_L12_00161944) = {
 #include "data_inc/l12/D_L12_00161944.inc"
-    ;
+};
 
-u32 anklebiter_snow_end_color DATA_SECTION(D_L12_00161948) =
+int anklebiter_snow_end_color DATA_SECTION(D_L12_00161948) = {
 #include "data_inc/l12/D_L12_00161948.inc"
-    ;
+};
 
-u32 anklebiter_snow_texture DATA_SECTION(D_L12_0016194C) =
+int anklebiter_snow_texture DATA_SECTION(D_L12_0016194C) = {
 #include "data_inc/l12/D_L12_0016194C.inc"
-    ;
+};
 
 float anklebiter_hit_rise_speed DATA_SECTION(D_L12_00161950) =
 #include "data_inc/l12/D_L12_00161950.inc"
@@ -745,7 +746,7 @@ float water_reservoir_drop_size_max DATA_SECTION(D_L12_00161A64) =
 #include "data_inc/l12/D_L12_00161A64.inc"
     ;
 
-u32 D_L12_00161A68 DATA_SECTION(D_L12_00161A68) =
+u32 water_reservoir_drop_first_ticks DATA_SECTION(D_L12_00161A68) =
 #include "data_inc/l12/D_L12_00161A68.inc"
     ;
 
@@ -753,7 +754,7 @@ char water_reservoir_drop_ticks[4] DATA_SECTION(D_L12_00161A6C) =
 #include "data_inc/l12/D_L12_00161A6C.inc"
     ;
 
-u32 D_L12_00161A70 DATA_SECTION(D_L12_00161A70) =
+u32 water_reservoir_drop_last_ticks DATA_SECTION(D_L12_00161A70) =
 #include "data_inc/l12/D_L12_00161A70.inc"
     ;
 
@@ -761,9 +762,9 @@ float water_reservoir_drop_color DATA_SECTION(D_L12_00161A74) =
 #include "data_inc/l12/D_L12_00161A74.inc"
     ;
 
-u32 l12_water_reservoir_drop_texture DATA_SECTION(D_L12_00161A78) =
+int l12_water_reservoir_drop_texture DATA_SECTION(D_L12_00161A78) = {
 #include "data_inc/l12/D_L12_00161A78.inc"
-    ;
+};
 
 float water_reservoir_drop_bottom DATA_SECTION(D_L12_00161A7C) =
 #include "data_inc/l12/D_L12_00161A7C.inc"
@@ -781,17 +782,17 @@ float water_reservoir_level_speed DATA_SECTION(D_L12_00161A88) =
 #include "data_inc/l12/D_L12_00161A88.inc"
     ;
 
-u32 l12_water_reservoir_alpha_a_selector DATA_SECTION(D_L12_00161A8C) = 0;
+int l12_water_reservoir_alpha_a_selector DATA_SECTION(D_L12_00161A8C) = {0};
 
-u32 l12_water_reservoir_alpha_b_selector DATA_SECTION(D_L12_00161A90) =
+int l12_water_reservoir_alpha_b_selector DATA_SECTION(D_L12_00161A90) = {
 #include "data_inc/l12/D_L12_00161A90.inc"
-    ;
+};
 
-u32 l12_water_reservoir_alpha_c_selector DATA_SECTION(D_L12_00161A94) = 0;
+int l12_water_reservoir_alpha_c_selector DATA_SECTION(D_L12_00161A94) = {0};
 
-u32 l12_water_reservoir_alpha_d_selector DATA_SECTION(D_L12_00161A98) =
+int l12_water_reservoir_alpha_d_selector DATA_SECTION(D_L12_00161A98) = {
 #include "data_inc/l12/D_L12_00161A98.inc"
-    ;
+};
 
 float l12_water_reservoir_tween_start_color DATA_SECTION(D_L12_00161A9C) =
 #include "data_inc/l12/D_L12_00161A9C.inc"
@@ -805,31 +806,31 @@ u32 water_reservoir_segment_cosine_scale_gp[] DATA_SECTION(D_L12_00161AA4) = {
 #include "data_inc/l12/D_L12_00161AA4.inc"
 };
 
-u32 electric_arc_blend_a DATA_SECTION(D_L12_00161E4C) = 0;
+int electric_arc_blend_a DATA_SECTION(D_L12_00161E4C) = {0};
 
-u32 electric_arc_blend_b DATA_SECTION(D_L12_00161E50) =
+int electric_arc_blend_b DATA_SECTION(D_L12_00161E50) = {
 #include "data_inc/l12/D_L12_00161E50.inc"
-    ;
+};
 
-u32 electric_arc_blend_c DATA_SECTION(D_L12_00161E54) = 0;
+int electric_arc_blend_c DATA_SECTION(D_L12_00161E54) = {0};
 
-u32 electric_arc_blend_d[] DATA_SECTION(D_L12_00161E58) = {
+int electric_arc_blend_d[] DATA_SECTION(D_L12_00161E58) = {
 #include "data_inc/l12/D_L12_00161E58.inc"
 };
 
-u32 electric_arc_color DATA_SECTION(D_L12_00161E6C) =
+int electric_arc_color DATA_SECTION(D_L12_00161E6C) = {
 #include "data_inc/l12/D_L12_00161E6C.inc"
-    ;
+};
 
-u32 electric_arc_color_ends DATA_SECTION(D_L12_00161E70) =
+int electric_arc_color_ends DATA_SECTION(D_L12_00161E70) = {
 #include "data_inc/l12/D_L12_00161E70.inc"
-    ;
+};
 
 float electric_arc_tex_u_step DATA_SECTION(D_L12_00161E74) =
 #include "data_inc/l12/D_L12_00161E74.inc"
     ;
 
-u32 electric_arc_tex_scroll DATA_SECTION(D_L12_00161E78) = 0;
+float electric_arc_tex_scroll DATA_SECTION(D_L12_00161E78) = 0;
 
 float electric_arc_tex_scroll_speed DATA_SECTION(D_L12_00161E7C) =
 #include "data_inc/l12/D_L12_00161E7C.inc"
@@ -839,9 +840,9 @@ float electric_arc_jitter DATA_SECTION(D_L12_00161E80) =
 #include "data_inc/l12/D_L12_00161E80.inc"
     ;
 
-u32 electric_arc_life_ticks DATA_SECTION(D_L12_00161E84) = 0;
+int electric_arc_life_ticks DATA_SECTION(D_L12_00161E84) = {0};
 
-u32 electric_arc_fade_out_ticks[] DATA_SECTION(D_L12_00161E88) = {
+int electric_arc_fade_out_ticks[] DATA_SECTION(D_L12_00161E88) = {
 #include "data_inc/l12/D_L12_00161E88.inc"
 };
 
@@ -869,27 +870,27 @@ float hoven_turret_hud_health_dial_radius_y DATA_SECTION(D_L12_00161EA8) =
 #include "data_inc/l12/D_L12_00161EA8.inc"
     ;
 
-u32 hoven_turret_hud_health_dial_vertex_0_uv DATA_SECTION(D_L12_00161EAC) =
+int hoven_turret_hud_health_dial_vertex_0_uv DATA_SECTION(D_L12_00161EAC) = {
 #include "data_inc/l12/D_L12_00161EAC.inc"
-    ;
+};
 
-u32 hoven_turret_hud_health_dial_vertex_1_uv DATA_SECTION(D_L12_00161EB0) =
+int hoven_turret_hud_health_dial_vertex_1_uv DATA_SECTION(D_L12_00161EB0) = {
 #include "data_inc/l12/D_L12_00161EB0.inc"
-    ;
+};
 
-u32 hoven_turret_hud_health_dial_vertex_2_uv DATA_SECTION(D_L12_00161EB4) =
+int hoven_turret_hud_health_dial_vertex_2_uv DATA_SECTION(D_L12_00161EB4) = {
 #include "data_inc/l12/D_L12_00161EB4.inc"
-    ;
+};
 
-u32 hoven_turret_hud_health_dial_vertex_3_uv DATA_SECTION(D_L12_00161EB8) = 0;
+int hoven_turret_hud_health_dial_vertex_3_uv DATA_SECTION(D_L12_00161EB8) = {0};
 
-u32 hoven_turret_hud_yaw_indicator_texture_index DATA_SECTION(D_L12_00161EBC) =
+int hoven_turret_hud_yaw_indicator_texture_index DATA_SECTION(D_L12_00161EBC) = {
 #include "data_inc/l12/D_L12_00161EBC.inc"
-    ;
+};
 
-u32 hoven_turret_hud_pitch_indicator_texture_index DATA_SECTION(D_L12_00161EC0) =
+int hoven_turret_hud_pitch_indicator_texture_index DATA_SECTION(D_L12_00161EC0) = {
 #include "data_inc/l12/D_L12_00161EC0.inc"
-    ;
+};
 
 float hoven_turret_hud_orientation_indicator_radius_x DATA_SECTION(D_L12_00161EC4) =
 #include "data_inc/l12/D_L12_00161EC4.inc"
@@ -899,23 +900,23 @@ float hoven_turret_hud_orientation_indicator_radius_y DATA_SECTION(D_L12_00161EC
 #include "data_inc/l12/D_L12_00161EC8.inc"
     ;
 
-u32 hoven_turret_hud_orientation_indicator_vertex_0_uv DATA_SECTION(D_L12_00161ECC) = 0;
+int hoven_turret_hud_orientation_indicator_vertex_0_uv DATA_SECTION(D_L12_00161ECC) = {0};
 
-u32 hoven_turret_hud_orientation_indicator_vertex_1_uv DATA_SECTION(D_L12_00161ED0) =
+int hoven_turret_hud_orientation_indicator_vertex_1_uv DATA_SECTION(D_L12_00161ED0) = {
 #include "data_inc/l12/D_L12_00161ED0.inc"
-    ;
+};
 
-u32 hoven_turret_hud_orientation_indicator_vertex_2_uv DATA_SECTION(D_L12_00161ED4) =
+int hoven_turret_hud_orientation_indicator_vertex_2_uv DATA_SECTION(D_L12_00161ED4) = {
 #include "data_inc/l12/D_L12_00161ED4.inc"
-    ;
+};
 
-u32 hoven_turret_hud_orientation_indicator_vertex_3_uv DATA_SECTION(D_L12_00161ED8) =
+int hoven_turret_hud_orientation_indicator_vertex_3_uv DATA_SECTION(D_L12_00161ED8) = {
 #include "data_inc/l12/D_L12_00161ED8.inc"
-    ;
+};
 
-u32 hoven_turret_hud_frame_texture_index_offset DATA_SECTION(D_L12_00161EDC) =
+int hoven_turret_hud_frame_texture_index_offset DATA_SECTION(D_L12_00161EDC) = {
 #include "data_inc/l12/D_L12_00161EDC.inc"
-    ;
+};
 
 float hoven_turret_destruction_view_offset_distance_min DATA_SECTION(D_L12_00161EE0) =
 #include "data_inc/l12/D_L12_00161EE0.inc"
@@ -933,7 +934,7 @@ float hoven_turret_pitch_max DATA_SECTION(D_L12_00161F2C) =
 #include "data_inc/l12/D_L12_00161F2C.inc"
     ;
 
-u32 hoven_turret_hud_frame_color[] DATA_SECTION(D_L12_00161F30) = {
+int hoven_turret_hud_frame_color[] DATA_SECTION(D_L12_00161F30) = {
 #include "data_inc/l12/D_L12_00161F30.inc"
 };
 
@@ -969,27 +970,27 @@ float hoven_turret_camera_local_offset[] DATA_SECTION(D_L12_00161F70) = {
 #include "data_inc/l12/D_L12_00161F70.inc"
 };
 
-u32 hoven_turret_manned DATA_SECTION(D_L12_00161F80) = 0;
+int hoven_turret_manned DATA_SECTION(D_L12_00161F80) = {0};
 
-u32 hoven_turret_destroyed DATA_SECTION(D_L12_00161F84) = 0;
+int hoven_turret_destroyed DATA_SECTION(D_L12_00161F84) = {0};
 
-u32 hoven_turret_hud_frame_vertex_0_uv DATA_SECTION(D_L12_00161F88) = 0;
+int hoven_turret_hud_frame_vertex_0_uv DATA_SECTION(D_L12_00161F88) = {0};
 
-u32 hoven_turret_hud_frame_vertex_1_uv DATA_SECTION(D_L12_00161F8C) =
+int hoven_turret_hud_frame_vertex_1_uv DATA_SECTION(D_L12_00161F8C) = {
 #include "data_inc/l12/D_L12_00161F8C.inc"
-    ;
+};
 
-u32 hoven_turret_hud_frame_vertex_2_uv DATA_SECTION(D_L12_00161F90) =
+int hoven_turret_hud_frame_vertex_2_uv DATA_SECTION(D_L12_00161F90) = {
 #include "data_inc/l12/D_L12_00161F90.inc"
-    ;
+};
 
 u32 hoven_turret_hud_frame_vertex_3_uv[] DATA_SECTION(D_L12_00161F94) = {
 #include "data_inc/l12/D_L12_00161F94.inc"
 };
 
-u32 hoven_turret_attempts DATA_SECTION(D_L12_00161FA0) = 0;
+int hoven_turret_attempts DATA_SECTION(D_L12_00161FA0) = {0};
 
-u32 planetbuster_defeated DATA_SECTION(D_L12_00161FA4) = 0;
+int planetbuster_defeated DATA_SECTION(D_L12_00161FA4) = {0};
 
 float planetbuster_sway_phase_rate DATA_SECTION(D_L12_00161FA8) =
 #include "data_inc/l12/D_L12_00161FA8.inc"
@@ -1005,11 +1006,11 @@ float planetbuster_sway_amplitude DATA_SECTION(D_L12_00161FB0) =
 
 u32 planetbuster_near_ticks[3] DATA_SECTION(D_L12_00161FB4) = {0};
 
-u32 planetbuster_fall_pos[4] DATA_SECTION(D_L12_00161FC0) = {0};
+Vec4f planetbuster_fall_pos DATA_SECTION(D_L12_00161FC0) = {0};
 
-u32 planetbuster_fall_rot[4] DATA_SECTION(D_L12_00161FD0) = {0};
+Vec4f planetbuster_fall_rot DATA_SECTION(D_L12_00161FD0) = {0};
 
-u32 planetbuster_path_pos[4] DATA_SECTION(D_L12_00161FE0) = {0};
+Vec4f planetbuster_path_pos DATA_SECTION(D_L12_00161FE0) = {0};
 
 u32 planetbuster_path_rot[] DATA_SECTION(D_L12_00161FF0) = {
 #include "data_inc/l12/D_L12_00161FF0.inc"
@@ -1023,27 +1024,27 @@ u32 electric_barrier_back_color[] DATA_SECTION(D_L12_00162014) = {
 #include "data_inc/l12/D_L12_00162014.inc"
 };
 
-u32 electric_barrier_blend_a DATA_SECTION(D_L12_0016203C) = 0;
+int electric_barrier_blend_a DATA_SECTION(D_L12_0016203C) = {0};
 
-u32 electric_barrier_blend_b DATA_SECTION(D_L12_00162040) =
+int electric_barrier_blend_b DATA_SECTION(D_L12_00162040) = {
 #include "data_inc/l12/D_L12_00162040.inc"
-    ;
+};
 
-u32 electric_barrier_blend_c DATA_SECTION(D_L12_00162044) = 0;
+int electric_barrier_blend_c DATA_SECTION(D_L12_00162044) = {0};
 
-u32 electric_barrier_blend_d DATA_SECTION(D_L12_00162048) =
+int electric_barrier_blend_d DATA_SECTION(D_L12_00162048) = {
 #include "data_inc/l12/D_L12_00162048.inc"
-    ;
+};
 
-u32 electric_barrier_back_blend_a DATA_SECTION(D_L12_0016204C) = 0;
+int electric_barrier_back_blend_a DATA_SECTION(D_L12_0016204C) = {0};
 
-u32 electric_barrier_back_blend_b DATA_SECTION(D_L12_00162050) =
+int electric_barrier_back_blend_b DATA_SECTION(D_L12_00162050) = {
 #include "data_inc/l12/D_L12_00162050.inc"
-    ;
+};
 
-u32 electric_barrier_back_blend_c DATA_SECTION(D_L12_00162054) = 0;
+int electric_barrier_back_blend_c DATA_SECTION(D_L12_00162054) = {0};
 
-u32 electric_barrier_back_blend_d[] DATA_SECTION(D_L12_00162058) = {
+int electric_barrier_back_blend_d[] DATA_SECTION(D_L12_00162058) = {
 #include "data_inc/l12/D_L12_00162058.inc"
 };
 
@@ -1051,7 +1052,7 @@ char hoven_scrolling_second_layer_fixed_alpha[4] DATA_SECTION(D_L12_00162154) =
 #include "data_inc/l12/D_L12_00162154.inc"
     ;
 
-u32 hoven_scrolling_clipped_uv_scroll_rates DATA_SECTION(D_L12_00162158) = 0;
+float hoven_scrolling_clipped_uv_scroll_rates DATA_SECTION(D_L12_00162158) = 0;
 
 float D_L12_0016215C DATA_SECTION(D_L12_0016215C) =
 #include "data_inc/l12/D_L12_0016215C.inc"
@@ -1067,11 +1068,11 @@ float D_L12_00162164[] DATA_SECTION(D_L12_00162164) = {
 
 u32 hoven_layer_colors_are_scaled[2] DATA_SECTION(D_L12_00162170) = {0};
 
-u32 hoven_layer_uv_scroll DATA_SECTION(D_L12_00162178) = 0;
+float hoven_layer_uv_scroll DATA_SECTION(D_L12_00162178) = 0;
 
-u32 hoven_layer_uv_scroll_v[3] DATA_SECTION(D_L12_0016217C) = {0};
+float hoven_layer_uv_scroll_v[3] DATA_SECTION(D_L12_0016217C) = {0};
 
-u32 hoven_overlay_uv_scroll DATA_SECTION(D_L12_00162188) = 0;
+float hoven_overlay_uv_scroll DATA_SECTION(D_L12_00162188) = 0;
 
 u32 D_L12_0016218C[] DATA_SECTION(D_L12_0016218C) = {
 #include "data_inc/l12/D_L12_0016218C.inc"

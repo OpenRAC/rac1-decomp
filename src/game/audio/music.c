@@ -79,7 +79,6 @@ void reset_music(void) {
 }
 
 /* Has the sound driver tell us when a read from the disc is done. */
-/* FAKEMATCH: a redeclaration with another type can steer how the global is addressed. */
 void register_audio_stream_callback(void) {
     snd_StreamSafeCdCallback(finish_audio_stream_read);
 }

@@ -47,6 +47,12 @@ def chosen_type(counter):
     return useful.pop() if len(useful) == 1 else None
 
 
+def shared_headers():
+    """{path in include/: its text without comments}, but for the generated name headers."""
+    return {p.relative_to(ROOT / "include").as_posix(): re.sub(r"/\*.*?\*/|//[^\n]*", " ", p.read_text(errors="replace"), flags=re.S)
+            for p in (ROOT / "include").rglob("*.h") if "names" not in p.parts and p.name != "names.h"}
+
+
 def header_of(typ, headers):
     bare = typ.replace("struct ", "")
     for rel, text in headers.items():
@@ -77,8 +83,7 @@ def main():
     found = views()
     names = d.readable_names()
     blocks = d.all_blocks()
-    headers = {p.relative_to(ROOT / "include").as_posix(): re.sub(r"/\*.*?\*/|//[^\n]*", " ", p.read_text(errors="replace"), flags=re.S)
-               for p in (ROOT / "include").rglob("*.h") if "names" not in p.parts and p.name != "names.h"}
+    headers = shared_headers()
     types, cache = dt.load(), {}
     pairs, refused = [], Counter()
     for label, element, _ in d.rows():

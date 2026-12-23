@@ -9,7 +9,7 @@ u32 D_L03_0015F000[] DATA_SECTION(D_L03_0015F000) = {
 #include "data_inc/l03/D_L03_0015F000.inc"
 };
 
-u32 kerwan_camera_descriptors[] DATA_SECTION(D_L03_0015F050) = {
+int kerwan_camera_descriptors[] DATA_SECTION(D_L03_0015F050) = {
 #include "data_inc/l03/D_L03_0015F050.inc"
 };
 
@@ -33,17 +33,17 @@ u32 D_L03_0015F3E8[] DATA_SECTION(D_L03_0015F3E8) = {
 #include "data_inc/l03/D_L03_0015F3E8.inc"
 };
 
-u32 kerwan_zero_vec[5] DATA_SECTION(D_L03_0015F660) = {0};
+float kerwan_zero_vec[5] DATA_SECTION(D_L03_0015F660) = {0};
 
 float kerwan_help_message_owner[] DATA_SECTION(D_L03_0015F674) = {
 #include "data_inc/l03/D_L03_0015F674.inc"
 };
 
-u32 kerwan_big_head_cutscene_camera_pullback[10] DATA_SECTION(D_L03_0015F680) = {0};
+float kerwan_big_head_cutscene_camera_pullback[10] DATA_SECTION(D_L03_0015F680) = {0};
 
-u32 kerwan_game_mode[2] DATA_SECTION(D_L03_0015F6A8) = {0};
+int kerwan_game_mode[2] DATA_SECTION(D_L03_0015F6A8) = {0};
 
-u32 kerwan_frame_count[26] DATA_SECTION(D_L03_0015F6B0) = {0};
+int kerwan_frame_count[26] DATA_SECTION(D_L03_0015F6B0) = {0};
 
 u32 kerwan_death_height[] DATA_SECTION(D_L03_0015F718) = {
 #include "data_inc/l03/D_L03_0015F718.inc"
@@ -53,27 +53,27 @@ float kerwan_hero_hover_end_tap_timer[] DATA_SECTION(D_L03_0015F758) = {
 #include "data_inc/l03/D_L03_0015F758.inc"
 };
 
-u32 kerwan_look_stat_timer DATA_SECTION(D_L03_0015F768) = 0;
+int kerwan_look_stat_timer DATA_SECTION(D_L03_0015F768) = {0};
 
 u32 kerwan_look_stat_count[] DATA_SECTION(D_L03_0015F76C) = {
 #include "data_inc/l03/D_L03_0015F76C.inc"
 };
 
-u32 kerwan_hero_run_step_start_frames DATA_SECTION(D_L03_0015F7B8) =
+short kerwan_hero_run_step_start_frames[] DATA_SECTION(D_L03_0015F7B8) = {
 #include "data_inc/l03/D_L03_0015F7B8.inc"
-    ;
+};
 
 u32 kerwan_hero_run_step_start_frames_1[] DATA_SECTION(D_L03_0015F7BC) = {
 #include "data_inc/l03/D_L03_0015F7BC.inc"
 };
 
-u32 kerwan_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L03_0015F7C8) = {
+short kerwan_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L03_0015F7C8) = {
 #include "data_inc/l03/D_L03_0015F7C8.inc"
 };
 
 u32 kerwan_rails DATA_SECTION(D_L03_0015F7EC) = 0;
 
-u32 kerwan_rail_count[] DATA_SECTION(D_L03_0015F7F0) = {
+s32 kerwan_rail_count[] DATA_SECTION(D_L03_0015F7F0) = {
 #include "data_inc/l03/D_L03_0015F7F0.inc"
 };
 
@@ -521,7 +521,7 @@ u32 D_L03_00160F28[] DATA_SECTION(D_L03_00160F28) = {
 
 u32 kerwan_pool_draw_tiles[2] DATA_SECTION(D_L03_00161350) = {0};
 
-u32 kerwan_pool_draw_count[] DATA_SECTION(D_L03_00161358) = {
+int kerwan_pool_draw_count[] DATA_SECTION(D_L03_00161358) = {
 #include "data_inc/l03/D_L03_00161358.inc"
 };
 
@@ -579,9 +579,9 @@ float kerwan_mine_layer_mine_up_speed DATA_SECTION(D_L03_00161994) =
 #include "data_inc/l03/D_L03_00161994.inc"
     ;
 
-u32 kerwan_mine_layer_fire_ticks DATA_SECTION(D_L03_00161998) =
+s32 kerwan_mine_layer_fire_ticks DATA_SECTION(D_L03_00161998) = {
 #include "data_inc/l03/D_L03_00161998.inc"
-    ;
+};
 
 float kerwan_mine_layer_patrol_anim_speed DATA_SECTION(D_L03_0016199C) =
 #include "data_inc/l03/D_L03_0016199C.inc"
@@ -623,7 +623,7 @@ float taxi_rocking_second_phase_rate_degrees DATA_SECTION(D_L03_00161B80) =
 #include "data_inc/l03/D_L03_00161B80.inc"
     ;
 
-u32 kerwan_rail_taxi_debug_draw_path DATA_SECTION(D_L03_00161B84) = 0;
+s32 kerwan_rail_taxi_debug_draw_path DATA_SECTION(D_L03_00161B84) = {0};
 
 float kerwan_rail_taxi_max_speed DATA_SECTION(D_L03_00161B88) =
 #include "data_inc/l03/D_L03_00161B88.inc"
@@ -665,7 +665,7 @@ char helga_dialogue_name[8] DATA_SECTION(D_L03_00161C38) =
 #include "data_inc/l03/D_L03_00161C38.inc"
     ;
 
-u32 path_mover_distance_step DATA_SECTION(D_L03_00161C40) = 0;
+float path_mover_distance_step DATA_SECTION(D_L03_00161C40) = 0;
 
 float shared_manipulator_attachment_scale[] DATA_SECTION(D_L03_00161C44) = {
 #include "data_inc/l03/D_L03_00161C44.inc"

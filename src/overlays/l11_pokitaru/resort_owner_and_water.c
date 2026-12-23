@@ -449,8 +449,9 @@ void resort_owner_update(unsigned char *moby) {
 }
 
 extern CutsceneState pokitaru_cutscene_state; /* the scene that plays now */
-extern short l11_resort_owner_boat_seat_offset; /* a vector: their place on the boat */
-extern short l11_resort_owner_boat_seat_rotation;
+extern Vec4 l11_resort_owner_boat_seat_offset
+    SDATA(l11_resort_owner_boat_seat_offset); /* a vector: their place on the boat */
+extern Vec4 l11_resort_owner_boat_seat_rotation SDATA(l11_resort_owner_boat_seat_rotation);
 extern int try_start_pokitaru_boat(unsigned char *moby);
 extern void open_curved_door(char *moby);
 
@@ -2599,9 +2600,9 @@ enum WaterTileState { WATER_STARTS = 0, WATER_LOOKS_FOR_NEIGHBORS = 1, WATER_IS_
 #define WATER_TURNS_LOW 8
 
 extern WaterLook l11_water_tile_light;
-/* While the tiles start: the next number. KEPT: an int, declared as a short for the same code. */
-extern short pokitaru_pool_tile_count;
-#define NEXT_WATER_TILE (*(int *)&pokitaru_pool_tile_count)
+/* While the tiles start: the next number */
+extern int pokitaru_pool_tile_count SDATA(pokitaru_pool_tile_count);
+#define NEXT_WATER_TILE pokitaru_pool_tile_count
 extern char pokitaru_pool_tile_overflow_msg[];
 /* The places of the tiles in whole numbers (pool_bind_tile). The first two versions have it at another address. */
 #if defined(VERSION_US)

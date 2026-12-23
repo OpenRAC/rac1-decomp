@@ -33,7 +33,7 @@ float umbris_zero_vec[] DATA_SECTION(D_L07_0015F660) = {
 #include "data_inc/l07/D_L07_0015F660.inc"
 };
 
-u32 umbris_game_mode[2] DATA_SECTION(D_L07_0015F6A8) = {0};
+int umbris_game_mode[2] DATA_SECTION(D_L07_0015F6A8) = {0};
 
 u32 umbris_frame_count[] DATA_SECTION(D_L07_0015F6B0) = {
 #include "data_inc/l07/D_L07_0015F6B0.inc"
@@ -199,7 +199,7 @@ char D_L07_00160031[15] DATA_SECTION(D_L07_00160031) =
 #include "data_inc/l07/D_L07_00160031.inc"
     ;
 
-u32 D_L07_00160040[6] DATA_SECTION(D_L07_00160040) = {0};
+u32 umbris_moby_class_count[6] DATA_SECTION(D_L07_00160040) = {0};
 
 u32 umbris_mobys[3] DATA_SECTION(D_L07_00160058) = {0};
 
@@ -473,7 +473,7 @@ u32 D_L07_00160F28[] DATA_SECTION(D_L07_00160F28) = {
 #include "data_inc/l07/D_L07_00160F28.inc"
 };
 
-u32 umbris_water_fog_near_dist DATA_SECTION(D_L07_00161288) = 0;
+int umbris_water_fog_near_dist DATA_SECTION(D_L07_00161288) = {0};
 
 float umbris_water_fog_far_dist DATA_SECTION(D_L07_0016128C) =
 #include "data_inc/l07/D_L07_0016128C.inc"
@@ -491,7 +491,7 @@ u32 umbris_pool_draw_tiles DATA_SECTION(D_L07_00161350) = 0;
 
 u32 umbris_pool_draw_places DATA_SECTION(D_L07_00161354) = 0;
 
-u32 umbris_pool_draw_count[] DATA_SECTION(D_L07_00161358) = {
+int umbris_pool_draw_count[] DATA_SECTION(D_L07_00161358) = {
 #include "data_inc/l07/D_L07_00161358.inc"
 };
 
@@ -499,47 +499,47 @@ u32 D_L07_00161940[] DATA_SECTION(D_L07_00161940) = {
 #include "data_inc/l07/D_L07_00161940.inc"
 };
 
-u32 water_grid_override_index DATA_SECTION(D_L07_00161BC0) =
+int water_grid_override_index DATA_SECTION(D_L07_00161BC0) = {
 #include "data_inc/l07/D_L07_00161BC0.inc"
-    ;
+};
 
 char l07_water_grid_override_blocks[4] DATA_SECTION(D_L07_00161BC4) =
 #include "data_inc/l07/D_L07_00161BC4.inc"
     ;
 
-u32 umbris_water_takes_two_items[] DATA_SECTION(D_L07_00161BC8) = {
+int umbris_water_takes_two_items[] DATA_SECTION(D_L07_00161BC8) = {
 #include "data_inc/l07/D_L07_00161BC8.inc"
 };
 
-u32 l07_sharkigator_water_gap_transition_states[] DATA_SECTION(D_L07_00161BD0) = {
+s16 l07_sharkigator_water_gap_transition_states[] DATA_SECTION(D_L07_00161BD0) = {
 #include "data_inc/l07/D_L07_00161BD0.inc"
 };
 
-u32 l07_sharkigator_water_gap_transition_sequences[] DATA_SECTION(D_L07_00161BE0) = {
+s16 l07_sharkigator_water_gap_transition_sequences[] DATA_SECTION(D_L07_00161BE0) = {
 #include "data_inc/l07/D_L07_00161BE0.inc"
 };
 
 u32 snagglebeast_start_cleared_word[2] DATA_SECTION(D_L07_00161BF4) = {0};
 
-u32 suction_beam_reset_pending DATA_SECTION(D_L07_00161BFC) =
+int suction_beam_reset_pending DATA_SECTION(D_L07_00161BFC) = {
 #include "data_inc/l07/D_L07_00161BFC.inc"
-    ;
+};
 
-u32 suction_beam_sparks_reset_pending DATA_SECTION(D_L07_00161C00) =
+int suction_beam_sparks_reset_pending DATA_SECTION(D_L07_00161C00) = {
 #include "data_inc/l07/D_L07_00161C00.inc"
-    ;
+};
 
-u32 suction_beam_scroll_phase DATA_SECTION(D_L07_00161C04) = 0;
+float suction_beam_scroll_phase DATA_SECTION(D_L07_00161C04) = 0;
 
-u32 suction_beam_row_phase DATA_SECTION(D_L07_00161C08) = 0;
+float suction_beam_row_phase DATA_SECTION(D_L07_00161C08) = 0;
 
 float suction_beam_row_phase_step DATA_SECTION(D_L07_00161C0C) =
 #include "data_inc/l07/D_L07_00161C0C.inc"
     ;
 
-u32 suction_beam_timer DATA_SECTION(D_L07_00161C10) = 0;
+int suction_beam_timer DATA_SECTION(D_L07_00161C10) = {0};
 
-u32 suction_beam_wobble_phase[3] DATA_SECTION(D_L07_00161C14) = {0};
+float suction_beam_wobble_phase[3] DATA_SECTION(D_L07_00161C14) = {0};
 
 u32 suction_beam_sway_from[4] DATA_SECTION(D_L07_00161C20) = {0};
 

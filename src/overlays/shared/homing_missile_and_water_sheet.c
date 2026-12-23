@@ -494,7 +494,7 @@ extern Vec3f l11_ocean_wave_grid_vertex_positions[];
 extern int pokitaru_water_sheet_colors[];
 extern TexturePoint l11_ocean_wave_grid_vertex_uvs[];
 extern float pokitaru_wave_texture_scale[2]
-    SDATA(D_L11_00161E88); /* how often the picture of each layer fits in two cells */
+    SDATA(pokitaru_wave_texture_scale); /* how often the picture of each layer fits in two cells */
 extern TexturePoint wave_offset[] MACRO_ADDR; /* how far each layer has moved, -1 to 1 */
 
 #define WAVE_LAYERS 2
@@ -695,10 +695,12 @@ extern u8 pokitaru_underwater_screen_tint_a[] MACRO_ADDR;
 extern u8 pokitaru_water_fog_red[] MACRO_ADDR;
 extern u8 pokitaru_water_fog_green[] MACRO_ADDR;
 extern u8 pokitaru_water_fog_blue[] MACRO_ADDR;
-#ifdef VERSION_PAL_V1
+#if defined(VERSION_US)
+extern Vec4 pokitaru_ocean_last_camera_pos SDATA(D_U_L11_00162840);
+#elif defined(VERSION_PAL_V1)
 extern Vec4 pokitaru_ocean_last_camera_pos SDATA(D_E1_L11_001627C0);
 #else
-extern Vec4 pokitaru_ocean_last_camera_pos SDATA(D_L11_001628C0);
+extern Vec4 pokitaru_ocean_last_camera_pos SDATA(pokitaru_ocean_last_camera_pos);
 #endif
 extern float pokitaru_ocean_base_height MACRO_ADDR;
 extern TexturePoint pokitaru_wave_scroll_speed[]; /* per second */
@@ -717,7 +719,7 @@ void ocean_pokitaru_update(Moby *m) {
     OceanVars *vars = (OceanVars *)m->pvars;
     float moved[4];
     float shift[4];
-#ifndef VERSION_PAL_V1
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
     float tide;
 #endif
     int i;
@@ -733,7 +735,7 @@ void ocean_pokitaru_update(Moby *m) {
         pokitaru_ocean_base_height = vars->height;
         return;
     }
-#ifndef VERSION_PAL_V1
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
     /* High up the water tint is turquoise. */
     if (180.0f < l11_camera.pos.f[2]) {
         pokitaru_underwater_screen_tint_r[0] = 40;
@@ -776,7 +778,7 @@ void ocean_pokitaru_update(Moby *m) {
             wave_offset[i].v = wave_offset[i].v + 1.0f;
         }
     }
-#ifdef VERSION_PAL_V1
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
     pokitaru_ocean_height =
         pokitaru_ocean_base_height + FastSin(IntToFloat(pokitaru_frame_count % 360) * 0.017444445f - 3.14f) * 0.25f;
 #else

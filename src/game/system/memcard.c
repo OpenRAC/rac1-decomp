@@ -154,24 +154,37 @@ typedef struct {
     s32 empty_save; /* 0x10 offset of a whole save of a new game */
 } McTemplate;
 
-/* Starts a new game: takes everything from the empty save on the disc, but keeps the options for the sound. */
+/* Starts a new game: takes everything from the empty save on the disc, but keeps the options for the sound.
+   PAL v1.00 does not keep stereo or mono, and the US version keeps none of them. */
 void memcard_restore_new_game(void) {
     McTemplate *template;
     int end;
+#if !defined(VERSION_US)
+#if !defined(VERSION_PAL_V1)
     int playback;
+#endif
     int music;
     int sound;
+#endif
 
     calculate_ring_buffer_bounds(disc_table.memcard_data.size << SECTOR_LOG2, &template, &end);
     update_audio_stream_until_idle(1);
     Load((int)template, disc_table.memcard_data.sector, disc_table.memcard_data.size);
+#if !defined(VERSION_US)
     sound = sound_volume;
     music = music_volume;
+#if !defined(VERSION_PAL_V1)
     playback = playback_mode;
+#endif
+#endif
     memcard_RestoreGame((int)template + template->empty_save);
+#if !defined(VERSION_US)
     sound_volume = sound;
     music_volume = music;
+#if !defined(VERSION_PAL_V1)
     playback_mode = playback;
+#endif
+#endif
     g_current_level_index_m = 0;
 }
 
@@ -187,28 +200,6 @@ extern char memcard_icon_path_a_filename[], memcard_icon_path_b_filename[], spec
     memcard_slot_file_prefix[], memcard_slot_file_suffix[];
 extern void libc_memset(void *, s32, s32);
 
-#if defined(VERSION_US)
-/* KEPT: the US build of memcard_update_state has cmd and result in MemoryCardState too, as the PAL one. */
-typedef struct {
-    McCard card[1];
-    s32 cmd;
-    s32 result;
-    s32 chosen_card;
-    s32 cur;
-    s32 level_index;
-    s32 busy;
-    s32 fd;
-    s32 state;
-    s32 sub;
-    s32 job;
-    s32 job_card;
-    s32 error;
-    s32 error_card;
-    void *buf;
-    s32 size;
-} MemoryCardStateUs;
-#define MemoryCardState MemoryCardStateUs
-#endif
 extern MemoryCardState memory_card_state_m __asm__("D_0013D390"); /* KEPT: char[] for the other functions */
 extern struct DiscTable disc_table_m __asm__("D_00137C80");
 extern s32 memcard_data_size[] __asm__("D_00137C94"); /* KEPT: disc_table.memcard_data.size, as an array */
@@ -1345,9 +1336,6 @@ void memcard_update_state(void) {
             break;
     }
 }
-#if defined(VERSION_US)
-#undef MemoryCardState
-#endif
 
 extern int mc_gamedata[];
 extern int mc_leveldata[];

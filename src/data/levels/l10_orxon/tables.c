@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u32 D_L10_001DD900[] DATA_SECTION(D_L10_001DD900) = {
+u32 orxon_moby_update_table[] DATA_SECTION(D_L10_001DD900) = {
 #include "data_inc/l10/D_L10_001DD900.inc"
 };
 
@@ -23,10 +23,10 @@ u32 D_L10_001DE158[] DATA_SECTION(D_L10_001DE158) = {
 #include "data_inc/l10/D_L10_001DE158.inc"
 };
 
-u32 D_L10_001DE180[] DATA_SECTION(D_L10_001DE180) = {
+u32 orxon_camera_types[] DATA_SECTION(D_L10_001DE180) = {
 #include "data_inc/l10/D_L10_001DE180.inc"
 };
 
-u32 D_L10_001DE280[] DATA_SECTION(D_L10_001DE280) = {
+u32 orxon_sound_box_updates[] DATA_SECTION(D_L10_001DE280) = {
 #include "data_inc/l10/D_L10_001DE280.inc"
 };

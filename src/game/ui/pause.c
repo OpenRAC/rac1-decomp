@@ -74,6 +74,7 @@
 #include "structs/draw.h"
 #include "structs/gs.h"
 #include "structs/gs_packet.h"
+#include "structs/world_quad.h"
 #include "enums/card_menu.h"
 
 /* The menu uses the memory card only when it had nothing to do for so many updates. */
@@ -505,9 +506,7 @@ extern void draw_menu_panel_glass();
    screens are drawn to a texture first, which is then put on the panel. It is the same code as draw_pause_menu_pages
    of the levels. */
 void draw_title_menu_pages(void) {
-    Vec4 frame_vectors[4];
-    /* FAKEMATCH: nothing uses these 80 bytes, but the stack of the game has them. */
-    Vec4 unused[5];
+    WorldQuad quad; /* only the corners are used */
     Vec4 first_corner;
     Vec4 opposite_corner;
     s32 projected_width;
@@ -566,13 +565,13 @@ void draw_title_menu_pages(void) {
             continue;
         }
         projected_frame = (PanelMobyPvars *)projected_slot->pvars;
-        qcopy(&frame_vectors[0], (Vec4 *)projected_frame + 0);
-        qcopy(&frame_vectors[1], (Vec4 *)projected_frame + 1);
-        qcopy(&frame_vectors[2], (Vec4 *)projected_frame + 2);
-        qcopy(&frame_vectors[3], (Vec4 *)projected_frame + 3);
-        first_corner.q = frame_vectors[0].q;
-        opposite_corner.q = frame_vectors[3].q;
-        project_graphics_bounds(&first_corner, &opposite_corner, &projected_width, &projected_height, &screen_x,
+        qcopy(quad.corner[0], (Vec4 *)projected_frame + 0);
+        qcopy(quad.corner[1], (Vec4 *)projected_frame + 1);
+        qcopy(quad.corner[2], (Vec4 *)projected_frame + 2);
+        qcopy(quad.corner[3], (Vec4 *)projected_frame + 3);
+        first_corner = *(Vec4 *)quad.corner[0];
+        opposite_corner = *(Vec4 *)quad.corner[3];
+        project_graphics_bounds(first_corner, opposite_corner, &projected_width, &projected_height, &screen_x,
                                 &screen_y);
         screen_x++;
         screen_y++;
@@ -1168,7 +1167,7 @@ int draw_menu_label(MenuScreen *screen) {
 }
 
 
-extern s32 *menu_level_indices SDATA(D_001602E0);
+extern s32 *menu_level_indices SDATA(menu_level_indices);
 
 
 /* A list of texts: lets the colour of the chosen entry fade in and the others out, and when the list has the focus,
@@ -3083,17 +3082,15 @@ void update_item_preview_transform(Moby *moby) {
     f32 sine;
     f32 back_offset;
     s32 flags = screen->data.preview.flags;
-    f32 y_offset;
-    CameraSystem *camera;
+    f32 camera_x;
+    f32 x;
 
     moby->rot.z = screen->data.preview.rotation_angle;
-    /* FAKEMATCH: volatile: this store keeps its place (one function differs without it). */
-    (*(volatile f32 *)&moby->pos.x) =
-        gCamera.pos.f[0] + ((flags & PREVIEW_AT_SIDE) ? preview_placements[item].side_x : preview_placements[item].x);
-    camera = &gCamera;
-    y_offset = preview_placements[item].y;
-    moby->pos.y = camera->pos.f[1] + y_offset;
-    moby->pos.z = camera->pos.f[2] + preview_placements[item].z;
+    camera_x = gCamera.pos.f[0];
+    x = (flags & PREVIEW_AT_SIDE) ? camera_x + preview_placements[item].side_x : camera_x + preview_placements[item].x;
+    moby->pos.x = x;
+    moby->pos.y = gCamera.pos.f[1] + preview_placements[item].y;
+    moby->pos.z = gCamera.pos.f[2] + preview_placements[item].z;
     forward_offset = preview_placements[item].forward_offset;
     side_offset = preview_placements[item].side_offset;
     cosine = FastCos(moby->rot.z);
@@ -4108,8 +4105,6 @@ int draw_map_screen_layers(void) {
     return MENU_DRAW_KEEP_SHAPE;
 }
 
-extern float FastNormalizeAngle_v(float, int) __asm__("func_001FA7D8");
-
 extern char pause_ring_left_label_text[];
 extern char pause_ring_right_label_text[];
 
@@ -4117,7 +4112,6 @@ extern char pause_ring_right_label_text[];
 /* Draws the eight places of the quick select in a ring, with a frame that blinks round the chosen one. */
 int draw_menu_item_slots(MenuScreen *screen) {
     s32 i;
-    s32 wide;
     f32 center_x, center_y, radius;
     ItemInfo *items;
     s32 size, height;
@@ -4126,20 +4120,14 @@ int draw_menu_item_slots(MenuScreen *screen) {
     size = screen->width;
     items = item_info_table;
     height = screen->height;
-    wide = size < height;
     center_x = (f32)size * 0.5f;
     center_y = (f32)height * 0.5f;
-    if (wide == 0) {
-        size = height;
-    }
-    radius = (f32)size * 0.5f - 40.0f;
-    i = 0;
-    do {
-        f32 turn, angle, x, y;
+    radius = (f32)(size < height ? size : height) * 0.5f - 40.0f;
+    for (i = 0; i < QUICK_SELECT_SLOTS; i++) {
+        f32 angle, x, y;
         s32 item;
 
-        turn = (f32)i * DEG(45) + -DEG(90);
-        angle = FastNormalizeAngle_v(turn, wide);
+        angle = FastNormalizeAngle((f32)i * DEG(45) + -DEG(90));
         x = center_x + FastCos(angle) * radius;
         y = center_y + FastSin(angle) * radius;
         if (i == screen->data.slots.cursor) {
@@ -4156,10 +4144,7 @@ int draw_menu_item_slots(MenuScreen *screen) {
 
             draw_hud_sprite(icon, (int)x - 17, (int)y - 17, 32, 32, 128);
         }
-        i += 1;
-        /* FAKEMATCH: the value is not used. */
-        wide = 59806;
-    } while (i < QUICK_SELECT_SLOTS);
+    }
     draw_hud_sprite(GetIconFrame(HUD_ICON_MENU_PARTS, 0), 8, 39, 32, -32, 128);
     draw_hud_sprite(GetIconFrame(HUD_ICON_MENU_PARTS, 0), screen->width - 10, 39, -32, -32, 128);
     FontPrintNormal(40, 15, MENU_TEXT_COLOUR, pause_ring_left_label_text, -1);
@@ -7474,10 +7459,12 @@ void update_goodies_list(void) {
         help[7] = all_gold_weapons ? TEXT_GOODIE_BEHIND_THE_SCENES : TEXT_NEED_ALL_GOLD_WEAPONS;
         help[8] = all_gold_weapons ? TEXT_GOODIE_COMMERCIALS : TEXT_NEED_ALL_GOLD_WEAPONS;
     }
+#if !defined(VERSION_US) /* the US version always has the commercials in the list */
     if (pause_action_list_mode != 0) {
         MenuTextItem *items = reward_menu_items;
         items[8].text = 0;
     }
+#endif
 }
 __asm__(".section .text\n\tnop\n\tnop\n");
 
@@ -7562,7 +7549,7 @@ extern int *g_render_packet_cursor MACRO_ADDR;
 extern char graphics_dma_reference_records[];
 /* The colours of the strips, as an array of int: 0x7F8080FF for the kind 1 and 0x8280FF80 for the kind 2.
    KEPT: declared as one short, so that GCC takes its address from the gp register. */
-extern short graphics_packet_payload_words_by_slot;
+extern int graphics_packet_payload_words_by_slot[4] SDATA(graphics_packet_payload_words_by_slot);
 
 /* The strips multiply the alpha on the screen by their own: the setup packet makes the screen its own texture. The
    kind 2 has 130/128 and the kind 1 127/128, so the start value of 127 becomes 128 behind the one, and 127 again behind
@@ -7578,7 +7565,7 @@ void emit_selected_graphics_dma_packets(int kind, int payload, int record) {
     g_render_packet_cursor[2] = VIF_FLUSHA;
     g_render_packet_cursor[3] = VIF_DIRECT(3);
     g_render_packet_cursor += 4;
-    emit_shadow_volume_side(kind, ((int *)&graphics_packet_payload_words_by_slot)[payload]);
+    emit_shadow_volume_side(kind, graphics_packet_payload_words_by_slot[payload]);
 }
 
 #define STRIP_WIDTH (32 * 16)

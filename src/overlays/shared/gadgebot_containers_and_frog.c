@@ -388,7 +388,7 @@ enum FrogAnim {
 
 extern int l06_frog_updates_disabled SDATA(l06_frog_updates_disabled);
 extern int frog_look_turn_count SDATA(frog_look_turn_count);
-extern short blarg_frog_suck_anims; /* SuckRecord.anims */
+extern unsigned char blarg_frog_suck_anims[16] SDATA(blarg_frog_suck_anims); /* SuckRecord.anims */
 extern int blarg_game_mode MACRO_ADDR;
 extern int blarg_rotated_map_transform_enabled MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
@@ -482,7 +482,7 @@ void frog_update(Moby *m) {
             d->knock.radius = 512;
             d->edge_dist = edge_dist;
             d->glow_angle = random_angle_radians();
-            d->suck.anims = (u8 *)&blarg_frog_suck_anims;
+            d->suck.anims = blarg_frog_suck_anims;
             d->info.wrench_sound = 1;
             if (d->in_crate != 0) {
                 Moby *crate;

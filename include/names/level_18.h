@@ -35,7 +35,7 @@
 #define l18_draw_level_sky                                               func_L18_00241168
 #define set_weapon_radius_from_hero_distance                             func_L18_00267000
 #define rocket_tank_rocket_update                                        func_L18_002A8400
-#define create_class_29_moby                                             func_L18_002A87D0
+#define spawn_tank_rocket                                                func_L18_002A87D0
 #define rocket_moby_update                                               func_L18_002D6440
 #define create_rocket_moby                                               func_L18_002D6738
 #define spawn_rocket_trail_effects                                       func_L18_002D6878

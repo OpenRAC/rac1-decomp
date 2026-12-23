@@ -31,7 +31,7 @@ u32 D_L09_0015F3E8[] DATA_SECTION(D_L09_0015F3E8) = {
 
 u32 gaspar_effect_texture_data_base[14] DATA_SECTION(D_L09_0015F520) = {0};
 
-u32 gaspar_visibomb_missile_cam_flag[] DATA_SECTION(D_L09_0015F558) = {
+int gaspar_visibomb_missile_cam_flag[] DATA_SECTION(D_L09_0015F558) = {
 #include "data_inc/l09/D_L09_0015F558.inc"
 };
 
@@ -39,11 +39,11 @@ float gaspar_zero_vec[] DATA_SECTION(D_L09_0015F660) = {
 #include "data_inc/l09/D_L09_0015F660.inc"
 };
 
-u32 gaspar_game_mode[2] DATA_SECTION(D_L09_0015F6A8) = {0};
+s32 gaspar_game_mode[2] DATA_SECTION(D_L09_0015F6A8) = {0};
 
 u32 gaspar_frame_count DATA_SECTION(D_L09_0015F6B0) = 0;
 
-u32 gaspar_cpu_frame_load DATA_SECTION(D_L09_0015F6B4) = 0;
+float gaspar_cpu_frame_load DATA_SECTION(D_L09_0015F6B4) = 0;
 
 u32 gaspar_draw_frame_load[] DATA_SECTION(D_L09_0015F6B8) = {
 #include "data_inc/l09/D_L09_0015F6B8.inc"
@@ -489,11 +489,11 @@ u32 D_L09_001612F0[] DATA_SECTION(D_L09_001612F0) = {
 
 u32 gaspar_textured_grid_tex0[2] DATA_SECTION(D_L09_00161370) = {0};
 
-u32 gaspar_textured_grid_saved_fog_near_distance DATA_SECTION(D_L09_00161378) = 0;
+float gaspar_textured_grid_saved_fog_near_distance DATA_SECTION(D_L09_00161378) = 0;
 
-u32 gaspar_textured_grid_saved_fog_far_distance DATA_SECTION(D_L09_0016137C) = 0;
+float gaspar_textured_grid_saved_fog_far_distance DATA_SECTION(D_L09_0016137C) = 0;
 
-u32 gaspar_textured_grid_saved_fog_near_intensity DATA_SECTION(D_L09_00161380) = 0;
+float gaspar_textured_grid_saved_fog_near_intensity DATA_SECTION(D_L09_00161380) = 0;
 
 u32 gaspar_textured_grid_saved_fog_far_intensity[] DATA_SECTION(D_L09_00161384) = {
 #include "data_inc/l09/D_L09_00161384.inc"
@@ -595,7 +595,7 @@ char airship_part_breakup_delay_range_end_gp[4] DATA_SECTION(D_L09_0016144C) =
 #include "data_inc/l09/D_L09_0016144C.inc"
     ;
 
-u32 airship_parts_alive_count[2] DATA_SECTION(D_L09_00161450) = {0};
+int airship_parts_alive_count[2] DATA_SECTION(D_L09_00161450) = {0};
 
 u32 airship_part_smoke_colors[] DATA_SECTION(D_L09_00161458) = {
 #include "data_inc/l09/D_L09_00161458.inc"
@@ -677,7 +677,7 @@ char turret_camera_z_offset_gp[12] DATA_SECTION(D_L09_00161D34) =
 #include "data_inc/l09/D_L09_00161D34.inc"
     ;
 
-u32 turret_lamp_local_offset_gp[] DATA_SECTION(D_L09_00161D40) = {
+short turret_lamp_local_offset_gp[] DATA_SECTION(D_L09_00161D40) = {
 #include "data_inc/l09/D_L09_00161D40.inc"
 };
 

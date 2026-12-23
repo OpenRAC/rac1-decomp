@@ -371,7 +371,7 @@ void update_scoutbot_health_and_target(char *m) {
     }
 }
 extern void ClampVectorLength_v(float, void *) __asm__("func_L00_002607A8");
-extern short scoutbot_beam_colors; /* KEPT: four colours; a short makes the address in two parts */
+extern int scoutbot_beam_colors[4] SDATA(scoutbot_beam_colors); /* four colours */
 extern float scoutbot_beam_base_z;
 
 /* Draws the beam of a Scoutbot from its joint 2 to the target, at most 3 far over the ground: three pieces between two
@@ -385,10 +385,10 @@ void draw_target_beam(Moby *m) {
     int i;
 
     tex0 = ((long (*)(int))GetEffectTex)(EFFECT_BEAM);
-    pk.color[0] = ((int *)&scoutbot_beam_colors)[0];
-    pk.color[1] = ((int *)&scoutbot_beam_colors)[1];
-    pk.color[2] = ((int *)&scoutbot_beam_colors)[2];
-    pk.color[3] = ((int *)&scoutbot_beam_colors)[3];
+    pk.color[0] = scoutbot_beam_colors[0];
+    pk.color[1] = scoutbot_beam_colors[1];
+    pk.color[2] = scoutbot_beam_colors[2];
+    pk.color[3] = scoutbot_beam_colors[3];
     pk.tex0 = tex0;
     pk.tex1 = GS_TEX1_SMOOTH;
     pk.clamp = GS_CLAMP_EDGE;
@@ -1589,7 +1589,6 @@ extern char hero_globals_base[] NOT_SDA;
 /* The part of the paratrooper's frame that is the same in all states: its gun, which is a moby of its own in its hand
    (joint 4), the hits on it, and its target. The wrench throws it, or kills it. One frame in four it looks for the
    target, in the place its sight_path goes around and at most 3 higher or lower. */
-/* FAKEMATCH: a redeclaration with another type can steer how the global is addressed. */
 void update_blarg_paratrooper_damage_and_state(Moby *m) {
     ParatrooperVars *d;
     char *p, *hit, *gun, *t;
@@ -1792,7 +1791,6 @@ enum FireBoltState { FIRE_BOLT_FLIES = 1, FIRE_BOLT_ENDS = 2 };
 
 /* Fires a fire bolt (class 1292). `life` is scaled already by who calls, so it is scaled
    twice: at 50 Hz it is too short. 0 when no moby is free. */
-/* FAKEMATCH: a redeclaration with another type can steer how the global is addressed. */
 char *spawn_fire_bolt(char *velocity, char *pos, int owner, int target, int life, int shot) {
     Moby *m = CreateMoby(MOBY_CLASS_FIRE_BOLT);
     if (m != 0) {

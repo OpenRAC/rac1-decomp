@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u8 D_L06_00201F00[] DATA_SECTION(D_L06_00201F00) = {
+u8 blarg_moby_update_table[] DATA_SECTION(D_L06_00201F00) = {
 #include "data_inc/l06/D_L06_00201F00.inc"
 };
 
@@ -29,10 +29,10 @@ u32 D_L06_00202734[] DATA_SECTION(D_L06_00202734) = {
 #include "data_inc/l06/D_L06_00202734.inc"
 };
 
-u32 D_L06_00202780[] DATA_SECTION(D_L06_00202780) = {
+u32 blarg_camera_types[] DATA_SECTION(D_L06_00202780) = {
 #include "data_inc/l06/D_L06_00202780.inc"
 };
 
-char D_L06_00202880[8] DATA_SECTION(D_L06_00202880) =
+char blarg_sound_box_updates[8] DATA_SECTION(D_L06_00202880) =
 #include "data_inc/l06/D_L06_00202880.inc"
     ;

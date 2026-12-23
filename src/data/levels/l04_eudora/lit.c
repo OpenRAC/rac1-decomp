@@ -33,9 +33,9 @@ float eudora_zero_vector[] DATA_SECTION(D_L04_0015F660) = {
 #include "data_inc/l04/D_L04_0015F660.inc"
 };
 
-u32 eudora_game_mode[30] DATA_SECTION(D_L04_0015F6A8) = {0};
+int eudora_game_mode[30] DATA_SECTION(D_L04_0015F6A8) = {0};
 
-u32 eudora_banner_frames_left[] DATA_SECTION(D_L04_0015F720) = {
+s32 eudora_banner_frames_left[] DATA_SECTION(D_L04_0015F720) = {
 #include "data_inc/l04/D_L04_0015F720.inc"
 };
 
@@ -469,7 +469,7 @@ u32 D_L04_00160F28[] DATA_SECTION(D_L04_00160F28) = {
 #include "data_inc/l04/D_L04_00160F28.inc"
 };
 
-u32 eudora_swarm_initialized[] DATA_SECTION(D_L04_00161450) = {
+int eudora_swarm_initialized[] DATA_SECTION(D_L04_00161450) = {
 #include "data_inc/l04/D_L04_00161450.inc"
 };
 
@@ -517,17 +517,17 @@ char eudora_puff_count_d[4] DATA_SECTION(D_L04_0016195C) =
 #include "data_inc/l04/D_L04_0016195C.inc"
     ;
 
-u32 eudora_puff_count_e DATA_SECTION(D_L04_00161960) =
+int eudora_puff_count_e DATA_SECTION(D_L04_00161960) = {
 #include "data_inc/l04/D_L04_00161960.inc"
-    ;
+};
 
-u32 eudora_puff_count_f DATA_SECTION(D_L04_00161964) =
+int eudora_puff_count_f DATA_SECTION(D_L04_00161964) = {
 #include "data_inc/l04/D_L04_00161964.inc"
-    ;
+};
 
-u32 eudora_puff_count_g DATA_SECTION(D_L04_00161968) =
+int eudora_puff_count_g DATA_SECTION(D_L04_00161968) = {
 #include "data_inc/l04/D_L04_00161968.inc"
-    ;
+};
 
 u32 eudora_puff_count_h[] DATA_SECTION(D_L04_0016196C) = {
 #include "data_inc/l04/D_L04_0016196C.inc"
@@ -537,7 +537,7 @@ u32 floating_platform_ring_rotation_rate_degrees[] DATA_SECTION(D_L04_001619EC) 
 #include "data_inc/l04/D_L04_001619EC.inc"
 };
 
-u32 woodcut_debris_bounce_spin_min_degrees_gp DATA_SECTION(D_L04_00161E08) = 0;
+float woodcut_debris_bounce_spin_min_degrees_gp DATA_SECTION(D_L04_00161E08) = 0;
 
 u32 woodcut_debris_bounce_spin_max_degrees_gp[] DATA_SECTION(D_L04_00161E0C) = {
 #include "data_inc/l04/D_L04_00161E0C.inc"

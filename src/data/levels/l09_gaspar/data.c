@@ -61,7 +61,7 @@ u32 gaspar_coll_hit[8] DATA_SECTION(D_L09_00174040) = {0};
 
 u32 gaspar_coll_hit_point[2] DATA_SECTION(D_L09_00174060) = {0};
 
-u32 gaspar_coll_hit_point_z[6] DATA_SECTION(D_L09_00174068) = {0};
+float gaspar_coll_hit_point_z[6] DATA_SECTION(D_L09_00174068) = {0};
 
 u32 gaspar_coll_hit_normal[] DATA_SECTION(D_L09_00174080) = {
 #include "data_inc/l09/D_L09_00174080.inc"
@@ -1499,7 +1499,7 @@ u32 D_L09_001BA810[14] DATA_SECTION(D_L09_001BA810) = {0};
 
 u32 D_L09_001BA848[70] DATA_SECTION(D_L09_001BA848) = {0};
 
-u32 gaspar_moby_killed[856] DATA_SECTION(D_L09_001BA960) = {0};
+int gaspar_moby_killed[856] DATA_SECTION(D_L09_001BA960) = {0};
 
 u32 gaspar_checkpoint_level_state[] DATA_SECTION(D_L09_001BB6C0) = {
 #include "data_inc/l09/D_L09_001BB6C0.inc"
@@ -1605,7 +1605,7 @@ u32 D_L09_001C33B0[] DATA_SECTION(D_L09_001C33B0) = {
 #include "data_inc/l09/D_L09_001C33B0.inc"
 };
 
-u32 scaled_entries_gs_setup_packet[] DATA_SECTION(D_L09_001CB6F0) = {
+int scaled_entries_gs_setup_packet[] DATA_SECTION(D_L09_001CB6F0) = {
 #include "data_inc/l09/D_L09_001CB6F0.inc"
 };
 

@@ -341,7 +341,8 @@ s32 func_0022DD68_r(void) {
         }
         moby = (VoiceMoby *)voice_pool.voices[slot_index].moby;
         owner_removed = 0;
-        /* FAKEMATCH: the goto pair keeps retail's branch order for the two removal states. */
+        /* FAKEMATCH: the goto pair keeps retail's branch order for the two removal states. Two tests joined by ||
+           become one range test; when that is prevented, only the order of the spill slots differs (24 bytes). */
         if (moby != 0) {
             u8 owner_state = moby->state;
             if (owner_state == MOBY_FREE)
@@ -415,9 +416,8 @@ s32 func_0022DD68_r(void) {
             continue;
         }
         {
-            s32 voice_flags = voice_pool.voices[slot_index].flags;
-            /* FAKEMATCH: the xor test gives retail's xori/andi flag test. */
-            if ((voice_flags ^ VOICE_NO_PAN) & VOICE_NO_PAN) {
+            s32 pans = !(voice_pool.voices[slot_index].flags & VOICE_NO_PAN);
+            if (pans) {
                 actions[slot_index] |= ACTION_PAN;
                 if (!(voice_pool.voices[slot_index].flags & VOICE_NO_DOPPLER)) {
                     actions[slot_index] |= ACTION_DOPPLER;

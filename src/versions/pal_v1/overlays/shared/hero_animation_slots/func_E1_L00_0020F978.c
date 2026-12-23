@@ -1,6 +1,6 @@
 extern int get_hero_target_pose_status(void);
 extern int D_E1_0015F5A4 MACRO_ADDR; /* level_game_mode */
-/* Only in PAL v1.00, with the code of src/overlays/shared/hero_animation_slots.c: Hero_CanUseGadget, which there takes
+/* Only in the US and PAL v1.00 versions, with the code of src/overlays/shared/hero_animation_slots.c: Hero_CanUseGadget, which there takes
    any jump. */
 int func_E1_L00_0020F978(void) {
     struct Hero *hero;

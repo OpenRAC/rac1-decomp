@@ -4,6 +4,7 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/help.h"
 #include "structs/hero.h"
 #include "structs/hero_speed_step.h"
 #include "structs/hero_views.h"
@@ -16,9 +17,9 @@ u32 l03_camera[80] DATA_SECTION(D_L03_00166E00) = {0};
 
 u32 kerwan_camera_pos[6] DATA_SECTION(D_L03_00166F40) = {0};
 
-u32 kerwan_camera_yaw[22] DATA_SECTION(D_L03_00166F58) = {0};
+float kerwan_camera_yaw[22] DATA_SECTION(D_L03_00166F58) = {0};
 
-u32 kerwan_camera_view_up_axis[4] DATA_SECTION(D_L03_00166FB0) = {0};
+float kerwan_camera_view_up_axis[4] DATA_SECTION(D_L03_00166FB0) = {0};
 
 u32 kerwan_camera_view_vertical_axis[77] DATA_SECTION(D_L03_00166FC0) = {0};
 
@@ -32,7 +33,7 @@ u32 D_L03_0016A1C0[] DATA_SECTION(D_L03_0016A1C0) = {
 #include "data_inc/l03/D_L03_0016A1C0.inc"
 };
 
-u32 kerwan_render_setup_packet_default[] DATA_SECTION(D_L03_0016C900) = {
+int kerwan_render_setup_packet_default[] DATA_SECTION(D_L03_0016C900) = {
 #include "data_inc/l03/D_L03_0016C900.inc"
 };
 
@@ -78,7 +79,7 @@ u32 kerwan_coll_sphere_moby_hits[] DATA_SECTION(D_L03_00178080) = {
 #include "data_inc/l03/D_L03_00178080.inc"
 };
 
-u32 kerwan_help_popup_state[] DATA_SECTION(D_L03_00179590) = {
+HelpState kerwan_help_popup_state[] DATA_SECTION(D_L03_00179590) = {
 #include "data_inc/l03/D_L03_00179590.inc"
 };
 
@@ -1552,7 +1553,7 @@ u32 D_L03_001BA790[14] DATA_SECTION(D_L03_001BA790) = {0};
 
 u32 D_L03_001BA7C8[70] DATA_SECTION(D_L03_001BA7C8) = {0};
 
-u32 kerwan_moby_killed[64] DATA_SECTION(D_L03_001BA8E0) = {0};
+int kerwan_moby_killed[64] DATA_SECTION(D_L03_001BA8E0) = {0};
 
 u32 kerwan_current_level_state[20] DATA_SECTION(D_L03_001BA9E0) = {0};
 

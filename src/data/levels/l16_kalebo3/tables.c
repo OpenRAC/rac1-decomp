@@ -7,7 +7,7 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
-u32 D_L16_001E8C00[] DATA_SECTION(D_L16_001E8C00) = {
+u32 kalebo3_moby_update_table[] DATA_SECTION(D_L16_001E8C00) = {
 #include "data_inc/l16/D_L16_001E8C00.inc"
 };
 
@@ -23,10 +23,10 @@ u32 D_L16_001E9350[] DATA_SECTION(D_L16_001E9350) = {
 #include "data_inc/l16/D_L16_001E9350.inc"
 };
 
-u32 D_L16_001E9380[] DATA_SECTION(D_L16_001E9380) = {
+u32 kalebo3_camera_types[] DATA_SECTION(D_L16_001E9380) = {
 #include "data_inc/l16/D_L16_001E9380.inc"
 };
 
-u32 D_L16_001E9480[] DATA_SECTION(D_L16_001E9480) = {
+u32 kalebo3_sound_box_updates[] DATA_SECTION(D_L16_001E9480) = {
 #include "data_inc/l16/D_L16_001E9480.inc"
 };

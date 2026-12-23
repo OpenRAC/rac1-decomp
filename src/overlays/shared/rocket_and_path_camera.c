@@ -343,10 +343,10 @@ void updraft_vent_update(Moby *m) {
 #define EFFECT_GAS 44 /* number for GetEffectTex */
 
 extern int quad_layer_count SDATA(quad_layer_count);
-extern short quad_layer_alpha_a_selectors;
-extern short quad_layer_alpha_b_selectors;
-extern short quad_layer_alpha_c_selectors;
-extern short quad_layer_alpha_d_selectors;
+extern int quad_layer_alpha_a_selectors[2] SDATA(quad_layer_alpha_a_selectors);
+extern int quad_layer_alpha_b_selectors[2] SDATA(quad_layer_alpha_b_selectors);
+extern int quad_layer_alpha_c_selectors[2] SDATA(quad_layer_alpha_c_selectors);
+extern int quad_layer_alpha_d_selectors[2] SDATA(quad_layer_alpha_d_selectors);
 extern int orxon_rendered_frame_count MACRO_ADDR;
 extern int quad_layer_colors[];
 extern float quad_layer_uv_phase_divisors[][2];
@@ -407,12 +407,10 @@ void draw_moby_animated_quad_layers(unsigned char *m) {
     for (pass = 0; pass < quad_layer_count; pass++) {
         int parity = pass & 1;
         int level;
-        first.alpha =
-            BLEND(((int *)&quad_layer_alpha_a_selectors)[parity], ((int *)&quad_layer_alpha_b_selectors)[parity],
-                  ((int *)&quad_layer_alpha_c_selectors)[parity], ((int *)&quad_layer_alpha_d_selectors)[parity], 128);
-        second.alpha =
-            BLEND(((int *)&quad_layer_alpha_a_selectors)[parity], ((int *)&quad_layer_alpha_b_selectors)[parity],
-                  ((int *)&quad_layer_alpha_c_selectors)[parity], ((int *)&quad_layer_alpha_d_selectors)[parity], 128);
+        first.alpha = BLEND(quad_layer_alpha_a_selectors[parity], quad_layer_alpha_b_selectors[parity],
+                            quad_layer_alpha_c_selectors[parity], quad_layer_alpha_d_selectors[parity], 128);
+        second.alpha = BLEND(quad_layer_alpha_a_selectors[parity], quad_layer_alpha_b_selectors[parity],
+                             quad_layer_alpha_c_selectors[parity], quad_layer_alpha_d_selectors[parity], 128);
         level = quad_layer_colors[pass];
         second.color[2] = level;
         second.color[0] = level;

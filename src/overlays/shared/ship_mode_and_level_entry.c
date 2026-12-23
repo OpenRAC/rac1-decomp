@@ -241,7 +241,7 @@ extern int pal_mode MACRO_ADDR;
 extern int memcard_last_save_level MACRO_ADDR;
 /* For each ship: the frame of the scene where the way back starts, at 60 Hz. scale_ticks makes that the frame at 50 Hz,
    where a scene has 1.2 times fewer. */
-extern short ship_exit_scene_frames;
+extern int ship_exit_scene_frames[4] SDATA(ship_exit_scene_frames);
 
 /* The player chose level LEVEL on the map in the ship. The same level: the ship lands again, from the place in the
    scene where the hero is about to get out. Another one: saves the game and lets the ship fly away.
@@ -271,7 +271,7 @@ void prepare_target_level_transition(int level) {
         start_ship_scene(SPACE_FLIGHT_LANDS);
         if (pal_mode)
             chunk_frames = 80;
-        frame = scale_ticks(((int *)&ship_exit_scene_frames)[flight->ship_model]);
+        frame = scale_ticks(ship_exit_scene_frames[flight->ship_model]);
         scene->frame = frame;
         chunk = frame / chunk_frames;
         scene->chunk = chunk;

@@ -10,6 +10,7 @@
  * game, mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
  */
 #include "common.h"
+#include "structs/data/game_ui_transition.h"
 #include "structs/disc.h"
 #include "callees.h"
 #include "structs/moby.h"
@@ -678,21 +679,20 @@ void transition_load_wad(void) {
     for (i = 0; i < tfrag_texture_definition_count; i++) {
         tfrag_texture_size_table[i] = TEXTURE_LOOKUP(images, textures[i]);
     }
-    /* FAKEMATCH: table, also in the next two; it gives the address a register of its own. */
-    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->moby_textures));
+    table = (LevelTextureRow *)(((u8 *)hdr) + hdr->moby_textures);
     resident_indexed_texture_count = hdr->moby_texture_count;
     for (k = 0; k < resident_indexed_texture_count; k++) {
-        moby_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
+        moby_texture_lookup_table[k] = TEXTURE_LOOKUP(images, table[k]);
     }
-    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->tie_textures));
+    table = (LevelTextureRow *)(((u8 *)hdr) + hdr->tie_textures);
     object_render_texture_definition_count = hdr->tie_texture_count;
     for (k = 0; k < object_render_texture_definition_count; k++) {
-        object_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
+        object_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, table[k]);
     }
-    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->shrub_textures));
+    table = (LevelTextureRow *)(((u8 *)hdr) + hdr->shrub_textures);
     shrub_render_texture_definition_count = hdr->shrub_texture_count;
     for (k = 0; k < shrub_render_texture_definition_count; k++) {
-        shrub_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
+        shrub_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, table[k]);
     }
     initialize_tfrag_render_data(data + hdr->tfrags, ((u8 *)hdr) + hdr->tfrag_textures);
     relocate_sky_definition(data + hdr->sky);
@@ -1035,12 +1035,6 @@ int is_voice_active(int voice, int sound) {
 }
 
 /* A sound of the title screen, from frame start to frame end of the flight. The list ends with start -1. */
-typedef struct {
-    s32 start;
-    s32 end; /* -1: play it once */
-    s32 sound;
-    s32 voice; /* -1 silent */
-} SceneSoundCue;
 
 /* EE timer 0 counts the lines of the picture here. */
 #define TIMER0_COUNT (*(volatile u32 *)0x10000000)

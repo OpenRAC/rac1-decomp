@@ -1,19 +1,19 @@
 /* Data owned by src/game/moby/mobyfunc.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
 
-u32 D_0015FFC0[] DATA_SECTION(D_0015FFC0) = {
+u32 moby_shadow_callback_label[] DATA_SECTION(D_0015FFC0) = {
 #include "data_inc/D_0015FFC0.inc"
 };
 
-u32 D_0015FFD0[] DATA_SECTION(D_0015FFD0) = {
+u32 moby_texture_label[] DATA_SECTION(D_0015FFD0) = {
 #include "data_inc/D_0015FFD0.inc"
 };
 
-u32 D_0015FFE0[] DATA_SECTION(D_0015FFE0) = {
+u32 moby_draw_callback_label[] DATA_SECTION(D_0015FFE0) = {
 #include "data_inc/D_0015FFE0.inc"
 };
 
-char D_0015FFF0[] DATA_SECTION(D_0015FFF0) =
+char moby_skin_callback_label[] DATA_SECTION(D_0015FFF0) =
 #include "data_inc/D_0015FFF0.inc"
     ;
 

@@ -6,6 +6,7 @@
 
 #include "enums/ground_type.h"
 #include "common.h"
+#include "structs/data/game_moby_mobyutil.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
 #include "callees.h"
@@ -355,7 +356,7 @@ void update_moby_shadow_range(Moby *m) {
 
 LINKER_REMNANT("asm/remnants/text", func_00214770);
 
-extern short blaster_damage_by_weight; /* KEPT: float[HIT_WEIGHTS]; `short` reads it from $gp */
+extern float blaster_damage_by_weight[HIT_WEIGHTS] SDATA(blaster_damage_by_weight);
 extern unsigned char hit_response_table[][HIT_WEIGHTS]; /* HitResponse for each HitRow */
 extern float hit_push_scales[][8]; /* for each weight, by HitMessage.kind */
 extern unsigned char hero_globals_base[];
@@ -386,7 +387,7 @@ int compute_hit_response(Moby *m, HitMessage *hit, MobyTargetInfo *info, unsigne
     if (hit != 0 && hit->source != 0) {
         int oclass = ((Moby *)hit->source)->oclass;
         if ((oclass == MOBY_CLASS_BLASTER_SHOT || oclass == MOBY_CLASS_BLASTER) && info != 0)
-            hit->damage = ((float *)&blaster_damage_by_weight)[info->weight];
+            hit->damage = blaster_damage_by_weight[info->weight];
     }
 
     if (m == 0) {
@@ -751,9 +752,6 @@ Knockback *get_moby_knockback(Moby *m) {
 LINKER_REMNANT("asm/remnants/text", func_002150A8);
 
 /* Which axis comes after each: 1, 2, 0. */
-typedef struct {
-    int next[3];
-} QuatNext;
 
 extern QuatNext matrix_to_quaternion_next_axis_table;
 

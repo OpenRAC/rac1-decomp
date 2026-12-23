@@ -1,4 +1,4 @@
-/* Only in PAL v1.00, with the code of src/game/ui/menu.c. */
+/* Only in the US and PAL v1.00 versions, with the code of src/game/ui/menu.c. */
 void func_E1_00208310(void) {
     int old = mode_freeze_state;
 

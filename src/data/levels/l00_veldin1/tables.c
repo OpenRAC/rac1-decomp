@@ -8,7 +8,7 @@
 #include "common.h"
 #include "structs/camera.h"
 
-u32 D_L00_001EA680[] DATA_SECTION(D_L00_001EA680) = {
+u32 veldin1_moby_update_table[] DATA_SECTION(D_L00_001EA680) = {
 #include "data_inc/l00/D_L00_001EA680.inc"
 };
 

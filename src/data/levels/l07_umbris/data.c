@@ -4,13 +4,14 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/manipulator.h"
 #include "structs/vector.h"
 
 float D_L07_00166100[] DATA_SECTION(D_L07_00166100) = {
 #include "data_inc/l07/D_L07_00166100.inc"
 };
 
-u32 umbris_camera_pos[132] DATA_SECTION(D_L07_00166EC0) = {0};
+float umbris_camera_pos[132] DATA_SECTION(D_L07_00166EC0) = {0};
 
 u32 umbris_camera_matrix[] DATA_SECTION(D_L07_001670D0) = {
 #include "data_inc/l07/D_L07_001670D0.inc"
@@ -80,7 +81,7 @@ u32 umbris_coll_hit[6] DATA_SECTION(D_L07_00173F40) = {0};
 
 u32 umbris_coll_hit_moby[2] DATA_SECTION(D_L07_00173F58) = {0};
 
-u32 umbris_coll_hit_point[4] DATA_SECTION(D_L07_00173F60) = {0};
+Vec4 umbris_coll_hit_point DATA_SECTION(D_L07_00173F60) = {0};
 
 Vec4 umbris_coll_resolved_pos DATA_SECTION(D_L07_00173F70) = {0};
 
@@ -134,7 +135,7 @@ u32 D_L07_00182A30[] DATA_SECTION(D_L07_00182A30) = {
 
 u32 umbris_map_menu_state[174] DATA_SECTION(D_L07_001842F0) = {0};
 
-u32 umbris_map_filter_unlocked_flags[] DATA_SECTION(D_L07_001845A8) = {
+s32 umbris_map_filter_unlocked_flags[] DATA_SECTION(D_L07_001845A8) = {
 #include "data_inc/l07/D_L07_001845A8.inc"
 };
 
@@ -1936,11 +1937,11 @@ u16 D_L07_00202F3A[] DATA_SECTION(D_L07_00202F3A) = {
 #include "data_inc/l07/D_L07_00202F3A.inc"
 };
 
-u32 l07_water_grid_visible_subtiles[] DATA_SECTION(D_L07_00204940) = {
+u16 l07_water_grid_visible_subtiles[] DATA_SECTION(D_L07_00204940) = {
 #include "data_inc/l07/D_L07_00204940.inc"
 };
 
-u32 umbris_pool_tile_places[144] DATA_SECTION(D_L07_002049C0) = {0};
+int umbris_pool_tile_places[144] DATA_SECTION(D_L07_002049C0) = {0};
 
 u32 D_L07_00204C00[] DATA_SECTION(D_L07_00204C00) = {
 #include "data_inc/l07/D_L07_00204C00.inc"
@@ -1964,11 +1965,11 @@ u32 umbris_ocean_grid[] DATA_SECTION(D_L07_00208820) = {
 
 u32 D_L07_00208880[4112] DATA_SECTION(D_L07_00208880) = {0};
 
-u32 snagglebeast_ammo_items[] DATA_SECTION(D_L07_0020C8C0) = {
+int snagglebeast_ammo_items[] DATA_SECTION(D_L07_0020C8C0) = {
 #include "data_inc/l07/D_L07_0020C8C0.inc"
 };
 
-u32 l07_snagglebeast_big_head_manipulator[16] DATA_SECTION(D_L07_0020C980) = {0};
+Manip l07_snagglebeast_big_head_manipulator DATA_SECTION(D_L07_0020C980) = {0};
 
 u32 suction_beam_circle[] DATA_SECTION(D_L07_0020C9C0) = {
 #include "data_inc/l07/D_L07_0020C9C0.inc"
@@ -1990,9 +1991,9 @@ u32 suction_beam_previous_points[4] DATA_SECTION(D_L07_0020DDB0) = {0};
 
 u32 suction_beam_points[40] DATA_SECTION(D_L07_0020DDC0) = {0};
 
-u32 suction_beam_turn_speeds[10] DATA_SECTION(D_L07_0020DE60) = {0};
+float suction_beam_turn_speeds[10] DATA_SECTION(D_L07_0020DE60) = {0};
 
-u32 suction_beam_alpha[6] DATA_SECTION(D_L07_0020DE88) = {0};
+short suction_beam_alpha[12] DATA_SECTION(D_L07_0020DE88) = {0};
 
 u32 suction_beam_rings[] DATA_SECTION(D_L07_0020DEA0) = {
 #include "data_inc/l07/D_L07_0020DEA0.inc"

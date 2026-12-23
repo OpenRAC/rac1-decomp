@@ -1,4 +1,5 @@
 #include "common.h"
+#include "structs/libc_stat.h"
 #include "structs/misc.h"
 #include "data/executable.h"
 #include "core/newlib_types.h"
@@ -39,27 +40,6 @@ struct _reent;
 extern void *_malloc_r(struct _reent *ptr, u32 bytes); /* _malloc_r */
 extern int libc_glue_isatty_v(int) __asm__("func_001191C0");                              /* isatty */
 
-typedef struct {
-    short st_dev;
-    short st_ino;
-    int st_mode;
-    unsigned short st_nlink;
-    unsigned short st_uid;
-    unsigned short st_gid;
-    short st_rdev;
-    long st_size;
-    long st_atime;
-    long st_spare1;
-    long st_mtime;
-    long st_spare2;
-    long st_ctime;
-    long st_spare3;
-    long st_blksize;
-    long st_blocks;
-    long st_spare4[2];
-} Stat;
-
-
 /* newlib __smakebuf: gives FP a buffer of 1024 bytes; unbuffered when there is no memory. */
 void __smakebuf(FILE_nl *fp) {
     unsigned int size, couldbetty;
@@ -76,9 +56,9 @@ void __smakebuf(FILE_nl *fp) {
         size = 1024; /* BUFSIZ */
         fp->_flags |= __SNPT;
     } else {
-        couldbetty = (st.st_mode & 0xF000) == 0x2000 /* S_IFCHR */;
+        couldbetty = (st.st_mode & S_IFMT) == S_IFCHR;
         size = 1024; /* BUFSIZ */
-        if ((st.st_mode & 0xF000) == 0x8000 /* S_IFREG */ && fp->_seek == (long (*)(void *, long, int))__sseek) {
+        if ((st.st_mode & S_IFMT) == S_IFREG && fp->_seek == (long (*)(void *, long, int))__sseek) {
             fp->_flags |= __SOPT;
             fp->_blksize = 1024; /* BUFSIZ */
         } else {

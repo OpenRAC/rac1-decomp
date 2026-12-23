@@ -75,7 +75,6 @@ extern char g_hero_moby[];
 extern int hero_control_mode;
 extern int hero_current_state;
 extern unsigned char hero_vehicle_mode NOT_SDA;
-extern char pad_held[];
 
 extern char hero_globals_base[];
 extern float g_frame_time MACRO_ADDR;
@@ -1977,7 +1976,8 @@ extern float follow_cam_turn_blend_weight MACRO_ADDR;
 #define PAD ((PadState *)g_controller_state)
 
 /* KEPT: the shorts below are ints and floats, read through a cast. */
-extern short follow_camera_rotation_slide_enabled_gp; /* 0 in the data, and nothing sets it */
+extern s32 follow_camera_rotation_slide_enabled_gp
+    SDATA(follow_camera_rotation_slide_enabled_gp); /* 0 in the data, and nothing sets it */
 extern short follow_camera_rotation_slide_trigger_threshold_gp;
 extern short follow_camera_rotation_slide_lateral_spring_target_gp;
 extern short follow_cam_giant_clank_look_height; /* these five for Giant Clank */
@@ -2129,7 +2129,7 @@ void follow_camera_apply_overrides(Camera *camera) {
         return;
     }
     /* When the hero's heading changes fast, let the camera slide, and follow last frame's position less. */
-    if (*(s32 *)&follow_camera_rotation_slide_enabled_gp == 0)
+    if (follow_camera_rotation_slide_enabled_gp == 0)
         return;
     state = CURRENT_STATE(camera);
     sum = 0.0f;

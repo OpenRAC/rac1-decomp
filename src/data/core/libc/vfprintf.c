@@ -1,7 +1,7 @@
 /* Data owned by src/core/libc/vfprintf.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
 
-u32 vfprintf_mb_cur_max[] DATA_SECTION(D_0012F870) = {
+s32 vfprintf_mb_cur_max[] DATA_SECTION(D_0012F870) = {
 #include "data_inc/D_0012F870.inc"
 };
 

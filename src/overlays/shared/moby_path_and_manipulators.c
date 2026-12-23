@@ -1374,11 +1374,10 @@ void *SpawnBreakFragment(char *source, int class, float *pos, void *rot, int lif
 
 extern int help_message_frames_left MACRO_ADDR; /* 0: it stays until something takes it away */
 extern int level_help_message_owner MACRO_ADDR; /* the number of the one that asked for it, 0 none */
-/* KEPT: ints, read through `short` so that they come from $gp. */
-extern short timed_hud_handle; /* the id of its HUD element, -1 none */
-extern short level_help_message_id; /* the number of its text, 0 none; its setters give it to the text code too */
-#define TIMED_HUD_HANDLE (*(int *)&timed_hud_handle)
-#define HELP_TEXT_NUMBER (*(int *)&level_help_message_id)
+extern int timed_hud_handle SDATA(timed_hud_handle); /* the id of its HUD element, -1 none */
+extern int level_help_message_id SDATA(level_help_message_id); /* its text, 0 none; the text code gets it too */
+#define TIMED_HUD_HANDLE timed_hud_handle
+#define HELP_TEXT_NUMBER level_help_message_id
 
 /* One frame of the help message at the edge of the screen, as "press triangle to talk": counts its time down, and shows
    it as long as there is one. help_message_removal.c takes it away. */

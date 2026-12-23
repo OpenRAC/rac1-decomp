@@ -33,6 +33,7 @@
 #include "overlays/shared/frame_counts.h"
 #include "enums/hero_state.h"
 #include "structs/hud.h"
+#include "structs/moby_array.h"
 #include "structs/item_def.h"
 #include "structs/vendor.h"
 #include "structs/gs_packet.h"
@@ -131,15 +132,9 @@ void unlink_hud_bank(int bank) {
     }
     hud_state_lvl.header->bank_address[bank] = 0;
 }
-extern volatile s32 level_mobys_end MACRO_ADDR;
-extern volatile int l00_inactive_moby_array_start MACRO_ADDR;
-extern volatile int l00_inactive_loaded_moby_end MACRO_ADDR;
-extern volatile int l00_inactive_moby_pool_last_slot MACRO_ADDR;
-extern volatile int l00_inactive_moby_pool_end MACRO_ADDR;
-extern int moby_array_start MACRO_ADDR;
-extern volatile int moby_array_last MACRO_ADDR;
-extern volatile int level_moby_memory_end MACRO_ADDR;
-extern volatile int l00_active_moby_context_selector SDATA(l00_active_moby_context_selector);
+extern MobyArrayInUse moby_array_start MACRO_ADDR;
+extern MobyArrayWaiting l00_inactive_moby_array_start MACRO_ADDR;
+extern int l00_active_moby_context_selector SDATA(l00_active_moby_context_selector);
 
 /* A level can have two arrays of mobys: the one in use, and another one that waits. This makes array `context` (0 or 1)
    the one in use, by swapping the four addresses of the two: the start, the end of the mobys of the level, the last
@@ -147,27 +142,29 @@ extern volatile int l00_active_moby_context_selector SDATA(l00_active_moby_conte
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui/hud/00234fd0.c, FUN_L00_00235668. */
 void select_moby_context(int context) {
-    int in_use = (*(int *)&l00_active_moby_context_selector);
+    int in_use = l00_active_moby_context_selector;
+
     if (context != in_use) {
-        int other_start, other_level_end, other_last, other_end, address, end;
-        address = moby_array_start;
-        other_start = l00_inactive_moby_array_start;
-        l00_inactive_moby_array_start = address;
-        address = level_mobys_end;
-        other_level_end = l00_inactive_loaded_moby_end;
-        l00_inactive_loaded_moby_end = address;
-        address = moby_array_last;
-        other_last = l00_inactive_moby_pool_last_slot;
-        end = level_moby_memory_end;
-        other_end = l00_inactive_moby_pool_end;
+        Moby *old, *start, *level_end, *last;
+        void *memory_end, *old_memory_end;
+
+        old = moby_array_start.start;
+        start = l00_inactive_moby_array_start.start;
+        l00_inactive_moby_array_start.start = old;
+        old = moby_array_start.level_end;
+        level_end = l00_inactive_moby_array_start.level_end;
+        l00_inactive_moby_array_start.level_end = old;
+        old = moby_array_start.last;
+        last = l00_inactive_moby_array_start.last;
+        old_memory_end = moby_array_start.memory_end;
+        memory_end = l00_inactive_moby_array_start.memory_end;
         l00_active_moby_context_selector = in_use ^ 1;
-        /* FAKEMATCH: without volatile, only this store moves, from here to near the end. */
-        *(volatile int *)&moby_array_start = other_start;
-        level_mobys_end = other_level_end;
-        moby_array_last = other_last;
-        l00_inactive_moby_pool_last_slot = address;
-        level_moby_memory_end = other_end;
-        l00_inactive_moby_pool_end = end;
+        moby_array_start.start = start;
+        moby_array_start.level_end = level_end;
+        moby_array_start.last = last;
+        l00_inactive_moby_array_start.last = old;
+        moby_array_start.memory_end = memory_end;
+        l00_inactive_moby_array_start.memory_end = old_memory_end;
     }
 }
 extern HudElement hud_elements[];
@@ -1314,14 +1311,14 @@ int draw_quick_select(HudElement *e) {
     return e->w;
 }
 /* Really HudRingSlot *[1]. KEPT: only as a short is its address taken through $gp. */
-extern short gadgebot_selector_slot_tables;
+extern HudRingSlot *gadgebot_selector_slot_tables SDATA(gadgebot_selector_slot_tables);
 
 /* init function of the ring of Gadgebot commands, with four slots. */
 void init_gadgebot_selector(HudElement *e) {
     int width = quick_select_width;
     int height = quick_select_height;
     quick_select_slot_count = 4;
-    hud_selector_slot_tables = (HudRingSlot **)&gadgebot_selector_slot_tables;
+    hud_selector_slot_tables = &gadgebot_selector_slot_tables;
     e->anim.x_offset = 0;
     e->anim.y_offset = 0;
     e->w = width;

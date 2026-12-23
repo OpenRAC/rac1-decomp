@@ -64,7 +64,12 @@ extern int hoven_help_message_owner MACRO_ADDR;
 extern int hoven_hero_run_step_start_frames_1 MACRO_ADDR;
 extern int hoven_hero_hover_end_tap_timer SDATA(hoven_hero_hover_end_tap_timer);
 
+/* The US version has it at an address of its own that the tools cannot find. */
+#if defined(VERSION_US)
+extern int hoven_render_setup_packet_default __asm__("D_U_L12_0016CC00");
+#else
 extern int hoven_render_setup_packet_default;
+#endif
 extern struct HeroEase hoven_hero_joint_eases[];
 extern HeroIdleFidget hoven_idle_fidgets[];
 extern ItemDef hoven_item_defs[];

@@ -82,7 +82,6 @@
 /* A box or a place of the level; novalis_cuboids is the table of all of them. */
 #define CUBOID(n) ((LevelCuboid *)(novalis_cuboids + ((n) << 7)))
 
-extern char hero_pos[];
 extern struct Hero g_hero;
 extern int level_moby_killed[][64];
 
@@ -2067,7 +2066,6 @@ void cave_door_update(Moby *moby) {
     }
 }
 
-
 /* ---- Fighter ship (660) ---- */
 
 /* Moby.state when it is shot down; else PATH_FOLLOWER_* */
@@ -2869,11 +2867,11 @@ typedef struct WaterLilyVars {
     Vec4 home; /* 0x00 */
     f32 velocity[2]; /* 0x10 x and y, towards its home */
 } WaterLilyVars;
-extern short water_lily_spring_velocity_adjustment_scale;
-extern short water_lily_spring_damping;
-extern short water_lily_hero_separation_radius;
-extern short water_lily_max_horizontal_speed;
-extern short water_lily_collision_radius;
+extern float water_lily_spring_velocity_adjustment_scale SDATA(water_lily_spring_velocity_adjustment_scale);
+extern float water_lily_spring_damping SDATA(water_lily_spring_damping);
+extern float water_lily_hero_separation_radius SDATA(water_lily_hero_separation_radius);
+extern float water_lily_max_horizontal_speed SDATA(water_lily_max_horizontal_speed);
+extern float water_lily_collision_radius SDATA(water_lily_collision_radius);
 extern f32 SpringStepToward_r(f32 *, f32, f32 *, f32, f32, f32) __asm__("func_L01_002F95A0");
 
 /* The lily floats back to its home by a spring, is pushed away by a hero who is within hero_separation_radius of it,
@@ -2903,29 +2901,29 @@ void water_lily_update(Moby *moby) {
             break;
         case WATER_LILY_FLOATS:
             SpringStepToward_r(&moby->pos.x, vars->home.f[0], &vars->velocity[0],
-                               *(float *)&water_lily_spring_velocity_adjustment_scale * g_frame_time_sq,
-                               *(float *)&water_lily_spring_damping, 3.0f);
+                               water_lily_spring_velocity_adjustment_scale * g_frame_time_sq, water_lily_spring_damping,
+                               3.0f);
             SpringStepToward_r(&moby->pos.y, vars->home.f[1], &vars->velocity[1],
-                               *(float *)&water_lily_spring_velocity_adjustment_scale * g_frame_time_sq,
-                               *(float *)&water_lily_spring_damping, 3.0f);
-            if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < *(float *)&water_lily_hero_separation_radius) {
+                               water_lily_spring_velocity_adjustment_scale * g_frame_time_sq, water_lily_spring_damping,
+                               3.0f);
+            if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < water_lily_hero_separation_radius) {
                 if (absolute_float(moby->pos.z - g_hero.motion.pos.f[2]) < 0.7f) {
                     angle = fast_atan2(moby->pos.x - g_hero.motion.pos.f[0], moby->pos.y - g_hero.motion.pos.f[1]);
-                    moby->pos.x = FastCos(angle) * *(float *)&water_lily_hero_separation_radius;
-                    moby->pos.y = FastSin(angle) * *(float *)&water_lily_hero_separation_radius;
+                    moby->pos.x = FastCos(angle) * water_lily_hero_separation_radius;
+                    moby->pos.y = FastSin(angle) * water_lily_hero_separation_radius;
                     moby->pos.x += g_hero.motion.pos.f[0];
                     moby->pos.y += g_hero.motion.pos.f[1];
                 }
             }
-            move_moby_xy_with_collision_constraints(moby, &place, &moby->pos, 3, 0.1f,
-                                                    *(float *)&water_lily_collision_radius, 600.0f, DEG(90));
+            move_moby_xy_with_collision_constraints(moby, &place, &moby->pos, 3, 0.1f, water_lily_collision_radius,
+                                                    600.0f, DEG(90));
             moby->pos.x = place.f[0];
             moby->pos.y = place.f[1];
             moby->pos.z = old.f[2];
-            if (fast_vec_dist(&old, &moby->pos) > *(float *)&water_lily_max_horizontal_speed * g_frame_time) {
+            if (fast_vec_dist(&old, &moby->pos) > water_lily_max_horizontal_speed * g_frame_time) {
                 FastVecSub(&moved, &moby->pos, &old);
                 step.q = moved.q;
-                vec_scale_to_length(&step, &step, *(float *)&water_lily_max_horizontal_speed * g_frame_time);
+                vec_scale_to_length(&step, &step, water_lily_max_horizontal_speed * g_frame_time);
                 FastVecAdd(&moved, &old, &step);
                 *(VecQuad *)&moby->pos = moved.q;
             }

@@ -36,6 +36,7 @@
 #include "overlays/shared/global_state_pointer.h"
 #include "structs/gs_packet.h"
 #include "structs/debug_text.h"
+extern char gold_weapon_purchased[];
 
 extern Hero g_hero;
 extern PadState g_controller_state;
@@ -43,7 +44,6 @@ extern PadState g_controller_state;
 #define PAD_KEYS (((PadDwords *)&g_controller_state)->held_pressed)
 extern DebugMenu gDebugFreeCamLvl;
 extern int frame_size;
-extern char gold_weapon_purchased[];
 extern char weapon_ammo_counts[];
 
 extern s32 debug_text_queue_count SDATA(debug_text_queue_count);
@@ -433,7 +433,8 @@ extern u8 saved_mission_state[][16];
 extern DisplayBuffers fs_aa_buffer;
 extern VendorItemPrice item_price_table[];
 extern ItemDef item_defs[];
-extern short debug_menu_item_ids; /* a byte for each row of the column with the ammo */
+extern unsigned char debug_menu_item_ids[16]
+    SDATA(debug_menu_item_ids); /* a byte for each row of the column with the ammo */
 extern char iso_version_suffix[];
 extern char occlusion_samples_file_name[];
 extern char level_directory[];
@@ -711,7 +712,7 @@ void update_debug_menu(void) {
             s32 *value;
             s32 limit = DEBUG_BOLTS_MAX;
             if (gDebugFreeCamLvl.row < DEBUG_AMMO_ROW_BOLTS) {
-                s32 id = ((u8 *)&debug_menu_item_ids)[gDebugFreeCamLvl.row];
+                s32 id = debug_menu_item_ids[gDebugFreeCamLvl.row];
                 value = (s32 *)weapon_ammo_counts + id;
                 limit = item_price_table[id].max_ammo;
             } else
@@ -747,11 +748,11 @@ void update_debug_menu(void) {
             /* Triangle and Square: the number of gold weapons. In the row of the bolts, that has no weapon, this takes
                the byte behind the list of the item ids. */
             if (g_controller_state.pressed & PAD_TRIANGLE)
-                ((u8 *)gold_weapon_purchased)[((u8 *)&debug_menu_item_ids)[gDebugFreeCamLvl.row]]++;
+                ((u8 *)gold_weapon_purchased)[debug_menu_item_ids[gDebugFreeCamLvl.row]]++;
             if (g_controller_state.pressed & PAD_SQUARE)
-                ((u8 *)gold_weapon_purchased)[((u8 *)&debug_menu_item_ids)[gDebugFreeCamLvl.row]]--;
+                ((u8 *)gold_weapon_purchased)[debug_menu_item_ids[gDebugFreeCamLvl.row]]--;
             {
-                s32 id = ((u8 *)&debug_menu_item_ids)[gDebugFreeCamLvl.row];
+                s32 id = debug_menu_item_ids[gDebugFreeCamLvl.row];
                 ItemDef *def = item_defs + id;
                 u8 *gold = (u8 *)gold_weapon_purchased + id;
                 if (*gold > def->max_gold)
@@ -1114,7 +1115,7 @@ void draw_debug_menu(void) {
         }
         print_debug_text(20, 186, DEBUG_LABEL_COLOUR, debug_menu_suck_cannon_label);
         /* KEPT: &gold_weapon_purchased. VIA_BASE gives other registers. */
-        gold = (u8 *)screen_globals_base + 1222;
+        gold = gold_weapon_purchased;
         sprintf(buf, debug_menu_integer_format, (s32)gold[ITEM_SUCK_CANNON]);
         print_debug_text(122, 186, DEBUG_GOLD_COLOUR, buf);
         print_debug_text(20, 201, DEBUG_LABEL_COLOUR, debug_menu_morph_ray_label);

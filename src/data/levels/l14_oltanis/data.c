@@ -4,6 +4,7 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
 #include "structs/hero_speed_step.h"
 #include "structs/hero_views.h"
 
@@ -15,11 +16,11 @@ u32 l14_camera[80] DATA_SECTION(D_L14_00167480) = {0};
 
 u32 oltanis_camera_pos[6] DATA_SECTION(D_L14_001675C0) = {0};
 
-u32 oltanis_camera_yaw[10] DATA_SECTION(D_L14_001675D8) = {0};
+float oltanis_camera_yaw[10] DATA_SECTION(D_L14_001675D8) = {0};
 
 u32 oltanis_current_camera[54] DATA_SECTION(D_L14_00167600) = {0};
 
-u32 oltanis_camera_fade_rate[62] DATA_SECTION(D_L14_001676D8) = {0};
+float oltanis_camera_fade_rate[62] DATA_SECTION(D_L14_001676D8) = {0};
 
 u32 oltanis_camera_matrix[] DATA_SECTION(D_L14_001677D0) = {
 #include "data_inc/l14/D_L14_001677D0.inc"
@@ -29,7 +30,7 @@ u32 D_L14_0016A840[] DATA_SECTION(D_L14_0016A840) = {
 #include "data_inc/l14/D_L14_0016A840.inc"
 };
 
-u32 oltanis_render_setup_packet_default[] DATA_SECTION(D_L14_0016CF80) = {
+int oltanis_render_setup_packet_default[] DATA_SECTION(D_L14_0016CF80) = {
 #include "data_inc/l14/D_L14_0016CF80.inc"
 };
 
@@ -71,7 +72,7 @@ u32 oltanis_coll_hit_moby[2] DATA_SECTION(D_L14_00174658) = {0};
 
 u32 oltanis_coll_hit_point[2] DATA_SECTION(D_L14_00174660) = {0};
 
-u32 oltanis_coll_hit_point_z[6] DATA_SECTION(D_L14_00174668) = {0};
+float oltanis_coll_hit_point_z[6] DATA_SECTION(D_L14_00174668) = {0};
 
 u32 oltanis_coll_hit_normal[4128] DATA_SECTION(D_L14_00174680) = {0};
 
@@ -1543,7 +1544,7 @@ u32 D_L14_001BAE10[14] DATA_SECTION(D_L14_001BAE10) = {0};
 
 u32 D_L14_001BAE48[70] DATA_SECTION(D_L14_001BAE48) = {0};
 
-u32 oltanis_moby_killed[856] DATA_SECTION(D_L14_001BAF60) = {0};
+int oltanis_moby_killed[856] DATA_SECTION(D_L14_001BAF60) = {0};
 
 u32 oltanis_checkpoint_level_state[] DATA_SECTION(D_L14_001BBCC0) = {
 #include "data_inc/l14/D_L14_001BBCC0.inc"
@@ -1677,11 +1678,11 @@ float blarg_heavy_interceptor_light_ring_texture_coordinates[] DATA_SECTION(D_L1
 #include "data_inc/l14/D_L14_001D8138.inc"
 };
 
-u32 blarg_heavy_interceptor_light_ring_vertex_colors[] DATA_SECTION(D_L14_001D83C8) = {
+s32 blarg_heavy_interceptor_light_ring_vertex_colors[] DATA_SECTION(D_L14_001D83C8) = {
 #include "data_inc/l14/D_L14_001D83C8.inc"
 };
 
-u32 blarg_heavy_interceptor_light_ring_fade_values[] DATA_SECTION(D_L14_001D8510) = {
+int blarg_heavy_interceptor_light_ring_fade_values[] DATA_SECTION(D_L14_001D8510) = {
 #include "data_inc/l14/D_L14_001D8510.inc"
 };
 
@@ -1693,7 +1694,7 @@ float oltanis_glow_quad_corners[] DATA_SECTION(D_L14_001D8940) = {
 #include "data_inc/l14/D_L14_001D8940.inc"
 };
 
-u32 interceptor_drawn_save_ids[] DATA_SECTION(D_L14_001D8980) = {
+int interceptor_drawn_save_ids[] DATA_SECTION(D_L14_001D8980) = {
 #include "data_inc/l14/D_L14_001D8980.inc"
 };
 
@@ -1799,17 +1800,17 @@ float wind_spark_quad_corners[] DATA_SECTION(D_L14_001E0090) = {
 #include "data_inc/l14/D_L14_001E0090.inc"
 };
 
-u32 lightning_main_arc_points[4] DATA_SECTION(D_L14_001E00D0) = {0};
+float lightning_main_arc_points[4] DATA_SECTION(D_L14_001E00D0) = {0};
 
 u32 D_L14_001E00E0[148] DATA_SECTION(D_L14_001E00E0) = {0};
 
-u32 lightning_main_arc_penultimate_point[8] DATA_SECTION(D_L14_001E0330) = {0};
+float lightning_main_arc_penultimate_point[8] DATA_SECTION(D_L14_001E0330) = {0};
 
-u32 lightning_main_arc_point_ages[20] DATA_SECTION(D_L14_001E0350) = {0};
+unsigned short lightning_main_arc_point_ages[40] DATA_SECTION(D_L14_001E0350) = {0};
 
-u32 lightning_branch_points[192] DATA_SECTION(D_L14_001E03A0) = {0};
+float lightning_branch_points[192] DATA_SECTION(D_L14_001E03A0) = {0};
 
-u32 lightning_branch_point_ages[24] DATA_SECTION(D_L14_001E06A0) = {0};
+unsigned short lightning_branch_point_ages[48] DATA_SECTION(D_L14_001E06A0) = {0};
 
 u32 city_lift_rail_points[] DATA_SECTION(D_L14_001E0700) = {
 #include "data_inc/l14/D_L14_001E0700.inc"
@@ -2107,7 +2108,7 @@ u32 level14_textured_effect_list[] DATA_SECTION(D_L14_001F62C0) = {
 #include "data_inc/l14/D_L14_001F62C0.inc"
 };
 
-u32 race_camera_keys[] DATA_SECTION(D_L14_001F67C8) = {
+RaceCameraKey race_camera_keys[] DATA_SECTION(D_L14_001F67C8) = {
 #include "data_inc/l14/D_L14_001F67C8.inc"
 };
 
