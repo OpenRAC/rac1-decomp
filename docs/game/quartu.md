@@ -36,8 +36,8 @@ moby in the list of the level.
 | 67 | gate that slides | `sliding_gate_update_l15` | 8 halves |
 | 92 | gate that goes up or down | `vertical_gate_update` | 4 |
 | 93 | door that swings | `swinging_door_update` | 12 halves |
-| 148, 255 | thing to break, round | `radial_exploding_prop_update` | 7, 4 |
-| 154 | thing to break, square | `exploding_prop_update` | 7 |
+| 148, 255 | tower with tanks, storage tank | `radial_exploding_prop_update` | 7, 4 |
+| 154 | row of three storage tanks | `exploding_prop_update` | 7 |
 | 221 | construction arm | `construction_arm_update` | 24 |
 | 233 | helicopter | `helicopter_update` | 28 |
 | 491 | Ultra-Mech | `ultramech_unlimited_update` | 15 |

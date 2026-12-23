@@ -922,13 +922,8 @@ int select_board_ground_anim(void) {
         return rockets == 0 ? HERO_ANIM_BOARD_BOOST : HERO_ANIM_BOARD_BOOST_ARMED;
     }
 }
-/* The boost animation on the hoverboard, with or without a rocket in hand. */
-int select_board_boost_anim(int armed) {
-    int anim = HERO_ANIM_BOARD_BOOST_ARMED;
-    if (armed == 0)
-        anim = HERO_ANIM_BOARD_BOOST;
-    return anim;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L05_002559DC);
 extern int hoverboard_trick_min_frames[4] SDATA(hoverboard_trick_min_frames);
 extern float g_frame_time MACRO_ADDR;
 

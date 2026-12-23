@@ -4,6 +4,8 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/menu.h"
+#include "structs/moby.h"
 
 u32 D_L11_0015F000[] DATA_SECTION(D_L11_0015F000) = {
 #include "data_inc/l11/D_L11_0015F000.inc"
@@ -263,9 +265,10 @@ u32 D_L11_001601C0[] DATA_SECTION(D_L11_001601C0) = {
 #include "data_inc/l11/D_L11_001601C0.inc"
 };
 
-u32 D_L11_00160328[2] DATA_SECTION(D_L11_00160328) = {0};
+int D_L11_00160328[2] DATA_SECTION(D_L11_00160328) = {0};
 
-u32 D_L11_00160330[4] DATA_SECTION(D_L11_00160330) = {0};
+MenuTextItem D_L11_00160330 DATA_SECTION(D_L11_00160330) = {0};
+DATA_ALIGNMENT(D_L11_00160330, u32);
 
 u32 D_L11_00160340[] DATA_SECTION(D_L11_00160340) = {
 #include "data_inc/l11/D_L11_00160340.inc"
@@ -573,15 +576,15 @@ u32 pokitaru_water_fog_far_intensity[] DATA_SECTION(D_L11_00161294) = {
 
 int pokitaru_pool_draw_tiles DATA_SECTION(D_L11_00161350) = {0};
 
-u32 pokitaru_pool_draw_places DATA_SECTION(D_L11_00161354) = 0;
+int pokitaru_pool_draw_places DATA_SECTION(D_L11_00161354) = {0};
 
 int pokitaru_pool_draw_count DATA_SECTION(D_L11_00161358) = {0};
 
-u32 D_L11_0016135C DATA_SECTION(D_L11_0016135C) = 0;
+int D_L11_0016135C DATA_SECTION(D_L11_0016135C) = {0};
 
-u32 D_L11_00161360 DATA_SECTION(D_L11_00161360) = 0;
+float D_L11_00161360 DATA_SECTION(D_L11_00161360) = 0;
 
-u32 D_L11_00161364 DATA_SECTION(D_L11_00161364) = 0;
+float D_L11_00161364 DATA_SECTION(D_L11_00161364) = 0;
 
 float pokitaru_ocean_tide_z DATA_SECTION(D_L11_00161368) = 0;
 
@@ -773,11 +776,11 @@ char building_bridge_slider_height[8] DATA_SECTION(D_L11_00161F98) =
 #include "data_inc/l11/D_L11_00161F98.inc"
     ;
 
-u32 building_bridge_fourth_mobys[4] DATA_SECTION(D_L11_00161FA0) = {0};
+Moby *building_bridge_fourth_mobys[4] DATA_SECTION(D_L11_00161FA0) = {0};
 
-u32 building_bridge_second_mobys[4] DATA_SECTION(D_L11_00161FB0) = {0};
+Moby *building_bridge_second_mobys[4] DATA_SECTION(D_L11_00161FB0) = {0};
 
-u32 building_bridge_third_mobys[4] DATA_SECTION(D_L11_00161FC0) = {0};
+Moby *building_bridge_third_mobys[4] DATA_SECTION(D_L11_00161FC0) = {0};
 
 float fan_bridge_row_offset DATA_SECTION(D_L11_00161FD0) =
 #include "data_inc/l11/D_L11_00161FD0.inc"
@@ -1549,7 +1552,7 @@ float green_pool_scroll_entries_b[3] DATA_SECTION(D_L11_0016262C) = {0};
 
 u32 green_pool_2b_scroll DATA_SECTION(D_L11_00162638) = 0;
 
-u32 D_L11_0016263C DATA_SECTION(D_L11_0016263C) = 0;
+float D_L11_0016263C DATA_SECTION(D_L11_0016263C) = 0;
 
 u32 green_pool_wobble_phase DATA_SECTION(D_L11_00162640) = 0;
 
@@ -1605,7 +1608,7 @@ float green_falls_scroll_entries_b[3] DATA_SECTION(D_L11_001626AC) = {0};
 
 u32 green_falls_2b_scroll DATA_SECTION(D_L11_001626B8) = 0;
 
-u32 D_L11_001626BC DATA_SECTION(D_L11_001626BC) = 0;
+float D_L11_001626BC DATA_SECTION(D_L11_001626BC) = 0;
 
 u32 green_falls_sine_phases DATA_SECTION(D_L11_001626C0) = 0;
 

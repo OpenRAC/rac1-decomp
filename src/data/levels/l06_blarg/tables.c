@@ -6,6 +6,7 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
 
 u8 blarg_moby_update_table[] DATA_SECTION(D_L06_00201F00) = {
 #include "data_inc/l06/D_L06_00201F00.inc"
@@ -29,7 +30,7 @@ u32 D_L06_00202734[] DATA_SECTION(D_L06_00202734) = {
 #include "data_inc/l06/D_L06_00202734.inc"
 };
 
-u32 blarg_camera_types[] DATA_SECTION(D_L06_00202780) = {
+CameraType blarg_camera_types[] DATA_SECTION(D_L06_00202780) = {
 #include "data_inc/l06/D_L06_00202780.inc"
 };
 

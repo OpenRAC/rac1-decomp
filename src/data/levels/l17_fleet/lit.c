@@ -4,6 +4,8 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/menu.h"
+#include "structs/moby.h"
 
 u32 D_L17_0015F000[] DATA_SECTION(D_L17_0015F000) = {
 #include "data_inc/l17/D_L17_0015F000.inc"
@@ -231,11 +233,11 @@ char D_L17_00160031[15] DATA_SECTION(D_L17_00160031) =
 
 u32 D_L17_00160040[6] DATA_SECTION(D_L17_00160040) = {0};
 
-u32 fleet_mobys DATA_SECTION(D_L17_00160058) = 0;
+Moby *fleet_mobys DATA_SECTION(D_L17_00160058) = 0;
 
-u32 fleet_mobys_end DATA_SECTION(D_L17_0016005C) = 0;
+Moby *fleet_mobys_end DATA_SECTION(D_L17_0016005C) = 0;
 
-u32 fleet_moby_array_last DATA_SECTION(D_L17_00160060) = 0;
+Moby *fleet_moby_array_last DATA_SECTION(D_L17_00160060) = 0;
 
 u32 fleet_updated_mobys[] DATA_SECTION(D_L17_00160064) = {
 #include "data_inc/l17/D_L17_00160064.inc"
@@ -253,9 +255,10 @@ u32 D_L17_001601C0[] DATA_SECTION(D_L17_001601C0) = {
 #include "data_inc/l17/D_L17_001601C0.inc"
 };
 
-u32 D_L17_00160328[2] DATA_SECTION(D_L17_00160328) = {0};
+int D_L17_00160328[2] DATA_SECTION(D_L17_00160328) = {0};
 
-u32 D_L17_00160330[4] DATA_SECTION(D_L17_00160330) = {0};
+MenuTextItem D_L17_00160330 DATA_SECTION(D_L17_00160330) = {0};
+DATA_ALIGNMENT(D_L17_00160330, u32);
 
 u32 D_L17_00160340[] DATA_SECTION(D_L17_00160340) = {
 #include "data_inc/l17/D_L17_00160340.inc"

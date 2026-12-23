@@ -341,17 +341,12 @@ s32 func_0022DD68_r(void) {
         }
         moby = (VoiceMoby *)voice_pool.voices[slot_index].moby;
         owner_removed = 0;
-        /* FAKEMATCH: the goto pair keeps retail's branch order for the two removal states. Two tests joined by ||
-           become one range test; when that is prevented, only the order of the spill slots differs (24 bytes). */
         if (moby != 0) {
             u8 owner_state = moby->state;
-            if (owner_state == MOBY_FREE)
-                goto owner_removed_label;
-            if (owner_state != MOBY_DELETED)
-                goto owner_checked_label;
-        owner_removed_label:
-            owner_removed = 1;
-        owner_checked_label:;
+            /* KEPT: ?: and not ||, which would become one range test. */
+            if (owner_state == MOBY_FREE ? 1 : owner_state == MOBY_DELETED) {
+                owner_removed = 1;
+            }
         }
         if (owner_removed) {
             voice_pool.voices[slot_index].moby = 0;

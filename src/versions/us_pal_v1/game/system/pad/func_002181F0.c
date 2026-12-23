@@ -39,11 +39,7 @@ void func_002181F0_r(PadState *pad, u8 *data, s32 size) {
     if (gCheats.mirror) {
         pad->analog[LEFT_X] = -pad->analog[LEFT_X];
         pad->analog[RIGHT_X] = -pad->analog[RIGHT_X];
-        if (pad->held & PAD_LEFT) {
-            pad->held = (pad->held & ~PAD_LEFT) | PAD_RIGHT;
-        } else if (pad->held & PAD_RIGHT) {
-            pad->held = (pad->held & ~PAD_RIGHT) | PAD_LEFT;
-        }
+        swap_left_right((s32 *)&pad->held);
         pad->raw_held = pad->held;
     }
     {
@@ -93,21 +89,9 @@ void func_002181F0_r(PadState *pad, u8 *data, s32 size) {
     if (gCheats.mirror) {
         pad->analog_unmasked[LEFT_X] = -pad->analog_unmasked[LEFT_X];
         pad->analog_unmasked[RIGHT_X] = -pad->analog_unmasked[RIGHT_X];
-        if (((s32)pad->held_unmasked) & PAD_LEFT) {
-            pad->held_unmasked = (((s32)pad->held_unmasked) & ~PAD_LEFT) | PAD_RIGHT;
-        } else if (((s32)pad->held_unmasked) & PAD_RIGHT) {
-            pad->held_unmasked = (((s32)pad->held_unmasked) & ~PAD_RIGHT) | PAD_LEFT;
-        }
-        if (((s32)pad->pressed_unmasked) & PAD_LEFT) {
-            pad->pressed_unmasked = (((s32)pad->pressed_unmasked) & ~PAD_LEFT) | PAD_RIGHT;
-        } else if (((s32)pad->pressed_unmasked) & PAD_RIGHT) {
-            pad->pressed_unmasked = (((s32)pad->pressed_unmasked) & ~PAD_RIGHT) | PAD_LEFT;
-        }
-        if (((s32)pad->released_unmasked) & PAD_LEFT) {
-            pad->released_unmasked = (((s32)pad->released_unmasked) & ~PAD_LEFT) | PAD_RIGHT;
-        } else if (((s32)pad->released_unmasked) & PAD_RIGHT) {
-            pad->released_unmasked = (((s32)pad->released_unmasked) & ~PAD_RIGHT) | PAD_LEFT;
-        }
+        swap_left_right((s32 *)&pad->held_unmasked);
+        swap_left_right((s32 *)&pad->pressed_unmasked);
+        swap_left_right((s32 *)&pad->released_unmasked);
     }
     if (pad->mode == PAD_MODE_NO_MOVES) {
         pad->held &= ~(PAD_UP | PAD_DOWN | PAD_TRIANGLE | PAD_CIRCLE);

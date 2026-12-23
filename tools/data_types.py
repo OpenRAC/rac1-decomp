@@ -10,6 +10,7 @@ types and offsets only, so a build does not need clang.
 
 config/data_types.tsv: type, header, size, then fields as offset:kind:size. Kinds: i integer, f float, p pointer, q quad.
 """
+import math
 import re
 import subprocess
 import sys
@@ -67,30 +68,39 @@ def base_type(text):
     return re.sub(r"\b(?:const|volatile)\b", "", text).strip()
 
 
-def flatten(rows, start, depth, base, records, out):
-    """Add the leaves of the rows at this depth. Returns the index after them. Raises ValueError on what it cannot do."""
+def flatten(rows, start, depth, base, records, out, targets=None):
+    """Add the leaves of the rows at this depth. Returns the index after them. Raises ValueError on what it
+    cannot do. targets: if given, it gets {offset: type} of the pointers."""
     i = start
     while i < len(rows) and rows[i][1] >= depth:
         offset, level, typ, _ = rows[i]
         typ = base_type(typ)
         children = i + 1 < len(rows) and rows[i + 1][1] > level
-        if typ.startswith("union") or re.search(r"^union\b", typ):
-            raise ValueError(f"a union: {typ}")
-        if children and "[" not in typ:
-            i = flatten(rows, i + 1, level + 1, base, records, out)
+        if typ.startswith("union") and "[" not in typ:
+            # An initialiser gives a union its first member. Bytes that only a longer member covers must then be zero.
+            if not children:
+                raise ValueError(f"a union with no members in the dump: {typ}")
+            after = next((k for k in range(i + 2, len(rows)) if rows[k][1] <= level + 1), len(rows))
+            flatten(rows[:after], i + 1, level + 1, base, records, out, targets)
+            i = next((k for k in range(i + 1, len(rows)) if rows[k][1] <= level), len(rows))
             continue
-        array = re.fullmatch(r"(.*?)\s*\[(\d+)\]", typ)
-        count = int(array.group(2)) if array else 1
+        if children and "[" not in typ:
+            i = flatten(rows, i + 1, level + 1, base, records, out, targets)
+            continue
+        array = re.fullmatch(r"(.*?)\s*((?:\[\d+\])+)", typ)
+        count = math.prod(int(n) for n in re.findall(r"\d+", array.group(2))) if array else 1
         element = base_type(array.group(1)) if array else typ
         for n in range(count):
-            leaf(element, base + offset, n, records, out)
+            leaf(element, base + offset, n, records, out, targets)
         i += 1
     return i
 
 
-def leaf(element, at, n, records, out):
+def leaf(element, at, n, records, out, targets=None):
     if "*" in element:
         out.append((at + n * 4, "p", 4))
+        if targets is not None:
+            targets[at + n * 4] = element
     elif element in FLOATS:
         out.append((at + n * 4, "f", 4))
     elif element in SCALARS:
@@ -103,10 +113,11 @@ def leaf(element, at, n, records, out):
         if name is None:
             raise ValueError(f"unknown type: {element}")
         size, rows = records[name]
-        flatten(rows, 0, 1, at + n * size, records, out)
+        flatten(rows, 0, 1, at + n * size, records, out, targets)
 
 
-def learn(spec):
+def learn(spec, targets=None):
+    """(header, size, fields) of a type, from "Type:header.h". targets: as for flatten()."""
     name, header = spec.split(":")
     sys.path.insert(0, str(ROOT / "tools/tidy"))
     import clast
@@ -123,7 +134,7 @@ def learn(spec):
     if not probe:
         raise ValueError(f"clang found no layout: {run.stderr.strip()[-120:]}")
     out = []
-    flatten(probe[1], 0, 1, 0, records, out)
+    flatten(probe[1], 0, 1, 0, records, out, targets)
     return header, probe[0], out
 
 

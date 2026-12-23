@@ -6,27 +6,29 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 orxon_moby_update_table[] DATA_SECTION(D_L10_001DD900) = {
+ResidentClassDefaults orxon_moby_update_table[] DATA_SECTION(D_L10_001DD900) = {
 #include "data_inc/l10/D_L10_001DD900.inc"
 };
 
-u32 D_L10_001DE128[] DATA_SECTION(D_L10_001DE128) = {
+void *D_L10_001DE128[] DATA_SECTION(D_L10_001DE128) = {
 #include "data_inc/l10/D_L10_001DE128.inc"
 };
 
-u32 D_L10_001DE140[] DATA_SECTION(D_L10_001DE140) = {
+void *D_L10_001DE140[] DATA_SECTION(D_L10_001DE140) = {
 #include "data_inc/l10/D_L10_001DE140.inc"
 };
 
-u32 D_L10_001DE158[] DATA_SECTION(D_L10_001DE158) = {
+void *D_L10_001DE158[] DATA_SECTION(D_L10_001DE158) = {
 #include "data_inc/l10/D_L10_001DE158.inc"
 };
 
-u32 orxon_camera_types[] DATA_SECTION(D_L10_001DE180) = {
+CameraType orxon_camera_types[] DATA_SECTION(D_L10_001DE180) = {
 #include "data_inc/l10/D_L10_001DE180.inc"
 };
 
-u32 orxon_sound_box_updates[] DATA_SECTION(D_L10_001DE280) = {
+SoundUpdaterType orxon_sound_box_updates[] DATA_SECTION(D_L10_001DE280) = {
 #include "data_inc/l10/D_L10_001DE280.inc"
 };

@@ -1684,6 +1684,13 @@ extern int machinegun_turret_target_wait_timeout_frames_gp
 
 void process_machinegun_turret_hit_reactions(struct Moby *moby);
 
+/* Animations (Moby.seq). */
+#define TURRET_ANIM_HIDDEN 0
+#define TURRET_ANIM_RISES 1
+#define TURRET_ANIM_WATCHES 2
+#define TURRET_ANIM_SHOOTS 3
+#define TURRET_ANIM_GOES_DOWN 4
+
 /* Turret. A turret of a heavy interceptor waits until that finds the hero; the others are up from the start. It shoots
    as long as a target is within 34 m and in its wake cuboid, and two seconds more. Five seconds without a target let
    it go down again, but only when its interceptor asks for that (try_retract_turret_group).
@@ -1741,7 +1748,7 @@ void machinegun_turret_update(struct Moby *moby) {
             moby->state = TURRET_RISES;
             vars->timer = scale_ticks(machinegun_turret_rise_time);
             vars->inv_move_time = 1.0f / IntToFloat(vars->timer);
-            MobySetAnimation(moby, 1, 0);
+            MobySetAnimation(moby, TURRET_ANIM_RISES, 0);
             moby->anim_speed = 1.0f / (IntToFloat(vars->timer) * machinegun_turret_rise_anim_scale);
             return;
         case TURRET_RISES: {
@@ -1750,8 +1757,8 @@ void machinegun_turret_update(struct Moby *moby) {
             moby->pos.z = vars->top_z - (0.0f + (machinegun_turret_retraction_depth_gp - 0.0f) * left);
         }
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
-                if (moby->seq == 1) {
-                    MobySetAnimation(moby, 2, 0);
+                if (moby->seq == TURRET_ANIM_RISES) {
+                    MobySetAnimation(moby, TURRET_ANIM_WATCHES, 0);
                     moby->anim_speed = 1.0f;
                 }
             }
@@ -1773,7 +1780,7 @@ void machinegun_turret_update(struct Moby *moby) {
             if (target != LOCK_NONE) {
                 if (is_point_in_cuboid(goal, vars->wake_cuboid) != 0) {
                     moby->state = TURRET_SHOOTS;
-                    MobySetAnimation(moby, 3, 0);
+                    MobySetAnimation(moby, TURRET_ANIM_SHOOTS, 0);
                     vars->timer = scale_ticks(120);
                     vars->fire_timer = scale_ticks(20);
                     return;
@@ -1857,7 +1864,7 @@ void machinegun_turret_update(struct Moby *moby) {
             }
             vars->idle_timer = scale_ticks(machinegun_turret_target_wait_timeout_frames_gp);
             moby->state = TURRET_WATCHES;
-            MobySetAnimation(moby, 2, 0);
+            MobySetAnimation(moby, TURRET_ANIM_WATCHES, 0);
             moby->anim_speed = 1.0f;
             return;
         }
@@ -1869,8 +1876,8 @@ void machinegun_turret_update(struct Moby *moby) {
             moby->rot.z = vars->start_yaw + (vars->sweep_angle - vars->start_yaw) * left;
         }
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
-                if (moby->seq == 4) {
-                    MobySetAnimation(moby, 0, 0);
+                if (moby->seq == TURRET_ANIM_GOES_DOWN) {
+                    MobySetAnimation(moby, TURRET_ANIM_HIDDEN, 0);
                     moby->anim_speed = 1.0f;
                 }
             }
@@ -2008,7 +2015,7 @@ int try_retract_turret_group(int group) {
         moby = &oltanis_mobys[number];
         if (moby->state == TURRET_WATCHES) {
             vars = (TurretVars *)moby->pvars;
-            MobySetAnimation(moby, 4, 0);
+            MobySetAnimation(moby, TURRET_ANIM_GOES_DOWN, 0);
             moby->state = TURRET_GOES_DOWN;
             number = scale_ticks(machinegun_turret_rise_time);
             vars->timer = number;
@@ -2166,6 +2173,11 @@ extern int advance_hovertank_along_path(struct Moby *moby, LevelPath *path, s32 
 void emit_hovertank_bomb_release_effects(struct Moby *moby, float *muzzle, float angle);
 struct Moby *spawn_hovertank_piece(struct Moby *owner, float angle, void *pos);
 
+/* Animations (Moby.seq). */
+#define HOVERTANK_ANIM_HOVERS 0
+#define HOVERTANK_ANIM_THROWS 1
+#define HOVERTANK_ANIM_HIT 2
+
 /* Hovertank. While a target is inside its bound path it comes in, hovers, and throws a row of bombs; it goes on with
    the next row three seconds later. A target within 10 m makes it cross to its other place. Without a target it goes
    away and hides. */
@@ -2181,11 +2193,11 @@ void hovertank_update(struct Moby *moby) {
     float step;
 
     if (moby->anim_flags & MOBY_ANIM_LOOPED) {
-        if (moby->seq == moby->next_seq && moby->seq != 0) {
-            if (moby->seq == 2) {
-                MobyBlendAnimation(moby, 0, 0, 10);
+        if (moby->seq == moby->next_seq && moby->seq != HOVERTANK_ANIM_HOVERS) {
+            if (moby->seq == HOVERTANK_ANIM_HIT) {
+                MobyBlendAnimation(moby, HOVERTANK_ANIM_HOVERS, 0, 10);
             } else {
-                MobySetAnimation(moby, 0, 0);
+                MobySetAnimation(moby, HOVERTANK_ANIM_HOVERS, 0);
             }
         }
     }
@@ -2351,7 +2363,7 @@ void hovertank_update(struct Moby *moby) {
                 moby->state = HOVERTANK_LEAVES;
                 initialize_hovertank_path_retrace(moby);
             } else if (FastDecTimer(&vars->aim_timer) != 0) {
-                if (moby->next_seq != 2) {
+                if (moby->next_seq != HOVERTANK_ANIM_HIT) {
                     moby->state = HOVERTANK_AIMS;
                     vars->aim_timer = scale_ticks(hovertank_bomb_aim_duration_frames);
                     vars->aim_from = 0.0f;
@@ -2405,13 +2417,13 @@ void hovertank_update(struct Moby *moby) {
                                        (float)vars->aim_timer /
                                            IntToFloat(scale_ticks(hovertank_bomb_aim_duration_frames)));
             build_axis_rotation_quaternion(&vars->gun.quat, 2, angle);
-            if (moby->next_seq == 2) { /* it was hit */
+            if (moby->next_seq == HOVERTANK_ANIM_HIT) { /* it was hit */
                 moby->state = HOVERTANK_HOVERS;
                 vars->aim_timer = scale_ticks(hovertank_aim_return_duration_frames);
             } else if (FastDecTimer(&vars->aim_timer) != 0) {
                 vars->aim_from = angle;
                 moby->state = HOVERTANK_THROWS;
-                MobySetAnimation(moby, 1, 0);
+                MobySetAnimation(moby, HOVERTANK_ANIM_THROWS, 0);
             }
             break;
         }
@@ -2506,7 +2518,7 @@ void process_hovertank_hit_reactions(struct Moby *moby) {
             case HIT_DROPS:
             case HIT_SHAKES:
             case HIT_SHAKES_UP:
-                MobyBlendAnimation(moby, 2, 0, 5);
+                MobyBlendAnimation(moby, HOVERTANK_ANIM_HIT, 0, 5);
                 moby->anim_speed = 1.75f;
                 /* fall through */
             case HIT_FLASHES:
@@ -3054,6 +3066,10 @@ void update_rail_racer_chase(struct Moby *moby);
 void move_rail_racer_along_rail(struct Moby *moby);
 void draw_rail_racer_engine_effects(struct Moby *moby);
 
+/* Animations (Moby.seq). */
+#define RACER_ANIM_FLIES 0
+#define RACER_ANIM_WAKES 2
+
 /* Robot on a rail. It waits hidden until the race has its first camera, comes out of its start place, flies to the
    start of its rail and goes along that. start_rail_race makes it chase the hero. In its leave
    cuboid, at the end of the ride, it blows up.
@@ -3099,7 +3115,7 @@ void rail_racer_update(struct Moby *m) {
             m->flags = (m->flags | MOBY_IS_TARGET) & (u16) ~(MOBY_HIDDEN | MOBY_NO_ANIM);
             m->collision = m->pclass->collision;
             m->state = RACER_WAKES;
-            MobySetAnimation(m, 2, 0);
+            MobySetAnimation(m, RACER_ANIM_WAKES, 0);
             m->anim_speed = 0.5f;
             vars->timer = scale_ticks(racer_wake_ticks);
             vars->inv_time = 1.0f / IntToFloat(vars->timer);
@@ -3111,7 +3127,7 @@ void rail_racer_update(struct Moby *m) {
             }
             if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == m->next_seq) {
                 m->state = RACER_FLIES_TO_RAIL;
-                MobyBlendAnimation(m, 0, 0, 10);
+                MobyBlendAnimation(m, RACER_ANIM_FLIES, 0, 10);
                 m->anim_speed = 1.0f;
             }
             break;

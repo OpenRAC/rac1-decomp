@@ -38,8 +38,5 @@ int GetStashSlotSize(unsigned int slot) {
     return l00_stash_slots[slot].qwc;
 }
 
-/* The end of that function, `return STASH_NO_BLOCK`, which the split of the program counts as one of its own
-   (config/overlays/joined.tsv). */
-int GetStashSlotSize_Tail(void) {
-    return STASH_NO_BLOCK;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_002951C8);

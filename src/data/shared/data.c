@@ -1,9 +1,22 @@
 /* Data with no one owner: several files use it, or no C file does yet. Its values come from your own baserom
    (tools/data_in_c.py). */
 #include "common.h"
-#include "structs/world_quad.h"
+#include "structs/bolt_source.h"
 #include "structs/data/game_ui_pause.h"
+#include "structs/gs.h"
 #include "structs/gs_packet.h"
+#include "structs/level_geometry.h"
+#include "structs/map.h"
+#include "structs/menu.h"
+#include "structs/mission.h"
+#include "structs/moby.h"
+#include "structs/movie.h"
+#include "structs/records.h"
+#include "structs/sky.h"
+#include "structs/usage_stats.h"
+#include "structs/vector.h"
+#include "structs/voice.h"
+#include "structs/world_quad.h"
 
 extern u32 D_0012F580[];
 extern char D_0012F898[];
@@ -177,13 +190,13 @@ extern void map_filter_l16_1();
 extern void map_filter_l16_2();
 extern void map_filter_l16_3();
 extern void map_filter_l18_0();
-extern u32 D_001CE6F8[];
+extern MenuTextItem D_001CE6F8[];
 extern char D_4000[];
 extern void render_localized_ui_entry_list();
-extern u32 D_001CE770[];
+extern MenuTextItem D_001CE770[];
 extern void menu_update_noop();
 extern void draw_selected_item_ammo();
-extern u32 D_001CF428[];
+extern MenuTextItem D_001CF428[];
 extern void leave_map_screen();
 extern void DrawMapScreen();
 extern void draw_map_screen_overlay();
@@ -194,16 +207,16 @@ extern void draw_map_button_hints();
 extern void enter_menu_mission_list();
 extern void update_menu_mission_list();
 extern void MissionMenu_DrawObjectives();
-extern u32 D_001CFD60[];
+extern MenuTextItem D_001CFD60[];
 extern char D_1000[];
 extern void update_menu_entry_actions();
-extern u32 D_001CFE68[];
+extern MenuTextItem D_001CFE68[];
 extern void enter_menu_stream_image();
 extern void leave_menu_stream_image();
 extern void update_menu_split_picture();
 extern void draw_menu_split_picture();
-extern u32 D_001D09A8[];
-extern u32 D_001D0D18[];
+extern MenuTextItem D_001D09A8[];
+extern MenuTextItem D_001D0D18[];
 extern u32 D_001D0F20[];
 extern void update_menu_option_list();
 extern void DrawCheatsMenu();
@@ -217,7 +230,7 @@ extern void leave_save_slot_screen();
 extern void saving_data_menu();
 extern void draw_save_slot_list();
 extern void loading_data_menu();
-extern u32 D_001D1C00[];
+extern MenuTextItem D_001D1C00[];
 extern u32 D_001D1DC0[];
 extern void enter_menu_choice_list();
 extern void leave_menu_choice_list();
@@ -231,20 +244,20 @@ extern void enter_menu_prompt();
 extern void leave_menu_prompt();
 extern void Menu_ConfirmPromptInput();
 extern void draw_prompt_box();
-extern u32 D_001D2A28[];
+extern MenuTextItem D_001D2A28[];
 extern void draw_selected_menu_item_text();
 extern void update_menu_game_won();
 extern void draw_completion_counts();
 extern void draw_menu_side_indicator();
-extern u32 D_001D3A20[];
+extern MenuTextItem D_001D3A20[];
 extern void handle_cyclic_menu_selection_input();
-extern u32 D_001D3D38[];
-extern u32 D_001D3FD8[];
-extern u32 D_001D4130[];
+extern MenuTextItem D_001D3D38[];
+extern MenuTextItem D_001D3FD8[];
+extern MenuTextItem D_001D4130[];
 extern void set_pause_action_list();
 extern u32 D_001D4F18[];
 extern void update_menu_save_at_end();
-extern u32 D_001D5138[];
+extern MenuTextItem D_001D5138[];
 
 #include "data_inc/D_0012F580.refs"
 u32 D_0012F580[] DATA_SECTION(D_0012F580) = {
@@ -879,7 +892,7 @@ void *D_0012FC80[] DATA_SECTION(D_0012FC80) = {
     D_0012FC80,
 };
 
-u32 __malloc_top_pad[2] DATA_SECTION(D_0012FC98) = {0};
+unsigned long __malloc_top_pad DATA_SECTION(D_0012FC98) = {0};
 
 u32 __malloc_sbrk_base[] DATA_SECTION(D_0012FCA0) = {
 #include "data_inc/D_0012FCA0.inc"
@@ -949,7 +962,7 @@ u8 disc_table[2080] DATA_SECTION(D_00137C80) = {0};
 
 u8 g_controller_state[256] DATA_SECTION(D_0013CA40) = {0};
 
-u8 g_controller_state_analog[160] DATA_SECTION(D_0013CB40) = {0};
+float g_controller_state_analog[40] DATA_SECTION(D_0013CB40) = {0};
 
 u8 pad_held[16] DATA_SECTION(D_0013CBE0) = {0};
 
@@ -1035,7 +1048,7 @@ int item_available[10] DATA_SECTION(D_0013D5C8) = {0};
 
 u32 items_acquired[10] DATA_SECTION(D_0013D5F0) = {0};
 
-u8 gGalaxyList[80] DATA_SECTION(D_0013D618) = {0};
+int gGalaxyList[20] DATA_SECTION(D_0013D618) = {0};
 
 u32 level_available[3] DATA_SECTION(D_0013DE48) = {0};
 
@@ -1049,13 +1062,13 @@ u8 weapon_ammo_bought_totals[152] DATA_SECTION(D_0013DE78) = {0};
 
 u8 weapon_ammo_pickup_totals[152] DATA_SECTION(D_0013DF10) = {0};
 
-u8 weapon_ammo_used_counts[152] DATA_SECTION(D_0013DFA8) = {0};
+int weapon_ammo_used_counts[38] DATA_SECTION(D_0013DFA8) = {0};
 
-u8 level_bolts[80] DATA_SECTION(D_0013E040) = {0};
+int level_bolts[20] DATA_SECTION(D_0013E040) = {0};
 
-u8 level_hero_hit_counts[80] DATA_SECTION(D_0013E090) = {0};
+int level_hero_hit_counts[20] DATA_SECTION(D_0013E090) = {0};
 
-u8 hero_respawn_counts_by_level[80] DATA_SECTION(D_0013E0E0) = {0};
+int hero_respawn_counts_by_level[20] DATA_SECTION(D_0013E0E0) = {0};
 
 u8 D_0013E550[176] DATA_SECTION(D_0013E550) = {0};
 
@@ -1083,11 +1096,11 @@ u8 g_hero[128] DATA_SECTION(D_0013F450) = {0};
 
 u8 hero_pos[8] DATA_SECTION(D_0013F4D0) = {0};
 
-u8 g_hero_pos_z[8] DATA_SECTION(D_0013F4D8) = {0};
+float g_hero_pos_z[2] DATA_SECTION(D_0013F4D8) = {0};
 
 u8 hero_motion_rotation_for_local_pivot[64] DATA_SECTION(D_0013F4E0) = {0};
 
-u8 g_hero_body_center[16] DATA_SECTION(D_0013F520) = {0};
+Vec4 g_hero_body_center DATA_SECTION(D_0013F520) = {0};
 
 u8 hero_velocity[16] DATA_SECTION(D_0013F530) = {0};
 
@@ -1103,7 +1116,7 @@ u8 D_0013F5A0[32] DATA_SECTION(D_0013F5A0) = {0};
 
 u8 D_0013F5C0[176] DATA_SECTION(D_0013F5C0) = {0};
 
-u8 g_hero_capsule_top[80] DATA_SECTION(D_0013F670) = {0};
+float g_hero_capsule_top[20] DATA_SECTION(D_0013F670) = {0};
 
 u8 D_0013F6C0[16] DATA_SECTION(D_0013F6C0) = {0};
 
@@ -1165,7 +1178,7 @@ u32 D_001414E0[10] DATA_SECTION(D_001414E0) = {0};
 
 u8 D_00141508[8] DATA_SECTION(D_00141508) = {0};
 
-u8 g_hero_pending_item_2[128] DATA_SECTION(D_00141510) = {0};
+int g_hero_pending_item_2[32] DATA_SECTION(D_00141510) = {0};
 
 u8 D_00141590[360] DATA_SECTION(D_00141590) = {0};
 
@@ -1179,7 +1192,7 @@ u8 D_00141768[24] DATA_SECTION(D_00141768) = {0};
 
 u8 item_usage[160] DATA_SECTION(D_00141780) = {0};
 
-u8 item_usage_entry20_base[128] DATA_SECTION(D_00141820) = {0};
+MoveUsage item_usage_entry20_base[16] DATA_SECTION(D_00141820) = {0};
 
 u8 D_001418A0[8] DATA_SECTION(D_001418A0) = {0};
 
@@ -1189,7 +1202,7 @@ u8 D_001418D8[88] DATA_SECTION(D_001418D8) = {0};
 
 u8 D_00141930[24] DATA_SECTION(D_00141930) = {0};
 
-u8 usage_stats[32] DATA_SECTION(D_00141948) = {0};
+MoveUsage usage_stats[4] DATA_SECTION(D_00141948) = {0};
 
 u8 D_00141968[32] DATA_SECTION(D_00141968) = {0};
 
@@ -1203,7 +1216,7 @@ u8 usage_stats_entry24_count[8] DATA_SECTION(D_00141A08) = {0};
 
 u8 usage_stats_entry25_count[8] DATA_SECTION(D_00141A10) = {0};
 
-u8 usage_stats_entry26_count[8] DATA_SECTION(D_00141A18) = {0};
+unsigned short usage_stats_entry26_count[4] DATA_SECTION(D_00141A18) = {0};
 
 u8 usage_stats_entry27_count[24] DATA_SECTION(D_00141A20) = {0};
 
@@ -1225,7 +1238,7 @@ u8 D_00141B88[48] DATA_SECTION(D_00141B88) = {0};
 
 u8 D_00141BB8[80] DATA_SECTION(D_00141BB8) = {0};
 
-u8 pilots_helmet_help_record[80] DATA_SECTION(D_00141C08) = {0};
+unsigned short pilots_helmet_help_record[40] DATA_SECTION(D_00141C08) = {0};
 
 u8 D_00141C58[128] DATA_SECTION(D_00141C58) = {0};
 
@@ -1241,9 +1254,9 @@ u8 D_00141D48[8] DATA_SECTION(D_00141D48) = {0};
 
 u8 D_00141D50[16] DATA_SECTION(D_00141D50) = {0};
 
-u8 hoverboard_race_help_shown_count[272] DATA_SECTION(D_00141D60) = {0};
+unsigned short hoverboard_race_help_shown_count[136] DATA_SECTION(D_00141D60) = {0};
 
-u8 tesla_claw_help_shown_count[16] DATA_SECTION(D_00141E70) = {0};
+unsigned short tesla_claw_help_shown_count[8] DATA_SECTION(D_00141E70) = {0};
 
 u8 help_records_131_count[136] DATA_SECTION(D_00141E80) = {0};
 
@@ -1263,15 +1276,15 @@ u8 saved_mission_state[64] DATA_SECTION(D_0014C150) = {0};
 
 u8 D_0014C190[256] DATA_SECTION(D_0014C190) = {0};
 
-u8 level_moby_killed[5120] DATA_SECTION(D_0014C290) = {0};
+int level_moby_killed[1280] DATA_SECTION(D_0014C290) = {0};
 
-u8 bolt_source_stats[5120] DATA_SECTION(D_0014D690) = {0};
+BoltSource bolt_source_stats[1280] DATA_SECTION(D_0014D690) = {0};
 
-u8 hero_respawn_counts_by_level_and_source_category[1024] DATA_SECTION(D_0014EA90) = {0};
+int hero_respawn_counts_by_level_and_source_category[256] DATA_SECTION(D_0014EA90) = {0};
 
 u8 D_0014EE90[256] DATA_SECTION(D_0014EE90) = {0};
 
-u8 mission_death_counts[64] DATA_SECTION(D_0014EF90) = {0};
+int mission_death_counts[16] DATA_SECTION(D_0014EF90) = {0};
 
 u8 cd_read_active[24] DATA_SECTION(D_001517D8) = {0};
 
@@ -1409,13 +1422,13 @@ u32 snd_no_wait_continuing_string[] DATA_SECTION(D_00154170) = {
 #include "data_inc/D_00154170.inc"
 };
 
-u32 frm_clock_time[2] DATA_SECTION(D_0015EE40) = {0};
+long frm_clock_time DATA_SECTION(D_0015EE40) = {0};
 
-u32 frm_vsync_cnt[2] DATA_SECTION(D_0015EE48) = {0};
+long frm_vsync_cnt DATA_SECTION(D_0015EE48) = {0};
 
-u32 frm_vsync_time[2] DATA_SECTION(D_0015EE50) = {0};
+long frm_vsync_time DATA_SECTION(D_0015EE50) = {0};
 
-u8 cd_read_spindle_speed[] DATA_SECTION(D_0015EE58) = {
+int cd_read_spindle_speed DATA_SECTION(D_0015EE58) = {
 #include "data_inc/D_0015EE58.inc"
 };
 
@@ -1437,11 +1450,11 @@ float g_frame_time_sq DATA_SECTION(D_0015EE70) = {
 #include "data_inc/D_0015EE70.inc"
 };
 
-u32 pal_mode DATA_SECTION(D_0015EE80) = 0;
+int pal_mode DATA_SECTION(D_0015EE80) = {0};
 
 u32 g_current_level_index DATA_SECTION(D_0015EE84) = 0;
 
-u32 g_game_language DATA_SECTION(D_0015EE88) = 0;
+int g_game_language DATA_SECTION(D_0015EE88) = {0};
 
 int quick_swap_item DATA_SECTION(D_0015EE8C) = {0};
 
@@ -1451,21 +1464,21 @@ int wrench_in_hand DATA_SECTION(D_0015EE90) = {
 
 int thruster_pack_chosen DATA_SECTION(D_0015EE94) = {0};
 
-u32 gBolts[2] DATA_SECTION(D_0015EE98) = {0};
+int gBolts[2] DATA_SECTION(D_0015EE98) = {0};
 
 u32 gCheats[4] DATA_SECTION(D_0015EEB0) = {0};
 
-u32 aim_is_inverted DATA_SECTION(D_0015EEDC) =
+int aim_is_inverted DATA_SECTION(D_0015EEDC) = {
 #include "data_inc/D_0015EEDC.inc"
-    ;
+};
 
 int opt_cam_invert[] DATA_SECTION(D_0015EEE0) = {
 #include "data_inc/D_0015EEE0.inc"
 };
 
-u32 playback_mode DATA_SECTION(D_0015EEE8) =
+int playback_mode DATA_SECTION(D_0015EEE8) = {
 #include "data_inc/D_0015EEE8.inc"
-    ;
+};
 
 int music_volume DATA_SECTION(D_0015EEEC) = {
 #include "data_inc/D_0015EEEC.inc"
@@ -1501,7 +1514,7 @@ int gHelpDeskVoice DATA_SECTION(D_0015EF1C) = {
 #include "data_inc/D_0015EF1C.inc"
 };
 
-u32 challenge_mode_count DATA_SECTION(D_0015EF20) = 0;
+int challenge_mode_count DATA_SECTION(D_0015EF20) = {0};
 
 int game_clock_ticks DATA_SECTION(D_0015EF24) = {0};
 
@@ -1515,45 +1528,45 @@ u16 level_archive_load_busy DATA_SECTION(D_0015EF4A) = 0;
 
 u32 level_root DATA_SECTION(D_0015EF4C) = 0;
 
-u32 race_best_times[4] DATA_SECTION(D_0015EF58) = {0};
+int race_best_times[4] DATA_SECTION(D_0015EF58) = {0};
 
-u32 race_best_records[3] DATA_SECTION(D_0015EF68) = {0};
+int race_best_records[3] DATA_SECTION(D_0015EF68) = {0};
 
-u32 g_gs_texture_allocation_cursor DATA_SECTION(D_0015EF74) = 0;
+int g_gs_texture_allocation_cursor DATA_SECTION(D_0015EF74) = {0};
 
-u32 g_gs_texture_allocation_start[2] DATA_SECTION(D_0015EF78) = {0};
+int g_gs_texture_allocation_start[2] DATA_SECTION(D_0015EF78) = {0};
 
 int display_buffer_address DATA_SECTION(D_0015EF80) = {0};
 
-u32 draw_buffer_address DATA_SECTION(D_0015EF84) = 0;
+int draw_buffer_address DATA_SECTION(D_0015EF84) = {0};
 
-u32 depth_buffer_address DATA_SECTION(D_0015EF88) = 0;
+int depth_buffer_address DATA_SECTION(D_0015EF88) = {0};
 
-u32 g_gs_texture_allocation_base DATA_SECTION(D_0015EF8C) = 0;
+int g_gs_texture_allocation_base DATA_SECTION(D_0015EF8C) = {0};
 
 int pause_action_list_mode[2] DATA_SECTION(D_0015EF90) = {0};
 
 u32 save_clock_time[2] DATA_SECTION(D_0015EF98) = {0};
 
-u32 challenge_mode DATA_SECTION(D_0015EFA0) = 0;
+int challenge_mode DATA_SECTION(D_0015EFA0) = {0};
 
-u32 gameplay_event_frame_count DATA_SECTION(D_0015EFA4) = 0;
+int gameplay_event_frame_count DATA_SECTION(D_0015EFA4) = {0};
 
 s32 hero_hit_count DATA_SECTION(D_0015EFA8) = {0};
 
-u32 hero_death_count DATA_SECTION(D_0015EFAC) = 0;
+int hero_death_count DATA_SECTION(D_0015EFAC) = {0};
 
 int mode_freeze_state DATA_SECTION(D_0015EFB0) = {0};
 
 int mode_freeze_flags DATA_SECTION(D_0015EFB4) = {0};
 
-u32 active_fs_aa_buffer DATA_SECTION(D_0015EFB8) = 0;
+DisplayBuffers *active_fs_aa_buffer DATA_SECTION(D_0015EFB8) = 0;
 
-u32 cd_read_wait_frames DATA_SECTION(D_0015EFBC) = 0;
+int cd_read_wait_frames DATA_SECTION(D_0015EFBC) = {0};
 
-u32 cd_read_slowdown_applied[2] DATA_SECTION(D_0015EFC0) = {0};
+int cd_read_slowdown_applied[2] DATA_SECTION(D_0015EFC0) = {0};
 
-u32 capture_texture_tex0[2] DATA_SECTION(D_0015EFD0) = {0};
+long capture_texture_tex0 DATA_SECTION(D_0015EFD0) = {0};
 
 u32 decode_mode[4] DATA_SECTION(D_0015EFD8) = {0};
 
@@ -1587,7 +1600,7 @@ u32 D_0015F440[2] DATA_SECTION(D_0015F440) = {0};
 
 u32 draw_enable_mask DATA_SECTION(D_0015F534) = 0;
 
-u32 game_frame_counter DATA_SECTION(D_0015F538) = 0;
+int game_frame_counter DATA_SECTION(D_0015F538) = {0};
 
 float gFade DATA_SECTION(D_0015F53C) = {0};
 
@@ -1595,13 +1608,13 @@ float white_fade_level DATA_SECTION(D_0015F540) = {0};
 
 int letterbox_enabled DATA_SECTION(D_0015F544) = {0};
 
-u32 pending_texture_upload_count DATA_SECTION(D_0015F558) = 0;
+int pending_texture_upload_count DATA_SECTION(D_0015F558) = {0};
 
 int effect_tex_cnt DATA_SECTION(D_0015F55C) = {0};
 
 s32 level_texture_payload_address DATA_SECTION(D_0015F560) = {0};
 
-u32 draw_callback_count DATA_SECTION(D_0015F564) = 0;
+int draw_callback_count DATA_SECTION(D_0015F564) = {0};
 
 int fading_piece_count DATA_SECTION(D_0015F578) = {0};
 
@@ -1643,19 +1656,19 @@ u32 D_0015F6AC DATA_SECTION(D_0015F6AC) = 0;
 
 u32 D_0015F6C4 DATA_SECTION(D_0015F6C4) = 0;
 
-u32 boot_level_active DATA_SECTION(D_0015F6C8) = 0;
+int boot_level_active DATA_SECTION(D_0015F6C8) = {0};
 
 int pause_restart_reset_flag DATA_SECTION(D_0015F6CC) = {0};
 
-u32 space_load_level DATA_SECTION(D_0015F6E4) = 0;
+int space_load_level DATA_SECTION(D_0015F6E4) = {0};
 
-u32 g_game_mode[2] DATA_SECTION(D_0015F6E8) = {0};
+int g_game_mode[2] DATA_SECTION(D_0015F6E8) = {0};
 
-u32 world_update_time[2] DATA_SECTION(D_0015F6F0) = {0};
+int world_update_time[2] DATA_SECTION(D_0015F6F0) = {0};
 
-u32 level_sound_def_count DATA_SECTION(D_0015F710) = 0;
+int level_sound_def_count DATA_SECTION(D_0015F710) = {0};
 
-u32 level_sound_defs DATA_SECTION(D_0015F714) = 0;
+VoiceDefinition *level_sound_defs DATA_SECTION(D_0015F714) = 0;
 
 int render_packet_end DATA_SECTION(D_0015F718) = {0};
 
@@ -1686,19 +1699,19 @@ u32 D_0015FF00[] DATA_SECTION(D_0015FF00) = {
 
 int memory_card_error_latch DATA_SECTION(D_0015FF4C) = {0};
 
-u32 resident_moby_class_count[2] DATA_SECTION(D_00160000) = {0};
+int resident_moby_class_count[2] DATA_SECTION(D_00160000) = {0};
 
 s32 resident_indexed_texture_count[3] DATA_SECTION(D_00160008) = {0};
 
 int moby_instances DATA_SECTION(D_00160018) = {0};
 
-u32 moby_instance_end DATA_SECTION(D_0016001C) = 0;
+Moby *moby_instance_end DATA_SECTION(D_0016001C) = 0;
 
-u32 moby_instance_perm_end DATA_SECTION(D_00160020) = 0;
+Moby *moby_instance_perm_end DATA_SECTION(D_00160020) = 0;
 
-u32 g_moby_vars[2] DATA_SECTION(D_00160028) = {0};
+void *g_moby_vars[2] DATA_SECTION(D_00160028) = {0};
 
-u32 occl_fog_count[2] DATA_SECTION(D_00160030) = {0};
+int occl_fog_count[2] DATA_SECTION(D_00160030) = {0};
 
 int moby_glow_table_bytes DATA_SECTION(D_00160038) = {0};
 
@@ -1724,15 +1737,15 @@ short blaster_damage_by_weight[] DATA_SECTION(D_001600C8) = {
 #include "data_inc/D_001600C8.inc"
 };
 
-u32 part_instance_pool DATA_SECTION(D_001601AC) = 0;
+void *part_instance_pool DATA_SECTION(D_001601AC) = 0;
 
-u32 part_slot_search_start DATA_SECTION(D_001601B0) = 0;
+int part_slot_search_start DATA_SECTION(D_001601B0) = {0};
 
-u32 part_slot_high_water DATA_SECTION(D_001601B4) = 0;
+int part_slot_high_water DATA_SECTION(D_001601B4) = {0};
 
-u32 part_active_count DATA_SECTION(D_001601B8) = 0;
+int part_active_count DATA_SECTION(D_001601B8) = {0};
 
-u32 part_clip_dist DATA_SECTION(D_001601BC) = 0;
+int part_clip_dist DATA_SECTION(D_001601BC) = {0};
 
 #include "data_inc/D_001602E0.refs"
 u32 menu_level_indices[] DATA_SECTION(D_001602E0) = {
@@ -1763,11 +1776,11 @@ u32 D_001604A8[2] DATA_SECTION(D_001604A8) = {0};
 
 s32 registered_shrub_render_class_count DATA_SECTION(D_001604CC) = {0};
 
-u32 shrubs DATA_SECTION(D_001604D4) = 0;
+ShrubInstance *shrubs DATA_SECTION(D_001604D4) = 0;
 
-u32 shrubs_end DATA_SECTION(D_001604D8) = 0;
+ShrubInstance *shrubs_end DATA_SECTION(D_001604D8) = 0;
 
-u32 shrub_data_table DATA_SECTION(D_001604DC) = 0;
+ShrubMatrix *shrub_data_table DATA_SECTION(D_001604DC) = 0;
 
 u32 shrub_colors[3] DATA_SECTION(D_001604E0) = {0};
 
@@ -1785,7 +1798,7 @@ u32 sky_tile_buffer_index[] DATA_SECTION(D_00160510) = {
 #include "data_inc/D_00160510.inc"
 };
 
-u32 level_sky_effect_data DATA_SECTION(D_0016055C) = 0;
+Sky *level_sky_effect_data DATA_SECTION(D_0016055C) = 0;
 
 u32 sky_shell_translation[4] DATA_SECTION(D_00160560) = {0};
 
@@ -1819,7 +1832,7 @@ u32 D_00160F40[] DATA_SECTION(D_00160F40) = {
 #include "data_inc/D_00160F40.inc"
 };
 
-u32 tfrag_render_records DATA_SECTION(D_00160F8C) = 0;
+TfragRecord *tfrag_render_records DATA_SECTION(D_00160F8C) = 0;
 
 int tfrag_render_record_count[4] DATA_SECTION(D_00160F90) = {0};
 
@@ -1841,19 +1854,19 @@ int g_render_packet_cursor DATA_SECTION(D_00161000) = {0};
 
 int vu1_chain_limit DATA_SECTION(D_00161008) = {0};
 
-u32 current_vu_chain DATA_SECTION(D_0016100C) = 0;
+int current_vu_chain DATA_SECTION(D_0016100C) = {0};
 
 u32 D_00161020[] DATA_SECTION(D_00161020) = {
 #include "data_inc/D_00161020.inc"
 };
 
-u32 registered_object_render_class_count DATA_SECTION(D_0016104C) = 0;
+int registered_object_render_class_count DATA_SECTION(D_0016104C) = {0};
 
-u32 ties DATA_SECTION(D_00161050) = 0;
+TieInstance *ties DATA_SECTION(D_00161050) = 0;
 
-u32 ties_end DATA_SECTION(D_00161054) = 0;
+TieInstance *ties_end DATA_SECTION(D_00161054) = 0;
 
-u32 tie_data_table DATA_SECTION(D_00161058) = 0;
+TieMatrix *tie_data_table DATA_SECTION(D_00161058) = 0;
 
 u32 D_00161060 DATA_SECTION(D_00161060) = 0;
 
@@ -1881,7 +1894,7 @@ u32 D_001612EC DATA_SECTION(D_001612EC) = 0;
 
 u32 D_001612F0[2] DATA_SECTION(D_001612F0) = {0};
 
-u32 decoder_state DATA_SECTION(D_0016130C) = 0;
+MovieState *decoder_state DATA_SECTION(D_0016130C) = 0;
 
 u32 D_00165E00[] DATA_SECTION(D_00165E00) = {
 #include "data_inc/D_00165E00.inc"
@@ -2098,166 +2111,166 @@ void *D_001A0000[] DATA_SECTION(D_001A0000) = {
 
 u32 level_map_selection[10] DATA_SECTION(D_001A01F0) = {0};
 
-u32 D_001A0C40[] DATA_SECTION(D_001A0C40) = {
+Mission D_001A0C40[] DATA_SECTION(D_001A0C40) = {
 #include "data_inc/D_001A0C40.inc"
 };
 
 #include "data_inc/D_001A0C90.refs"
-u32 D_001A0C90[] DATA_SECTION(D_001A0C90) = {
+MapIcon D_001A0C90[] DATA_SECTION(D_001A0C90) = {
 #include "data_inc/D_001A0C90.inc"
 };
 
-u32 D_001A0CE0[] DATA_SECTION(D_001A0CE0) = {
+Mission D_001A0CE0[] DATA_SECTION(D_001A0CE0) = {
 #include "data_inc/D_001A0CE0.inc"
 };
 
-u32 D_001A0DA8[] DATA_SECTION(D_001A0DA8) = {
+MapIcon D_001A0DA8[] DATA_SECTION(D_001A0DA8) = {
 #include "data_inc/D_001A0DA8.inc"
 };
 
 #include "data_inc/D_001A0E70.refs"
-u32 D_001A0E70[] DATA_SECTION(D_001A0E70) = {
+Mission D_001A0E70[] DATA_SECTION(D_001A0E70) = {
 #include "data_inc/D_001A0E70.inc"
 };
 
-u32 D_001A0F60[] DATA_SECTION(D_001A0F60) = {
+MapIcon D_001A0F60[] DATA_SECTION(D_001A0F60) = {
 #include "data_inc/D_001A0F60.inc"
 };
 
 #include "data_inc/D_001A1078.refs"
-u32 D_001A1078[] DATA_SECTION(D_001A1078) = {
+Mission D_001A1078[] DATA_SECTION(D_001A1078) = {
 #include "data_inc/D_001A1078.inc"
 };
 
-u32 D_001A11E0[] DATA_SECTION(D_001A11E0) = {
+MapIcon D_001A11E0[] DATA_SECTION(D_001A11E0) = {
 #include "data_inc/D_001A11E0.inc"
 };
 
-u32 D_001A13E8[] DATA_SECTION(D_001A13E8) = {
+Mission D_001A13E8[] DATA_SECTION(D_001A13E8) = {
 #include "data_inc/D_001A13E8.inc"
 };
 
-u32 D_001A1460[] DATA_SECTION(D_001A1460) = {
+MapIcon D_001A1460[] DATA_SECTION(D_001A1460) = {
 #include "data_inc/D_001A1460.inc"
 };
 
-u32 D_001A1500[] DATA_SECTION(D_001A1500) = {
+Mission D_001A1500[] DATA_SECTION(D_001A1500) = {
 #include "data_inc/D_001A1500.inc"
 };
 
-u32 D_001A15F0[] DATA_SECTION(D_001A15F0) = {
+MapIcon D_001A15F0[] DATA_SECTION(D_001A15F0) = {
 #include "data_inc/D_001A15F0.inc"
 };
 
 #include "data_inc/D_001A1708.refs"
-u32 D_001A1708[] DATA_SECTION(D_001A1708) = {
+Mission D_001A1708[] DATA_SECTION(D_001A1708) = {
 #include "data_inc/D_001A1708.inc"
 };
 
-u32 D_001A1848[] DATA_SECTION(D_001A1848) = {
+MapIcon D_001A1848[] DATA_SECTION(D_001A1848) = {
 #include "data_inc/D_001A1848.inc"
 };
 
 #include "data_inc/D_001A1960.refs"
-u32 D_001A1960[] DATA_SECTION(D_001A1960) = {
+Mission D_001A1960[] DATA_SECTION(D_001A1960) = {
 #include "data_inc/D_001A1960.inc"
 };
 
-u32 D_001A1A00[] DATA_SECTION(D_001A1A00) = {
+MapIcon D_001A1A00[] DATA_SECTION(D_001A1A00) = {
 #include "data_inc/D_001A1A00.inc"
 };
 
-u32 D_001A1AA0[] DATA_SECTION(D_001A1AA0) = {
+Mission D_001A1AA0[] DATA_SECTION(D_001A1AA0) = {
 #include "data_inc/D_001A1AA0.inc"
 };
 
-u32 D_001A1BE0[] DATA_SECTION(D_001A1BE0) = {
+MapIcon D_001A1BE0[] DATA_SECTION(D_001A1BE0) = {
 #include "data_inc/D_001A1BE0.inc"
 };
 
-u32 D_001A1D48[] DATA_SECTION(D_001A1D48) = {
+Mission D_001A1D48[] DATA_SECTION(D_001A1D48) = {
 #include "data_inc/D_001A1D48.inc"
 };
 
-u32 D_001A1D98[] DATA_SECTION(D_001A1D98) = {
+MapIcon D_001A1D98[] DATA_SECTION(D_001A1D98) = {
 #include "data_inc/D_001A1D98.inc"
 };
 
 #include "data_inc/D_001A1E10.refs"
-u32 D_001A1E10[] DATA_SECTION(D_001A1E10) = {
+Mission D_001A1E10[] DATA_SECTION(D_001A1E10) = {
 #include "data_inc/D_001A1E10.inc"
 };
 
-u32 D_001A1FA0[] DATA_SECTION(D_001A1FA0) = {
+MapIcon D_001A1FA0[] DATA_SECTION(D_001A1FA0) = {
 #include "data_inc/D_001A1FA0.inc"
 };
 
 #include "data_inc/D_001A20E0.refs"
-u32 D_001A20E0[] DATA_SECTION(D_001A20E0) = {
+Mission D_001A20E0[] DATA_SECTION(D_001A20E0) = {
 #include "data_inc/D_001A20E0.inc"
 };
 
-u32 D_001A2248[] DATA_SECTION(D_001A2248) = {
+MapIcon D_001A2248[] DATA_SECTION(D_001A2248) = {
 #include "data_inc/D_001A2248.inc"
 };
 
 #include "data_inc/D_001A23D8.refs"
-u32 D_001A23D8[] DATA_SECTION(D_001A23D8) = {
+Mission D_001A23D8[] DATA_SECTION(D_001A23D8) = {
 #include "data_inc/D_001A23D8.inc"
 };
 
-u32 D_001A24C8[] DATA_SECTION(D_001A24C8) = {
+MapIcon D_001A24C8[] DATA_SECTION(D_001A24C8) = {
 #include "data_inc/D_001A24C8.inc"
 };
 
-u32 D_001A25B8[] DATA_SECTION(D_001A25B8) = {
+Mission D_001A25B8[] DATA_SECTION(D_001A25B8) = {
 #include "data_inc/D_001A25B8.inc"
 };
 
-u32 D_001A2630[] DATA_SECTION(D_001A2630) = {
+MapIcon D_001A2630[] DATA_SECTION(D_001A2630) = {
 #include "data_inc/D_001A2630.inc"
 };
 
 #include "data_inc/D_001A26D0.refs"
-u32 D_001A26D0[] DATA_SECTION(D_001A26D0) = {
+Mission D_001A26D0[] DATA_SECTION(D_001A26D0) = {
 #include "data_inc/D_001A26D0.inc"
 };
 
-u32 D_001A2810[] DATA_SECTION(D_001A2810) = {
+MapIcon D_001A2810[] DATA_SECTION(D_001A2810) = {
 #include "data_inc/D_001A2810.inc"
 };
 
 #include "data_inc/D_001A2928.refs"
-u32 D_001A2928[] DATA_SECTION(D_001A2928) = {
+Mission D_001A2928[] DATA_SECTION(D_001A2928) = {
 #include "data_inc/D_001A2928.inc"
 };
 
-u32 D_001A2A40[] DATA_SECTION(D_001A2A40) = {
+MapIcon D_001A2A40[] DATA_SECTION(D_001A2A40) = {
 #include "data_inc/D_001A2A40.inc"
 };
 
 #include "data_inc/D_001A2B30.refs"
-u32 D_001A2B30[] DATA_SECTION(D_001A2B30) = {
+Mission D_001A2B30[] DATA_SECTION(D_001A2B30) = {
 #include "data_inc/D_001A2B30.inc"
 };
 
-u32 D_001A2C48[] DATA_SECTION(D_001A2C48) = {
+MapIcon D_001A2C48[] DATA_SECTION(D_001A2C48) = {
 #include "data_inc/D_001A2C48.inc"
 };
 
-u32 D_001A2D10[] DATA_SECTION(D_001A2D10) = {
+Mission D_001A2D10[] DATA_SECTION(D_001A2D10) = {
 #include "data_inc/D_001A2D10.inc"
 };
 
-u32 D_001A2D88[] DATA_SECTION(D_001A2D88) = {
+MapIcon D_001A2D88[] DATA_SECTION(D_001A2D88) = {
 #include "data_inc/D_001A2D88.inc"
 };
 
-u32 D_001A2E28[] DATA_SECTION(D_001A2E28) = {
+Mission D_001A2E28[] DATA_SECTION(D_001A2E28) = {
 #include "data_inc/D_001A2E28.inc"
 };
 
-u32 D_001A2E78[] DATA_SECTION(D_001A2E78) = {
+MapIcon D_001A2E78[] DATA_SECTION(D_001A2E78) = {
 #include "data_inc/D_001A2E78.inc"
 };
 
@@ -2269,7 +2282,7 @@ u32 D_001B3080[64] DATA_SECTION(D_001B3080) = {0};
 
 u32 D_001B3180[32] DATA_SECTION(D_001B3180) = {0};
 
-u32 moby_class_resources[224] DATA_SECTION(D_001B3580) = {0};
+MobyClass *moby_class_resources[224] DATA_SECTION(D_001B3580) = {0};
 
 int moby_class_updates[224] DATA_SECTION(D_001B3900) = {0};
 
@@ -2463,7 +2476,7 @@ u32 D_001CE678[] DATA_SECTION(D_001CE678) = {
 #include "data_inc/D_001CE678.inc"
 };
 
-u32 D_001CE6F8[] DATA_SECTION(D_001CE6F8) = {
+MenuTextItem D_001CE6F8[] DATA_SECTION(D_001CE6F8) = {
 #include "data_inc/D_001CE6F8.inc"
 };
 
@@ -2471,11 +2484,11 @@ void *D_001CE720[] DATA_SECTION(D_001CE720) = {
     0, render_localized_ui_entry_list, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, (char *)D_4000 + 0x2, D_001CE6F8, 0, 0, 0, 0, 0, 0,
 };
 
-u32 D_001CE770[] DATA_SECTION(D_001CE770) = {
+MenuTextItem D_001CE770[] DATA_SECTION(D_001CE770) = {
 #include "data_inc/D_001CE770.inc"
 };
 
-u32 D_001CE788[] DATA_SECTION(D_001CE788) = {
+MenuTextItem D_001CE788[] DATA_SECTION(D_001CE788) = {
 #include "data_inc/D_001CE788.inc"
 };
 
@@ -2484,97 +2497,97 @@ void *D_001CE7B8[] DATA_SECTION(D_001CE7B8) = {
 };
 
 #include "data_inc/D_001CE808.refs"
-u32 D_001CE808[] DATA_SECTION(D_001CE808) = {
+MenuPage D_001CE808 DATA_SECTION(D_001CE808) = {
 #include "data_inc/D_001CE808.inc"
 };
 
 #include "data_inc/D_001CE890.refs"
-u32 D_001CE890[] DATA_SECTION(D_001CE890) = {
+MenuTextItem D_001CE890[] DATA_SECTION(D_001CE890) = {
 #include "data_inc/D_001CE890.inc"
 };
 
 #include "data_inc/D_001CE8A8.refs"
-u32 D_001CE8A8[] DATA_SECTION(D_001CE8A8) = {
+MenuTextItem D_001CE8A8[] DATA_SECTION(D_001CE8A8) = {
 #include "data_inc/D_001CE8A8.inc"
 };
 
 #include "data_inc/D_001CE8C0.refs"
-u32 D_001CE8C0[] DATA_SECTION(D_001CE8C0) = {
+MenuTextItem D_001CE8C0[] DATA_SECTION(D_001CE8C0) = {
 #include "data_inc/D_001CE8C0.inc"
 };
 
 #include "data_inc/D_001CE8D8.refs"
-u32 D_001CE8D8[] DATA_SECTION(D_001CE8D8) = {
+MenuTextItem D_001CE8D8[] DATA_SECTION(D_001CE8D8) = {
 #include "data_inc/D_001CE8D8.inc"
 };
 
 #include "data_inc/D_001CE8F0.refs"
-u32 D_001CE8F0[] DATA_SECTION(D_001CE8F0) = {
+MenuTextItem D_001CE8F0[] DATA_SECTION(D_001CE8F0) = {
 #include "data_inc/D_001CE8F0.inc"
 };
 
 #include "data_inc/D_001CE908.refs"
-u32 D_001CE908[] DATA_SECTION(D_001CE908) = {
+MenuTextItem D_001CE908[] DATA_SECTION(D_001CE908) = {
 #include "data_inc/D_001CE908.inc"
 };
 
 #include "data_inc/D_001CE920.refs"
-u32 D_001CE920[] DATA_SECTION(D_001CE920) = {
+MenuTextItem D_001CE920[] DATA_SECTION(D_001CE920) = {
 #include "data_inc/D_001CE920.inc"
 };
 
 #include "data_inc/D_001CE988.refs"
-u32 D_001CE988[] DATA_SECTION(D_001CE988) = {
+MenuListScreen D_001CE988 DATA_SECTION(D_001CE988) = {
 #include "data_inc/D_001CE988.inc"
 };
 
 #include "data_inc/D_001CE9D8.refs"
-u32 D_001CE9D8[] DATA_SECTION(D_001CE9D8) = {
+MenuListScreen D_001CE9D8 DATA_SECTION(D_001CE9D8) = {
 #include "data_inc/D_001CE9D8.inc"
 };
 
 #include "data_inc/D_001CEA28.refs"
-u32 D_001CEA28[] DATA_SECTION(D_001CEA28) = {
+MenuListScreen D_001CEA28 DATA_SECTION(D_001CEA28) = {
 #include "data_inc/D_001CEA28.inc"
 };
 
 #include "data_inc/D_001CEA78.refs"
-u32 D_001CEA78[] DATA_SECTION(D_001CEA78) = {
+MenuListScreen D_001CEA78 DATA_SECTION(D_001CEA78) = {
 #include "data_inc/D_001CEA78.inc"
 };
 
 #include "data_inc/D_001CEB68.refs"
-u32 D_001CEB68[] DATA_SECTION(D_001CEB68) = {
+MenuPage D_001CEB68 DATA_SECTION(D_001CEB68) = {
 #include "data_inc/D_001CEB68.inc"
 };
 
 #include "data_inc/D_001CEBF0.refs"
-u32 D_001CEBF0[] DATA_SECTION(D_001CEBF0) = {
+MenuLabelScreen D_001CEBF0 DATA_SECTION(D_001CEBF0) = {
 #include "data_inc/D_001CEBF0.inc"
 };
 
 #include "data_inc/D_001CEC48.refs"
-u32 D_001CEC48[] DATA_SECTION(D_001CEC48) = {
+MenuLabelScreen D_001CEC48 DATA_SECTION(D_001CEC48) = {
 #include "data_inc/D_001CEC48.inc"
 };
 
 #include "data_inc/D_001CECA0.refs"
-u32 D_001CECA0[] DATA_SECTION(D_001CECA0) = {
+MenuLabelScreen D_001CECA0 DATA_SECTION(D_001CECA0) = {
 #include "data_inc/D_001CECA0.inc"
 };
 
 #include "data_inc/D_001CECF8.refs"
-u32 D_001CECF8[] DATA_SECTION(D_001CECF8) = {
+MenuLabelScreen D_001CECF8 DATA_SECTION(D_001CECF8) = {
 #include "data_inc/D_001CECF8.inc"
 };
 
 #include "data_inc/D_001CED50.refs"
-u32 D_001CED50[] DATA_SECTION(D_001CED50) = {
+MenuLabelScreen D_001CED50 DATA_SECTION(D_001CED50) = {
 #include "data_inc/D_001CED50.inc"
 };
 
 #include "data_inc/D_001CEDA8.refs"
-u32 D_001CEDA8[] DATA_SECTION(D_001CEDA8) = {
+MenuLabelScreen D_001CEDA8 DATA_SECTION(D_001CEDA8) = {
 #include "data_inc/D_001CEDA8.inc"
 };
 
@@ -2599,12 +2612,12 @@ u32 D_001CEF38[] DATA_SECTION(D_001CEF38) = {
 };
 
 #include "data_inc/D_001CF038.refs"
-u32 D_001CF038[] DATA_SECTION(D_001CF038) = {
+MenuPage D_001CF038 DATA_SECTION(D_001CF038) = {
 #include "data_inc/D_001CF038.inc"
 };
 
 #include "data_inc/D_001CF0C0.refs"
-u32 D_001CF0C0[] DATA_SECTION(D_001CF0C0) = {
+MenuLabelScreen D_001CF0C0 DATA_SECTION(D_001CF0C0) = {
 #include "data_inc/D_001CF0C0.inc"
 };
 
@@ -2627,7 +2640,7 @@ void *D_001CF3C0[] DATA_SECTION(D_001CF3C0) = {
     menu_update_noop, draw_selected_item_ammo, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
-u32 D_001CF428[] DATA_SECTION(D_001CF428) = {
+MenuTextItem D_001CF428[] DATA_SECTION(D_001CF428) = {
 #include "data_inc/D_001CF428.inc"
 };
 
@@ -2636,12 +2649,12 @@ void *D_001CF450[] DATA_SECTION(D_001CF450) = {
 };
 
 #include "data_inc/D_001CF538.refs"
-u32 D_001CF538[] DATA_SECTION(D_001CF538) = {
+MenuPage D_001CF538 DATA_SECTION(D_001CF538) = {
 #include "data_inc/D_001CF538.inc"
 };
 
 #include "data_inc/D_001CF5C0.refs"
-u32 D_001CF5C0[] DATA_SECTION(D_001CF5C0) = {
+MenuLabelScreen D_001CF5C0 DATA_SECTION(D_001CF5C0) = {
 #include "data_inc/D_001CF5C0.inc"
 };
 
@@ -2661,12 +2674,12 @@ u32 D_001CF6E8[] DATA_SECTION(D_001CF6E8) = {
 };
 
 #include "data_inc/D_001CF820.refs"
-u32 D_001CF820[] DATA_SECTION(D_001CF820) = {
+MenuLabelScreen D_001CF820 DATA_SECTION(D_001CF820) = {
 #include "data_inc/D_001CF820.inc"
 };
 
 #include "data_inc/D_001CF878.refs"
-u32 D_001CF878[] DATA_SECTION(D_001CF878) = {
+MenuLabelScreen D_001CF878 DATA_SECTION(D_001CF878) = {
 #include "data_inc/D_001CF878.inc"
 };
 
@@ -2738,7 +2751,7 @@ u32 D_001CFA80[] DATA_SECTION(D_001CFA80) = {
 };
 
 #include "data_inc/D_001CFAE8.refs"
-u32 D_001CFAE8[] DATA_SECTION(D_001CFAE8) = {
+MenuLabelScreen D_001CFAE8 DATA_SECTION(D_001CFAE8) = {
 #include "data_inc/D_001CFAE8.inc"
 };
 
@@ -2778,27 +2791,27 @@ void *D_001CFB40[] DATA_SECTION(D_001CFB40) = {
 };
 
 #include "data_inc/D_001CFBC0.refs"
-u32 D_001CFBC0[] DATA_SECTION(D_001CFBC0) = {
+MenuLabelScreen D_001CFBC0 DATA_SECTION(D_001CFBC0) = {
 #include "data_inc/D_001CFBC0.inc"
 };
 
 #include "data_inc/D_001CFC18.refs"
-u32 D_001CFC18[] DATA_SECTION(D_001CFC18) = {
+MenuPage D_001CFC18 DATA_SECTION(D_001CFC18) = {
 #include "data_inc/D_001CFC18.inc"
 };
 
 #include "data_inc/D_001CFCA0.refs"
-u32 D_001CFCA0[] DATA_SECTION(D_001CFCA0) = {
+MenuStreamScreen D_001CFCA0 DATA_SECTION(D_001CFCA0) = {
 #include "data_inc/D_001CFCA0.inc"
 };
 
 #include "data_inc/D_001CFD08.refs"
-u32 D_001CFD08[] DATA_SECTION(D_001CFD08) = {
+MenuLabelScreen D_001CFD08 DATA_SECTION(D_001CFD08) = {
 #include "data_inc/D_001CFD08.inc"
 };
 
 #include "data_inc/D_001CFD60.refs"
-u32 D_001CFD60[] DATA_SECTION(D_001CFD60) = {
+MenuTextItem D_001CFD60[] DATA_SECTION(D_001CFD60) = {
 #include "data_inc/D_001CFD60.inc"
 };
 
@@ -2807,7 +2820,7 @@ u32 D_001CFDA8[] DATA_SECTION(D_001CFDA8) = {
 };
 
 #include "data_inc/D_001CFDC0.refs"
-u32 D_001CFDC0[] DATA_SECTION(D_001CFDC0) = {
+MenuLabelScreen D_001CFDC0 DATA_SECTION(D_001CFDC0) = {
 #include "data_inc/D_001CFDC0.inc"
 };
 
@@ -2834,7 +2847,7 @@ void *D_001CFE18[] DATA_SECTION(D_001CFE18) = {
     0,
 };
 
-u32 D_001CFE68[] DATA_SECTION(D_001CFE68) = {
+MenuTextItem D_001CFE68[] DATA_SECTION(D_001CFE68) = {
 #include "data_inc/D_001CFE68.inc"
 };
 
@@ -2843,12 +2856,12 @@ void *D_001CFE90[] DATA_SECTION(D_001CFE90) = {
 };
 
 #include "data_inc/D_001CFEE0.refs"
-u32 D_001CFEE0[] DATA_SECTION(D_001CFEE0) = {
+MenuPage D_001CFEE0 DATA_SECTION(D_001CFEE0) = {
 #include "data_inc/D_001CFEE0.inc"
 };
 
 #include "data_inc/D_001CFF68.refs"
-u32 D_001CFF68[] DATA_SECTION(D_001CFF68) = {
+MenuLabelScreen D_001CFF68 DATA_SECTION(D_001CFF68) = {
 #include "data_inc/D_001CFF68.inc"
 };
 
@@ -2860,17 +2873,17 @@ u32 D_001D06D8[] DATA_SECTION(D_001D06D8) = {
 };
 
 #include "data_inc/D_001D0728.refs"
-u32 D_001D0728[] DATA_SECTION(D_001D0728) = {
+MenuLabelScreen D_001D0728 DATA_SECTION(D_001D0728) = {
 #include "data_inc/D_001D0728.inc"
 };
 
 #include "data_inc/D_001D0780.refs"
-u32 D_001D0780[] DATA_SECTION(D_001D0780) = {
+MenuPage D_001D0780 DATA_SECTION(D_001D0780) = {
 #include "data_inc/D_001D0780.inc"
 };
 
 #include "data_inc/D_001D0808.refs"
-u32 D_001D0808[] DATA_SECTION(D_001D0808) = {
+MenuLabelScreen D_001D0808 DATA_SECTION(D_001D0808) = {
 #include "data_inc/D_001D0808.inc"
 };
 
@@ -2904,16 +2917,16 @@ void *D_001D0860[] DATA_SECTION(D_001D0860) = {
 };
 
 #include "data_inc/D_001D08C8.refs"
-u32 D_001D08C8[] DATA_SECTION(D_001D08C8) = {
+MenuPage D_001D08C8 DATA_SECTION(D_001D08C8) = {
 #include "data_inc/D_001D08C8.inc"
 };
 
 #include "data_inc/D_001D0950.refs"
-u32 D_001D0950[] DATA_SECTION(D_001D0950) = {
+MenuLabelScreen D_001D0950 DATA_SECTION(D_001D0950) = {
 #include "data_inc/D_001D0950.inc"
 };
 
-u32 D_001D09A8[] DATA_SECTION(D_001D09A8) = {
+MenuTextItem D_001D09A8[] DATA_SECTION(D_001D09A8) = {
 #include "data_inc/D_001D09A8.inc"
 };
 
@@ -2949,32 +2962,32 @@ void *D_001D0AC0[] DATA_SECTION(D_001D0AC0) = {
 };
 
 #include "data_inc/D_001D0B10.refs"
-u32 D_001D0B10[] DATA_SECTION(D_001D0B10) = {
+MenuStreamScreen D_001D0B10 DATA_SECTION(D_001D0B10) = {
 #include "data_inc/D_001D0B10.inc"
 };
 
 #include "data_inc/D_001D0B78.refs"
-u32 D_001D0B78[] DATA_SECTION(D_001D0B78) = {
+MenuLabelScreen D_001D0B78 DATA_SECTION(D_001D0B78) = {
 #include "data_inc/D_001D0B78.inc"
 };
 
 #include "data_inc/D_001D0BD0.refs"
-u32 D_001D0BD0[] DATA_SECTION(D_001D0BD0) = {
+MenuPage D_001D0BD0 DATA_SECTION(D_001D0BD0) = {
 #include "data_inc/D_001D0BD0.inc"
 };
 
 #include "data_inc/D_001D0C58.refs"
-u32 D_001D0C58[] DATA_SECTION(D_001D0C58) = {
+MenuLabelScreen D_001D0C58 DATA_SECTION(D_001D0C58) = {
 #include "data_inc/D_001D0C58.inc"
 };
 
 #include "data_inc/D_001D0CB0.refs"
-u32 D_001D0CB0[] DATA_SECTION(D_001D0CB0) = {
+MenuStreamScreen D_001D0CB0 DATA_SECTION(D_001D0CB0) = {
 #include "data_inc/D_001D0CB0.inc"
 };
 
 #include "data_inc/D_001D0D18.refs"
-u32 D_001D0D18[] DATA_SECTION(D_001D0D18) = {
+MenuTextItem D_001D0D18[] DATA_SECTION(D_001D0D18) = {
 #include "data_inc/D_001D0D18.inc"
 };
 
@@ -3006,17 +3019,17 @@ u32 D_001D0DC8[] DATA_SECTION(D_001D0DC8) = {
 };
 
 #include "data_inc/D_001D0DE8.refs"
-u32 D_001D0DE8[] DATA_SECTION(D_001D0DE8) = {
+MenuLabelScreen D_001D0DE8 DATA_SECTION(D_001D0DE8) = {
 #include "data_inc/D_001D0DE8.inc"
 };
 
 #include "data_inc/D_001D0E40.refs"
-u32 D_001D0E40[] DATA_SECTION(D_001D0E40) = {
+MenuPage D_001D0E40 DATA_SECTION(D_001D0E40) = {
 #include "data_inc/D_001D0E40.inc"
 };
 
 #include "data_inc/D_001D0EC8.refs"
-u32 D_001D0EC8[] DATA_SECTION(D_001D0EC8) = {
+MenuLabelScreen D_001D0EC8 DATA_SECTION(D_001D0EC8) = {
 #include "data_inc/D_001D0EC8.inc"
 };
 
@@ -3030,22 +3043,22 @@ void *D_001D0F60[] DATA_SECTION(D_001D0F60) = {
 };
 
 #include "data_inc/D_001D0FA0.refs"
-u32 D_001D0FA0[] DATA_SECTION(D_001D0FA0) = {
+MenuPage D_001D0FA0 DATA_SECTION(D_001D0FA0) = {
 #include "data_inc/D_001D0FA0.inc"
 };
 
 #include "data_inc/D_001D1028.refs"
-u32 D_001D1028[] DATA_SECTION(D_001D1028) = {
+MenuLabelScreen D_001D1028 DATA_SECTION(D_001D1028) = {
 #include "data_inc/D_001D1028.inc"
 };
 
 #include "data_inc/D_001D10E8.refs"
-u32 D_001D10E8[] DATA_SECTION(D_001D10E8) = {
+MenuStreamScreen D_001D10E8 DATA_SECTION(D_001D10E8) = {
 #include "data_inc/D_001D10E8.inc"
 };
 
 #include "data_inc/D_001D1150.refs"
-u32 D_001D1150[] DATA_SECTION(D_001D1150) = {
+MenuLabelScreen D_001D1150 DATA_SECTION(D_001D1150) = {
 #include "data_inc/D_001D1150.inc"
 };
 
@@ -3060,42 +3073,42 @@ u32 D_001D1268[] DATA_SECTION(D_001D1268) = {
 };
 
 #include "data_inc/D_001D1328.refs"
-u32 D_001D1328[] DATA_SECTION(D_001D1328) = {
+MenuPage D_001D1328 DATA_SECTION(D_001D1328) = {
 #include "data_inc/D_001D1328.inc"
 };
 
 #include "data_inc/D_001D13B0.refs"
-u32 D_001D13B0[] DATA_SECTION(D_001D13B0) = {
+MenuLabelScreen D_001D13B0 DATA_SECTION(D_001D13B0) = {
 #include "data_inc/D_001D13B0.inc"
 };
 
 #include "data_inc/D_001D1470.refs"
-u32 D_001D1470[] DATA_SECTION(D_001D1470) = {
+MenuStreamScreen D_001D1470 DATA_SECTION(D_001D1470) = {
 #include "data_inc/D_001D1470.inc"
 };
 
 #include "data_inc/D_001D14D8.refs"
-u32 D_001D14D8[] DATA_SECTION(D_001D14D8) = {
+MenuLabelScreen D_001D14D8 DATA_SECTION(D_001D14D8) = {
 #include "data_inc/D_001D14D8.inc"
 };
 
 #include "data_inc/D_001D1530.refs"
-u32 D_001D1530[] DATA_SECTION(D_001D1530) = {
+MenuLabelScreen D_001D1530 DATA_SECTION(D_001D1530) = {
 #include "data_inc/D_001D1530.inc"
 };
 
 #include "data_inc/D_001D1588.refs"
-u32 D_001D1588[] DATA_SECTION(D_001D1588) = {
+MenuPage D_001D1588 DATA_SECTION(D_001D1588) = {
 #include "data_inc/D_001D1588.inc"
 };
 
 #include "data_inc/D_001D1610.refs"
-u32 D_001D1610[] DATA_SECTION(D_001D1610) = {
+MenuLabelScreen D_001D1610 DATA_SECTION(D_001D1610) = {
 #include "data_inc/D_001D1610.inc"
 };
 
 #include "data_inc/D_001D1668.refs"
-u32 D_001D1668[] DATA_SECTION(D_001D1668) = {
+MenuTextItem D_001D1668[] DATA_SECTION(D_001D1668) = {
 #include "data_inc/D_001D1668.inc"
 };
 
@@ -3105,7 +3118,7 @@ u32 D_001D1690[] DATA_SECTION(D_001D1690) = {
 };
 
 #include "data_inc/D_001D1758.refs"
-u32 D_001D1758[] DATA_SECTION(D_001D1758) = {
+MenuLabelScreen D_001D1758 DATA_SECTION(D_001D1758) = {
 #include "data_inc/D_001D1758.inc"
 };
 
@@ -3118,12 +3131,12 @@ void *D_001D17D8[] DATA_SECTION(D_001D17D8) = {
 };
 
 #include "data_inc/D_001D1818.refs"
-u32 D_001D1818[] DATA_SECTION(D_001D1818) = {
+MenuPage D_001D1818 DATA_SECTION(D_001D1818) = {
 #include "data_inc/D_001D1818.inc"
 };
 
 #include "data_inc/D_001D18A0.refs"
-u32 D_001D18A0[] DATA_SECTION(D_001D18A0) = {
+MenuLabelScreen D_001D18A0 DATA_SECTION(D_001D18A0) = {
 #include "data_inc/D_001D18A0.inc"
 };
 
@@ -3132,7 +3145,7 @@ void *D_001D18F8[] DATA_SECTION(D_001D18F8) = {
 };
 
 #include "data_inc/D_001D1948.refs"
-u32 D_001D1948[] DATA_SECTION(D_001D1948) = {
+MenuPage D_001D1948 DATA_SECTION(D_001D1948) = {
 #include "data_inc/D_001D1948.inc"
 };
 
@@ -3142,12 +3155,12 @@ u32 D_001D19D0[] DATA_SECTION(D_001D19D0) = {
 };
 
 #include "data_inc/D_001D1A58.refs"
-u32 D_001D1A58[] DATA_SECTION(D_001D1A58) = {
+MenuLabelScreen D_001D1A58 DATA_SECTION(D_001D1A58) = {
 #include "data_inc/D_001D1A58.inc"
 };
 
 #include "data_inc/D_001D1AB0.refs"
-u32 D_001D1AB0[] DATA_SECTION(D_001D1AB0) = {
+MenuLabelScreen D_001D1AB0 DATA_SECTION(D_001D1AB0) = {
 #include "data_inc/D_001D1AB0.inc"
 };
 
@@ -3201,7 +3214,7 @@ void *D_001D1BB0[] DATA_SECTION(D_001D1BB0) = {
     0,
 };
 
-u32 D_001D1C00[] DATA_SECTION(D_001D1C00) = {
+MenuTextItem D_001D1C00[] DATA_SECTION(D_001D1C00) = {
 #include "data_inc/D_001D1C00.inc"
 };
 
@@ -3210,17 +3223,17 @@ void *D_001D1C28[] DATA_SECTION(D_001D1C28) = {
 };
 
 #include "data_inc/D_001D1C78.refs"
-u32 D_001D1C78[] DATA_SECTION(D_001D1C78) = {
+MenuStreamScreen D_001D1C78 DATA_SECTION(D_001D1C78) = {
 #include "data_inc/D_001D1C78.inc"
 };
 
 #include "data_inc/D_001D1CE0.refs"
-u32 D_001D1CE0[] DATA_SECTION(D_001D1CE0) = {
+MenuPage D_001D1CE0 DATA_SECTION(D_001D1CE0) = {
 #include "data_inc/D_001D1CE0.inc"
 };
 
 #include "data_inc/D_001D1D68.refs"
-u32 D_001D1D68[] DATA_SECTION(D_001D1D68) = {
+MenuLabelScreen D_001D1D68 DATA_SECTION(D_001D1D68) = {
 #include "data_inc/D_001D1D68.inc"
 };
 
@@ -3248,7 +3261,7 @@ void *D_001D1E20[] DATA_SECTION(D_001D1E20) = {
 };
 
 #include "data_inc/D_001D1E60.refs"
-u32 D_001D1E60[] DATA_SECTION(D_001D1E60) = {
+MenuPage D_001D1E60 DATA_SECTION(D_001D1E60) = {
 #include "data_inc/D_001D1E60.inc"
 };
 
@@ -3257,17 +3270,17 @@ void *D_001D1EE8[] DATA_SECTION(D_001D1EE8) = {
 };
 
 #include "data_inc/D_001D1F38.refs"
-u32 D_001D1F38[] DATA_SECTION(D_001D1F38) = {
+MenuPage D_001D1F38 DATA_SECTION(D_001D1F38) = {
 #include "data_inc/D_001D1F38.inc"
 };
 
 #include "data_inc/D_001D1FC0.refs"
-u32 D_001D1FC0[] DATA_SECTION(D_001D1FC0) = {
+MenuLabelScreen D_001D1FC0 DATA_SECTION(D_001D1FC0) = {
 #include "data_inc/D_001D1FC0.inc"
 };
 
 #include "data_inc/D_001D2018.refs"
-u32 D_001D2018[] DATA_SECTION(D_001D2018) = {
+MenuStreamScreen D_001D2018 DATA_SECTION(D_001D2018) = {
 #include "data_inc/D_001D2018.inc"
 };
 
@@ -3291,7 +3304,7 @@ u32 D_001D2208[] DATA_SECTION(D_001D2208) = {
 };
 
 #include "data_inc/D_001D2230.refs"
-u32 D_001D2230[] DATA_SECTION(D_001D2230) = {
+MenuLabelScreen D_001D2230 DATA_SECTION(D_001D2230) = {
 #include "data_inc/D_001D2230.inc"
 };
 
@@ -3300,7 +3313,7 @@ u32 D_001D2288[] DATA_SECTION(D_001D2288) = {
 };
 
 #include "data_inc/D_001D22B0.refs"
-u32 D_001D22B0[] DATA_SECTION(D_001D22B0) = {
+MenuLabelScreen D_001D22B0 DATA_SECTION(D_001D22B0) = {
 #include "data_inc/D_001D22B0.inc"
 };
 
@@ -3310,7 +3323,7 @@ u32 D_001D2308[] DATA_SECTION(D_001D2308) = {
 };
 
 #include "data_inc/D_001D2390.refs"
-u32 D_001D2390[] DATA_SECTION(D_001D2390) = {
+MenuStreamScreen D_001D2390 DATA_SECTION(D_001D2390) = {
 #include "data_inc/D_001D2390.inc"
 };
 
@@ -3339,7 +3352,7 @@ u32 planet_list_page[] DATA_SECTION(D_001D2678) = {
 };
 
 #include "data_inc/D_001D2700.refs"
-u32 D_001D2700[] DATA_SECTION(D_001D2700) = {
+MenuListScreen D_001D2700 DATA_SECTION(D_001D2700) = {
 #include "data_inc/D_001D2700.inc"
 };
 
@@ -3417,7 +3430,7 @@ void *D_001D29D0[] DATA_SECTION(D_001D29D0) = {
     0,
 };
 
-u32 D_001D2A28[] DATA_SECTION(D_001D2A28) = {
+MenuTextItem D_001D2A28[] DATA_SECTION(D_001D2A28) = {
 #include "data_inc/D_001D2A28.inc"
 };
 
@@ -3426,22 +3439,22 @@ void *D_001D2A50[] DATA_SECTION(D_001D2A50) = {
 };
 
 #include "data_inc/D_001D2AA0.refs"
-u32 D_001D2AA0[] DATA_SECTION(D_001D2AA0) = {
+MenuPage D_001D2AA0 DATA_SECTION(D_001D2AA0) = {
 #include "data_inc/D_001D2AA0.inc"
 };
 
 #include "data_inc/D_001D2B28.refs"
-u32 D_001D2B28[] DATA_SECTION(D_001D2B28) = {
+MenuLabelScreen D_001D2B28 DATA_SECTION(D_001D2B28) = {
 #include "data_inc/D_001D2B28.inc"
 };
 
 #include "data_inc/D_001D2C20.refs"
-u32 D_001D2C20[] DATA_SECTION(D_001D2C20) = {
+MenuLabelScreen D_001D2C20 DATA_SECTION(D_001D2C20) = {
 #include "data_inc/D_001D2C20.inc"
 };
 
 #include "data_inc/D_001D2C78.refs"
-u32 D_001D2C78[] DATA_SECTION(D_001D2C78) = {
+MenuListScreen D_001D2C78 DATA_SECTION(D_001D2C78) = {
 #include "data_inc/D_001D2C78.inc"
 };
 
@@ -3451,7 +3464,7 @@ u32 D_001D2CC8[] DATA_SECTION(D_001D2CC8) = {
 };
 
 #include "data_inc/D_001D2E40.refs"
-u32 D_001D2E40[] DATA_SECTION(D_001D2E40) = {
+MenuLabelScreen D_001D2E40 DATA_SECTION(D_001D2E40) = {
 #include "data_inc/D_001D2E40.inc"
 };
 
@@ -3461,22 +3474,22 @@ u32 D_001D2E98[] DATA_SECTION(D_001D2E98) = {
 };
 
 #include "data_inc/D_001D2EF0.refs"
-u32 D_001D2EF0[] DATA_SECTION(D_001D2EF0) = {
+MenuStreamScreen D_001D2EF0 DATA_SECTION(D_001D2EF0) = {
 #include "data_inc/D_001D2EF0.inc"
 };
 
 #include "data_inc/D_001D2F58.refs"
-u32 D_001D2F58[] DATA_SECTION(D_001D2F58) = {
+MenuStreamScreen D_001D2F58 DATA_SECTION(D_001D2F58) = {
 #include "data_inc/D_001D2F58.inc"
 };
 
 #include "data_inc/D_001D2FC0.refs"
-u32 D_001D2FC0[] DATA_SECTION(D_001D2FC0) = {
+MenuPage D_001D2FC0 DATA_SECTION(D_001D2FC0) = {
 #include "data_inc/D_001D2FC0.inc"
 };
 
 #include "data_inc/D_001D3048.refs"
-u32 D_001D3048[] DATA_SECTION(D_001D3048) = {
+MenuLabelScreen D_001D3048 DATA_SECTION(D_001D3048) = {
 #include "data_inc/D_001D3048.inc"
 };
 
@@ -3485,11 +3498,11 @@ void *D_001D30A0[] DATA_SECTION(D_001D30A0) = {
 };
 
 #include "data_inc/D_001D30F8.refs"
-u32 D_001D30F8[] DATA_SECTION(D_001D30F8) = {
+MenuStreamScreen D_001D30F8 DATA_SECTION(D_001D30F8) = {
 #include "data_inc/D_001D30F8.inc"
 };
 
-u32 D_001D3160[] DATA_SECTION(D_001D3160) = {
+MenuTextItem D_001D3160[] DATA_SECTION(D_001D3160) = {
 #include "data_inc/D_001D3160.inc"
 };
 
@@ -3498,17 +3511,17 @@ u32 D_001D32D8[] DATA_SECTION(D_001D32D8) = {
 };
 
 #include "data_inc/D_001D33C8.refs"
-u32 D_001D33C8[] DATA_SECTION(D_001D33C8) = {
+MenuLabelScreen D_001D33C8 DATA_SECTION(D_001D33C8) = {
 #include "data_inc/D_001D33C8.inc"
 };
 
 #include "data_inc/D_001D3420.refs"
-u32 D_001D3420[] DATA_SECTION(D_001D3420) = {
+MenuListScreen D_001D3420 DATA_SECTION(D_001D3420) = {
 #include "data_inc/D_001D3420.inc"
 };
 
 #include "data_inc/D_001D3470.refs"
-u32 D_001D3470[] DATA_SECTION(D_001D3470) = {
+MenuPage D_001D3470 DATA_SECTION(D_001D3470) = {
 #include "data_inc/D_001D3470.inc"
 };
 
@@ -3517,7 +3530,7 @@ u32 D_001D34F8[] DATA_SECTION(D_001D34F8) = {
 #include "data_inc/D_001D34F8.inc"
 };
 
-u32 D_001D35B8[] DATA_SECTION(D_001D35B8) = {
+MenuTextItem D_001D35B8[] DATA_SECTION(D_001D35B8) = {
 #include "data_inc/D_001D35B8.inc"
 };
 
@@ -3544,10 +3557,10 @@ u32 D_001D3818[] DATA_SECTION(D_001D3818) = {
 #include "data_inc/D_001D3818.inc"
 };
 
-u32 D_001D386C DATA_SECTION(D_001D386C) = 0;
+int D_001D386C DATA_SECTION(D_001D386C) = {0};
 
 #include "data_inc/D_001D3870.refs"
-u32 D_001D3870[] DATA_SECTION(D_001D3870) = {
+MenuStreamScreen D_001D3870 DATA_SECTION(D_001D3870) = {
 #include "data_inc/D_001D3870.inc"
 };
 
@@ -3557,16 +3570,16 @@ u32 D_001D38D8[] DATA_SECTION(D_001D38D8) = {
 };
 
 #include "data_inc/D_001D3960.refs"
-u32 D_001D3960[] DATA_SECTION(D_001D3960) = {
+MenuStreamScreen D_001D3960 DATA_SECTION(D_001D3960) = {
 #include "data_inc/D_001D3960.inc"
 };
 
 #include "data_inc/D_001D39C8.refs"
-u32 D_001D39C8[] DATA_SECTION(D_001D39C8) = {
+MenuLabelScreen D_001D39C8 DATA_SECTION(D_001D39C8) = {
 #include "data_inc/D_001D39C8.inc"
 };
 
-u32 D_001D3A20[] DATA_SECTION(D_001D3A20) = {
+MenuTextItem D_001D3A20[] DATA_SECTION(D_001D3A20) = {
 #include "data_inc/D_001D3A20.inc"
 };
 
@@ -3598,7 +3611,7 @@ u32 D_001D3AA0[] DATA_SECTION(D_001D3AA0) = {
 };
 
 #include "data_inc/D_001D3B18.refs"
-u32 D_001D3B18[] DATA_SECTION(D_001D3B18) = {
+MenuLabelScreen D_001D3B18 DATA_SECTION(D_001D3B18) = {
 #include "data_inc/D_001D3B18.inc"
 };
 
@@ -3608,25 +3621,25 @@ u32 D_001D3B70[] DATA_SECTION(D_001D3B70) = {
 };
 
 #include "data_inc/D_001D3BF8.refs"
-u32 D_001D3BF8[] DATA_SECTION(D_001D3BF8) = {
+MenuLabelScreen D_001D3BF8 DATA_SECTION(D_001D3BF8) = {
 #include "data_inc/D_001D3BF8.inc"
 };
 
-u32 D_001D3C50[] DATA_SECTION(D_001D3C50) = {
+MenuTextItem D_001D3C50[] DATA_SECTION(D_001D3C50) = {
 #include "data_inc/D_001D3C50.inc"
 };
 
 #include "data_inc/D_001D3C80.refs"
-u32 D_001D3C80[] DATA_SECTION(D_001D3C80) = {
+MenuListScreen D_001D3C80 DATA_SECTION(D_001D3C80) = {
 #include "data_inc/D_001D3C80.inc"
 };
 
 #include "data_inc/D_001D3CD0.refs"
-u32 D_001D3CD0[] DATA_SECTION(D_001D3CD0) = {
+MenuStreamScreen D_001D3CD0 DATA_SECTION(D_001D3CD0) = {
 #include "data_inc/D_001D3CD0.inc"
 };
 
-u32 D_001D3D38[] DATA_SECTION(D_001D3D38) = {
+MenuTextItem D_001D3D38[] DATA_SECTION(D_001D3D38) = {
 #include "data_inc/D_001D3D38.inc"
 };
 
@@ -3654,12 +3667,12 @@ void *D_001D3D60[] DATA_SECTION(D_001D3D60) = {
 };
 
 #include "data_inc/D_001D3DB0.refs"
-u32 D_001D3DB0[] DATA_SECTION(D_001D3DB0) = {
+MenuPage D_001D3DB0 DATA_SECTION(D_001D3DB0) = {
 #include "data_inc/D_001D3DB0.inc"
 };
 
 #include "data_inc/D_001D3E38.refs"
-u32 D_001D3E38[] DATA_SECTION(D_001D3E38) = {
+MenuLabelScreen D_001D3E38 DATA_SECTION(D_001D3E38) = {
 #include "data_inc/D_001D3E38.inc"
 };
 
@@ -3668,7 +3681,7 @@ u32 D_001D3F98[] DATA_SECTION(D_001D3F98) = {
 #include "data_inc/D_001D3F98.inc"
 };
 
-u32 D_001D3FD8[] DATA_SECTION(D_001D3FD8) = {
+MenuTextItem D_001D3FD8[] DATA_SECTION(D_001D3FD8) = {
 #include "data_inc/D_001D3FD8.inc"
 };
 
@@ -3696,16 +3709,16 @@ void *D_001D4000[] DATA_SECTION(D_001D4000) = {
 };
 
 #include "data_inc/D_001D4050.refs"
-u32 D_001D4050[] DATA_SECTION(D_001D4050) = {
+MenuPage D_001D4050 DATA_SECTION(D_001D4050) = {
 #include "data_inc/D_001D4050.inc"
 };
 
 #include "data_inc/D_001D40D8.refs"
-u32 D_001D40D8[] DATA_SECTION(D_001D40D8) = {
+MenuLabelScreen D_001D40D8 DATA_SECTION(D_001D40D8) = {
 #include "data_inc/D_001D40D8.inc"
 };
 
-u32 D_001D4130[] DATA_SECTION(D_001D4130) = {
+MenuTextItem D_001D4130[] DATA_SECTION(D_001D4130) = {
 #include "data_inc/D_001D4130.inc"
 };
 
@@ -3732,131 +3745,131 @@ void *D_001D4158[] DATA_SECTION(D_001D4158) = {
     0,
 };
 
-u32 D_001D41A8[] DATA_SECTION(D_001D41A8) = {
+MenuTextItem D_001D41A8[] DATA_SECTION(D_001D41A8) = {
 #include "data_inc/D_001D41A8.inc"
 };
 
 #include "data_inc/D_001D4310.refs"
-u32 D_001D4310[] DATA_SECTION(D_001D4310) = {
+MenuListScreen D_001D4310 DATA_SECTION(D_001D4310) = {
 #include "data_inc/D_001D4310.inc"
 };
 
 #include "data_inc/D_001D4360.refs"
-u32 D_001D4360[] DATA_SECTION(D_001D4360) = {
+MenuPage D_001D4360 DATA_SECTION(D_001D4360) = {
 #include "data_inc/D_001D4360.inc"
 };
 
 #include "data_inc/D_001D43E8.refs"
-u32 D_001D43E8[] DATA_SECTION(D_001D43E8) = {
+MenuLabelScreen D_001D43E8 DATA_SECTION(D_001D43E8) = {
 #include "data_inc/D_001D43E8.inc"
 };
 
-u32 D_001D4440[] DATA_SECTION(D_001D4440) = {
+MenuTextItem D_001D4440[] DATA_SECTION(D_001D4440) = {
 #include "data_inc/D_001D4440.inc"
 };
 
-u32 D_001D4470[] DATA_SECTION(D_001D4470) = {
+MenuTextItem D_001D4470[] DATA_SECTION(D_001D4470) = {
 #include "data_inc/D_001D4470.inc"
 };
 
-u32 D_001D44C8[] DATA_SECTION(D_001D44C8) = {
+MenuTextItem D_001D44C8[] DATA_SECTION(D_001D44C8) = {
 #include "data_inc/D_001D44C8.inc"
 };
 
 #include "data_inc/D_001D4508.refs"
-u32 D_001D4508[] DATA_SECTION(D_001D4508) = {
+MenuTextItem D_001D4508[] DATA_SECTION(D_001D4508) = {
 #include "data_inc/D_001D4508.inc"
 };
 
-u32 D_001D4568[] DATA_SECTION(D_001D4568) = {
+MenuTextItem D_001D4568[] DATA_SECTION(D_001D4568) = {
 #include "data_inc/D_001D4568.inc"
 };
 
-u32 D_001D4590[] DATA_SECTION(D_001D4590) = {
+MenuTextItem D_001D4590[] DATA_SECTION(D_001D4590) = {
 #include "data_inc/D_001D4590.inc"
 };
 
-u32 D_001D45D8[] DATA_SECTION(D_001D45D8) = {
+MenuTextItem D_001D45D8[] DATA_SECTION(D_001D45D8) = {
 #include "data_inc/D_001D45D8.inc"
 };
 
-u32 D_001D4600[] DATA_SECTION(D_001D4600) = {
+MenuTextItem D_001D4600[] DATA_SECTION(D_001D4600) = {
 #include "data_inc/D_001D4600.inc"
 };
 
-u32 D_001D4640[] DATA_SECTION(D_001D4640) = {
+MenuTextItem D_001D4640[] DATA_SECTION(D_001D4640) = {
 #include "data_inc/D_001D4640.inc"
 };
 
-u32 D_001D46A0[] DATA_SECTION(D_001D46A0) = {
+MenuTextItem D_001D46A0[] DATA_SECTION(D_001D46A0) = {
 #include "data_inc/D_001D46A0.inc"
 };
 
-u32 D_001D46C8[] DATA_SECTION(D_001D46C8) = {
+MenuTextItem D_001D46C8[] DATA_SECTION(D_001D46C8) = {
 #include "data_inc/D_001D46C8.inc"
 };
 
-u32 D_001D4720[] DATA_SECTION(D_001D4720) = {
+MenuTextItem D_001D4720[] DATA_SECTION(D_001D4720) = {
 #include "data_inc/D_001D4720.inc"
 };
 
-u32 D_001D4760[] DATA_SECTION(D_001D4760) = {
+MenuTextItem D_001D4760[] DATA_SECTION(D_001D4760) = {
 #include "data_inc/D_001D4760.inc"
 };
 
-u32 D_001D47A0[] DATA_SECTION(D_001D47A0) = {
+MenuTextItem D_001D47A0[] DATA_SECTION(D_001D47A0) = {
 #include "data_inc/D_001D47A0.inc"
 };
 
-u32 D_001D47E8[] DATA_SECTION(D_001D47E8) = {
+MenuTextItem D_001D47E8[] DATA_SECTION(D_001D47E8) = {
 #include "data_inc/D_001D47E8.inc"
 };
 
-u32 D_001D4830[] DATA_SECTION(D_001D4830) = {
+MenuTextItem D_001D4830[] DATA_SECTION(D_001D4830) = {
 #include "data_inc/D_001D4830.inc"
 };
 
-u32 D_001D4860[] DATA_SECTION(D_001D4860) = {
+MenuTextItem D_001D4860[] DATA_SECTION(D_001D4860) = {
 #include "data_inc/D_001D4860.inc"
 };
 
 #include "data_inc/D_001D48F8.refs"
-u32 D_001D48F8[] DATA_SECTION(D_001D48F8) = {
+MenuListScreen D_001D48F8 DATA_SECTION(D_001D48F8) = {
 #include "data_inc/D_001D48F8.inc"
 };
 
 #include "data_inc/D_001D49D0.refs"
-u32 D_001D49D0[] DATA_SECTION(D_001D49D0) = {
+MenuTextItem D_001D49D0[] DATA_SECTION(D_001D49D0) = {
 #include "data_inc/D_001D49D0.inc"
 };
 
 #include "data_inc/D_001D49E8.refs"
-u32 D_001D49E8[] DATA_SECTION(D_001D49E8) = {
+MenuTextItem D_001D49E8[] DATA_SECTION(D_001D49E8) = {
 #include "data_inc/D_001D49E8.inc"
 };
 
 #include "data_inc/D_001D4A00.refs"
-u32 D_001D4A00[] DATA_SECTION(D_001D4A00) = {
+MenuTextItem D_001D4A00[] DATA_SECTION(D_001D4A00) = {
 #include "data_inc/D_001D4A00.inc"
 };
 
 #include "data_inc/D_001D4A18.refs"
-u32 D_001D4A18[] DATA_SECTION(D_001D4A18) = {
+MenuListScreen D_001D4A18 DATA_SECTION(D_001D4A18) = {
 #include "data_inc/D_001D4A18.inc"
 };
 
 #include "data_inc/D_001D4A68.refs"
-u32 D_001D4A68[] DATA_SECTION(D_001D4A68) = {
+MenuListScreen D_001D4A68 DATA_SECTION(D_001D4A68) = {
 #include "data_inc/D_001D4A68.inc"
 };
 
 #include "data_inc/D_001D4AB8.refs"
-u32 D_001D4AB8[] DATA_SECTION(D_001D4AB8) = {
+MenuListScreen D_001D4AB8 DATA_SECTION(D_001D4AB8) = {
 #include "data_inc/D_001D4AB8.inc"
 };
 
 #include "data_inc/D_001D4B08.refs"
-u32 D_001D4B08[] DATA_SECTION(D_001D4B08) = {
+MenuPage D_001D4B08 DATA_SECTION(D_001D4B08) = {
 #include "data_inc/D_001D4B08.inc"
 };
 
@@ -3884,36 +3897,36 @@ void *D_001D4BE8[] DATA_SECTION(D_001D4BE8) = {
 };
 
 #include "data_inc/D_001D4C38.refs"
-u32 D_001D4C38[] DATA_SECTION(D_001D4C38) = {
+MenuPage D_001D4C38 DATA_SECTION(D_001D4C38) = {
 #include "data_inc/D_001D4C38.inc"
 };
 
 #include "data_inc/D_001D4CC0.refs"
-u32 D_001D4CC0[] DATA_SECTION(D_001D4CC0) = {
+MenuPage D_001D4CC0 DATA_SECTION(D_001D4CC0) = {
 #include "data_inc/D_001D4CC0.inc"
 };
 
 #include "data_inc/D_001D4D48.refs"
-u32 D_001D4D48[] DATA_SECTION(D_001D4D48) = {
+MenuLabelScreen D_001D4D48 DATA_SECTION(D_001D4D48) = {
 #include "data_inc/D_001D4D48.inc"
 };
 
-u32 D_001D4DA0[] DATA_SECTION(D_001D4DA0) = {
+MenuTextItem D_001D4DA0[] DATA_SECTION(D_001D4DA0) = {
 #include "data_inc/D_001D4DA0.inc"
 };
 
 #include "data_inc/D_001D4DE8.refs"
-u32 D_001D4DE8[] DATA_SECTION(D_001D4DE8) = {
+MenuListScreen D_001D4DE8 DATA_SECTION(D_001D4DE8) = {
 #include "data_inc/D_001D4DE8.inc"
 };
 
 #include "data_inc/D_001D4E38.refs"
-u32 D_001D4E38[] DATA_SECTION(D_001D4E38) = {
+MenuPage D_001D4E38 DATA_SECTION(D_001D4E38) = {
 #include "data_inc/D_001D4E38.inc"
 };
 
 #include "data_inc/D_001D4EC0.refs"
-u32 D_001D4EC0[] DATA_SECTION(D_001D4EC0) = {
+MenuLabelScreen D_001D4EC0 DATA_SECTION(D_001D4EC0) = {
 #include "data_inc/D_001D4EC0.inc"
 };
 
@@ -3932,12 +3945,12 @@ u32 D_001D4F80[] DATA_SECTION(D_001D4F80) = {
 };
 
 #include "data_inc/D_001D5008.refs"
-u32 D_001D5008[] DATA_SECTION(D_001D5008) = {
+MenuPage D_001D5008 DATA_SECTION(D_001D5008) = {
 #include "data_inc/D_001D5008.inc"
 };
 
 #include "data_inc/D_001D5090.refs"
-u32 D_001D5090[] DATA_SECTION(D_001D5090) = {
+MenuLabelScreen D_001D5090 DATA_SECTION(D_001D5090) = {
 #include "data_inc/D_001D5090.inc"
 };
 
@@ -3964,7 +3977,7 @@ void *D_001D50E8[] DATA_SECTION(D_001D50E8) = {
     0,
 };
 
-u32 D_001D5138[] DATA_SECTION(D_001D5138) = {
+MenuTextItem D_001D5138[] DATA_SECTION(D_001D5138) = {
 #include "data_inc/D_001D5138.inc"
 };
 
@@ -3983,7 +3996,7 @@ u32 preview_request_address_base[2] DATA_SECTION(D_001D6218) = {0};
 
 PreviewAnimationRequest current_preview_animation_request DATA_SECTION(D_001D6410) = {0};
 
-u32 shrub_render_classes[64] DATA_SECTION(D_001D82C0) = {0};
+ShrubClass *shrub_render_classes[64] DATA_SECTION(D_001D82C0) = {0};
 
 u8 shrub_render_class_slot_by_id[1024] DATA_SECTION(D_001D8440) = {0};
 
@@ -4181,7 +4194,7 @@ u32 D_001E0280[] DATA_SECTION(D_001E0280) = {
 #include "data_inc/D_001E0280.inc"
 };
 
-u16 vendor_item_prices[] DATA_SECTION(D_001E02B0) = {
+VendorItemPrice vendor_item_prices[] DATA_SECTION(D_001E02B0) = {
 #include "data_inc/D_001E02B0.inc"
 };
 
@@ -4189,7 +4202,7 @@ s32 tfrag_texture_size_table[192] DATA_SECTION(D_001E0C00) = {0};
 
 u32 tfrag_dma_block[256] DATA_SECTION(D_001E1600) = {0};
 
-u32 object_render_classes[128] DATA_SECTION(D_001E1A00) = {0};
+ObjectRenderClass *object_render_classes[128] DATA_SECTION(D_001E1A00) = {0};
 
 u8 object_render_class_slot_by_id[3072] DATA_SECTION(D_001E1D00) = {0};
 

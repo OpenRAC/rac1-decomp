@@ -6,27 +6,29 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 kalebo3_moby_update_table[] DATA_SECTION(D_L16_001E8C00) = {
+ResidentClassDefaults kalebo3_moby_update_table[] DATA_SECTION(D_L16_001E8C00) = {
 #include "data_inc/l16/D_L16_001E8C00.inc"
 };
 
-u32 D_L16_001E9320[] DATA_SECTION(D_L16_001E9320) = {
+void *D_L16_001E9320[] DATA_SECTION(D_L16_001E9320) = {
 #include "data_inc/l16/D_L16_001E9320.inc"
 };
 
-u32 D_L16_001E9338[] DATA_SECTION(D_L16_001E9338) = {
+void *D_L16_001E9338[] DATA_SECTION(D_L16_001E9338) = {
 #include "data_inc/l16/D_L16_001E9338.inc"
 };
 
-u32 D_L16_001E9350[] DATA_SECTION(D_L16_001E9350) = {
+void *D_L16_001E9350[] DATA_SECTION(D_L16_001E9350) = {
 #include "data_inc/l16/D_L16_001E9350.inc"
 };
 
-u32 kalebo3_camera_types[] DATA_SECTION(D_L16_001E9380) = {
+CameraType kalebo3_camera_types[] DATA_SECTION(D_L16_001E9380) = {
 #include "data_inc/l16/D_L16_001E9380.inc"
 };
 
-u32 kalebo3_sound_box_updates[] DATA_SECTION(D_L16_001E9480) = {
+SoundUpdaterType kalebo3_sound_box_updates[] DATA_SECTION(D_L16_001E9480) = {
 #include "data_inc/l16/D_L16_001E9480.inc"
 };

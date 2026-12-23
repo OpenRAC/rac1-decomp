@@ -476,6 +476,43 @@ struct MenuScreen {
 
 typedef struct MenuScreen MenuScreen;
 
+/* The screens in the data. Each is only as long as its kind needs, so it is shorter than a MenuScreen, and its draw function
+   says the kind. The code sees them all as MenuScreen. */
+struct MenuScreenHead {
+    s32 (*update)(struct MenuScreen *); /* 0x00 */
+    s32 (*draw)(struct MenuScreen *); /* 0x04 */
+    void (*enter)(struct MenuScreen *, s32); /* 0x08 */
+    void (*leave)(struct MenuScreen *, s32); /* 0x0C */
+    s32 flags; /* 0x10 */
+    s32 moby; /* 0x14 */
+    s32 x; /* 0x18 */
+    s32 y; /* 0x1C */
+    s32 width; /* 0x20 */
+    s32 height; /* 0x24 */
+    u8 pad_28[8];
+};
+
+/* draw_menu_text_list, render_localized_ui_entry_list */
+typedef struct MenuListScreen {
+    struct MenuScreenHead head;
+    struct MenuTextListData list; /* 0x30 */
+    u8 pad_48[8]; /* zero in every one */
+} MenuListScreen;
+
+/* draw_menu_label */
+typedef struct MenuLabelScreen {
+    struct MenuScreenHead head;
+    struct MenuLabelData label; /* 0x30 */
+    u8 pad_50[8]; /* zero in every one */
+} MenuLabelScreen;
+
+/* draw_menu_resource_stream, draw_menu_stream_background */
+typedef struct MenuStreamScreen {
+    struct MenuScreenHead head;
+    struct MenuStreamData stream; /* 0x30 */
+    u8 pad_64[4]; /* zero in every one */
+} MenuStreamScreen;
+
 struct MenuPage {
     s32 moby_anims[14]; /* 0x00: animation per menu moby */
     struct MenuPage *back; /* 0x38: page for the back button (pad 0x10); 0 = none */

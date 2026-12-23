@@ -6,27 +6,29 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 oltanis_moby_update_table[] DATA_SECTION(D_L14_001FD600) = {
+ResidentClassDefaults oltanis_moby_update_table[] DATA_SECTION(D_L14_001FD600) = {
 #include "data_inc/l14/D_L14_001FD600.inc"
 };
 
-u32 D_L14_001FDD38[] DATA_SECTION(D_L14_001FDD38) = {
+void *D_L14_001FDD38[] DATA_SECTION(D_L14_001FDD38) = {
 #include "data_inc/l14/D_L14_001FDD38.inc"
 };
 
-u32 D_L14_001FDD50[] DATA_SECTION(D_L14_001FDD50) = {
+void *D_L14_001FDD50[] DATA_SECTION(D_L14_001FDD50) = {
 #include "data_inc/l14/D_L14_001FDD50.inc"
 };
 
-u32 D_L14_001FDD68[] DATA_SECTION(D_L14_001FDD68) = {
+void *D_L14_001FDD68[] DATA_SECTION(D_L14_001FDD68) = {
 #include "data_inc/l14/D_L14_001FDD68.inc"
 };
 
-u32 oltanis_camera_types[] DATA_SECTION(D_L14_001FDD80) = {
+CameraType oltanis_camera_types[] DATA_SECTION(D_L14_001FDD80) = {
 #include "data_inc/l14/D_L14_001FDD80.inc"
 };
 
-u32 oltanis_sound_box_updates[] DATA_SECTION(D_L14_001FDE80) = {
+SoundUpdaterType oltanis_sound_box_updates[] DATA_SECTION(D_L14_001FDE80) = {
 #include "data_inc/l14/D_L14_001FDE80.inc"
 };

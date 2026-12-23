@@ -71,6 +71,10 @@
 /* Puts a block of data in a section of its own, so the linker can place it in retail's hole (tools/data_in_c.py). */
 #define DATA_SECTION(label) __attribute__((section(".data." #label)))
 
+/* The zeros between a block's last record and the next variable, which starts on 8 bytes. TYPE has the size of the gap.
+   A level's data files say every byte, so these are in the block's section too (tools/overlay_data.py). */
+#define DATA_ALIGNMENT(label, type) type label##_alignment DATA_SECTION(label) = 0
+
 /* The number of elements in an array. */
 #define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
 

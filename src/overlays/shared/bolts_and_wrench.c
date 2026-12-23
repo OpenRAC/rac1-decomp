@@ -604,6 +604,10 @@ enum VendorMachineState {
     VENDOR_MACHINE_IN_USE = 3 /* its menu is open */
 };
 
+/* Animations (Moby.seq). */
+#define VENDOR_ANIM_OPEN 0
+#define VENDOR_ANIM_CLOSED 1
+
 /* Vendor machine: one frame. It opens when the hero comes near (16 to the side, 8 up or down) and closes when they go
    away. When they stand in front of it, look at it and have nothing better to do, the game says which button opens the
    menu, and the button does. Only Ratchet can use it.
@@ -656,8 +660,8 @@ void vendor_update(Moby *moby) {
                 if (vec_distance_xy(&moby->pos, hero_pos) <= 16.0f) {
                     if (absolute_float(moby->pos.z - hero_pos->f[2]) <= 8.0f) {
                         moby->state = VENDOR_MACHINE_OPEN;
-                        if (moby->next_seq != 1)
-                            MobyBlendAnimation(moby, 1, 0, 10);
+                        if (moby->next_seq != VENDOR_ANIM_CLOSED)
+                            MobyBlendAnimation(moby, VENDOR_ANIM_CLOSED, 0, 10);
                         vars->ring->flags &= ~MOBY_HIDDEN;
                     }
                 }
@@ -688,8 +692,8 @@ void vendor_update(Moby *moby) {
             if ((level_frame_count & 7) == 0) {
                 if (18.0f < distance || 10.0f < height) {
                     moby->state = VENDOR_MACHINE_CLOSED;
-                    if (moby->next_seq != 0)
-                        MobyBlendAnimation(moby, 0, 0, 10);
+                    if (moby->next_seq != VENDOR_ANIM_OPEN)
+                        MobyBlendAnimation(moby, VENDOR_ANIM_OPEN, 0, 10);
                     return;
                 }
             }
@@ -718,7 +722,7 @@ void vendor_update(Moby *moby) {
                 can_open = 0;
                 show_help = 0;
             }
-            if (moby->seq != 1)
+            if (moby->seq != VENDOR_ANIM_CLOSED)
                 can_open = 0;
             if (4.0f < distance || 2.0f < height) {
                 can_open = 0;

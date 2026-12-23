@@ -4,6 +4,9 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/menu.h"
+#include "structs/moby.h"
+#include "structs/water_pool.h"
 
 u32 D_L13_0015F000[] DATA_SECTION(D_L13_0015F000) = {
 #include "data_inc/l13/D_L13_0015F000.inc"
@@ -221,7 +224,7 @@ u32 D_L13_00160040[6] DATA_SECTION(D_L13_00160040) = {0};
 
 u32 gemlik_mobys[2] DATA_SECTION(D_L13_00160058) = {0};
 
-u32 gemlik_moby_array_last DATA_SECTION(D_L13_00160060) = 0;
+Moby *gemlik_moby_array_last DATA_SECTION(D_L13_00160060) = 0;
 
 u32 gemlik_updated_mobys[] DATA_SECTION(D_L13_00160064) = {
 #include "data_inc/l13/D_L13_00160064.inc"
@@ -239,9 +242,10 @@ u32 D_L13_001601C0[] DATA_SECTION(D_L13_001601C0) = {
 #include "data_inc/l13/D_L13_001601C0.inc"
 };
 
-u32 D_L13_00160328[2] DATA_SECTION(D_L13_00160328) = {0};
+int D_L13_00160328[2] DATA_SECTION(D_L13_00160328) = {0};
 
-u32 D_L13_00160330[4] DATA_SECTION(D_L13_00160330) = {0};
+MenuTextItem D_L13_00160330 DATA_SECTION(D_L13_00160330) = {0};
+DATA_ALIGNMENT(D_L13_00160330, u32);
 
 u32 D_L13_00160340[] DATA_SECTION(D_L13_00160340) = {
 #include "data_inc/l13/D_L13_00160340.inc"
@@ -527,9 +531,9 @@ u32 gemlik_water_fog_far_intensity[] DATA_SECTION(D_L13_00161294) = {
 #include "data_inc/l13/D_L13_00161294.inc"
 };
 
-u32 gemlik_pool_draw_tiles DATA_SECTION(D_L13_00161350) = 0;
+PoolTile *gemlik_pool_draw_tiles DATA_SECTION(D_L13_00161350) = 0;
 
-u32 gemlik_pool_draw_places DATA_SECTION(D_L13_00161354) = 0;
+int gemlik_pool_draw_places DATA_SECTION(D_L13_00161354) = {0};
 
 int gemlik_pool_draw_count[] DATA_SECTION(D_L13_00161358) = {
 #include "data_inc/l13/D_L13_00161358.inc"

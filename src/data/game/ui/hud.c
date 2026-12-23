@@ -15,9 +15,9 @@ short ResourceCounter[] DATA_SECTION(D_0015F9D0) = {
 #include "data_inc/D_0015F9D0.inc"
 };
 
-u32 hud_bank_main DATA_SECTION(D_0015FAB8) = 0;
+unsigned char *hud_bank_main DATA_SECTION(D_0015FAB8) = 0;
 
-u32 hud_bank_cursor DATA_SECTION(D_0015FABC) = 0;
+unsigned char *hud_bank_cursor DATA_SECTION(D_0015FABC) = 0;
 
 u32 hud_bank_end[32] DATA_SECTION(D_0015FAC0) = {0};
 

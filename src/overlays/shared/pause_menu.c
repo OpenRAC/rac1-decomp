@@ -1034,24 +1034,8 @@ int answer_card_question(void) {
     return 0;
 }
 
-/* As answer_card_question, for a question that does not depend on the memory card. */
-int answer_menu_question(void) {
-    int pressed = g_controller_state.pressed;
-    if (pressed & PAD_YES) {
-        MenuSystem *menu = &level_menu_system;
-        MenuPage *page;
-        menu->question = MENU_ASK_OVERWRITE;
-        page = menu->current;
-        menu->next = page->back;
-        page->confirmed = 1;
-    } else if (pressed & PAD_TRIANGLE) {
-        MenuSystem *menu = &level_menu_system;
-        MenuPage *page = menu->current;
-        menu->next = page->back;
-        page->confirmed = 0;
-    }
-    return 0;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_00280740);
 
 extern short unlock_code_input[];
 extern unsigned char unlock_code_key_table[];

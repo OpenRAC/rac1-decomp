@@ -1669,6 +1669,10 @@ enum RaceGirlStep {
 
 /* rilgar_race_places: place and angles of the hero at the start, then the same beside the girl. */
 
+/* Animations (Moby.seq). */
+#define RACE_GIRL_ANIM_STANDS 0
+#define RACE_GIRL_ANIM_FIDGETS 1
+
 /* Hoverboard race girl: offers the race, puts the hero at the start, and gives the Zoomerator to the winner. */
 void hoverboard_girl_update(Moby *moby) {
     HoverboardGirlVars *vars = (HoverboardGirlVars *)moby->pvars;
@@ -1687,8 +1691,8 @@ void hoverboard_girl_update(Moby *moby) {
     update_hoverboard_girl_cutscene_instances(moby);
     switch (moby->state) {
         case RACE_GIRL_SETS_UP:
-            if (moby->next_seq != 0) {
-                MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
+            if (moby->next_seq != RACE_GIRL_ANIM_STANDS) {
+                MobyBlendAnimation(moby, RACE_GIRL_ANIM_STANDS, 0, scale_ticks(20));
             }
             moby->pos.z = probe_ground_height(&moby->pos, 0, 0.5f);
             if ((*(AridiaTalks *)global_map_points).aridia_talk.state == MAP_POINT_NOTHING_YET ||
@@ -1744,10 +1748,10 @@ void hoverboard_girl_update(Moby *moby) {
                 qcopy(&((Vec4 *)(g_hero.saved_pos_rot))[0], &rilgar_race_places[2]);
                 qcopy(&((Vec4 *)(g_hero.saved_pos_rot))[1], &rilgar_race_places[3]);
             }
-            if ((moby->next_seq == 0 || moby->next_seq == 2) && fast_dec_timer(&vars->idle_timer)) {
+            if ((moby->next_seq == RACE_GIRL_ANIM_STANDS || moby->next_seq == 2) && fast_dec_timer(&vars->idle_timer)) {
                 vars->idle_timer = truncate_float_to_s32_r(scale_frames(random_float_between(1200.0f, 2400.0f)));
-                if (moby->next_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
+                if (moby->next_seq != RACE_GIRL_ANIM_FIDGETS) {
+                    MobyBlendAnimation(moby, RACE_GIRL_ANIM_FIDGETS, 0, scale_ticks(10));
                 }
             } else if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 animation = random_integer_below(2) != 0 ? 0 : 2;
@@ -1781,7 +1785,7 @@ void hoverboard_girl_update(Moby *moby) {
     rotation_step = 0.02f;
     rotation_limit = 0.3f;
     look_enabled = 0;
-    if (moby->next_seq == 0 || moby->next_seq == 2) {
+    if (moby->next_seq == RACE_GIRL_ANIM_STANDS || moby->next_seq == 2) {
         look_enabled = 1;
         if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 8.0f &&
             FastDiffRots(moby->rot.z, fast_atan2(g_hero.motion.body_center.f[0] - moby->pos.x,
@@ -1886,6 +1890,10 @@ typedef struct QwarksBouncerVars {
     f32 target[4]; /* 0x150: the place he looks at */
 } QwarksBouncerVars;
 
+/* Animations (Moby.seq). */
+#define SELLER_ANIM_STANDS 0
+#define SELLER_ANIM_FIDGETS 1
+
 /* Qwark's bouncer: sells the way in, opens Umbris after the last scene, and is gone once Umbris is open. */
 void qwarks_bouncer_update(char *m) {
     struct Moby *moby;
@@ -1927,7 +1935,7 @@ void qwarks_bouncer_update(char *m) {
                 DeleteMoby(m);
                 return;
             }
-            if (moby->next_seq == 0 && fast_dec_timer(&vars->idle_timer)) {
+            if (moby->next_seq == SELLER_ANIM_STANDS && fast_dec_timer(&vars->idle_timer)) {
                 int idle_animation;
                 vars->idle_timer = truncate_float_to_s32_r(scale_frames(random_float_between(1200.0f, 2400.0f)));
                 idle_animation = 2;
@@ -1937,8 +1945,8 @@ void qwarks_bouncer_update(char *m) {
                 if (moby->next_seq != idle_animation) {
                     MobyBlendAnimation(m, idle_animation, 0, scale_ticks(10));
                 }
-            } else if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq != 0) {
-                MobyBlendAnimation(m, 0, 0, scale_ticks(10));
+            } else if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq != SELLER_ANIM_STANDS) {
+                MobyBlendAnimation(m, SELLER_ANIM_STANDS, 0, scale_ticks(10));
             }
             break;
     }
@@ -1946,7 +1954,7 @@ void qwarks_bouncer_update(char *m) {
     rate = 0.02f;
     damping = 0.3f;
     tracking = 0;
-    if (moby->next_seq == 0) {
+    if (moby->next_seq == SELLER_ANIM_STANDS) {
         p = &g_hero.motion.pos;
         tracking = 1;
         if (vec_distance_xy(&moby->pos, p) < 8.0f &&
@@ -2066,13 +2074,13 @@ void shady_salesman_update(Moby *m) {
                 DeleteMoby(m);
                 return;
             }
-            if (moby->next_seq == 0 && fast_dec_timer(&vars->idle_timer)) {
+            if (moby->next_seq == SELLER_ANIM_STANDS && fast_dec_timer(&vars->idle_timer)) {
                 vars->idle_timer = truncate_float_to_s32_r(scale_frames(random_float_between(1200.0f, 2400.0f)));
-                if (moby->next_seq != 1) {
-                    MobyBlendAnimation(m, 1, 0, scale_ticks(10));
+                if (moby->next_seq != SELLER_ANIM_FIDGETS) {
+                    MobyBlendAnimation(m, SELLER_ANIM_FIDGETS, 0, scale_ticks(10));
                 }
-            } else if (moby->next_seq == 1 && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
-                MobyBlendAnimation(m, 0, 0, scale_ticks(10));
+            } else if (moby->next_seq == SELLER_ANIM_FIDGETS && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
+                MobyBlendAnimation(m, SELLER_ANIM_STANDS, 0, scale_ticks(10));
             }
             break;
     }
@@ -2080,7 +2088,7 @@ void shady_salesman_update(Moby *m) {
     rate = 0.02f;
     damping = 0.3f;
     tracking = 0;
-    if (moby->next_seq == 0) {
+    if (moby->next_seq == SELLER_ANIM_STANDS) {
         p = &g_hero.motion.pos;
         tracking = 1;
         if (vec_distance_xy(&moby->pos, p) < 8.0f &&

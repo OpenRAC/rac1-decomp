@@ -1,7 +1,7 @@
 /* Data owned by src/game/system/space.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
 #include "structs/data/game_system_space.h"
-
+#include "structs/path.h"
 #include "structs/vector.h"
 
 u8 level_render_state[32] DATA_SECTION(D_0013E130) = {0};
@@ -63,7 +63,7 @@ u32 environment_mesh_quads[] DATA_SECTION(D_00160670) = {
 #include "data_inc/D_00160670.inc"
 };
 
-u32 resident_quad_texture[2] DATA_SECTION(D_00160680) = {0};
+long resident_quad_texture DATA_SECTION(D_00160680) = {0};
 
 #include "data_inc/D_00160688.refs"
 u32 resident_banner_texture[] DATA_SECTION(D_00160688) = {
@@ -84,7 +84,7 @@ s32 moby_texture_lookup_table[256] DATA_SECTION(D_001B5D00) = {0};
 
 u32 resident_class_material_maps[896] DATA_SECTION(D_001B6C00) = {0};
 
-u32 space_flight_paths[240] DATA_SECTION(D_001CC730) = {0};
+LevelPath *space_flight_paths[240] DATA_SECTION(D_001CC730) = {0};
 
 u32 default_directional_light_template[] DATA_SECTION(D_001D9AD0) = {
 #include "data_inc/D_001D9AD0.inc"

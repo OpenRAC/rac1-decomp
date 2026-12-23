@@ -157,4 +157,7 @@ enum WrenchAnim {
     WRENCH_ANIM_CRANK = 11
 };
 
+/* The first animations of an item in the hero's hand. The other ones differ from item to item. */
+enum ItemAnim { ITEM_ANIM_COMES_OUT = 0, ITEM_ANIM_READY = 1, ITEM_ANIM_FIRES = 2 };
+
 #endif /* ENUMS_HERO_ANIM_H */

@@ -6,27 +6,29 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 hoven_moby_update_table[] DATA_SECTION(D_L12_0020CE80) = {
+ResidentClassDefaults hoven_moby_update_table[] DATA_SECTION(D_L12_0020CE80) = {
 #include "data_inc/l12/D_L12_0020CE80.inc"
 };
 
-u32 D_L12_0020D510[] DATA_SECTION(D_L12_0020D510) = {
+void *D_L12_0020D510[] DATA_SECTION(D_L12_0020D510) = {
 #include "data_inc/l12/D_L12_0020D510.inc"
 };
 
-u32 D_L12_0020D528[] DATA_SECTION(D_L12_0020D528) = {
+void *D_L12_0020D528[] DATA_SECTION(D_L12_0020D528) = {
 #include "data_inc/l12/D_L12_0020D528.inc"
 };
 
-u32 D_L12_0020D540[] DATA_SECTION(D_L12_0020D540) = {
+void *D_L12_0020D540[] DATA_SECTION(D_L12_0020D540) = {
 #include "data_inc/l12/D_L12_0020D540.inc"
 };
 
-u32 hoven_camera_types[] DATA_SECTION(D_L12_0020D580) = {
+CameraType hoven_camera_types[] DATA_SECTION(D_L12_0020D580) = {
 #include "data_inc/l12/D_L12_0020D580.inc"
 };
 
-u32 hoven_sound_box_updates[] DATA_SECTION(D_L12_0020D680) = {
+SoundUpdaterType hoven_sound_box_updates[] DATA_SECTION(D_L12_0020D680) = {
 #include "data_inc/l12/D_L12_0020D680.inc"
 };

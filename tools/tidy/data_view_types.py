@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """
-Give data blocks the type the code already reads them as.
+Give the executable's data blocks the type that the code says they have (as level_data_types.py for the levels).
 
   python3 tools/tidy/data_view_types.py            # dry run: show what fits
+  python3 tools/tidy/data_view_types.py --why      # and list each block with its evidence
   python3 tools/tidy/data_view_types.py --write
 
-If every declaration of a block in the code says the same type, the block takes it: `extern f32 fog[];` makes it
-`f32 fog[]`, and a struct from a shared header works the same way. A `char` view says nothing about the shape, so it does
-not count. A type stays out if the block's words do not fit it, because then the code's view is not the whole story.
-Types have no bytes, but run tools/gate_loop.py afterwards.
+data_evidence.py says what counts as evidence. A block stays as it is when its bytes do not fit the type, because then the
+code's view is not the whole story. Types have no bytes, but build the executable afterwards: tools/build_sn.sh.
 """
 import re
-import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -19,97 +17,67 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools/tidy"))
+import data_evidence as ev  # noqa: E402
 import data_in_c as d  # noqa: E402
 import data_types as dt  # noqa: E402
 
-DECLARATION = re.compile(r"^\s*extern\s+((?:const\s+|volatile\s+)*(?:struct\s+|unsigned\s+)?[A-Za-z_]\w*)\s+(\w+)\s*(\[[^\]]*\])?[^;\n]*;", re.M)
-SCALARS = {"f32": ("f", 4), "float": ("f", 4), "s32": ("i", 4), "int": ("i", 4), "unsigned int": ("i", 4),
-           "s16": ("i", 2), "short": ("i", 2), "u16": ("i", 2), "unsigned short": ("i", 2)}
-SAYS_NOTHING = {"char", "unsigned char", "signed char", "u8", "s8", "void", "long", "double", "s64", "u64", "u32"}
+UNTYPED = ("u32", "u16", "u8")
+REFERENCE = re.compile(r"\(u32\)ref_(\w+?_([0-9A-F]+))(?: \+ (\w+))?")
 
 
-def views():
-    """{symbol: Counter of (type)}, across the code and headers."""
-    out = subprocess.run(["git", "ls-files", "src/*.c", "include/*.h"], cwd=ROOT, capture_output=True, text=True).stdout
-    found = defaultdict(Counter)
-    for rel in out.split():
-        if rel.startswith(("src/data/", "include/names", "src/libgcc", "src/versions/")):
-            continue
-        text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", (ROOT / rel).read_text(errors="replace"), flags=re.S)
-        for m in DECLARATION.finditer(text):
-            found[m.group(2)][re.sub(r"\b(?:const|volatile)\s+", "", m.group(1)).strip()] += 1
-    return found
-
-
-def chosen_type(counter):
-    """The one type the views agree on, ignoring those that say nothing about the shape."""
-    useful = {t for t in counter if t not in SAYS_NOTHING}
-    return useful.pop() if len(useful) == 1 else None
-
-
-def shared_headers():
-    """{path in include/: its text without comments}, but for the generated name headers."""
-    return {p.relative_to(ROOT / "include").as_posix(): re.sub(r"/\*.*?\*/|//[^\n]*", " ", p.read_text(errors="replace"), flags=re.S)
-            for p in (ROOT / "include").rglob("*.h") if "names" not in p.parts and p.name != "names.h"}
-
-
-def header_of(typ, headers):
-    bare = typ.replace("struct ", "")
-    for rel, text in headers.items():
-        if re.search(rf"\bstruct\s+{bare}\b\s*\{{", text) or re.search(rf"\}}\s*{bare}\s*;", text):
-            return rel
-    return None
-
-
-def layout(typ, headers, cache):
-    """(header, size, fields) of a type, or None."""
-    if typ in cache:
-        return cache[typ]
-    if typ in SCALARS:
-        kind, size = SCALARS[typ]
-        result = ("", size, [(0, kind, size)])
-    else:
-        header = header_of(typ, headers)
-        try:
-            result = dt.learn(f"{typ}:{header}") if header else None
-        except (ValueError, KeyError):
-            result = None
-    cache[typ] = result
-    return result
+def linked(words):
+    """The bytes of a block, with the address of each symbol it points at."""
+    out = bytearray()
+    for word in words:
+        m = REFERENCE.fullmatch(word)
+        value = int(m.group(2), 16) + int(m.group(3) or "0", 0) if m else int(word, 0)
+        out += (value & 0xFFFFFFFF).to_bytes(4, "little")
+    return bytes(out)
 
 
 def main():
-    write = "--write" in sys.argv[1:]
-    found = views()
-    names = d.readable_names()
-    blocks = d.all_blocks()
-    headers = shared_headers()
-    types, cache = dt.load(), {}
-    pairs, refused = [], Counter()
-    for label, element, _ in d.rows():
-        if element != "u32":
+    names, types, layouts = d.readable_names(), dt.load(), ev.Layouts()
+    declared = ev.declarations({name: address for address, name in names.items()})
+    words = {label: d.as_words(*d.parse(body)) for label, body in d.all_blocks().items() if d.parse(body)}
+    table = d.rows()
+    raw = {label: linked(words[label]) for label, _, _ in table if words[label]}
+    labels, ops = defaultdict(set), {}
+    for label, found in ev.executable_ops().items():
+        if label.startswith("D_") and "_L" not in label:
+            labels[d.address(label)].add(label)
+            ops[d.address(label)] = found
+    for label in declared:
+        if re.fullmatch(r"D_[0-9A-F]{8}", label):
+            labels[d.address(label)].add(label)
+    functions = {d.address(address): name for name, address in ev.function_names()}
+    found = ev.types_of(raw, labels, ops, declared, functions, layouts)
+    pairs, refused, reasons = [], Counter(), Counter()
+    for label, element, _ in table:
+        if element not in UNTYPED or label not in found:
             continue
-        counter = found.get(label, Counter()) + found.get(names.get(label, ""), Counter())
-        typ = chosen_type(counter)
-        if not typ:
-            continue
-        learned = layout(typ, headers, cache)
-        if not learned:
-            refused["no layout"] += 1
-            continue
-        try:
-            words = d.parse(blocks[label])[1]
-            if not d.alignment_allows(label, len(words), learned[1]):
-                raise ValueError("not on 8 bytes")
-            d.render_typed(words, learned[2], learned[1])
-        except ValueError:
-            refused["does not fit"] += 1
-            continue
-        types[typ] = learned
-        pairs.append(f"{label}={typ}")
-    print(f"{len(pairs)} blocks fit; {dict(refused)}")
-    print(Counter(p.split("=")[1] for p in pairs).most_common(14))
-    if write:
+        typ, array, why, inside = found[label]
+        typ = layouts.name(typ)
+        learned = layouts.of(typ)
+        problem = "no layout" if not learned else ev.problem_with(label, raw[label], typ, learned, array, inside)
+        if not problem:
+            try:
+                if not d.alignment_allows(label, len(words[label]), learned[1]):
+                    raise ValueError("not on 8 bytes")
+                d.render_typed(words[label], learned[2], learned[1])
+            except ValueError as error:
+                problem = str(error)
+        if problem:
+            refused[re.sub(r"0x\w+|\d+", "N", problem)] += 1
+        else:
+            types[typ] = learned
+            pairs.append(f"{label}={typ}")
+            reasons[why.split()[0]] += 1
+        if "--why" in sys.argv[1:]:
+            print(f"{'NO ' if problem else ''}{label}\t{names.get(label)}\t{typ}\t{len(raw[label])}\t{why}\t{problem or ''}")
+    print(f"{len(pairs)} blocks fit: {dict(reasons)}")
+    print("stay as they are:", dict(refused))
+    print(Counter(p.split("=")[1] for p in pairs).most_common(60))
+    if "--write" in sys.argv[1:]:
         dt.save(types)
         d.set_types(pairs)
 

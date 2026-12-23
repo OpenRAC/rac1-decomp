@@ -6,8 +6,10 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 gemlik_moby_update_table[] DATA_SECTION(D_L13_001F5B80) = {
+ResidentClassDefaults gemlik_moby_update_table[] DATA_SECTION(D_L13_001F5B80) = {
 #include "data_inc/l13/D_L13_001F5B80.inc"
 };
 
@@ -23,10 +25,10 @@ u32 D_L13_001F648C[] DATA_SECTION(D_L13_001F648C) = {
 #include "data_inc/l13/D_L13_001F648C.inc"
 };
 
-u32 gemlik_camera_types[] DATA_SECTION(D_L13_001F6500) = {
+CameraType gemlik_camera_types[] DATA_SECTION(D_L13_001F6500) = {
 #include "data_inc/l13/D_L13_001F6500.inc"
 };
 
-u32 gemlik_sound_box_updates[] DATA_SECTION(D_L13_001F6600) = {
+SoundUpdaterType gemlik_sound_box_updates[] DATA_SECTION(D_L13_001F6600) = {
 #include "data_inc/l13/D_L13_001F6600.inc"
 };

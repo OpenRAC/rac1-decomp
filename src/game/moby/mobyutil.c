@@ -19,6 +19,7 @@
 #include "structs/hit_message.h"
 #include "structs/hit_response.h"
 #include "structs/knockback.h"
+#include "structs/level_records.h"
 #include "structs/moby_anim.h"
 #include "structs/path.h"
 #include "structs/target_info.h"
@@ -35,12 +36,6 @@ ASM_FUNC("asm/handwritten/text", func_00213A78);
 
 LINKER_REMNANT("asm/remnants/text", func_00213BAC);
 
-/* A class of the executable itself. */
-typedef struct ResidentClassDefaults {
-    int oclass; /* -1 ends the table */
-    int update; /* address of its update function, 0 none */
-    void **callbacks;
-} ResidentClassDefaults;
 extern ResidentClassDefaults resident_class_defaults[];
 
 extern MobyClass *moby_class_resources[];

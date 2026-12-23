@@ -122,6 +122,11 @@ typedef float V[4] __attribute__((aligned(16)));
 
 /* ---- Mine ---- */
 
+/* Animations (Moby.seq). */
+#define MINE_ANIM_RESTS 0
+#define MINE_ANIM_WAKES 1
+#define MINE_ANIM_CHASES 2
+
 /* Mine: one frame. In the hand it hangs on the glove and shows where it would come down. Thrown, it flies and bounces;
    a hard fall, or something that can be hit, sets it off. In water it sinks slowly. It is armed when it lies still on
    ground that does not move, or 120 ticks after the throw; one that is still in the air then goes off. Armed, it goes
@@ -429,8 +434,8 @@ void mine_update(Moby *m) {
                     vars->target = 0;
                     vars->voice = -1;
                     vars->arm_timer = scale_ticks(120);
-                    if (m->next_seq != 0) {
-                        MobyBlendAnimation(m, 0, 0, 10);
+                    if (m->next_seq != MINE_ANIM_RESTS) {
+                        MobyBlendAnimation(m, MINE_ANIM_RESTS, 0, 10);
                     }
                 }
                 if (vars->target != 0 && (m->state & MINE_CHASES)) {
@@ -446,8 +451,9 @@ void mine_update(Moby *m) {
 
                         *(Vec4 *)old_pos = *(Vec4 *)&m->pos;
                         /* The chase: up to 4 a second, with a hop at the start. */
-                        if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == 1 && m->next_seq != 2) {
-                            MobyBlendAnimation(m, 2, 0, 10);
+                        if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == MINE_ANIM_WAKES &&
+                            m->next_seq != MINE_ANIM_CHASES) {
+                            MobyBlendAnimation(m, MINE_ANIM_CHASES, 0, 10);
                         }
                         if (voice_is_playing(m, vars->voice) == 0) {
                             vars->voice = Moby_PlaySound(1, 4, (int)m);
@@ -474,7 +480,7 @@ void mine_update(Moby *m) {
                         FastVecSub(step, &vars->target->pos, &m->pos);
                         vec_scale_to_length(step, step, vars->chase_speed);
                         FastVecAdd(&m->pos, &m->pos, step);
-                        /* It goes off on any moby but a few: other mines, and ones of no known name. */
+                        /* It goes off on any moby but a few: other mines, and 867 and 869, which no level has. */
                         make_hit_descriptor_v(&chase_hit, m, HIT_FROM_MOBY, step, 1.0f);
                         qcopy(&probe, &m->pos);
                         probe.f[2] += 0.35f;
@@ -591,7 +597,7 @@ void mine_update(Moby *m) {
                         /* After this one, for ten seconds at most. */
                         m->state |= MINE_CHASES;
                         best = other;
-                        MobyBlendAnimation(m, 1, 0, scale_ticks(3));
+                        MobyBlendAnimation(m, MINE_ANIM_WAKES, 0, scale_ticks(3));
                         Moby_PlaySound(0, 0, (int)m);
                         vars->chase_speed = 0.0f;
                         vars->chase_frames = scale_ticks(600);
@@ -1003,7 +1009,7 @@ void launch_bomb(float *pos, Moby *m, float *velocity) {
     } else if (hero->ground_moby != 0 && get_moby_ride(hero->ground_moby) != 0) {
         FastVecAdd(&vars->velocity, &vars->velocity, &hero->motion.displacement);
     } else if (vars->target != 0) {
-        /* Two big ones (1390 and the robot of Drek): only their speed is added. */
+        /* Two big ones (1390, which no level has, and the robot of Drek): only their speed is added. */
         short oclass = vars->target->oclass;
         if (oclass == 1390 || oclass == MOBY_CLASS_DREK_FINAL_BOSS_ROBOT) {
             FastVecAdd(&vars->velocity, &vars->velocity, &vars->target_velocity);

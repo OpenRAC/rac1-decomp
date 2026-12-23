@@ -136,6 +136,10 @@ typedef struct SkidsAgentVars {
     f32 camera_speed; /* 0x184 */
 } SkidsAgentVars;
 
+/* Animations (Moby.seq). */
+#define AGENT_ANIM_STANDS 0
+#define AGENT_ANIM_FIDGETS 1
+
 /* Skid's agent: waits in one place until the hero has the Zoomerator, and gives the Sonic Summoner
    for it. It is gone once the hero has that. Without it, whoever comes near is told about the race on Rilgar. It looks
    at the hero while they move in front of it, else at random places. */
@@ -204,13 +208,13 @@ void skids_agent_update(Moby *moby) {
                         USAGE_ANYWHERE;
                 }
             }
-            if (moby->next_seq == 0 && FastDecTimer(&vars->fidget_timer) != 0) {
+            if (moby->next_seq == AGENT_ANIM_STANDS && FastDecTimer(&vars->fidget_timer) != 0) {
                 vars->fidget_timer = truncate_float_to_s32(scale_frames(random_float_between(1200.0f, 2400.0f)));
-                if (moby->next_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
+                if (moby->next_seq != AGENT_ANIM_FIDGETS) {
+                    MobyBlendAnimation(moby, AGENT_ANIM_FIDGETS, 0, scale_ticks(10));
                 }
-            } else if (moby->next_seq == 1 && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
-                MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
+            } else if (moby->next_seq == AGENT_ANIM_FIDGETS && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
+                MobyBlendAnimation(moby, AGENT_ANIM_STANDS, 0, scale_ticks(10));
             }
             break;
         case AGENT_TALKS:
@@ -300,7 +304,7 @@ void skids_agent_update(Moby *moby) {
     rate = 0.02f;
     damping = 0.3f;
     looks = 0;
-    if (moby->next_seq == 0) {
+    if (moby->next_seq == AGENT_ANIM_STANDS) {
         Vec4 *hero_pos = &HERO_BASE->motion.pos;
         looks = 1;
         if (vec_distance_xy(&moby->pos, hero_pos) < 8.0f &&
@@ -367,6 +371,9 @@ enum SkidState { SKID_STARTS = 0, SKID_WAITS = 1, SKID_TALKS = 2 };
 
 #define SKID_STEP_GIVES_BOARD 2 /* DialogState.step: the hunt is over */
 
+/* Animations (Moby.seq). */
+#define SKID_ANIM_STANDS 0
+
 /* Skid McMarx: afraid of the sand sharks. The hero has to kill those that count themselves (80 of 115) and the nests
    (update_skid_mcmarx_relocation_sequence), and gets the Hoverboard for it. He is gone once the hero has that. He looks
    at the hero as the agent does. */
@@ -416,7 +423,7 @@ void SkidMcMarxAridiaUpdate(Moby *moby) {
                 DeleteMoby(moby);
                 return;
             }
-            if (moby->next_seq == 0 && FastDecTimer(&vars->fidget_timer)) {
+            if (moby->next_seq == SKID_ANIM_STANDS && FastDecTimer(&vars->fidget_timer)) {
                 int fidget;
                 vars->fidget_timer = truncate_float_to_s32(scale_frames(random_float_between(1200.0f, 2400.0f)));
                 fidget = 1;
@@ -424,8 +431,8 @@ void SkidMcMarxAridiaUpdate(Moby *moby) {
                     fidget = 2;
                 if (moby->next_seq != fidget)
                     MobyBlendAnimation(moby, fidget, 0, scale_ticks(10));
-            } else if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq != 0) {
-                MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
+            } else if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq != SKID_ANIM_STANDS) {
+                MobyBlendAnimation(moby, SKID_ANIM_STANDS, 0, scale_ticks(10));
             }
             break;
         case SKID_TALKS: {
@@ -446,7 +453,7 @@ void SkidMcMarxAridiaUpdate(Moby *moby) {
     rate = 0.02f;
     damping = 0.3f;
     looks = 0;
-    if (moby->next_seq == 0) {
+    if (moby->next_seq == SKID_ANIM_STANDS) {
         p = (char *)&g_hero.motion.pos;
         looks = 1;
         if (vec_distance_xy(&moby->pos, p) < 8.0f &&

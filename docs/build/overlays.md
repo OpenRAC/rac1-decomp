@@ -218,15 +218,31 @@ locally from your own `baserom/overlays/`, never committed (LEGAL.md).
   so the object does not change. When a name changes, `tools/names.py rename`
   writes the new one here too, if the levels are dumped. Otherwise it says to
   run `python3 tools/overlay_data.py rewrite`.
-- **Types.** A block can have a type from `config/data_types.tsv` (1,606 do:
-  most are ints and shorts, 118 are records), set the way
+- **Types.** A block can have a type from `config/data_types.tsv` (6,646 do:
+  4,888 are records, the rest ints, shorts and pointers), set the way
   `tools/data_in_c.py set-type` sets one:
   `python3 tools/overlay_data.py set-type D_L00_001B2908=MenuPage`. The
   block must be whole records of the type, and each field must hold its bytes:
-  a float field a float, a union only zeros. A pointer field holds retail's
-  number, cast to `void *`. `tools/tidy/level_data_types.py --write` gives every
-  block the type that the level code declares it with. The rest are still raw
-  shapes.
+  a float field a float, a union with members of its own only zeros. A pointer
+  field holds retail's number, cast to `void *`. Two or four zeros after the
+  last record, up to the next 8 bytes, are `DATA_ALIGNMENT`, so they are in
+  the object and `verify` compares them too.
+- **Where a type comes from.** `tools/tidy/level_data_types.py --write` gives
+  each block the type that the code says; `--why` lists the evidence, and
+  `python3 tools/tidy/data_evidence.py D_L00_0015F050` shows it for one
+  address. It uses a declaration in C; the same variable on another level,
+  found by the address that the other level's copy of a function has at the
+  same place; an instruction that only fits one type; what a typed pointer
+  points at; and the draw function of a menu screen, which says its kind.
+  Values that only look like floats or pointers are no evidence.
+- **What is still plain** (6,923 blocks). 3,881 are reached by no code: only a
+  word of the level's data equals their address, and some of those words are
+  not pointers, so the cut is by chance. Nothing at all points at 636 more.
+  1,648 hold several variables, because a block is cut only at the level's own
+  labels: the copies of shared functions reach about 18,900 more addresses
+  inside plain blocks (measured 2026-12-23, before the types), and cutting
+  there would let more types fit. In the other 758 the code reaches the start,
+  but gives no type, or one that does not fit.
 - **Jump tables** (352, 39,264 bytes) are not data blocks: they come with
   their functions in `asm/overlays/`. When a function has several, splat runs
   each one to the end of the last, so `tools/overlay_data.py` stops a table

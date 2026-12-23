@@ -2606,6 +2606,7 @@ void rocket_robot_update(Moby *m) {
             mobys = kerwan_mobys;
             ground = &mobys[vars->ground];
             path = &vars->path;
+            /* 821: no level has it. */
             if (ground->oclass == 821 || ground->oclass == MOBY_CLASS_METROPOLIS_TRAIN_CARRIAGE) {
                 for (i = 0; i < path->path->count; i++) {
                     float point_rot[4];

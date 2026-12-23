@@ -55,17 +55,8 @@ int ovl_map_filter_l01_4(int px, int py, float x, float y, float z) {
     return 0;
 }
 
-/* The end of ovl_map_filter_l01_4, which is where `sliding` is set. */
-int ovl_map_filter_l01_4_tail(float x, float y, float z) {
-    int sliding;
-
-    if (z >= 58.0f && z <= 86.0f) {
-        if (sliding == 0) {
-            return 1;
-        }
-    }
-    return 0;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_00249750);
 
 /* Map filter: on the left half in the water, or on the right half above 95. */
 int ovl_map_filter_l01_5(int px, int py, float x, float y, float z) {
@@ -82,10 +73,8 @@ int ovl_map_filter_l01_5(int px, int py, float x, float y, float z) {
     return z >= 95.0f;
 }
 
-/* The end of ovl_map_filter_l01_5. */
-int ovl_map_filter_l01_5_tail(float x, float y, float z) {
-    return z >= 95.0f;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_002497E0);
 
 /* Map filter: the upper part at a height of 73.5 to 80 while flag 6 of the map state is set, the lower part at 51.5 to
    54 while flag 4 is set. */
@@ -117,10 +106,8 @@ int ovl_map_filter_l08_1(int px, int py, float x, float y, float z) {
     return z < 29.0f;
 }
 
-/* The end of ovl_map_filter_l08_1. */
-int ovl_map_filter_l08_1_tail(float x, float y, float z) {
-    return z < 29.0f;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_0024A170);
 
 /* Map filter: height band 44-45 on the left part, else above 37. */
 int ovl_map_filter_l08_2(int px, int py, float x, float y, float z) {
@@ -145,10 +132,8 @@ int ovl_map_filter_l10_0(int px, int py, float x, float y, float z) {
     return z >= 58.5f;
 }
 
-/* The end of ovl_map_filter_l10_0. */
-int ovl_map_filter_l10_0_tail(float x, float y, float z) {
-    return z >= 58.5f;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_0024A338);
 
 /* Map filter: height band 232-235 on the left part once the bridge is built (special item 86), else up to 180. */
 int ovl_map_filter_l11_0(int px, int py, float x, float y, float z) {
@@ -157,10 +142,8 @@ int ovl_map_filter_l11_0(int px, int py, float x, float y, float z) {
     return z <= 180.0f;
 }
 
-/* The end of ovl_map_filter_l11_0. */
-int ovl_map_filter_l11_0_tail(float x, float y, float z) {
-    return z <= 180.0f;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_0024A404);
 
 /* Map filter: above 242 on the left part, else up to 180 once sewer door 0 is open (special item 87). */
 int ovl_map_filter_l11_1(int px, int py, float x, float y, float z) {
@@ -169,10 +152,8 @@ int ovl_map_filter_l11_1(int px, int py, float x, float y, float z) {
     return z <= 180.0f && special_item_pokitaru_sewer_door_0_open[0] != 0;
 }
 
-/* The end of ovl_map_filter_l11_1. */
-int ovl_map_filter_l11_1_tail(float x, float y, float z) {
-    return z <= 180.0f && special_item_pokitaru_sewer_door_0_open[0] != 0;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_0024A460);
 
 /* Map filter: height band 238-241 on the left part, else up to 180 once sewer door 1 is open (special item
    88). */
@@ -198,10 +179,8 @@ int ovl_map_filter_l11_3(int px, int py, float x, float y, float z) {
     return z >= 233.0f && z <= 235.0f && special_item_pokitaru_curved_door_open[0] != 0;
 }
 
-/* The end of ovl_map_filter_l11_3. */
-int ovl_map_filter_l11_3_tail(float x, float y, float z) {
-    return z >= 233.0f && z <= 235.0f && special_item_pokitaru_curved_door_open[0] != 0;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_0024A570);
 
 /* Map filter: height band 228-230 on the left part, else band 233-235 once the curved gate is open (special item
    91). */

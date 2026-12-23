@@ -1176,10 +1176,8 @@ void set_joint_turn_cheat_scale(JointTurn *turn, float scale) {
     turn->scale = 1.0f;
 }
 
-/* Gives a head that update_joint_turn turns its normal size. */
-void reset_joint_turn_scale(JointTurn *turn) {
-    turn->scale = 1.0f;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_00264BC8);
 LINKER_REMNANT("asm/overlays", func_L00_00264BD8);
 
 extern void *spawn_drifting_glow_particle_c(void *, int, void *, float, float, float, float,

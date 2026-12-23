@@ -6,8 +6,10 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 quartu_moby_update_table[] DATA_SECTION(D_L15_001E3980) = {
+ResidentClassDefaults quartu_moby_update_table[] DATA_SECTION(D_L15_001E3980) = {
 #include "data_inc/l15/D_L15_001E3980.inc"
 };
 
@@ -23,10 +25,10 @@ u32 D_L15_001E41B4[] DATA_SECTION(D_L15_001E41B4) = {
 #include "data_inc/l15/D_L15_001E41B4.inc"
 };
 
-u32 quartu_camera_types[] DATA_SECTION(D_L15_001E4200) = {
+CameraType quartu_camera_types[] DATA_SECTION(D_L15_001E4200) = {
 #include "data_inc/l15/D_L15_001E4200.inc"
 };
 
-u32 quartu_sound_box_updates[] DATA_SECTION(D_L15_001E4300) = {
+SoundUpdaterType quartu_sound_box_updates[] DATA_SECTION(D_L15_001E4300) = {
 #include "data_inc/l15/D_L15_001E4300.inc"
 };

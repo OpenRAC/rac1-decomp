@@ -7,8 +7,9 @@
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 #include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 veldin1_moby_update_table[] DATA_SECTION(D_L00_001EA680) = {
+ResidentClassDefaults veldin1_moby_update_table[] DATA_SECTION(D_L00_001EA680) = {
 #include "data_inc/l00/D_L00_001EA680.inc"
 };
 
@@ -28,6 +29,6 @@ CameraType gCameraTypesLvl[] DATA_SECTION(D_L00_001EAC00) = {
 #include "data_inc/l00/D_L00_001EAC00.inc"
 };
 
-u32 sound_box_updates[] DATA_SECTION(D_L00_001EAD00) = {
+SoundUpdaterType sound_box_updates[] DATA_SECTION(D_L00_001EAD00) = {
 #include "data_inc/l00/D_L00_001EAD00.inc"
 };

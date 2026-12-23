@@ -6,8 +6,10 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 eudora_moby_update_table[] DATA_SECTION(D_L04_001DCC00) = {
+ResidentClassDefaults eudora_moby_update_table[] DATA_SECTION(D_L04_001DCC00) = {
 #include "data_inc/l04/D_L04_001DCC00.inc"
 };
 
@@ -23,10 +25,10 @@ u32 D_L04_001DD41C[] DATA_SECTION(D_L04_001DD41C) = {
 #include "data_inc/l04/D_L04_001DD41C.inc"
 };
 
-u32 eudora_camera_types[] DATA_SECTION(D_L04_001DD480) = {
+CameraType eudora_camera_types[] DATA_SECTION(D_L04_001DD480) = {
 #include "data_inc/l04/D_L04_001DD480.inc"
 };
 
-u32 eudora_sound_box_updates[] DATA_SECTION(D_L04_001DD580) = {
+SoundUpdaterType eudora_sound_box_updates[] DATA_SECTION(D_L04_001DD580) = {
 #include "data_inc/l04/D_L04_001DD580.inc"
 };

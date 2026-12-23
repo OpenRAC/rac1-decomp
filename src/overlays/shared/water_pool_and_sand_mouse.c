@@ -2932,6 +2932,15 @@ u8 *get_suck_record_at_0x60(struct Moby *moby) {
     return 0;
 }
 
+/* Animations (Moby.seq). */
+#define HOUSE_ANIM_CLOSED 0
+#define HOUSE_ANIM_WINDOW_OPENS 1
+#define HOUSE_ANIM_WINDOW_OPEN 2
+#define HOUSE_ANIM_DOOR_OPENS 3
+#define HOUSE_ANIM_DOOR_OPEN 4
+#define HOUSE_ANIM_DOOR_CLOSES 5
+#define HOUSE_ANIM_WINDOW_CLOSES 6
+
 /* The house of the sand mouse. It shows what Moby.command wants: closed, the window open, or the door open, with an
    animation for each step. While the hero has the Sonic Summoner in the hand it turns to them,
    or to its helper once that follows them.
@@ -2955,45 +2964,45 @@ void sandmouse_house_update(Moby *moby) {
     }
     switch (moby->state) {
         case HOUSE_STARTS:
-            if (moby->next_seq != 0) {
-                MobyBlendAnimation(moby, 0, 0, scale_ticks(0));
+            if (moby->next_seq != HOUSE_ANIM_CLOSED) {
+                MobyBlendAnimation(moby, HOUSE_ANIM_CLOSED, 0, scale_ticks(0));
             }
             moby->state = HOUSE_CLOSED;
             vars->yaw = moby->rot.z;
             break;
         case HOUSE_CLOSED:
             if (moby->command >= HOUSE_LOOK_OUT && moby->command <= HOUSE_OPEN) {
-                if (moby->next_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
+                if (moby->next_seq != HOUSE_ANIM_WINDOW_OPENS) {
+                    MobyBlendAnimation(moby, HOUSE_ANIM_WINDOW_OPENS, 0, scale_ticks(10));
                 }
                 moby->state = HOUSE_WINDOW_OPENS;
             }
             break;
         case HOUSE_WINDOW_OPENS:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
-                if (moby->next_seq != 2) {
-                    MobyBlendAnimation(moby, 2, 0, scale_ticks(3));
+                if (moby->next_seq != HOUSE_ANIM_WINDOW_OPEN) {
+                    MobyBlendAnimation(moby, HOUSE_ANIM_WINDOW_OPEN, 0, scale_ticks(3));
                 }
                 moby->state = HOUSE_WINDOW_OPEN;
             }
             break;
         case HOUSE_WINDOW_OPEN:
             if (moby->command == HOUSE_OPEN_4 || moby->command == HOUSE_OPEN) {
-                if (moby->next_seq != 3) {
-                    MobyBlendAnimation(moby, 3, 0, scale_ticks(3));
+                if (moby->next_seq != HOUSE_ANIM_DOOR_OPENS) {
+                    MobyBlendAnimation(moby, HOUSE_ANIM_DOOR_OPENS, 0, scale_ticks(3));
                 }
                 moby->state = HOUSE_DOOR_OPENS;
             } else if (moby->command == HOUSE_CLOSE_7 || moby->command == HOUSE_CLOSE) {
-                if (moby->next_seq != 6) {
-                    MobyBlendAnimation(moby, 6, 0, scale_ticks(3));
+                if (moby->next_seq != HOUSE_ANIM_WINDOW_CLOSES) {
+                    MobyBlendAnimation(moby, HOUSE_ANIM_WINDOW_CLOSES, 0, scale_ticks(3));
                 }
                 moby->state = HOUSE_WINDOW_CLOSES;
             }
             break;
         case HOUSE_DOOR_OPENS:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
-                if (moby->next_seq != 4) {
-                    MobyBlendAnimation(moby, 4, 0, scale_ticks(3));
+                if (moby->next_seq != HOUSE_ANIM_DOOR_OPEN) {
+                    MobyBlendAnimation(moby, HOUSE_ANIM_DOOR_OPEN, 0, scale_ticks(3));
                 }
                 moby->state = HOUSE_DOOR_OPEN;
             }
@@ -3001,8 +3010,8 @@ void sandmouse_house_update(Moby *moby) {
         case HOUSE_DOOR_OPEN:
             if (moby->command == HOUSE_LOOK_OUT || moby->command == HOUSE_CLOSE_DOOR ||
                 moby->command == HOUSE_CLOSE_7 || moby->command == HOUSE_CLOSE) {
-                if (moby->next_seq != 5) {
-                    MobyBlendAnimation(moby, 5, 0, scale_ticks(3));
+                if (moby->next_seq != HOUSE_ANIM_DOOR_CLOSES) {
+                    MobyBlendAnimation(moby, HOUSE_ANIM_DOOR_CLOSES, 0, scale_ticks(3));
                 }
                 moby->state = HOUSE_DOOR_CLOSES;
             }
@@ -3010,13 +3019,13 @@ void sandmouse_house_update(Moby *moby) {
         case HOUSE_DOOR_CLOSES:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 if (moby->command == HOUSE_CLOSE_7 || moby->command == HOUSE_CLOSE) {
-                    if (moby->next_seq != 6) {
-                        MobyBlendAnimation(moby, 6, 0, scale_ticks(3));
+                    if (moby->next_seq != HOUSE_ANIM_WINDOW_CLOSES) {
+                        MobyBlendAnimation(moby, HOUSE_ANIM_WINDOW_CLOSES, 0, scale_ticks(3));
                     }
                     moby->state = HOUSE_WINDOW_CLOSES;
                 } else {
-                    if (moby->next_seq != 2) {
-                        MobyBlendAnimation(moby, 2, 0, scale_ticks(3));
+                    if (moby->next_seq != HOUSE_ANIM_WINDOW_OPEN) {
+                        MobyBlendAnimation(moby, HOUSE_ANIM_WINDOW_OPEN, 0, scale_ticks(3));
                     }
                     moby->state = HOUSE_WINDOW_OPEN;
                 }
@@ -3024,8 +3033,8 @@ void sandmouse_house_update(Moby *moby) {
             break;
         case HOUSE_WINDOW_CLOSES:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
-                if (moby->next_seq != 0) {
-                    MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
+                if (moby->next_seq != HOUSE_ANIM_CLOSED) {
+                    MobyBlendAnimation(moby, HOUSE_ANIM_CLOSED, 0, scale_ticks(3));
                 }
                 moby->state = HOUSE_CLOSED;
             }

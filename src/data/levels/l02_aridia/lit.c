@@ -4,6 +4,7 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/menu.h"
 
 u32 D_L02_0015F000[] DATA_SECTION(D_L02_0015F000) = {
 #include "data_inc/l02/D_L02_0015F000.inc"
@@ -323,9 +324,10 @@ int aridia_particle_count[] DATA_SECTION(D_L02_001601F8) = {
 #include "data_inc/l02/D_L02_001601F8.inc"
 };
 
-u32 D_L02_00160328[2] DATA_SECTION(D_L02_00160328) = {0};
+int D_L02_00160328[2] DATA_SECTION(D_L02_00160328) = {0};
 
-u32 D_L02_00160330[4] DATA_SECTION(D_L02_00160330) = {0};
+MenuTextItem D_L02_00160330 DATA_SECTION(D_L02_00160330) = {0};
+DATA_ALIGNMENT(D_L02_00160330, u32);
 
 u32 D_L02_00160340[] DATA_SECTION(D_L02_00160340) = {
 #include "data_inc/l02/D_L02_00160340.inc"
@@ -605,7 +607,7 @@ u32 textured_grid_points_vif_unpack[] DATA_SECTION(D_L02_0016132C) = {
 #include "data_inc/l02/D_L02_0016132C.inc"
 };
 
-u32 aridia_textured_grid_tex0[2] DATA_SECTION(D_L02_00161370) = {0};
+long aridia_textured_grid_tex0 DATA_SECTION(D_L02_00161370) = {0};
 
 float aridia_textured_grid_saved_fog_near_distance DATA_SECTION(D_L02_00161378) = 0;
 

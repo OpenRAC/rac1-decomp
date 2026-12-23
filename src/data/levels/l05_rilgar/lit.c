@@ -4,6 +4,8 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/menu.h"
+#include "structs/water_pool.h"
 
 u32 D_L05_0015F000[] DATA_SECTION(D_L05_0015F000) = {
 #include "data_inc/l05/D_L05_0015F000.inc"
@@ -509,9 +511,10 @@ u32 D_L05_00160200[] DATA_SECTION(D_L05_00160200) = {
 #include "data_inc/l05/D_L05_00160200.inc"
 };
 
-u32 D_L05_00160368[2] DATA_SECTION(D_L05_00160368) = {0};
+int D_L05_00160368[2] DATA_SECTION(D_L05_00160368) = {0};
 
-u32 D_L05_00160370[4] DATA_SECTION(D_L05_00160370) = {0};
+MenuTextItem D_L05_00160370 DATA_SECTION(D_L05_00160370) = {0};
+DATA_ALIGNMENT(D_L05_00160370, u32);
 
 u32 D_L05_00160380[] DATA_SECTION(D_L05_00160380) = {
 #include "data_inc/l05/D_L05_00160380.inc"
@@ -805,9 +808,9 @@ u32 rilgar_water_fog_far_intensity[] DATA_SECTION(D_L05_001612D4) = {
 #include "data_inc/l05/D_L05_001612D4.inc"
 };
 
-u32 rilgar_pool_draw_tiles DATA_SECTION(D_L05_00161390) = 0;
+PoolTile *rilgar_pool_draw_tiles DATA_SECTION(D_L05_00161390) = 0;
 
-u32 rilgar_pool_draw_places DATA_SECTION(D_L05_00161394) = 0;
+void *rilgar_pool_draw_places DATA_SECTION(D_L05_00161394) = 0;
 
 int rilgar_pool_draw_count DATA_SECTION(D_L05_00161398) = {0};
 
@@ -815,7 +818,7 @@ int hero_in_shark_water DATA_SECTION(D_L05_0016139C) = {0};
 
 float shark_water_place[2] DATA_SECTION(D_L05_001613A0) = {0};
 
-u32 rilgar_water_surface_z DATA_SECTION(D_L05_001613A8) = 0;
+float rilgar_water_surface_z DATA_SECTION(D_L05_001613A8) = 0;
 
 u32 hero_clip_volume_output_w[] DATA_SECTION(D_L05_001613AC) = {
 #include "data_inc/l05/D_L05_001613AC.inc"

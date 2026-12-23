@@ -252,10 +252,8 @@ char *hero_slot_moby(int i) {
     return 0;
 }
 
-/* The moby of the item in the hero's hand, also while it changes. */
-int Hero_GetSlotMoby(Hero *hero) {
-    return (int)hero->items[0].moby;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_0020DB1C);
 
 /* The item in slot i (ITEM_*), or -1 while the slot is empty or changes. */
 int hero_slot_item_id(int i) {
@@ -463,14 +461,10 @@ int select_hero_condition_animation_id(int condition) {
     }
     return 0;
 }
-/* The end of select_hero_condition_animation_id for CONDITION_2: retail jumps into it. */
-int HeroAnimLookup_Part2(void) {
-    return CONDITION_ANIM_2;
-}
-/* As HeroAnimLookup_Part2, for CONDITION_HEAVY_ITEM. */
-int HeroAnimLookup_Part3(void) {
-    return CONDITION_ANIM_HEAVY_ITEM;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_0020E0E8);
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_0020E0F0);
 extern unsigned char gHaveHeliPack[] NOT_SDA;
 extern float frame_scale MACRO_ADDR;
 extern int select_hero_condition_animation_id(int);
@@ -1093,7 +1087,7 @@ void spawn_hero_item_mobies(void) {
             at_slot->items[0].state = HERO_ITEM_READY;
             if (id == ITEM_WRENCH) {
                 at_slot->items[0].button_mask = PAD_SQUARE;
-                MobyBlendAnimation(m, 1, 0, 1);
+                MobyBlendAnimation(m, ITEM_ANIM_READY, 0, 1);
             } else {
                 at_slot->items[0].button_mask = PAD_CIRCLE;
             }
@@ -1715,8 +1709,8 @@ void hero_update_items(void) {
                         }
                     }
                     /* An item starts with sequence 0; when that is over it goes on with 1. */
-                    if ((item->anim_flags & MOBY_ANIM_LOOPED) && item->next_seq == 0) {
-                        MobyBlendAnimation(item, 1, 0, 2);
+                    if ((item->anim_flags & MOBY_ANIM_LOOPED) && item->next_seq == ITEM_ANIM_COMES_OUT) {
+                        MobyBlendAnimation(item, ITEM_ANIM_READY, 0, 2);
                     }
                     break;
                 case HERO_ITEM_RELEASED:

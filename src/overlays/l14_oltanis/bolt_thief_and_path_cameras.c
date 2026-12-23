@@ -261,6 +261,11 @@ extern char minebot_no_activation_cuboid_msg[]; /* "MineBot (moby923) with no ac
 
 int move_minebot(struct Moby *moby);
 
+/* Animations (Moby.seq). */
+#define MINEBOT_ANIM_BUMPED 1 /* the hero ran into it */
+#define MINEBOT_ANIM_CARRIES 2
+#define MINEBOT_ANIM_DROPS 3
+
 /* MineBot. It is hidden until the hero comes into its cuboid; then it flies in along its path with a mine, drops that
    at the end, flies away on the second path, and hides until the hero is in the cuboid again. Any hit kills it, for
    good. Kalebo III has a copy of it (test_dummies_and_conveyors.c, moby 1401). */
@@ -268,11 +273,11 @@ void minebot_update_l14(Moby *m) {
     MineBotVars *vars = (MineBotVars *)m->pvars;
     HitMessage *hit;
 
-    if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == m->next_seq && m->seq == 1) {
+    if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == m->next_seq && m->seq == MINEBOT_ANIM_BUMPED) {
         MobyBlendAnimation(m, 4, 0, scale_ticks(5));
     }
-    if ((Moby *)g_hero.coll_hit_moby == m && m->next_seq != 1 && m->seq != 1) {
-        MobyBlendAnimation(m, 1, 0, scale_ticks(5));
+    if ((Moby *)g_hero.coll_hit_moby == m && m->next_seq != MINEBOT_ANIM_BUMPED && m->seq != MINEBOT_ANIM_BUMPED) {
+        MobyBlendAnimation(m, MINEBOT_ANIM_BUMPED, 0, scale_ticks(5));
     }
     hit = MobyGetHitMessage(m, HIT_FROM_MOBY | HIT_ELECTRIC, 0);
     if (hit && m->state != MINEBOT_IS_THROWN) {
@@ -344,7 +349,7 @@ void minebot_update_l14(Moby *m) {
                 } else {
                     vars->mine = spawn_minebot_mine(m, &m->pos);
                     minebot_carry_mine(m);
-                    MobySetAnimation(m, 2, 0);
+                    MobySetAnimation(m, MINEBOT_ANIM_CARRIES, 0);
                 }
                 m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 m->collision = m->pclass->collision;
@@ -357,7 +362,7 @@ void minebot_update_l14(Moby *m) {
             }
             if (move_minebot(m)) {
                 m->state = MINEBOT_DROPS_MINE;
-                MobyBlendAnimation(m, 3, 0, 5);
+                MobyBlendAnimation(m, MINEBOT_ANIM_DROPS, 0, 5);
             }
             spawn_minebot_jet(m);
             break;
@@ -1355,16 +1360,8 @@ void unfolding_column_piece_update(Moby *moby) {
     }
 }
 
-/* The first state of unfolding_column_piece_update, which jumps here: in the game the two and the piece below are one
-   function (config/overlays/joined.tsv). */
-void start_column_piece(int unused, Moby *moby) {
-    ColumnPieceVars *vars = (ColumnPieceVars *)moby->pvars;
-    vars->info.weight = 4;
-    vars->info.health = 0.0f;
-    vars->info.max_health = 0;
-    vars->info.flags = 0;
-    moby->state = COLUMN_PIECE_WAITS;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L14_00307680);
 
 INCLUDE_ASM("asm/overlays", func_L14_003076A4);
 

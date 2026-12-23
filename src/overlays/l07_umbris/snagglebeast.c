@@ -240,8 +240,8 @@ void *collect_snagglebeast_navigation_ids(void *unused, void *vars_, void *out_)
 }
 
 /* Mobys that have no name in the enum. The names here say what they look like in the code. */
-#define FIRST_PILLAR_CLASS 1113 /* four classes, one for each pillar */
-#define LAST_PILLAR_CLASS 1116
+#define FIRST_PILLAR_CLASS MOBY_CLASS_UMBRIS_ROCK_PILLAR_1113 /* four classes, one for each pillar */
+#define LAST_PILLAR_CLASS MOBY_CLASS_UMBRIS_ROCK_PILLAR_1116
 
 /* The sounds of its moby class */
 enum SnagglebeastSound {
@@ -2232,6 +2232,7 @@ extern Moby *umbris_coll_hit_moby NOT_SDA; /* the moby that the last collision t
 /* ---- Homing mine ---- */
 
 /* Classes that the mines do not touch; what they are is not known. */
+/* No level has these two. The code treats them as mines. */
 #define CLASS_867 867
 #define CLASS_869 869
 
@@ -2548,7 +2549,7 @@ void diving_mine_update(struct Moby *moby) {
 }
 /* ---- Pillar ---- */
 
-#define CLASS_1045 1045 /* could break a pillar too, but this level has none; what it is, is not known */
+#define CLASS_1045 1045 /* could break a pillar too, but no level has this class */
 
 typedef struct PillarVars {
     s32 shards; /* 0x00 */

@@ -4,6 +4,7 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/menu.h"
 
 u32 D_L08_0015F000[] DATA_SECTION(D_L08_0015F000) = {
 #include "data_inc/l08/D_L08_0015F000.inc"
@@ -285,9 +286,10 @@ u32 batalia_particle_min_ground[] DATA_SECTION(D_L08_001602E0) = {
 #include "data_inc/l08/D_L08_001602E0.inc"
 };
 
-u32 D_L08_00160328[2] DATA_SECTION(D_L08_00160328) = {0};
+int D_L08_00160328[2] DATA_SECTION(D_L08_00160328) = {0};
 
-u32 D_L08_00160330[4] DATA_SECTION(D_L08_00160330) = {0};
+MenuTextItem D_L08_00160330 DATA_SECTION(D_L08_00160330) = {0};
+DATA_ALIGNMENT(D_L08_00160330, u32);
 
 u32 D_L08_00160340[] DATA_SECTION(D_L08_00160340) = {
 #include "data_inc/l08/D_L08_00160340.inc"
@@ -685,7 +687,7 @@ char line_puff_position_jitter_range_end_gp[8] DATA_SECTION(D_L08_00161A30) =
 #include "data_inc/l08/D_L08_00161A30.inc"
     ;
 
-u16 line_puff_duration_frames_gp[2] DATA_SECTION(D_L08_00161A38) = {0};
+unsigned short line_puff_duration_frames_gp[2] DATA_SECTION(D_L08_00161A38) = {0};
 
 u32 batalia_bombthrower_head_joint[] DATA_SECTION(D_L08_00161A3C) = {
 #include "data_inc/l08/D_L08_00161A3C.inc"
@@ -1371,7 +1373,7 @@ float batalia_mesh11_scroll_offset_y[3] DATA_SECTION(D_L08_00161EA4) = {0};
 
 u32 batalia_mesh8_scroll_offset DATA_SECTION(D_L08_00161EB0) = 0;
 
-u32 D_L08_00161EB4 DATA_SECTION(D_L08_00161EB4) = 0;
+float D_L08_00161EB4 DATA_SECTION(D_L08_00161EB4) = 0;
 
 u32 batalia_moving_surface_sine_phase_pair DATA_SECTION(D_L08_00161EB8) = 0;
 
@@ -1613,11 +1615,11 @@ int batalia_textured_effect_fade_alpha[2] DATA_SECTION(D_L08_00162480) = {0};
 
 u32 batalia_textured_mesh6_scroll_offset DATA_SECTION(D_L08_00162488) = 0;
 
-u32 D_L08_0016248C[3] DATA_SECTION(D_L08_0016248C) = {0};
+float D_L08_0016248C[3] DATA_SECTION(D_L08_0016248C) = {0};
 
 u32 batalia_textured_mesh2_scroll_offset DATA_SECTION(D_L08_00162498) = 0;
 
-u32 D_L08_0016249C DATA_SECTION(D_L08_0016249C) = 0;
+float D_L08_0016249C DATA_SECTION(D_L08_0016249C) = 0;
 
 u32 D_L08_001624A0 DATA_SECTION(D_L08_001624A0) = 0;
 

@@ -6,27 +6,29 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 gaspar_moby_update_table[] DATA_SECTION(D_L09_00209600) = {
+ResidentClassDefaults gaspar_moby_update_table[] DATA_SECTION(D_L09_00209600) = {
 #include "data_inc/l09/D_L09_00209600.inc"
 };
 
-u32 D_L09_00209D68[] DATA_SECTION(D_L09_00209D68) = {
+void *D_L09_00209D68[] DATA_SECTION(D_L09_00209D68) = {
 #include "data_inc/l09/D_L09_00209D68.inc"
 };
 
-u32 D_L09_00209D80[] DATA_SECTION(D_L09_00209D80) = {
+void *D_L09_00209D80[] DATA_SECTION(D_L09_00209D80) = {
 #include "data_inc/l09/D_L09_00209D80.inc"
 };
 
-u32 D_L09_00209D98[] DATA_SECTION(D_L09_00209D98) = {
+void *D_L09_00209D98[] DATA_SECTION(D_L09_00209D98) = {
 #include "data_inc/l09/D_L09_00209D98.inc"
 };
 
-u32 gaspar_camera_types[] DATA_SECTION(D_L09_00209E00) = {
+CameraType gaspar_camera_types[] DATA_SECTION(D_L09_00209E00) = {
 #include "data_inc/l09/D_L09_00209E00.inc"
 };
 
-u32 gaspar_sound_box_updates[] DATA_SECTION(D_L09_00209F00) = {
+SoundUpdaterType gaspar_sound_box_updates[] DATA_SECTION(D_L09_00209F00) = {
 #include "data_inc/l09/D_L09_00209F00.inc"
 };

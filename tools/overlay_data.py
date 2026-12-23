@@ -73,6 +73,7 @@ LABEL = re.compile(r"\bD_L(\d{2})_([0-9A-F]{8})\b")
 JTBL = re.compile(r"^dlabel (jtbl_L(\d{2})_([0-9A-F]{8}))\n(.*?)^enddlabel \1", re.S | re.M)
 DEFINED = re.compile(r"(\w+)(?:\[\d*\])? DATA_SECTION\((D_L\d{2}_[0-9A-F]{8})\)")
 PER_LINE = 8
+ALIGNMENT = {2: "u16", 4: "u32"}  # the variable that DATA_ALIGNMENT makes for a gap of this size
 SIZE = {"u32": 4, "float": 4, "u16": 2, "u8": 1, "char": 1}
 
 
@@ -249,6 +250,14 @@ def struct_types():
     return {name: layout for name, layout in data_types.load().items() if name not in SIZE}
 
 
+def alignment_after(at, raw, size):
+    """How many bytes after the last SIZE-byte record of a block are only alignment: GCC puts an aggregate on 8 bytes, so
+    2 or 4 zeros before the next 8-byte boundary. 0 if the records fill the block, or the rest is something else."""
+    tail = len(raw) % size
+    fits = tail in ALIGNMENT and len(raw) > size and at % 8 == 0 and (at + len(raw)) % 8 == 0
+    return tail if fits and not any(raw[-tail:]) else 0
+
+
 def typed_values(element, at, raw, types):
     """A block's values as ELEMENT, a type of config/data_types.tsv, one per field (tools/data_in_c.py).
 
@@ -269,7 +278,7 @@ def typed_values(element, at, raw, types):
     spans = sorted((offset, offset + width) for offset, _, width in fields)
     if any(raw) and any(later[0] < earlier[1] for earlier, later in zip(spans, spans[1:])):
         raise ValueError(f"{element}'s fields overlap (a union), so one value a field does not fit it")
-    if at % 4 or len(raw) % 4 or len(raw) % size:
+    if at % 4 or len(raw) % 4 or len(raw) % size != alignment_after(at, raw, size):
         raise ValueError(f"{len(raw)} bytes is not a whole number of {size}-byte records")
     if at % 8 and len(raw) != size:
         raise ValueError("it is not on 8 bytes, and it is more than one record")
@@ -285,9 +294,13 @@ def declaration(label, element, raw, names, types):
     inc = f'#include "data_inc/l{label[3:5]}/{label}.inc"'
     if element in types:
         count = len(raw) // types[element][1]
+        start = element if element.endswith("*") else element + " "
+        gap = alignment_after(address(label), raw, types[element][1])
+        after = f"DATA_ALIGNMENT({label}, {ALIGNMENT[gap]});\n" if gap else ""
         if not any(raw):
-            return f"{element} {name}{'' if count == 1 else '[%d]' % count} DATA_SECTION({label}) = {{0}};\n"
-        return f"{element} {name}{'' if count == 1 else '[]'} DATA_SECTION({label}) = {{\n{inc}\n}};\n"
+            zero = "0" if count == 1 and element.endswith("*") else "{0}"
+            return f"{start}{name}{'' if count == 1 else '[%d]' % count} DATA_SECTION({label}) = {zero};\n{after}"
+        return f"{start}{name}{'' if count == 1 else '[]'} DATA_SECTION({label}) = {{\n{inc}\n}};\n{after}"
     count = len(raw) // SIZE[element]
     if element == "char":
         size = "" if raw.find(0) == len(raw) - 1 else str(len(raw))

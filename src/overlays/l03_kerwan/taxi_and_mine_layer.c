@@ -136,6 +136,11 @@ Moby *spawn_mine_layer_projectile(Moby *parent, void *pos, float *launch_velocit
     DeleteMoby(m);                                                                                                  \
     return;
 
+/* Animations (Moby.seq). */
+#define MINE_LAYER_ANIM_WAITS 0
+#define MINE_LAYER_ANIM_SETS_OFF 1
+#define MINE_LAYER_ANIM_PATROLS 2
+
 /* Mine layer: waits at the start of its path until its target comes near, then walks round the path and throws five
    mines to its sides every five seconds.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -186,8 +191,8 @@ void mine_layer_update(struct Moby *m) {
             vars->patrol.point = 1;
             m->scale *= kerwan_mine_layer_scale_factor;
             m->state = MINE_LAYER_WAITS;
-            if (m->next_seq != 0) {
-                MobyBlendAnimation(m, 0, 0, 0);
+            if (m->next_seq != MINE_LAYER_ANIM_WAITS) {
+                MobyBlendAnimation(m, MINE_LAYER_ANIM_WAITS, 0, 0);
             }
             break;
         case MINE_LAYER_WAITS:
@@ -195,8 +200,8 @@ void mine_layer_update(struct Moby *m) {
                              &vars->turn_velocity);
             if (vec_distance_xy(&m->pos, &target.pos) < sight && absolute_float(target.pos.f[2] - m->pos.z) < 4.0f) {
                 m->state = MINE_LAYER_SETS_OFF;
-                if (m->next_seq != 1) {
-                    MobyBlendAnimation(m, 1, 0, scale_ticks(10));
+                if (m->next_seq != MINE_LAYER_ANIM_SETS_OFF) {
+                    MobyBlendAnimation(m, MINE_LAYER_ANIM_SETS_OFF, 0, scale_ticks(10));
                 }
             }
             break;
@@ -204,8 +209,8 @@ void mine_layer_update(struct Moby *m) {
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 m->state = MINE_LAYER_PATROLS;
                 vars->patrol_timer = scale_ticks(120);
-                if (m->next_seq != 2) {
-                    MobyBlendAnimation(m, 2, 0, scale_ticks(10));
+                if (m->next_seq != MINE_LAYER_ANIM_PATROLS) {
+                    MobyBlendAnimation(m, MINE_LAYER_ANIM_PATROLS, 0, scale_ticks(10));
                 }
                 m->anim_speed = kerwan_mine_layer_patrol_anim_speed;
                 vars->throw_timer = scale_ticks(120);
@@ -220,8 +225,8 @@ void mine_layer_update(struct Moby *m) {
             if (fast_vec_dist(&m->pos, &patrol->path->points[point]) < 1.0f) {
                 if (vars->patrol_timer == 0 && vec_distance_xy(&m->pos, &target.pos) > 25.0f) {
                     m->state = MINE_LAYER_WAITS;
-                    if (m->next_seq != 0) {
-                        MobyBlendAnimation(m, 0, 0, scale_ticks(10));
+                    if (m->next_seq != MINE_LAYER_ANIM_WAITS) {
+                        MobyBlendAnimation(m, MINE_LAYER_ANIM_WAITS, 0, scale_ticks(10));
                     }
                 } else {
                     point = (patrol->point + patrol->path->count + patrol->state) % patrol->path->count;
@@ -257,8 +262,8 @@ void mine_layer_update(struct Moby *m) {
             break;
         case MINE_LAYER_IS_HIT:
             if (step_moby_motion(m, &vars->knock) & (KNOCK_NEVER | KNOCK_ANIM_ENDED)) {
-                if (m->next_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, scale_ticks(10));
+                if (m->next_seq != MINE_LAYER_ANIM_WAITS) {
+                    MobyBlendAnimation(m, MINE_LAYER_ANIM_WAITS, 0, scale_ticks(10));
                 }
                 m->state = MINE_LAYER_WAITS;
             } else if (m->pos.z < KERWAN_BOTTOM) {
@@ -1823,14 +1828,8 @@ int is_rail_lift_started(struct Moby *moby) {
     return 0;
 }
 
-/* The second half of is_rail_lift_started, which jumps here: in the game the two are one function
-   (config/overlays/joined.tsv). */
-int IsStateAndPvarFlagSet(Moby *moby, RailLiftVars *vars) {
-    if (moby->state && vars->started == 1) {
-        return 1;
-    }
-    return 0;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L03_002DDF10);
 
 /* Asks the hero whether they want to go to the other end, and keeps the text on the screen. */
 void update_rail_lift_help_and_hud(Moby *m, int question) {

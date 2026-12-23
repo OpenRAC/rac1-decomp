@@ -363,6 +363,10 @@ struct FrogSpawnerVars {
 /* Moby.state of a frog spawner. */
 enum { FROG_SPAWNER_WAITS = 0, FROG_SPAWNER_OPENS = 1, FROG_SPAWNER_RELEASES = 2, FROG_SPAWNER_EMPTY = 3 };
 
+/* Animations (Moby.seq). */
+#define FROG_SPAWNER_ANIM_OPENS 1
+#define FROG_SPAWNER_ANIM_OPEN 2
+
 /* Opens when the hero enters its cuboid, then wakes the waiting frogs of its group, one every 20 ticks. */
 void frog_spawner_update(Moby *m) {
     struct FrogSpawnerVars *vars = (struct FrogSpawnerVars *)m->pvars;
@@ -370,8 +374,8 @@ void frog_spawner_update(Moby *m) {
         case FROG_SPAWNER_WAITS:
             if (vars->cuboid >= 0 && is_point_in_cuboid(&g_hero.motion.pos, vars->cuboid)) {
                 m->state = FROG_SPAWNER_OPENS;
-                if (m->next_seq != 1) {
-                    MobyBlendAnimation(m, 1, 0, 5);
+                if (m->next_seq != FROG_SPAWNER_ANIM_OPENS) {
+                    MobyBlendAnimation(m, FROG_SPAWNER_ANIM_OPENS, 0, 5);
                 }
             }
             break;
@@ -382,8 +386,8 @@ void frog_spawner_update(Moby *m) {
                 } else {
                     m->state = FROG_SPAWNER_EMPTY;
                 }
-                if (m->next_seq != 2) {
-                    MobyBlendAnimation(m, 2, 0, 5);
+                if (m->next_seq != FROG_SPAWNER_ANIM_OPEN) {
+                    MobyBlendAnimation(m, FROG_SPAWNER_ANIM_OPEN, 0, 5);
                 }
             }
             break;

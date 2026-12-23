@@ -14,4 +14,17 @@ typedef struct {
     float far_intensity;
 } FogPreset;
 
+/* A class of the program itself: what a class that is loaded gets. The table is the vtbl record of a level. */
+typedef struct ResidentClassDefaults {
+    int oclass; /* -1 ends the table */
+    int update; /* address of its update function, 0 none */
+    void **callbacks;
+} ResidentClassDefaults;
+
+/* Which function each type of sound box has. The table is the sndvtbl record of a level. */
+typedef struct SoundUpdaterType {
+    int type; /* -1: the end */
+    int update;
+} SoundUpdaterType;
+
 #endif /* STRUCTS_LEVEL_RECORDS_H */

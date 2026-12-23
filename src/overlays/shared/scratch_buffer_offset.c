@@ -22,9 +22,5 @@ int get_vu_chain_tail_buffers(unsigned int bytes, int *first, int *second) {
     return 0;
 }
 
-/* Another way to ask for memory, which always fails: gives 0 twice and returns -1. Nothing calls it. */
-int vu_chain_tail_buffers_fail_stub(int unused_0, int unused_1, int *first, int unused_3, int *second) {
-    *second = 0;
-    *first = 0;
-    return -1;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_002039C4);

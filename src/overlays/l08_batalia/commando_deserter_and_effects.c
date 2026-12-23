@@ -1195,6 +1195,9 @@ enum CommandoState { COMMANDO_STARTS = 0, COMMANDO_FIRST_TALK = 1, COMMANDO_TALK
 
 #define COMMANDO_TOLD_ALL 3 /* DialogState.last_step */
 
+/* Animations (Moby.seq). */
+#define COMMANDO_ANIM_STANDS 1
+
 /* Update of the commando. After the first talk they stand at another place. A later talk gives the hero the coordinates
    of Orxon, and then they are gone for good. They look at the hero while that one moves within 8 and in front of them,
    and else about them. The deserter and the plumber below look in the same way.
@@ -1212,8 +1215,8 @@ void commando_update(char *m) {
     switch (moby->state) {
         case COMMANDO_STARTS:
             moby->update_dist = 255;
-            if (moby->next_seq != 1)
-                MobyBlendAnimation(m, 1, 0, scale_ticks(10));
+            if (moby->next_seq != COMMANDO_ANIM_STANDS)
+                MobyBlendAnimation(m, COMMANDO_ANIM_STANDS, 0, scale_ticks(10));
             if (LEVEL_IS_UNLOCKED(LEVEL_ORXON) != 0 &&
                 (VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index << 4)] == MISSION_DONE) {
                 DeleteMoby(m);
@@ -1277,7 +1280,7 @@ void commando_update(char *m) {
         float rate = 0.02f;
         float damping = 0.3f;
         int tracking = 0;
-        if (moby->next_seq == 1) {
+        if (moby->next_seq == COMMANDO_ANIM_STANDS) {
             char *player = &g_hero.motion.pos;
             Hero *hero;
             tracking = 1;

@@ -712,7 +712,7 @@ extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, in
 
 extern void adjust_ship_steering_for_flight_bounds(Moby *moby, float *x, float *y);
 
-#define UNKNOWN_CLASS 402 /* nothing in this level makes one */
+#define UNKNOWN_CLASS 402 /* no level has this class */
 
 /* One frame of the flight. After ship_launch_frames of taking off, Cross gives the boost and without it the jet has its
    normal speed: it can not stop. The left stick turns it, faster with L3 held; up and down go to 80 degrees. The camera

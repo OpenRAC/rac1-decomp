@@ -1,25 +1,26 @@
 /* Data owned by src/game/ui/pause.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
-
 #include "structs/data/game_ui_pause.h"
+#include "structs/disc.h"
+#include "structs/manipulator.h"
 #include "structs/menu.h"
 
-extern u16 pause_item_list_entries[];
+extern MenuGridCell pause_item_list_entries[];
 extern void update_menu_icon_list();
 extern void draw_menu_icon_list();
-extern u16 filtered_menu_item_records[];
+extern MenuGridCell filtered_menu_item_records[];
 
-u8 map_screen_disc_entries[152] DATA_SECTION(D_001384A0) = {0};
+DiscFile map_screen_disc_entries[19] DATA_SECTION(D_001384A0) = {0};
 
-u8 map_screen_disc_entries_alt[3904] DATA_SECTION(D_00138538) = {0};
+DiscFile map_screen_disc_entries_alt[488] DATA_SECTION(D_00138538) = {0};
 
-u8 g_hero_equipped_item_id[160] DATA_SECTION(D_00140508) = {0};
+int g_hero_equipped_item_id[40] DATA_SECTION(D_00140508) = {0};
 
-u8 chosen_items[8] DATA_SECTION(D_00141760) = {0};
+int chosen_items[2] DATA_SECTION(D_00141760) = {0};
 
 u8 usage_stats_entry21_count[24] DATA_SECTION(D_001419F0) = {0};
 
-u8 quick_select_items[8] DATA_SECTION(D_00141FA0) = {0};
+int quick_select_items[2] DATA_SECTION(D_00141FA0) = {0};
 
 u8 D_00141FA8[8] DATA_SECTION(D_00141FA8) = {0};
 
@@ -180,22 +181,22 @@ s32 panel_slot_enabled[] DATA_SECTION(D_001CE640) = {
 };
 
 #include "data_inc/D_001CE938.refs"
-u32 pause_menu_chain_head[] DATA_SECTION(D_001CE938) = {
+MenuListScreen pause_menu_chain_head DATA_SECTION(D_001CE938) = {
 #include "data_inc/D_001CE938.inc"
 };
 
 #include "data_inc/D_001CEAC8.refs"
-u32 pause_menu_chain_tail[] DATA_SECTION(D_001CEAC8) = {
+MenuListScreen pause_menu_chain_tail DATA_SECTION(D_001CEAC8) = {
 #include "data_inc/D_001CEAC8.inc"
 };
 
 #include "data_inc/D_001CEB18.refs"
-u32 pause_goodies_tab[] DATA_SECTION(D_001CEB18) = {
+MenuListScreen pause_goodies_tab DATA_SECTION(D_001CEB18) = {
 #include "data_inc/D_001CEB18.inc"
 };
 
 #include "data_inc/D_001CEFA0.refs"
-u32 pause_hand_gadget_cells[] DATA_SECTION(D_001CEFA0) = {
+MenuGridCell pause_hand_gadget_cells[] DATA_SECTION(D_001CEFA0) = {
 #include "data_inc/D_001CEFA0.inc"
 };
 
@@ -208,12 +209,12 @@ MenuGridCell pause_head_gadget_cells[] DATA_SECTION(D_001CF000) = {
 };
 
 #include "data_inc/D_001CF020.refs"
-u32 pause_foot_gadget_cells[] DATA_SECTION(D_001CF020) = {
+MenuGridCell pause_foot_gadget_cells[] DATA_SECTION(D_001CF020) = {
 #include "data_inc/D_001CF020.inc"
 };
 
 #include "data_inc/D_001CF4A0.refs"
-u32 pause_item_candidate_entries[] DATA_SECTION(D_001CF4A0) = {
+MenuGridCell pause_item_candidate_entries[] DATA_SECTION(D_001CF4A0) = {
 #include "data_inc/D_001CF4A0.inc"
 };
 
@@ -229,7 +230,7 @@ u32 mission_menu_page[] DATA_SECTION(D_001CF9F8) = {
 
 int selected_mission_index[4] DATA_SECTION(D_001CFAD8) = {0};
 
-u16 help_history_menu_items[] DATA_SECTION(D_001CFFC0) = {
+MenuTextItem help_history_menu_items[] DATA_SECTION(D_001CFFC0) = {
 #include "data_inc/D_001CFFC0.inc"
 };
 
@@ -300,7 +301,7 @@ MenuPage save_overwrite_confirm_page DATA_SECTION(D_001D28F8) = {
 
 int save_confirm_slot[4] DATA_SECTION(D_001D29C0) = {0};
 
-u16 reward_menu_items[] DATA_SECTION(D_001D2B80) = {
+MenuTextItem reward_menu_items[] DATA_SECTION(D_001D2B80) = {
 #include "data_inc/D_001D2B80.inc"
 };
 
@@ -321,12 +322,12 @@ struct MenuPage pause_menu_start_page DATA_SECTION(D_001D4948) = {
 };
 
 #include "data_inc/D_001D4B90.refs"
-u32 title_options_items_with_video[] DATA_SECTION(D_001D4B90) = {
+MenuTextItem title_options_items_with_video[] DATA_SECTION(D_001D4B90) = {
 #include "data_inc/D_001D4B90.inc"
 };
 
 #include "data_inc/D_001D4BC0.refs"
-u32 pause_action_list_short[] DATA_SECTION(D_001D4BC0) = {
+MenuTextItem pause_action_list_short[] DATA_SECTION(D_001D4BC0) = {
 #include "data_inc/D_001D4BC0.inc"
 };
 
@@ -394,7 +395,7 @@ s32 preview_resource_ids[22] DATA_SECTION(D_001D60C8) = {0};
 
 int panel_slots[16] DATA_SECTION(D_001D6120) = {0};
 
-u8 class_pose_manipulator[64] DATA_SECTION(D_001D6160) = {0};
+Manip class_pose_manipulator DATA_SECTION(D_001D6160) = {0};
 
 u8 first_attachment_manipulator[32] DATA_SECTION(D_001D61A0) = {0};
 
@@ -416,11 +417,11 @@ PreviewAnimationRequest preview_animation_requests[PREVIEW_REQUESTS] DATA_SECTIO
 
 int menu_stream_buffers[10] DATA_SECTION(D_001D6448) = {0};
 
-u16 pause_item_list_entries[76] DATA_SECTION(D_001D6470) = {0};
+MenuGridCell pause_item_list_entries[15] DATA_SECTION(D_001D6470) = {0};
 
 int pause_item_variant_values[16] DATA_SECTION(D_001D6508) = {0};
 
-u16 filtered_menu_item_records[72] DATA_SECTION(D_001D6548) = {0};
+MenuGridCell filtered_menu_item_records[14] DATA_SECTION(D_001D6548) = {0};
 
 int gadget_help_name_text_ids[14] DATA_SECTION(D_001D65D8) = {0};
 

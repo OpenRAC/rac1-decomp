@@ -138,6 +138,9 @@ extern int coll_sphere_v(void *, float, int, void *) __asm__("func_L00_001F10E0"
 #define HIT_BOT_MASK 0x800001 /* HitInfo.flags of the hits that a Doom Bot looks at */
 #define MAX_TROUBLE 4000 /* DoomBotVars.trouble: more than this, and it explodes; each time it gets stuck costs 500 */
 
+/* Animations (Moby.seq). */
+#define DOOM_BOT_ANIM_WALKS 6
+
 /* Doom Bot: one frame.
    It falls out of its ball, walks about until it sees a creature, runs after it and explodes next to it, or after a
    minute. It also explodes when it is hit, or when it got stuck too often. With the gold glove it is twice as big
@@ -171,7 +174,7 @@ void doom_bot_update(Moby *m) {
         scale = IntToFloat(gold[ITEM_GLOVE_OF_DOOM]) + 1.0f;
         m->scale += (m->pclass->scale * scale - m->scale) * 0.05f;
         speed = IntToFloat(gold[ITEM_GLOVE_OF_DOOM]) * 0.5f + 1.0f;
-        if (m->seq == 0 || m->seq == 6 || m->seq == 7)
+        if (m->seq == 0 || m->seq == DOOM_BOT_ANIM_WALKS || m->seq == 7)
             m->anim_speed = speed / scale;
         else
             m->anim_speed = 1.0f;
@@ -377,8 +380,8 @@ void doom_bot_update(Moby *m) {
                     Hero *hero = &g_hero;
                     if (vars->target == hero->moby) {
                         m->state = DOOM_BOT_WALKS;
-                        if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->next_seq != 6)
-                            MobyBlendAnimation(m, 6, 0, scale_ticks(0));
+                        if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->next_seq != DOOM_BOT_ANIM_WALKS)
+                            MobyBlendAnimation(m, DOOM_BOT_ANIM_WALKS, 0, scale_ticks(0));
                         vars->max_speed = frame_scale * BOT_WALK_SPEED * speed;
                     }
                 }

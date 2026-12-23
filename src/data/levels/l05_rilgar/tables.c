@@ -6,31 +6,33 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 rilgar_moby_update_table[] DATA_SECTION(D_L05_00219000) = {
+ResidentClassDefaults rilgar_moby_update_table[] DATA_SECTION(D_L05_00219000) = {
 #include "data_inc/l05/D_L05_00219000.inc"
 };
 
-u32 D_L05_00219738[] DATA_SECTION(D_L05_00219738) = {
+void *D_L05_00219738[] DATA_SECTION(D_L05_00219738) = {
 #include "data_inc/l05/D_L05_00219738.inc"
 };
 
-u32 D_L05_00219750[] DATA_SECTION(D_L05_00219750) = {
+void *D_L05_00219750[] DATA_SECTION(D_L05_00219750) = {
 #include "data_inc/l05/D_L05_00219750.inc"
 };
 
-u32 D_L05_00219768[] DATA_SECTION(D_L05_00219768) = {
+void *D_L05_00219768[] DATA_SECTION(D_L05_00219768) = {
 #include "data_inc/l05/D_L05_00219768.inc"
 };
 
-u32 D_L05_00219780[] DATA_SECTION(D_L05_00219780) = {
+void *D_L05_00219780[] DATA_SECTION(D_L05_00219780) = {
 #include "data_inc/l05/D_L05_00219780.inc"
 };
 
-u32 rilgar_camera_types[] DATA_SECTION(D_L05_00219800) = {
+CameraType rilgar_camera_types[] DATA_SECTION(D_L05_00219800) = {
 #include "data_inc/l05/D_L05_00219800.inc"
 };
 
-u32 rilgar_sound_box_updates[] DATA_SECTION(D_L05_00219900) = {
+SoundUpdaterType rilgar_sound_box_updates[] DATA_SECTION(D_L05_00219900) = {
 #include "data_inc/l05/D_L05_00219900.inc"
 };

@@ -4,6 +4,7 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/menu.h"
 
 u32 D_L06_0015F000[] DATA_SECTION(D_L06_0015F000) = {
 #include "data_inc/l06/D_L06_0015F000.inc"
@@ -281,9 +282,10 @@ u32 D_L06_001601C0[] DATA_SECTION(D_L06_001601C0) = {
 #include "data_inc/l06/D_L06_001601C0.inc"
 };
 
-u32 D_L06_00160328[2] DATA_SECTION(D_L06_00160328) = {0};
+int D_L06_00160328[2] DATA_SECTION(D_L06_00160328) = {0};
 
-u32 D_L06_00160330[4] DATA_SECTION(D_L06_00160330) = {0};
+MenuTextItem D_L06_00160330 DATA_SECTION(D_L06_00160330) = {0};
+DATA_ALIGNMENT(D_L06_00160330, u32);
 
 u32 D_L06_00160340[] DATA_SECTION(D_L06_00160340) = {
 #include "data_inc/l06/D_L06_00160340.inc"

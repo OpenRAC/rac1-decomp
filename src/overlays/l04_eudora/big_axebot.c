@@ -249,6 +249,10 @@ void butterfly_swarm_update(Moby *moby) {
     }
 }
 
+/* Animations (Moby.seq). */
+#define INTERVAL_ANIM_RESTS 0
+#define INTERVAL_ANIM_PLAYS 1
+
 /* Plays animation 1 once, then stands until 0 to 255 ticks are over. For the moby class 161 of the list of updates;
    none is placed on Eudora (data). */
 void random_interval_animation_update(Moby *moby) {
@@ -257,13 +261,13 @@ void random_interval_animation_update(Moby *moby) {
         moby->collision = 0;
         timer = (int *)moby->pvars;
         if (*timer == 0) {
-            if (moby->next_seq != 1) {
-                MobyBlendAnimation(moby, 1, 0, scale_ticks(3));
+            if (moby->next_seq != INTERVAL_ANIM_PLAYS) {
+                MobyBlendAnimation(moby, INTERVAL_ANIM_PLAYS, 0, scale_ticks(3));
             }
             *timer = scale_ticks((rand() + 30) & 0xFF);
         }
-        if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq != 0) {
-            MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
+        if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq != INTERVAL_ANIM_RESTS) {
+            MobyBlendAnimation(moby, INTERVAL_ANIM_RESTS, 0, scale_ticks(3));
         }
         *timer = *timer - 1;
         refresh_moby_spatial_bounds_from_basis(moby);

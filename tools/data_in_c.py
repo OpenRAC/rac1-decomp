@@ -248,6 +248,17 @@ def parse(body):
     return parse_plain(body) or parse_mixed(body)
 
 
+def as_words(element, found):
+    """The values of a block as words, as a real type is written from. None if they are not whole words."""
+    size = {"u32": 4, "u16": 2, "u8": 1}.get(element)
+    if size == 4:
+        return found
+    if not size or len(found) * size % 4:
+        return None
+    data = b"".join((int(value, 0) & ((1 << (8 * size)) - 1)).to_bytes(size, "little") for value in found)
+    return [f"0x{int.from_bytes(data[at:at + 4], 'little'):08X}" for at in range(0, len(data), 4)]
+
+
 def parse_plain(body):
     """(element type, values) of a block, or None if it is not all one simple form.
 
@@ -329,7 +340,7 @@ def generate():
         if element == "table" or (element != "char" and is_zero(parsed[1])):
             continue
         if element in types:
-            values = render_typed(parsed[1], types[element][2], types[element][1])
+            values = render_typed(as_words(*parsed), types[element][2], types[element][1])
         else:
             values = [float_literal(word) for word in parsed[1]] if element == "float" else parsed[1]
         (OUT / f"{label}.inc").write_text(render(values, element))
@@ -371,13 +382,16 @@ def add(pairs):
     print(f"{len(table)} blocks in {len({row[2] for row in table})} files")
 
 
-def write_all(table, blocks, names):
+def write_all(table, blocks, names, only=None):
+    """only: the source files to write. The others keep what somebody wrote in them by hand."""
     write_rows(table)
-    for source in sorted({row[2] for row in table}):
+    types = data_types.load()
+    for source in sorted({row[2] for row in table} if only is None else only):
         entries = []
         for row in table:
             if row[2] == source:
-                found = parse(blocks[row[0]])[1]
+                found = parse(blocks[row[0]])
+                found = as_words(*found) if row[1] in types else found[1]
                 entries.append((row[0], row[1], len(found), bool(references(found))))
         write_source(source, sorted(entries), names, blocks)
 
@@ -392,19 +406,23 @@ def set_types(pairs):
     blocks = all_blocks()
     types = data_types.load()
     wanted = dict(pair.split("=", 1) for pair in pairs)
-    table = []
+    table, changed = [], set()
     for label, element, source in rows():
         name = wanted.get(label)
-        if name and element == "u32":
+        if name and element in ("u32", "u16", "u8"):
             try:
-                if not alignment_allows(label, len(parse(blocks[label])[1]), types[name][1]):
+                words = as_words(*parse(blocks[label]))
+                if not words or address(label) % 4:
+                    raise ValueError("it is not whole words")
+                if not alignment_allows(label, len(words), types[name][1]):
                     raise ValueError("it is smaller than a record, or not on 8 bytes and more than one")
-                render_typed(parse(blocks[label])[1], types[name][2], types[name][1])
+                render_typed(words, types[name][2], types[name][1])
                 element = name
+                changed.add(source)
             except ValueError as problem:
                 print(f"{label}: stays {element}: {problem}")
         table.append((label, element, source))
-    write_all(table, blocks, readable_names())
+    write_all(table, blocks, readable_names(), changed)
 
 
 def inner_symbols(label):
@@ -463,7 +481,8 @@ def complete():
             continue
         if element in ("u32", "u16", "u8", "char") and parsed[0] != element:
             element = parsed[0]
-        if parsed[0] != "u32" and element not in ("u32", "u16", "u8", "char"):
+        words = as_words(*parsed)
+        if not words and element not in ("u32", "u16", "u8", "char"):
             element = parsed[0]                     # a real type is written from words: this block is not words
         if element == "table" and not is_table(parsed[1]):
             element = parsed[0]
@@ -471,7 +490,7 @@ def complete():
             element = "u32"
         if element in types:
             try:
-                render_typed(parsed[1], types[element][2], types[element][1])
+                render_typed(words, types[element][2], types[element][1])
             except ValueError:
                 element = parsed[0]
         final.append((label, element, source))
@@ -533,6 +552,21 @@ def is_zero(found):
     return all("ref_" not in value and int(value, 0) == 0 for value in found)
 
 
+def without_false_symbols(found, fields, size):
+    """The words of whole records, with a number for each symbol that lies over fields too small for an address: the
+    disassembly took two shorts for one. A plain short stays as it is, because then the type can be the wrong one."""
+    if size <= 4:
+        return found
+    small = {offset for offset, _, width in fields if width < 4}
+    out = []
+    for at, value in enumerate(found):
+        m = re.fullmatch(r"\(u32\)ref_\w+?_([0-9A-F]+)(?: \+ (\w+))?", value)
+        if m and at * 4 % size in small:
+            value = f"0x{int(m.group(1), 16) + int(m.group(2) or '0', 0):08X}"
+        out.append(value)
+    return out
+
+
 def render_typed(found, fields, size):
     """A flat initialiser for words of data, one value per field. Raises ValueError if the words cannot be that type."""
     words = len(found) * 4
@@ -540,7 +574,7 @@ def render_typed(found, fields, size):
     if not size or tail >= 8:
         raise ValueError(f"{words} bytes is not a whole number of {size}-byte records")
     data, symbols = bytearray(), {}
-    for at, value in enumerate(found):
+    for at, value in enumerate(without_false_symbols(found, fields, size)):
         if "ref_" in value:
             symbols[at * 4] = value[len("(u32)"):]
             data += bytes(4)
@@ -548,6 +582,9 @@ def render_typed(found, fields, size):
             data += (int(value, 0) & 0xFFFFFFFF).to_bytes(4, "little")
     if any(data[words - tail:]) or any(at >= words - tail for at in symbols):
         raise ValueError(f"the {tail} bytes after the last record are not zero, so they are not alignment")
+    spans = sorted((offset, offset + width) for offset, _, width in fields)
+    if (symbols or any(data)) and any(after[0] < before[1] for before, after in zip(spans, spans[1:])):
+        raise ValueError("its fields overlap (a union), so one value a field does not fit it")
     out = []
     for record in range(0, words - tail, size):
         covered = set()
@@ -621,15 +658,14 @@ def table_text(label, found, names, here):
 def write_source(source, entries, names, blocks=None):
     """entries: (label, element type, number of values, whether it points at symbols)."""
     if source == "src/data/shared/data.c":
-        about = "Data with no one owner: several files use it, or no C file does yet."
+        about = "Data with no one owner: several files use it, or no C file does yet. Its values come from your own baserom\n   "
     else:
-        about = f"Data owned by {'src/' + source[len('src/data/'):]}."
-    parts = [f"/* {about} Its values come from your own baserom (tools/data_in_c.py). */\n", '#include "common.h"\n\n']
+        about = f"Data owned by {'src/' + source[len('src/data/'):]}. Its values come from your own baserom "
+    parts = [f"/* {about}(tools/data_in_c.py). */\n", '#include "common.h"\n']
     types = data_types.load()
     headers = sorted({types[e[1]][0] for e in entries if e[1] in types and types[e[1]][0]})
     parts.extend(f'#include "{header}"\n' for header in headers)
-    if headers:
-        parts.append("\n")
+    parts.append("\n")
     here = {names.get(e[0], e[0]): (e[1], e[2]) for e in entries}
     tables = [e for e in entries if e[1] == "table"]
     declared = []
@@ -648,16 +684,17 @@ def write_source(source, entries, names, blocks=None):
             parts.append(table_text(label, parse(blocks[label])[1], names, here))
             continue
         typed = types.get(element)
+        start = element if element.endswith("*") else element + " "
         if element != "char" and blocks and is_zero(parse(blocks[label])[1]):
             length = count * 4 // typed[1] if typed else count
             shape = "" if length == 1 and (not typed or count * 4 == typed[1]) else f"[{length}]"
-            zero = "{0}" if shape or typed else "0"
-            parts.append(f"{element} {name}{shape} DATA_SECTION({label}) = {zero};\n\n")
+            zero = "{0}" if shape or typed and not element.endswith("*") else "0"
+            parts.append(f"{start}{name}{shape} DATA_SECTION({label}) = {zero};\n\n")
             continue
         if typed and count * 4 == typed[1]:
             if pointers:
                 parts.append(f'#include "data_inc/{label}.refs"\n')
-            parts.append(f"{element} {name} DATA_SECTION({label}) = {{\n{include}}};\n\n")
+            parts.append(f"{start}{name} DATA_SECTION({label}) = {{\n{include}}};\n\n")
             continue
         if pointers:
             parts.append(f'#include "data_inc/{label}.refs"\n')
@@ -666,7 +703,7 @@ def write_source(source, entries, names, blocks=None):
         elif count == 1 and not typed:
             parts.append(f"{element} {name} DATA_SECTION({label}) =\n{include};\n\n")
         else:
-            parts.append(f"{element} {name}[] DATA_SECTION({label}) = {{\n{include}}};\n\n")
+            parts.append(f"{start}{name}[] DATA_SECTION({label}) = {{\n{include}}};\n\n")
     path = ROOT / source
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(parts).rstrip("\n") + "\n")

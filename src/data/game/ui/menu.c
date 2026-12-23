@@ -1,9 +1,8 @@
 /* Data owned by src/game/ui/menu.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
-
 #include "structs/data/game_ui_menu.h"
 
-u8 max_coverage_save_result_by_level[80] DATA_SECTION(D_0013D668) = {0};
+int max_coverage_save_result_by_level[20] DATA_SECTION(D_0013D668) = {0};
 
 u32 menu_item_decimal_format[] DATA_SECTION(D_0015FE60) = {
 #include "data_inc/D_0015FE60.inc"

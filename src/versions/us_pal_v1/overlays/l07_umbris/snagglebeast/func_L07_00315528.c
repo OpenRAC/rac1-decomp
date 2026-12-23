@@ -490,15 +490,9 @@ void snagglebeast_update(Moby *m) {
                 if (!goes_to_exit && dist < 20.0f)
                     near = 1;
                 moving = g_frame_time * 0.01f < speed;
-                /* FAKEMATCH: a guess at code v1 had here and later versions dropped. Retail only shows the
-                   compares against WALK_ARRIVED and WALK_BLOCKED and a leftover `li 2`; the test for WALK_TOUCHES and
-                   what is set are invented. Flow deletes the arms, jump deletes the last compare and reorg makes
-                   bnel. */
-                if (hit == WALK_ARRIVED)
-                    speed = 0.0f;
-                else if (hit == WALK_BLOCKED)
-                    speed = 0.0f;
-                else if (hit == WALK_TOUCHES)
+                /* FAKEMATCH: v1 tested these two here and later versions do not; retail still shows both compares.
+                   What it did then left nothing behind, so the store is a guess. */
+                if (hit == WALK_ARRIVED || hit == WALK_BLOCKED)
                     speed = 0.0f;
                 if (hit == WALK_ARRIVED || !moving) {
                     d->blocked_wait = scale_ticks(90);

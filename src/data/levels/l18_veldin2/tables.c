@@ -6,35 +6,37 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 veldin2_moby_update_table[] DATA_SECTION(D_L18_001F3000) = {
+ResidentClassDefaults veldin2_moby_update_table[] DATA_SECTION(D_L18_001F3000) = {
 #include "data_inc/l18/D_L18_001F3000.inc"
 };
 
-u32 D_L18_001F3768[] DATA_SECTION(D_L18_001F3768) = {
+void *D_L18_001F3768[] DATA_SECTION(D_L18_001F3768) = {
 #include "data_inc/l18/D_L18_001F3768.inc"
 };
 
-u32 D_L18_001F3780[] DATA_SECTION(D_L18_001F3780) = {
+void *D_L18_001F3780[] DATA_SECTION(D_L18_001F3780) = {
 #include "data_inc/l18/D_L18_001F3780.inc"
 };
 
-u32 D_L18_001F3798[] DATA_SECTION(D_L18_001F3798) = {
+void *D_L18_001F3798[] DATA_SECTION(D_L18_001F3798) = {
 #include "data_inc/l18/D_L18_001F3798.inc"
 };
 
-u32 D_L18_001F37B0[] DATA_SECTION(D_L18_001F37B0) = {
+void *D_L18_001F37B0[] DATA_SECTION(D_L18_001F37B0) = {
 #include "data_inc/l18/D_L18_001F37B0.inc"
 };
 
-u32 D_L18_001F37C8[] DATA_SECTION(D_L18_001F37C8) = {
+void *D_L18_001F37C8[] DATA_SECTION(D_L18_001F37C8) = {
 #include "data_inc/l18/D_L18_001F37C8.inc"
 };
 
-u32 veldin2_camera_types[] DATA_SECTION(D_L18_001F3800) = {
+CameraType veldin2_camera_types[] DATA_SECTION(D_L18_001F3800) = {
 #include "data_inc/l18/D_L18_001F3800.inc"
 };
 
-u32 veldin2_sound_box_updates[] DATA_SECTION(D_L18_001F3900) = {
+SoundUpdaterType veldin2_sound_box_updates[] DATA_SECTION(D_L18_001F3900) = {
 #include "data_inc/l18/D_L18_001F3900.inc"
 };

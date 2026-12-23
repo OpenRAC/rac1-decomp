@@ -221,10 +221,8 @@ int lookup_help_id_pair(short id, int column, unsigned short *other) {
     return -1;
 }
 INCLUDE_ASM("asm/overlays", func_L00_00205158);
-/* Always -1. No C calls it. */
-int libc_glue_close_level(void) {
-    return -1;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_0020516C);
 /* ---- The start of a level, and standing still ---- */
 
 extern Vec4 hero_spawn_pose[2]; /* position, rotation */

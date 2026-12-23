@@ -4,6 +4,7 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/menu.h"
 
 u32 D_L09_0015F000[] DATA_SECTION(D_L09_0015F000) = {
 #include "data_inc/l09/D_L09_0015F000.inc"
@@ -41,7 +42,7 @@ float gaspar_zero_vec[] DATA_SECTION(D_L09_0015F660) = {
 
 s32 gaspar_game_mode[2] DATA_SECTION(D_L09_0015F6A8) = {0};
 
-u32 gaspar_frame_count DATA_SECTION(D_L09_0015F6B0) = 0;
+int gaspar_frame_count DATA_SECTION(D_L09_0015F6B0) = {0};
 
 float gaspar_cpu_frame_load DATA_SECTION(D_L09_0015F6B4) = 0;
 
@@ -225,9 +226,10 @@ u32 D_L09_001601C0[] DATA_SECTION(D_L09_001601C0) = {
 #include "data_inc/l09/D_L09_001601C0.inc"
 };
 
-u32 D_L09_00160328[2] DATA_SECTION(D_L09_00160328) = {0};
+int D_L09_00160328[2] DATA_SECTION(D_L09_00160328) = {0};
 
-u32 D_L09_00160330[4] DATA_SECTION(D_L09_00160330) = {0};
+MenuTextItem D_L09_00160330 DATA_SECTION(D_L09_00160330) = {0};
+DATA_ALIGNMENT(D_L09_00160330, u32);
 
 u32 D_L09_00160340[] DATA_SECTION(D_L09_00160340) = {
 #include "data_inc/l09/D_L09_00160340.inc"
@@ -487,7 +489,7 @@ u32 D_L09_001612F0[] DATA_SECTION(D_L09_001612F0) = {
 #include "data_inc/l09/D_L09_001612F0.inc"
 };
 
-u32 gaspar_textured_grid_tex0[2] DATA_SECTION(D_L09_00161370) = {0};
+unsigned long gaspar_textured_grid_tex0 DATA_SECTION(D_L09_00161370) = {0};
 
 float gaspar_textured_grid_saved_fog_near_distance DATA_SECTION(D_L09_00161378) = 0;
 

@@ -28,7 +28,7 @@ SceneSoundCue transition_sound_cues[] DATA_SECTION(D_001863B0) = {
 
 s32 transition_draw_particles[6] DATA_SECTION(D_0018A3E8) = {0};
 
-u32 level_resource_buffers_data_end[2] DATA_SECTION(D_001941D8) = {0};
+unsigned char *level_resource_buffers_data_end[2] DATA_SECTION(D_001941D8) = {0};
 
 u32 level_start_cleared_state[96] DATA_SECTION(D_001AADC0) = {0};
 

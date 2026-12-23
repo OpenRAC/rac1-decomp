@@ -140,14 +140,14 @@ What could still read better. Counts are of 2026-12-22.
 
 | What | Left | Why |
 |---|---|---|
-| Fakematch sites | the 9 `marked` rows of `config/fakematch.tsv`, in 8 functions | The natural forms tried so far change the code. `update_tesla_beam` and `func_002181F0_r` were only measured, so they are worth a first try |
+| Fakematch sites | the 8 `marked` rows of `config/fakematch.tsv`, in 7 functions | The natural forms tried so far change the code. In `update_tesla_beam` and `func_002181F0_r` only the order of the places on the stack is left; it follows the number of instructions that gcse sees |
 | Fake bases | 260 places in shared C, 17 in version copies | `VIA_BASE(g_hero)` reaches a global through a base. `tools/tidy/fake_bases.py` tested each one it can place: the plain name gives other code |
 | Globals declared as `short` | 162 declarations | Real shorts, read as two types, or other code with the real type. `tools/tidy/gp_scalars.py` (and `--arrays`) converts the rest |
 | Local structs | `local_struct_typedefs` in `config/ratchets.json` | Types that one file uses. One that two files need moves to `include/structs/` |
-| Moby class numbers | 46, 821, 867, 869, 1045, 1390 and a few more | They are in no name source, and the code does not say what they are |
+| Moby class numbers | 46, 402, 821, 867, 869, 881, 1045, 1390 | Cut from the game: no level of any version has their update function, and the PAL disc has no model of them. The other classes without a name are mostly debris |
 | Hero states | 0x50 and what `OLD_HOVERBOARD` was | Nothing starts them ([hero.md](game/hero.md#open-questions)) |
-| Sound and animation numbers | all without a name in the code | No name data exists. A name has to come from listening or looking |
-| Data of the executable | 1,104 of 1,784 blocks are plain words or bytes | The code that reads them says no type. `tools/data_in_c.py set-type` gives one |
-| Data of the levels | 11,981 of 19,685 blocks are plain words or bytes | The same. 5,114 are numbers, 2,472 text and 118 records. `tools/tidy/level_data_types.py` takes the types from the code; run it again when the code learns a new one |
+| Sound numbers, and some animation numbers | those without a name in the code | No name data exists. The animations named so far come from the state that starts them. A sound name has to come from listening |
+| Data of the executable | 779 of 1,784 blocks are plain words or bytes | The code names 278 only as bytes or `u32`, does not name 278 at all, and takes only the address of most others. About 110 have a type in the code that does not fit the block. `tools/tidy/data_view_types.py --why` lists those; `tools/data_in_c.py set-type` gives a type by hand |
+| Data of the levels | 6,923 of 19,685 blocks are plain words or bytes | 5,296 are numbers, 4,888 records, 2,472 text and 106 pointers. Of the plain ones, no code names 4,517, and 1,648 hold several variables ([overlays.md](build/overlays.md#level-data)). `tools/tidy/level_data_types.py` takes the types from the code; run it again when the code learns a new one |
 
 No raw offsets are left: the code reaches records by field.

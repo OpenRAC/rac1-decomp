@@ -20,6 +20,6 @@ void *D_0012FC78[] DATA_SECTION(D_0012FC78) = {
     D_0012FC70,
 };
 
-u32 __malloc_max_sbrked_mem[2] DATA_SECTION(D_0012FCA8) = {0};
+unsigned long __malloc_max_sbrked_mem DATA_SECTION(D_0012FCA8) = {0};
 
-u32 __malloc_max_total_mem[2] DATA_SECTION(D_0012FCB0) = {0};
+unsigned long __malloc_max_total_mem DATA_SECTION(D_0012FCB0) = {0};

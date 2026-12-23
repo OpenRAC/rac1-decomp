@@ -1,6 +1,5 @@
 /* Data owned by src/core/sound/989snd.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
-
 #include "structs/data/core_sound_989snd.h"
 
 u8 snd_sync_send_buffer[320] DATA_SECTION(D_00133240) = {0};
@@ -115,7 +114,7 @@ short snd_bank_load_pending[4] DATA_SECTION(D_0015EDC8) = {0};
 
 short snd_bank_load_callback[4] DATA_SECTION(D_0015EDD0) = {0};
 
-u32 snd_bank_load_callback_data[2] DATA_SECTION(D_0015EDD8) = {0};
+long snd_bank_load_callback_data DATA_SECTION(D_0015EDD8) = {0};
 
 short snd_return_callback[4] DATA_SECTION(D_0015EDE0) = {0};
 

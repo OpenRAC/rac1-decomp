@@ -1052,10 +1052,8 @@ int get_hero_target_pose_status(void) {
     }
     return TARGET_POSE_NONE;
 }
-/* Always 2. What it was for is not known. */
-int shared_return_two(void) {
-    return 2;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_002347F0);
 
 /* The position of a hanging hero from the edge they hold: this far in front of it, and this much higher. */
 #define HANG_FORWARD 0.45f

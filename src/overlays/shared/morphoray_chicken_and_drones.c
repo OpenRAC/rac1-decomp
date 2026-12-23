@@ -684,6 +684,10 @@ extern float morphoray_chicken_feather_radius_min SDATA(morphoray_chicken_feathe
 extern float morphoray_chicken_feather_radius_max SDATA(morphoray_chicken_feather_radius_max);
 extern float coll_hit_result_floats[] __asm__("D_L00_00173F40"); /* KEPT: coll_hit_result, for the slope */
 
+/* Animations (Moby.seq). */
+#define CHICKEN_ANIM_RUNS 2
+#define CHICKEN_ANIM_WALKS 3
+
 /* Morph-o-Ray chicken: one frame. It stands and clucks. When the hero comes near it turns away, walks, and from close
    by runs; it stops at walls and edges. Hits take its health; below 1, or in water, it bursts into feathers, and the
    gold one explodes. When the console is busy the ones that nobody sees go first. The Suck Cannon can take it and fire
@@ -871,7 +875,7 @@ void morphoray_chicken_update(Moby *m) {
                 if (can_go != 0 || (FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) < DEG(90) &&
                                     fast_vec_dist(&m->pos, &pos) > size * 0.01f)) {
                     m->state = CHICKEN_WALKS;
-                    MobyBlendAnimation(m, 3, 0, scale_ticks(10));
+                    MobyBlendAnimation(m, CHICKEN_ANIM_WALKS, 0, scale_ticks(10));
                 } else {
                     vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                 }
@@ -879,7 +883,7 @@ void morphoray_chicken_update(Moby *m) {
                        DEG(30) < FastDiffRots(away, m->rot.z)) {
                 move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, max_step, DEG(15));
                 m->state = CHICKEN_TURNS;
-                MobyBlendAnimation(m, 3, 0, scale_ticks(10));
+                MobyBlendAnimation(m, CHICKEN_ANIM_WALKS, 0, scale_ticks(10));
             } else {
                 move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, max_step, DEG(15));
             }
@@ -896,7 +900,7 @@ void morphoray_chicken_update(Moby *m) {
                 if (absolute_float(probe_ground_height(&step, 0, 0.5f) - step.z) <=
                     (g_frame_time + g_frame_time) * size) {
                     m->state = CHICKEN_WALKS;
-                    MobyBlendAnimation(m, 3, 0, scale_ticks(10));
+                    MobyBlendAnimation(m, CHICKEN_ANIM_WALKS, 0, scale_ticks(10));
                 }
             } else if (FastDiffRots(away, m->rot.z) < DEG(5) ||
                        vec_distance_xy(&m->pos, &g_hero.motion.pos) > size * 6.0f) {
@@ -928,7 +932,7 @@ void morphoray_chicken_update(Moby *m) {
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
                 } else {
                     m->state = CHICKEN_RUNS;
-                    MobyBlendAnimation(m, 2, 0, scale_ticks(10));
+                    MobyBlendAnimation(m, CHICKEN_ANIM_RUNS, 0, scale_ticks(10));
                 }
             } else {
                 MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
@@ -964,7 +968,7 @@ void morphoray_chicken_update(Moby *m) {
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
                 } else {
                     m->state = CHICKEN_WALKS;
-                    MobyBlendAnimation(m, 3, 0, scale_ticks(10));
+                    MobyBlendAnimation(m, CHICKEN_ANIM_WALKS, 0, scale_ticks(10));
                 }
             } else {
                 MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),

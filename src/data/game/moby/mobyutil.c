@@ -1,6 +1,7 @@
 /* Data owned by src/game/moby/mobyutil.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
 #include "structs/data/game_moby_mobyutil.h"
+#include "structs/moby.h"
 
 float g_frame_scale_sq DATA_SECTION(D_0015EE64) = {
 #include "data_inc/D_0015EE64.inc"
@@ -22,7 +23,7 @@ int help_message_keepalive[] DATA_SECTION(D_0015F6B0) = {
 #include "data_inc/D_0015F6B0.inc"
 };
 
-u32 visible_moby_list DATA_SECTION(D_00160024) = 0;
+Moby *visible_moby_list DATA_SECTION(D_00160024) = 0;
 
 QuatNext matrix_to_quaternion_next_axis_table[] DATA_SECTION(D_001600D8) = {
 #include "data_inc/D_001600D8.inc"

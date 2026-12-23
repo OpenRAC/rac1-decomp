@@ -27,7 +27,8 @@ enum BlargShotState {
     BLARG_SHOT_IS_OVER = 1 /* it goes on for a quarter of its time, but does no more damage */
 };
 
-/* Shot of a Blarg trooper, or of the moby of class 255, whose shot is bigger, and blue */
+/* Shot of a Blarg trooper, or of a BIG_SHOT_OWNER, whose shot is bigger, and blue. That is a storage tank on Quartu,
+   which fires nothing: a leftover (assumed). */
 typedef struct BlargShotVars {
     Vec4f velocity; /* 0x00 per frame */
     f32 spin; /* 0x10 a quarter turn per second at most, either way */
@@ -40,7 +41,7 @@ typedef struct BlargShotVars {
     s32 sound_played; /* 0x28 the sound when it goes past them */
 } BlargShotVars;
 
-#define BIG_SHOT_OWNER 255 /* Moby.oclass */
+#define BIG_SHOT_OWNER MOBY_CLASS_QUARTU_STORAGE_TANK
 
 /* Makes a shot at `pos` that moves by `velocity` per frame, for `life` frames. 0 when there is no room for a moby.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:

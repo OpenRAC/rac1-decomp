@@ -140,8 +140,8 @@ void rocket_tank_rocket_update(Moby *moby) {
     }
     FastVecAdd(next_pos, &moby->pos, &vars->velocity);
     owner = vars->owner;
-    /* From an owner (moby 46) it pushes away from the owner. The tank is of another class, so here it pushes along
-       its way. */
+    /* From an owner of kind 46, which no level has, it pushes away from the owner. The tank is of another class, so
+       here it pushes along its way. */
     if (owner != 0 && owner->oclass == 46 && owner->state != MOBY_FREE && owner->state != MOBY_DELETED) {
         FastVecSub(push, &moby->pos, &owner->pos);
         push[2] = 0.0f;
@@ -474,6 +474,11 @@ struct MineVars {
 
 #define MOBY_FLAG_1000 0x1000 /* set while the mine is in use; what it does is not known */
 
+/* Animations (Moby.seq). */
+#define MINE_ANIM_FLIES 0
+#define MINE_ANIM_LANDS 1
+#define MINE_ANIM_STANDS 2
+
 /* A mine: flies in a high curve to its place, tips upright, and then slides to the hero, or to a decoy, that comes
    near. */
 void update_mine_568_moby(Moby *moby) {
@@ -506,8 +511,8 @@ void update_mine_568_moby(Moby *moby) {
             v[2] = 0.0f;
             FastVecAdd(&moby->pos, &moby->pos, v);
             if (vars->velocity.z == 0.0f) {
-                if (moby->next_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(12));
+                if (moby->next_seq != MINE_ANIM_LANDS) {
+                    MobyBlendAnimation(moby, MINE_ANIM_LANDS, 0, scale_ticks(12));
                 }
                 moby->state = MINE_STANDS;
                 moby->hit_slot = MOBY_NO_HIT;
@@ -515,8 +520,8 @@ void update_mine_568_moby(Moby *moby) {
             break;
         }
         case MINE_STANDS:
-            if (moby->next_seq == 1 && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
-                MobyBlendAnimation(moby, 2, 0, scale_ticks(12));
+            if (moby->next_seq == MINE_ANIM_LANDS && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
+                MobyBlendAnimation(moby, MINE_ANIM_STANDS, 0, scale_ticks(12));
             }
             if (moby->visible) {
                 TargetLock lock;
@@ -607,8 +612,8 @@ char *launch_mine_568_moby_from_list(float speed, int launcher, int group, float
         moby->flags = (moby->flags & ~(MOBY_HIDDEN | MOBY_NO_ANIM)) | MOBY_FLAG_1000;
         moby->command = 0;
         moby->collision = moby->pclass->collision;
-        if (moby->next_seq != 0) {
-            MobyBlendAnimation(moby, 0, 0, 1);
+        if (moby->next_seq != MINE_ANIM_FLIES) {
+            MobyBlendAnimation(moby, MINE_ANIM_FLIES, 0, 1);
         }
         qcopy(&moby->pos, from);
         pitch = mine_pitch;
@@ -729,8 +734,8 @@ int mine_suck_store(Moby *moby, void *velocity, void *target, float height) {
 void free_mine(Moby *moby) {
     u16 flags;
     moby->state = MINE_IS_FREE;
-    if (moby->next_seq != 0) {
-        MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
+    if (moby->next_seq != MINE_ANIM_FLIES) {
+        MobyBlendAnimation(moby, MINE_ANIM_FLIES, 0, scale_ticks(10));
     }
     flags = moby->flags;
     moby->visible = 0;

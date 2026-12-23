@@ -4,6 +4,7 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/menu.h"
 #include "structs/vector.h"
 
 u32 D_L01_0015F000[] DATA_SECTION(D_L01_0015F000) = {
@@ -54,7 +55,7 @@ float novalis_help_message_owner[] DATA_SECTION(D_L01_0015F674) = {
 
 u32 novalis_game_mode[2] DATA_SECTION(D_L01_0015F6A8) = {0};
 
-u32 novalis_frame_count DATA_SECTION(D_L01_0015F6B0) = 0;
+int novalis_frame_count DATA_SECTION(D_L01_0015F6B0) = {0};
 
 float novalis_cpu_frame_load[2] DATA_SECTION(D_L01_0015F6B4) = {0};
 
@@ -292,9 +293,10 @@ u32 D_L01_001601C0[] DATA_SECTION(D_L01_001601C0) = {
 #include "data_inc/l01/D_L01_001601C0.inc"
 };
 
-u32 D_L01_00160328[2] DATA_SECTION(D_L01_00160328) = {0};
+int D_L01_00160328[2] DATA_SECTION(D_L01_00160328) = {0};
 
-u32 D_L01_00160330[4] DATA_SECTION(D_L01_00160330) = {0};
+MenuTextItem D_L01_00160330 DATA_SECTION(D_L01_00160330) = {0};
+DATA_ALIGNMENT(D_L01_00160330, u32);
 
 u32 D_L01_00160340[] DATA_SECTION(D_L01_00160340) = {
 #include "data_inc/l01/D_L01_00160340.inc"
@@ -658,7 +660,7 @@ u32 D_L01_00161300[] DATA_SECTION(D_L01_00161300) = {
 
 int novalis_pool_draw_tiles DATA_SECTION(D_L01_00161350) = {0};
 
-u32 novalis_pool_draw_places DATA_SECTION(D_L01_00161354) = 0;
+u8 *novalis_pool_draw_places DATA_SECTION(D_L01_00161354) = 0;
 
 u32 novalis_pool_draw_count[] DATA_SECTION(D_L01_00161358) = {
 #include "data_inc/l01/D_L01_00161358.inc"

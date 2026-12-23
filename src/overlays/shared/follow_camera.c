@@ -981,19 +981,23 @@ void pterodactyl_update(Moby *m) {
     }
 }
 
+/* Animations (Moby.seq). */
+#define RED_PLANT_ANIM_STANDS 0
+#define RED_PLANT_ANIM_TOUCHED 1 /* the hero is close and moves */
+
 /* Red plant and green plant: rustles when the hero comes within 1 and moves faster than 2 per second. */
 void red_plant_update(Moby *m) {
     if (fast_vec_dist(hero_pos, &m->pos) < 1.0f) {
         /* hero_pos + 128 is HeroMotion.displacement. */
         if (FastVecLength(hero_pos + 128) > g_frame_time + g_frame_time) {
-            if (m->next_seq != 1) {
-                MobyBlendAnimation(m, 1, 0, scale_ticks(6));
+            if (m->next_seq != RED_PLANT_ANIM_TOUCHED) {
+                MobyBlendAnimation(m, RED_PLANT_ANIM_TOUCHED, 0, scale_ticks(6));
             }
         }
     }
     if (m->anim_flags & MOBY_ANIM_LOOPED) {
-        if (m->next_seq == 1) {
-            MobyBlendAnimation(m, 0, 0, scale_ticks(6));
+        if (m->next_seq == RED_PLANT_ANIM_TOUCHED) {
+            MobyBlendAnimation(m, RED_PLANT_ANIM_STANDS, 0, scale_ticks(6));
         }
     }
 }
@@ -2826,10 +2830,6 @@ s32 coll_sphere_mobys_v(void *, s32, void *, s32, f32) __asm__("func_L00_001F2BE
 void lerp_vector_f(void *, void *, void *, f32) __asm__("func_001F9C08"); /* KEPT: with the float last, as here */
 void make_hit_descriptor_v(void *, void *, s32, void *, f32) __asm__("func_L00_0025A8C0");
 
-/* Two classes with no name yet: big things on Quartu that only Giant Clank can break. */
-#define UNKNOWN_CLASS_A 154
-#define UNKNOWN_CLASS_B 255
-
 #define HIDDEN_TICKS 30 /* a hero out of sight for so long resets the camera */
 
 /* Is the hero in a death where the view may be blocked: in ice water, or in deadly ground on Gemlik? */
@@ -2888,8 +2888,9 @@ void follow_camera_avoid_mobies(int camera_address) {
             }
             oclass = moby->oclass;
             if (oclass != MOBY_CLASS_RESORT_OWNER && oclass != MOBY_CLASS_VENDOR && oclass != MOBY_CLASS_SENTRYBOT &&
-                oclass != UNKNOWN_CLASS_A && oclass != UNKNOWN_CLASS_B && oclass != MOBY_CLASS_ROBOT_QWARK &&
-                oclass != MOBY_CLASS_SNAGGLEBEAST && oclass != MOBY_CLASS_QWARK_OLTANIS) {
+                oclass != MOBY_CLASS_QUARTU_TANK_ROW && oclass != MOBY_CLASS_QUARTU_STORAGE_TANK &&
+                oclass != MOBY_CLASS_ROBOT_QWARK && oclass != MOBY_CLASS_SNAGGLEBEAST &&
+                oclass != MOBY_CLASS_QWARK_OLTANIS) {
                 follow_cam_hidden_collision_mobies[hidden] = moby;
                 hidden++;
                 moby->collision = 0;
@@ -3098,13 +3099,8 @@ void follow_camera_set_look_height(int add, float height, float stiffness) {
         }
     }
 }
-/* Not a function of its own: the last lines of the one before it, which goes on here when `add` is 0. It stores value
-   in FollowCameraTarget.look_height_goal, 180 bytes into the record. Nothing calls it.
-   From Lombyte's project (GPL-3.0), FUN_L00_002e8534 (PR #66), adapted to PAL. */
-void cam_set_eye_offset_tail(void *unused, char *target, float value) {
-    /* KEPT: swc1, jr, nop: volatile keeps the store out of the delay slot, as the end of that function has it. */
-    *(volatile float *)(target + 180) = value;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_002E99E4);
 /* Sets the pitch that the view goes to while the player does not touch the stick. */
 void follow_camera_set_auto_pitch(float pitch) {
     Camera *camera = g_current_follow_cam;

@@ -1033,10 +1033,8 @@ void approach_moby_height(Moby *moby, float target) {
     }
 }
 INCLUDE_ASM("asm/overlays", func_L10_002D8F08);
-/* Sets the height of a moby. */
-void MobySetPosZ(Moby *moby, float z) {
-    moby->pos.z = z;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L10_002D8F34);
 
 extern int FindNearestTargetMoby(void *moby, void *lock, float nearest);
 extern void make_hit_descriptor(void *hit, void *source, int flags, float damage, void *push);

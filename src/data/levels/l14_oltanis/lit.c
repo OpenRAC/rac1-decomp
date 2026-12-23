@@ -4,6 +4,8 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/menu.h"
+#include "structs/moby.h"
 
 u32 D_L14_0015F000[] DATA_SECTION(D_L14_0015F000) = {
 #include "data_inc/l14/D_L14_0015F000.inc"
@@ -237,7 +239,7 @@ u32 D_L14_00160040[] DATA_SECTION(D_L14_00160040) = {
 #include "data_inc/l14/D_L14_00160040.inc"
 };
 
-u32 oltanis_mobys DATA_SECTION(D_L14_00160098) = 0;
+Moby *oltanis_mobys DATA_SECTION(D_L14_00160098) = 0;
 
 u32 oltanis_mobys_end[6] DATA_SECTION(D_L14_0016009C) = {0};
 
@@ -257,9 +259,10 @@ u32 D_L14_00160200[] DATA_SECTION(D_L14_00160200) = {
 #include "data_inc/l14/D_L14_00160200.inc"
 };
 
-u32 D_L14_00160368[2] DATA_SECTION(D_L14_00160368) = {0};
+int D_L14_00160368[2] DATA_SECTION(D_L14_00160368) = {0};
 
-u32 D_L14_00160370[4] DATA_SECTION(D_L14_00160370) = {0};
+MenuTextItem D_L14_00160370 DATA_SECTION(D_L14_00160370) = {0};
+DATA_ALIGNMENT(D_L14_00160370, u32);
 
 u32 D_L14_00160380[] DATA_SECTION(D_L14_00160380) = {
 #include "data_inc/l14/D_L14_00160380.inc"
@@ -1229,13 +1232,13 @@ u32 lightning_arc_remaining_frames[3] DATA_SECTION(D_L14_00161D84) = {0};
 
 float lightning_arc_start_pos[3] DATA_SECTION(D_L14_00161D90) = {0};
 
-u32 lightning_arc_start_pos_w DATA_SECTION(D_L14_00161D9C) = 0;
+float lightning_arc_start_pos_w DATA_SECTION(D_L14_00161D9C) = 0;
 
 float lightning_arc_end_pos DATA_SECTION(D_L14_00161DA0) = 0;
 
-u32 lightning_arc_end_pos_y DATA_SECTION(D_L14_00161DA4) = 0;
+float lightning_arc_end_pos_y DATA_SECTION(D_L14_00161DA4) = 0;
 
-u32 lightning_arc_end_pos_z[2] DATA_SECTION(D_L14_00161DA8) = {0};
+float lightning_arc_end_pos_z[2] DATA_SECTION(D_L14_00161DA8) = {0};
 
 u16 lightning_arc_alpha_fade DATA_SECTION(D_L14_00161DB0) = 0;
 
@@ -1243,7 +1246,7 @@ u16 lightning_arc_alpha_pulse_offset DATA_SECTION(D_L14_00161DB2) = 0;
 
 float lightning_arc_alpha_pulse_phase DATA_SECTION(D_L14_00161DB4) = 0;
 
-u32 lightning_arc_owner_moby DATA_SECTION(D_L14_00161DB8) = 0;
+char *lightning_arc_owner_moby DATA_SECTION(D_L14_00161DB8) = 0;
 
 int lightning_arc_initial_lifetime_frames DATA_SECTION(D_L14_00161DBC) = {0};
 
@@ -1587,7 +1590,7 @@ u32 column_tip_ticks[] DATA_SECTION(D_L14_001622DC) = {
 
 u32 wind_push_vector DATA_SECTION(D_L14_00162300) = 0;
 
-u32 D_L14_00162304 DATA_SECTION(D_L14_00162304) = 0;
+float D_L14_00162304 DATA_SECTION(D_L14_00162304) = 0;
 
 u32 D_L14_00162308[2] DATA_SECTION(D_L14_00162308) = {0};
 

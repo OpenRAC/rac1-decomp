@@ -13,8 +13,8 @@ src/game/audio/sound.c	-	padding	retail's padding between functions
 src/game/audio/sound.c	SndSys	kept	the pool through a function, as retail takes its address again for each read
 src/game/audio/sound.c	calculate_voice_pan	kept	void, but the callers use the result of truncate_float_to_s32
 src/game/audio/sound.c	calculate_voice_volume	kept	void, but the callers use the result of the function it calls
+src/game/audio/sound.c	func_0022DD68_r	kept	?: and not ||, which would become one range test
 src/game/audio/sound.c	func_0022DD68_r	kept	the copy as history[offset + i] = history[offset], and the sample loop with a counter of its own
-src/game/audio/sound.c	func_0022DD68_r	marked	the goto pair keeps retail's branch order for the two removal states. Two tests joined by ||
 src/game/audio/sound.c	initialize_gameplay_sound_system	kept	from row to row of the pool; the voice of a row lies behind it
 src/game/audio/sound.c	run_sound_updaters	kept	the offset first
 src/game/audio/sound.c	sound_StopAllSounds	kept	as in initialize_gameplay_sound_system
@@ -678,7 +678,6 @@ src/overlays/shared/follow_camera.c	-	kept	the callers in this file want the pro
 src/overlays/shared/follow_camera.c	-	kept	the phases as floats; register_beam_slot sets them to 0 with integer stores
 src/overlays/shared/follow_camera.c	-	kept	the shorts below are ints and floats, read through a cast
 src/overlays/shared/follow_camera.c	-	kept	with the float last, as here
-src/overlays/shared/follow_camera.c	cam_set_eye_offset_tail	kept	swc1, jr, nop: volatile keeps the store out of the delay slot, as the end of that function has it
 src/overlays/shared/follow_camera.c	compute_follow_camera_collision_delta	kept	to FollowCameraState.target.origin; retail moves the pointer itself
 src/overlays/shared/follow_camera.c	compute_follow_camera_radial_collision_positions	kept	LevelCuboid.pos; with the field name the compiler adds it later
 src/overlays/shared/follow_camera.c	draw_pickup_glow	kept	to Moby.pos; retail moves the pointer itself
@@ -929,14 +928,13 @@ src/overlays/shared/walloper_and_beam_effects.c	-	kept	coll_hit_result.moby, as 
 src/overlays/shared/walloper_and_beam_effects.c	-	kept	floats, declared as shorts
 src/overlays/shared/walloper_and_beam_effects.c	-	kept	its alpha is a short, declared as an int
 src/overlays/shared/walloper_and_beam_effects.c	-	kept	morphoray_ring_vertices[-1]
-src/overlays/shared/walloper_and_beam_effects.c	-	kept	the height of the same point of the thinner beam, 20 points further
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	the height of the same point of the thinner beam
 src/overlays/shared/walloper_and_beam_effects.c	-	kept	the points of an arc, seen from 16 bytes before them: [n - 1] is the one before point n
 src/overlays/shared/walloper_and_beam_effects.c	select_doom_bot_target	kept	g_hero.moby
 src/overlays/shared/walloper_and_beam_effects.c	select_morphoray_target_and_adjust_aim	kept	a Moby *, in an array of one
 src/overlays/shared/walloper_and_beam_effects.c	select_morphoray_target_and_adjust_aim	kept	not used
 src/overlays/shared/walloper_and_beam_effects.c	update_morphoray_beam	kept	`node` is the last row of `basis` on the stack
-src/overlays/shared/walloper_and_beam_effects.c	update_tesla_beam	kept	tests may_change and hit_wait together
-src/overlays/shared/walloper_and_beam_effects.c	update_tesla_beam	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
+src/overlays/shared/walloper_and_beam_effects.c	update_tesla_beam	marked	a branch that is never taken. Without it two places on the stack change (22 bytes). It gives gcse
 src/overlays/shared/water_pool_and_sand_mouse.c	-	kept	
 src/overlays/shared/water_pool_and_sand_mouse.c	-	kept	the four arguments go on as they came;
 src/overlays/shared/water_pool_and_sand_mouse.c	-	kept	this is a word, but the code only matches when it is read through a short
@@ -980,4 +978,4 @@ src/versions/us_pal_v1/game/ui/pause/func_00223490.c	update_menu_credits	kept	a 
 src/versions/us_pal_v1/game/ui/pause/func_00224040.c	saving_data_menu	kept	the first date; with the index the sum is another
 src/versions/us_pal_v1/game/ui/transition/func_001EABE8.c	transition_load_wad	kept	the locals, and offset again for a slot below; they give the order of the loads
 src/versions/us_pal_v1/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
-src/versions/us_pal_v1/overlays/l07_umbris/snagglebeast/func_L07_00315528.c	snagglebeast_update	marked	a guess at code v1 had here and later versions dropped. Retail only shows the
+src/versions/us_pal_v1/overlays/l07_umbris/snagglebeast/func_L07_00315528.c	snagglebeast_update	marked	v1 tested these two here and later versions do not; retail still shows both compares

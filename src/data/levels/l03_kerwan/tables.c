@@ -6,8 +6,10 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 kerwan_moby_update_table[] DATA_SECTION(D_L03_001E3B80) = {
+ResidentClassDefaults kerwan_moby_update_table[] DATA_SECTION(D_L03_001E3B80) = {
 #include "data_inc/l03/D_L03_001E3B80.inc"
 };
 
@@ -19,10 +21,10 @@ u32 D_L03_001E4414[] DATA_SECTION(D_L03_001E4414) = {
 #include "data_inc/l03/D_L03_001E4414.inc"
 };
 
-u32 kerwan_camera_types[] DATA_SECTION(D_L03_001E4480) = {
+CameraType kerwan_camera_types[] DATA_SECTION(D_L03_001E4480) = {
 #include "data_inc/l03/D_L03_001E4480.inc"
 };
 
-u32 kerwan_sound_box_updates[] DATA_SECTION(D_L03_001E4580) = {
+SoundUpdaterType kerwan_sound_box_updates[] DATA_SECTION(D_L03_001E4580) = {
 #include "data_inc/l03/D_L03_001E4580.inc"
 };

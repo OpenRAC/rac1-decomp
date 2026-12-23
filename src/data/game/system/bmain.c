@@ -1,8 +1,9 @@
 /* Data owned by src/game/system/bmain.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
+#include "structs/disc.h"
 #include "structs/voice.h"
 
-u8 intro_movie_disc_entry_ntsc[8] DATA_SECTION(D_00139478) = {0};
+DiscFile intro_movie_disc_entry_ntsc DATA_SECTION(D_00139478) = {0};
 
 u8 intro_movie_disc_entry_pal[4296] DATA_SECTION(D_00139480) = {0};
 

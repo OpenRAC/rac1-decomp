@@ -233,5 +233,5 @@ is so for all that are placed.
   `suction_cooldown`, `chase_speed` and `start_waypoint` are only written.
 - Names for the two fields of `Hero` that are written while they are caught: the place and direction they are held in.
 - `snagglebeast_start_cleared_word`: set to 0 at the start, no reader found.
-- What mobys 867, 869 and 1045 are.
+- What mobys 867, 869 and 1045 were: no level of any version has them.
 - Names for 1046, 1049, 1069 and 1113 to 1116. The names here say what they do, no text in the game names them.

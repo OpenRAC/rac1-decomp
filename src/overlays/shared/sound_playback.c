@@ -8,6 +8,7 @@
 #include "include_asm.h"
 #include "structs/hero.h"
 #include "structs/voice.h"
+#include "structs/level_records.h"
 #include "overlays/shared/help_message_removal.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/cutscene_and_movie_playback.h"
@@ -130,11 +131,6 @@ int Sound_SetPitchBend(int index, int bend) {
     return 1;
 }
 
-/* Which function each type of sound box has. */
-typedef struct {
-    int type; /* -1: the end */
-    int update;
-} SoundUpdaterType;
 extern SoundUpdaterType sound_box_updates[];
 
 /* Gives a sound box from the file of the level its function. In the file the type is 16 bits; the row of the table goes

@@ -706,6 +706,11 @@ void process_blarg_gunner_hits(Moby *moby, BlargGunnerVars *vars) {
     StepColorFade(moby, &vars->fade);
 }
 
+/* Animations (Moby.seq). */
+#define GUNNER_ANIM_WAITS 0
+#define GUNNER_ANIM_FIDGETS 1
+#define GUNNER_ANIM_FIRES 2
+
 /* Update of a gunner: he fires (animation 2) while his turret does, and else sits there, one time in seven with
    animation 1. When he is dead he blows up at the end of his animation. */
 void blarg_gunner_update(Moby *moby) {
@@ -721,20 +726,20 @@ void blarg_gunner_update(Moby *moby) {
             break;
         case GUNNER_FIGHTS:
             if (vars->turret->state == TURRET_FIRES) {
-                if (moby->next_seq != 2) {
+                if (moby->next_seq != GUNNER_ANIM_FIRES) {
                     int frame = random_int_between(0, 3);
                     int blend = random_int_between(7, 12);
-                    MobyBlendAnimation(moby, 2, frame, blend);
+                    MobyBlendAnimation(moby, GUNNER_ANIM_FIRES, frame, blend);
                 }
             } else {
                 if (moby->next_seq >= 2 || (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                     if (!random_integer_below(7)) {
-                        if (moby->next_seq != 1) {
-                            MobyBlendAnimation(moby, 1, 0, random_int_between(7, 13));
+                        if (moby->next_seq != GUNNER_ANIM_FIDGETS) {
+                            MobyBlendAnimation(moby, GUNNER_ANIM_FIDGETS, 0, random_int_between(7, 13));
                         }
                     } else {
-                        if (moby->next_seq != 0) {
-                            MobyBlendAnimation(moby, 0, 0, random_int_between(7, 13));
+                        if (moby->next_seq != GUNNER_ANIM_WAITS) {
+                            MobyBlendAnimation(moby, GUNNER_ANIM_WAITS, 0, random_int_between(7, 13));
                         }
                     }
                     moby->anim_speed = random_float_between(0.8f, 1.2f);

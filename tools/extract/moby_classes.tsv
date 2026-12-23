@@ -9,6 +9,8 @@
 # from Wrench's data/underlay/rac_moby_classes.asset (GPL-3.0, github.com/chaoticgd/wrench).
 # 841 to 1551 of Rilgar and Blarg (fog_zone, bridge_*, warship_piece, containment_tube, ...) are from their update functions
 # and models. 871 is from the game's text "Moby 871 could not find mines for group %d".
+# 63 more, from 37 to 1890 (quartu_tank_tower, umbris_rock_pillar, gunship_part, ...), are ours: from what their update
+# function does and how the model looks.
 0	ratchet
 6	volume_trigger
 8	blarg_heavy_interceptor
@@ -29,6 +31,7 @@
 31	hovertank
 35	sharkigator
 36	blarg_gunner
+37	raritanium_pickup
 38	taxi_platform
 41	rocket
 44	sentrybot
@@ -72,10 +75,14 @@
 123	spiderbot
 127	turning_door_half
 128	turning_door_half
+129	gemlik_window_door
+130	gemlik_window_door
 132	purple_ship
 133	amoeboid
+148	quartu_tank_tower
 152	bolt_pickup
 153	gold_devastator_missile
+154	quartu_tank_row
 157	devastator
 159	turning_door_half
 163	visibomb
@@ -103,10 +110,16 @@
 195	grindboots
 196	door
 197	door
+200	quartu_tank_piece
+201	quartu_tank_piece
 203	decoy
 204	devestator_ammo
+205	quartu_tank_piece
+206	quartu_tank_piece
+207	quartu_tank_piece
 208	swingshot
 209	swingshot_hook
+210	quartu_tank_piece
 211	rail_racer
 212	asteroid
 213	tesla_claw_ammo
@@ -131,6 +144,7 @@
 250	plasmabot_hatch
 252	scoutbot
 253	bomber_tank
+255	quartu_storage_tank
 256	giant_clank_missile
 263	asteroid
 264	asteroid
@@ -218,8 +232,16 @@
 438	small_fighter
 439	hoverboard
 440	batalia_cannon
+441	gunship_part
+442	gunship_part
+443	gunship_part
 444	large_gunship
+445	gunship_part
 447	qwark_umbris
+448	gunship_part
+449	gunship_part
+450	gunship_part
+451	gunship_part
 452	bolt_thief
 454	ryno
 455	spawner
@@ -229,6 +251,8 @@
 460	textured_grid
 462	small_gunship
 463	heavy_gunship
+464	gunship_part
+465	gunship_part
 466	snow_plow
 467	pad_lift_door
 468	crank_gate
@@ -294,6 +318,7 @@
 600	moving_surface
 601	plain_pack
 604	sandmouse_house
+605	buried_bolts
 607	helipack
 608	thruster_pack
 609	hydro_pack
@@ -324,6 +349,7 @@
 651	elevator
 652	escalator
 653	escalator_end
+654	test_dummy_room
 656	bulldozer
 660	fighter_jet
 664	platform
@@ -351,6 +377,7 @@
 698	rock_piece
 700	debris_emitter
 701	falling_rock
+702	orxon_fire_jet
 703	piston_platform
 704	rock_formation
 705	fan
@@ -391,6 +418,7 @@
 762	rocks
 765	statue
 766	plant
+767	red_plant
 768	door_left
 769	door_right
 774	the_plumber
@@ -404,6 +432,7 @@
 790	ship_rear
 792	liftcar_platform
 795	blimp
+800	kalebo_green_dome
 803	swingshot_swinging_versatarget
 805	checkpoint
 806	nanotech_ball
@@ -446,13 +475,18 @@
 877	elevator_with_button
 879	ocean_rilgar
 882	bomb
+885	veldin_dome_building
 886	timed_pad
+888	veldin_piped_tank
 890	helga
+891	veldin_barrel_tank
 892	bursting_scenery
 893	latched_door
 895	swing_door
 898	moving_ramp_plate
 899	moving_ramp_spawner
+900	veldin_pipe
+901	veldin_pylon
 902	water
 903	path_platform
 905	moving_platform_medium
@@ -475,6 +509,7 @@
 928	moving_platform_large
 933	mine
 934	sentrybot_shot
+936	veldin_fence
 937	door_part
 938	bomb
 939	bombthrower_grass
@@ -496,11 +531,14 @@
 984	television
 997	garage_door
 998	taxi
+1000	gaspar_help_hints
 1005	trespasser_pickup
 1006	blaster_ammo
 1007	camera_object
 1009	fighter_jet_missile
 1012	taxi_lift
+1013	umbris_sliding_door_wing
+1014	umbris_sliding_door_wing
 1015	lab_door
 1016	hydrodisplacer_pickup
 1017	blarg_ship_shot
@@ -520,7 +558,10 @@
 1040	energy_sphere
 1041	bombomatic
 1042	mushroom_underside
+1046	umbris_shock_wave
+1047	orxon_gun_target_wall
 1048	alien_snapper
+1049	umbris_glow_ball
 1051	alien_queen
 1052	bridge
 1054	split_door
@@ -529,9 +570,15 @@
 1058	transport_pod_rail
 1059	sharkigator
 1060	red_orb
+1061	blarg_callable_lift
+1063	umbris_curved_door
+1064	umbris_sliding_door_wing
+1065	umbris_sliding_door_wing
 1066	frog_spawner
 1068	blarg_space_commando
+1069	umbris_bridge_plate
 1075	pokitaru_boat
+1080	umbris_falling_board
 1083	containment_tube
 1084	containment_tube_broken
 1085	glass_shard
@@ -557,13 +604,19 @@
 1110	homing_mine
 1111	ocean_pokitaru
 1112	mine
+1113	umbris_rock_pillar
+1114	umbris_rock_pillar
+1115	umbris_rock_pillar
+1116	umbris_rock_pillar
 1117	platform
 1118	red_button
 1120	suck_cannon
 1123	electric_fence
 1126	machinegun_turret
 1128	umbris_riser
+1129	umbris_bridge_panel
 1130	commando
+1131	umbris_shutter_door
 1133	umbris_swing_gate
 1134	gold_bolt
 1135	teleporter
@@ -601,8 +654,10 @@
 1192	blast_glow
 1193	tank_bomb
 1196	screamer
+1199	orxon_darter
 1201	turret
 1202	toxic_crab
+1206	gaspar_damage_area
 1207	fan_bridge_plate
 1208	launcher_rocket
 1209	underwater_ring
@@ -621,6 +676,7 @@
 1242	jet_fighter
 1246	puffoid
 1247	folding_board
+1248	pokitaru_folding_gate
 1249	drek
 1250	conveyor_belt
 1251	hydrodisplacer
@@ -630,6 +686,7 @@
 1260	textured_grid
 1261	poison_vessel
 1262	blarg_space_commando
+1263	gemlik_water_tile
 1264	oil_tanker_front
 1265	oil_tanker_link
 1267	hoven_turret
@@ -657,6 +714,7 @@
 1301	bot_port
 1302	bot_device
 1319	blarg_ship
+1320	gaspar_floating_wreck
 1322	ice_cube
 1324	aridia_help_hints
 1326	nanotech_upgrade_vendor
@@ -664,10 +722,12 @@
 1341	novalis_help_hints
 1342	kerwan_help_hints
 1343	eudora_help_hints
+1344	orxon_help_hints
 1345	electric_barrier
 1346	gun
 1347	help_hints
 1348	help_hints
+1349	batalia_help_hints
 1352	swing_targets_lift
 1353	gemlik_story_controller
 1354	morph_o_ray_pickup
@@ -695,6 +755,7 @@
 1387	wall_button_blocker
 1388	bolt_grabber
 1392	trespasser_barrier
+1393	gemlik_water_tile
 1394	poison_vessel_maker
 1395	unfolding_column
 1396	unfolding_column_pivot
@@ -706,6 +767,7 @@
 1404	scene_trigger
 1410	taxi
 1412	asteroid
+1413	veldin1_help_hints
 1416	button
 1417	flying_car
 1418	oltanis_textured_effects
@@ -868,9 +930,11 @@
 1835	pipe_stump
 1836	pipe_piece
 1843	blarg_ship
+1844	batalia_breakable_pipe
 1848	glass
 1849	lamp
 1850	lamp_damaged
+1855	orxon_green_jar
 1859	lamp
 1860	lamp_damaged
 1861	lamp_piece
@@ -882,6 +946,7 @@
 1869	construction_arm_piece
 1885	spawner
 1886	spawner_egg
+1890	grindrail_barrier
 1891	gadgetron_sign
 1892	broken_arena_link
 1898	flash

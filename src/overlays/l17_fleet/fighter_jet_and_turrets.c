@@ -2003,7 +2003,7 @@ typedef float VecA[4] __attribute__((aligned(16)));
 #define JET_EXPLODES(moby, push) \
     spawn_explosion(moby, push, 0, 8.0f, 100.0f, 30, 10, 24, 16.0f, 8.0f, 9.0f, 1.0f, -1, 50.0f, 1, 1, -1, 0)
 
-#define CLASS_402 402
+#define CLASS_402 402 /* no level has this class */
 /* What does not stop the jet: things of the other levels with a flight */
 #define JET_FLIES_THROUGH(oclass)                                                                       \
     ((oclass) == 0 || (oclass) == CLASS_402 || (oclass) == MOBY_CLASS_SHIP_CRATE_MISSILES ||            \

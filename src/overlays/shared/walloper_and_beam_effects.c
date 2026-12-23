@@ -5,6 +5,7 @@
    morphoray_chicken_and_drones.c, and the update of the Doom Bots in trespasser_and_throwing_gloves.c. All beams are
    lists of points that light_ribbon.inc draws. docs/game/weapons.md tells it all together. Starts at 0x002BA7C8. */
 #include "common.h"
+#include "enums/hero_anim.h"
 #include "enums/hud_icon.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
@@ -91,6 +92,7 @@ typedef float RibbonVec[4] __attribute__((aligned(16)));
 
 /* The points of the beam of the Tesla Claw, and those of the thinner beam that winds around it. KEPT: as bytes. */
 extern char tesla_beam_points[];
+#define TESLA_POINTS ((Vec4(*)[TESLA_BEAM_POINTS])tesla_beam_points) /* 0: the beam, 1: the thinner one around it */
 extern float tesla_beam_waves[]; /* how far each point is moved up now */
 extern float tesla_side_waves[];
 extern Vec4 tesla_side_offsets[]; /* from the beam to the thinner one */
@@ -124,9 +126,6 @@ extern float tesla_beam_side_amplitude_phase_step SDATA(tesla_beam_side_amplitud
 extern int tesla_color SDATA(tesla_color);
 extern float tesla_spark_speed SDATA(tesla_spark_speed);
 
-extern void make_hit_descriptor_v(void *, void *, int, void *, float) __asm__("func_L00_0025A8C0");
-extern void coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("func_L00_001F2BE8");
-
 /* ---- Beam of the Tesla Claw ---- */
 
 #define TESLA_BEAM_POINTS 20
@@ -139,24 +138,6 @@ extern void coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("fun
     target_delta.f[2] = 0.0f;                                        \
     vec_scale_to_length(&target_delta, &target_delta, 1.0f);
 
-/* Hits a target and pushes it along target_delta. Then no new hit for five steps of
-   ammo, one step if it had only 1 health. */
-#define HIT_TARGET(hit, the_target, wait)                                         \
-    target_delta.f[3] = HIT_PUSH_MARK;                                            \
-    make_hit_descriptor_v(&(hit), m, HIT_FROM_TESLA, &target_delta, gold + 2.0f); \
-    (hit).kind = HIT_KIND_FIRE;                                                   \
-    (hit).strength = 3;                                                           \
-    (hit).source_class = m->oclass;                                               \
-    record_moby_hit(the_target, &(hit));                                          \
-    {                                                                             \
-        MobyTargetInfo *info;                                                     \
-        int ticks = 5;                                                            \
-        info = (MobyTargetInfo *)get_moby_target_info_lvl(the_target);            \
-        if (info && info->max_health == 1)                                        \
-            ticks = 1;                                                            \
-        wait = scale_ticks(ticks);                                                \
-    }
-
 /* KEPT: a HitInfo without what comes after has_push. */
 typedef struct TeslaHit {
     Vec4 push;
@@ -167,11 +148,37 @@ typedef struct TeslaHit {
     int has_push;
 } TeslaHit;
 
+/* Hits a target and pushes it along target_delta. Then no new hit for five steps of
+   ammo, one step if it had only 1 health. */
+#define HIT_TARGET(the_target, wait)                                                     \
+    target_delta.f[3] = HIT_PUSH_MARK;                                                   \
+    {                                                                                    \
+        TeslaHit target_hit;                                                             \
+        make_hit_descriptor(&target_hit, m, HIT_FROM_TESLA, gold + 2.0f, &target_delta); \
+        target_hit.kind = HIT_KIND_FIRE;                                                 \
+        target_hit.strength = 3;                                                         \
+        target_hit.source_class = m->oclass;                                             \
+        record_moby_hit(the_target, &target_hit);                                        \
+    }                                                                                    \
+    {                                                                                    \
+        MobyTargetInfo *info;                                                            \
+        int ticks = 5;                                                                   \
+        info = (MobyTargetInfo *)get_moby_target_info_lvl(the_target);                   \
+        if (info && info->max_health == 1)                                               \
+            ticks = 1;                                                                   \
+        wait = scale_ticks(ticks);                                                       \
+    }
+
 /* KEPT: coll_hit_result.moby, as it is found from level_coll_hit_point. */
 #define BEFORE_HIT_POINT (*(int *)((char *)&level_coll_hit_point - 8))
 
-/* KEPT: the height of the same point of the thinner beam, 20 points further. */
+/* KEPT: the height of the same point of the thinner beam. */
 #define SIDE_POINT_Z (*(float *)((char *)&beam[point] + 328))
+
+/* These two return a vector (assumed): the middle value of the sum below has no name of its own, and its place on the
+   stack is used again for a hit. */
+extern Vec4 FastVecAdd_value(Vec4, Vec4) __asm__("func_001F9BD8");
+extern Vec4 FastVecScale_value(Vec4, float) __asm__("func_001F9C30");
 
 /* A frame of the beam of the Tesla Claw. It takes the best target in front of the hero, and with the gold claw one
    more; bends the beam to them, with waves that run along it, and stops it at walls; hits the targets and whatever else
@@ -183,25 +190,16 @@ void update_tesla_beam(Moby *m) {
     Vec4 camera_direction, direction, way, blend, step, offset;
     Moby *collided[128];
     Vec4 target_delta;
-    union {
-        struct {
-            Vec4 origin;
-            TeslaHit hit0;
-        } first;
-        TeslaHit hit1;
-    } effects;
-    /* Retail uses a five-vector scratch span with differences beginning at slot 1. */
-    Vec4 differences[5];
     TeslaClawVars *vars = (TeslaClawVars *)m->pvars;
     int i;
-    Moby *best = 0, *second = 0, *other, **list;
+    Moby *best = 0, *second = 0, *other;
     MobyTargetInfo *info;
     float best_score = 0.0f, second_score = 0.0f;
     int gold = hero_globals_base[0];
     float spacing = tesla_beam_length / 20.0f;
-    float distance, angle, score, n, amplitude, wave, length, factor, phase, side_wave;
+    float distance, angle, score, amplitude, wave, length, factor, phase;
     float side_phase;
-    float side_sin, side_up, side_yaw, side_out;
+    float side_up, side_yaw, side_out;
     Hero *player;
     float *camera;
     Hero *aim_hero;
@@ -238,9 +236,9 @@ void update_tesla_beam(Moby *m) {
                     other->pclass->type != MOBY_TYPE_CREATURE)
                     continue;
                 if (other->state == MOBY_FREE)
-                    goto next_candidate;
+                    continue;
                 if (other->state == MOBY_DELETED)
-                    goto next_candidate;
+                    continue;
                 if (!get_moby_target_info_lvl(other))
                     continue;
                 /* In reach, and in front of both the camera and the hero? The score counts the angle and the distance.
@@ -269,7 +267,6 @@ void update_tesla_beam(Moby *m) {
                     second_score = score;
                     second = other;
                 }
-            next_candidate:;
             }
         }
     }
@@ -315,13 +312,13 @@ void update_tesla_beam(Moby *m) {
         tesla_color = 0x7F2020;
     /* What is at the claw itself is hit too. */
     clear_vector(&camera_direction);
-    make_hit_descriptor_v(&hit, m, HIT_FROM_TESLA, &camera_direction, gold + 2.0f);
+    make_hit_descriptor(&hit, m, HIT_FROM_TESLA, gold + 2.0f, &camera_direction);
     hit.kind = HIT_KIND_FIRE;
     hit.strength = 1;
     hit.source_class = m->oclass;
     vars->point_count = 20;
     player = &g_hero;
-    coll_sphere_mobys_v(vars, COLL_BOTH_SIDES, player->moby, &hit, 0.3f);
+    coll_sphere_mobys(0.3f, vars, COLL_BOTH_SIDES, player->moby, &hit);
     FastVecSub(&direction, &vars->end, vars);
     vec_scale_to_length(&direction, &direction, 1.0f);
     /* It starts 10 degrees up, and bends down to the target. */
@@ -332,24 +329,22 @@ void update_tesla_beam(Moby *m) {
     hit_result = 0;
     collided_count = 0;
     FastVecScale(&step, &direction, spacing);
-    qcopy(tesla_beam_points, vars);
-    qcopy(tesla_beam_points + 320, vars);
-    beam = (Vec4 *)tesla_beam_points;
+    qcopy(&TESLA_POINTS[0][0], vars);
+    qcopy(&TESLA_POINTS[1][0], vars);
+    beam = TESLA_POINTS[0];
     side_waves = tesla_side_waves;
     for (point = 1; point < 20; point++) {
         previous = (char *)&beam[point - 1];
-        side = (char *)&beam[point + 20];
-        n = (float)point;
+        side = (char *)&beam[point + TESLA_BEAM_POINTS];
         /* A wave runs along the beam; it is taken off the old place of the point before the point moves. */
         factor = tesla_beam_wave_amplitude_start +
                  (tesla_beam_wave_amplitude_end - tesla_beam_wave_amplitude_start) * (IntToFloat(point) * 0.05f);
-        phase = normalize_angle(tesla_wave_phase + n * tesla_beam_wave_phase_step);
-        wave = factor * FastSin(phase);
+        wave = factor * FastSin(normalize_angle(tesla_wave_phase + (float)point * tesla_beam_wave_phase_step));
         wave += randf_sym(tesla_beam_wave_jitter_min, tesla_beam_wave_jitter_max);
 
         beam[point].f[2] -= tesla_beam_waves[point];
         tesla_beam_waves[point] = wave;
-        FastVecSub(&way, &beam[point], (char *)tesla_beam_points - 16 + point * 16);
+        FastVecSub(&way, &beam[point], &TESLA_POINTS[0][point - 1]);
         lerp_vector(&blend, &way, &step, 0.85f);
         {
             float blend_length = FastVecLength(&blend);
@@ -357,12 +352,12 @@ void update_tesla_beam(Moby *m) {
                 qcopy(&beam[point], previous);
             else {
                 FastVecScale(&blend, &blend, spacing / blend_length);
-                FastVecAdd(&beam[point], (char *)tesla_beam_points - 16 + point * 16, &blend);
+                FastVecAdd(&beam[point], &TESLA_POINTS[0][point - 1], &blend);
                 qcopy(&step, &blend);
             }
         }
         beam[point].f[2] += wave;
-        FastVecSub(&way, &beam[point], (char *)tesla_beam_points - 16 + point * 16);
+        FastVecSub(&way, &beam[point], &TESLA_POINTS[0][point - 1]);
         if (vars->target) {
             /* Bend to the target: a tenth at first, half for the last points, which must end on it. */
             if (!gold || !vars->target2) {
@@ -391,7 +386,7 @@ void update_tesla_beam(Moby *m) {
                     if (point == 9 || point == 19) {
                         bend = 0.7f;
                         spacing = to_target;
-                    } else if ((unsigned)(point - 5) < 5) {
+                    } else if (point >= 5 && point < 10) {
                         bend = 0.7f;
                         spacing = to_target / IntToFloat(9 - point);
                     } else if (point > 14) {
@@ -411,9 +406,7 @@ void update_tesla_beam(Moby *m) {
             angle = normalize_angle(tesla_side_size_phase + (float)point * tesla_beam_side_amplitude_phase_step);
             factor = tesla_beam_side_wave_amplitude * FastSin(angle);
             qcopy(side, &beam[point]);
-            side_sin = FastSin(side_phase);
-            side_wave = randf_sym(0.0f, 0.1f);
-            side_up = factor * side_sin + side_wave;
+            side_up = factor * FastSin(side_phase) + randf_sym(0.0f, 0.1f);
             side_waves[point] = side_up;
             SIDE_POINT_Z += side_up;
             side_yaw = FastAddRots(fast_atan2(way.f[0], way.f[1]), DEG(90));
@@ -435,12 +428,11 @@ void update_tesla_beam(Moby *m) {
         /* Is something in the way? First from the hero to the claw, then every two points. */
         if (point == 1) {
             Hero *near_hero = &g_hero;
-            FastVecScale(&effects.first.origin, &near_hero->moby->rot_row2, 0.5f);
-            FastVecAdd(&target_delta, &near_hero->motion.pos, &effects.first.origin);
+            target_delta =
+                FastVecAdd_value(near_hero->motion.pos, FastVecScale_value(*(Vec4 *)&near_hero->moby->rot_row2, 0.5f));
             hit_result = coll_line((Vec4f *)&target_delta, (Vec4f *)vars, COLL_BOTH_SIDES, near_hero->moby, 0);
         } else if (point == 19 || !(point & 1)) {
-            hit_result = coll_line((Vec4f *)((char *)tesla_beam_points - 32 + point * 16), (Vec4f *)&beam[point],
-                                   COLL_BOTH_SIDES, m, 0);
+            hit_result = coll_line((Vec4f *)&TESLA_POINTS[0][point - 2], (Vec4f *)&beam[point], COLL_BOTH_SIDES, m, 0);
         } else
             continue;
         FastVecSub(&camera_direction, &beam[point], level_camera_pos);
@@ -485,30 +477,30 @@ void update_tesla_beam(Moby *m) {
     for (k = 0; k < collided_count; k++)
         collided[k]->collision = collided[k]->pclass->collision;
     if (!hit_result)
-        qcopy(&vars->end, tesla_beam_points + 304);
-    /* The targets themselves, when their wait is over. KEPT: tests may_change and hit_wait together. */
-    if (vars->target && !(*(unsigned long *)&vars->may_change & 0xFFFF0000FFFFUL)) {
+        qcopy(&vars->end, &TESLA_POINTS[0][TESLA_BEAM_POINTS - 1]);
+    /* The targets themselves, when their wait is over. */
+    if (vars->target && !vars->may_change && !vars->hit_wait) {
         AWAY_FROM_CAMERA(vars->target)
 #if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
         target_delta.f[2] = 1.0f;
 #endif
-        HIT_TARGET(effects.first.hit0, vars->target, vars->hit_wait)
+        HIT_TARGET(vars->target, vars->hit_wait)
     }
-    if (vars->target2 && !(*(unsigned long *)&vars->may_change & 0xFFFF0000FFFF0000UL)) {
+    if (vars->target2 && !vars->may_change2 && !vars->hit_wait2) {
         AWAY_FROM_CAMERA(vars->target2)
 #if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
         target_delta.f[2] = 1.0f;
 #endif
-        HIT_TARGET(effects.hit1, vars->target2, vars->hit_wait2)
+        HIT_TARGET(vars->target2, vars->hit_wait2)
     }
     /* The small arcs: two at the claw, two at the end of the beam. */
     for (i = 0; i < 4; i++) {
-        Vec4 *rows;
+        Vec4 origin, view;
         if (i < 2) {
-            qcopy(&effects.first.origin, vars);
+            qcopy(&origin, vars);
             arc_length = 0.4f;
         } else {
-            qcopy(&effects.first.origin, &vars->end);
+            qcopy(&origin, &vars->end);
             arc_length = 0.5f;
         }
         /* A new one: a random way, bent to one side and the other in turn. */
@@ -518,29 +510,29 @@ void update_tesla_beam(Moby *m) {
             angle = randf_sym(DEG(30), DEG(60));
             phase = random_float_between(-DEG(60), DEG(10));
             FastVecScale(&target_delta, &direction, arc_length);
-            rows = (Vec4 *)&g_hero.basis[1];
-            rotate_vector_around_axis(&target_delta, &target_delta, rows, phase);
-            rotate_vector_around_axis(&target_delta, &target_delta, rows + 1, angle);
-            qcopy(&TESLA_ARCS[i][0], &effects.first.origin);
-            FastVecAdd(&TESLA_ARCS[i][1], &effects.first.origin, &target_delta);
+            rotate_vector_around_axis(&target_delta, &target_delta, &g_hero.basis[1], phase);
+            rotate_vector_around_axis(&target_delta, &target_delta, &g_hero.basis[2], angle);
+            qcopy(&TESLA_ARCS[i][0], &origin);
+            FastVecAdd(&TESLA_ARCS[i][1], &origin, &target_delta);
             sign = 1.0f;
             for (corner = 2; corner < 5; corner++) {
-                FastVecSub(&effects.first.hit0, &TESLA_ARCS[i][-1] + corner, level_camera_pos);
+                FastVecSub(&view, &TESLA_ARCS[i][-1] + corner, level_camera_pos);
                 phase = random_float_between(DEG(10), DEG(55)) * sign;
                 sign = -sign;
-                rotate_vector_around_axis(&target_delta, &target_delta, &effects.first.hit0, phase);
+                rotate_vector_around_axis(&target_delta, &target_delta, &view, phase);
                 FastVecAdd(&TESLA_ARCS[i][corner], &TESLA_ARCS[i][-1] + corner, &target_delta);
             }
         } else {
             /* An old one: moves with its start and trembles; it is brightest in the middle of its life. */
             int off_peak, timer;
+            Vec4 differences[TESLA_ARC_POINTS];
             for (j = 1; j < 5; j++) {
                 FastVecSub(&differences[j], &TESLA_ARCS[i][j], &TESLA_ARCS[i][-1] + j);
                 differences[j].f[0] += randf_sym(0.0f, 0.1f);
                 differences[j].f[1] += randf_sym(0.0f, 0.1f);
                 differences[j].f[2] += randf_sym(0.0f, 0.1f);
             }
-            qcopy(&TESLA_ARCS[i][0], &effects.first.origin);
+            qcopy(&TESLA_ARCS[i][0], &origin);
             for (j = 1; j < 5; j++)
                 FastVecAdd(&TESLA_ARCS[i][j], &TESLA_ARCS[i][-1] + j, &differences[j]);
             off_peak = tesla_arc_bright_times[i];
@@ -566,7 +558,7 @@ void update_tesla_beam(Moby *m) {
     amplitude = random_float_between(0.2f, 0.6f);
     spawn_flare_particle(vars, scale_ticks(15), amplitude * 0.3f, amplitude, tesla_color | 0x7F000000, 0, spin,
                          (float *)&target_delta, 0.0f);
-    spin = -spin + (*(unsigned char *)vars >> 8) + (((unsigned char *)vars)[1] >> 8);
+    spin = -spin;
     spawn_flare_particle(vars, scale_ticks(15), amplitude * 0.15f, amplitude * 0.5f, 0x307F7F7F, 0, spin,
                          (float *)&target_delta, 0.0f);
     spin = random_int_between(1, 8);
@@ -574,14 +566,13 @@ void update_tesla_beam(Moby *m) {
         spin = -spin;
     amplitude = random_float_between(0.15f, 3.0f);
     {
-        /* FAKEMATCH: a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
-           had about 30 more insns before gcse that vanish later; they size the PRE hash table,
-           which orders the &target_delta and &effects spill slots. */
+        /* FAKEMATCH: a branch that is never taken. Without it two places on the stack change (22 bytes). It gives gcse
+           more instructions to count, which orders them: 24 to 66 more, all deleted later, give retail's order. What
+           the original had is not known. */
         int dead = 0;
         if (amplitude < 0.0f)
             dead = 0;
         if (dead) {
-            spawn_flare_particle(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
             spawn_flare_particle(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
             spawn_flare_particle(vars, scale_ticks(15), amplitude, amplitude, 0, 0, spin, (float *)&target_delta, 0.0f);
         }
@@ -1196,7 +1187,7 @@ void morphoray_update(Moby *m) {
     }
     ready = 1;
     /* Still coming out. */
-    if (m->next_seq == 0 && get_moby_anim_frame(m) < 6.0f) {
+    if (m->next_seq == ITEM_ANIM_COMES_OUT && get_moby_anim_frame(m) < 6.0f) {
         ready = 0;
     }
     FastDecTimer(&vars->shot_timer);

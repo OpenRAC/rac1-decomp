@@ -1,6 +1,5 @@
 /* Data owned by src/game/render/draw.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
-
 #include "structs/data/game_render_draw.h"
 #include "structs/gs.h"
 #include "structs/vector.h"
@@ -103,9 +102,9 @@ char moby_patch_label[] DATA_SECTION(D_0015F528) =
 
 int letterbox_bar_height[2] DATA_SECTION(D_0015F548) = {0};
 
-u32 gif_page_marker DATA_SECTION(D_0015F550) = 0;
+int *gif_page_marker DATA_SECTION(D_0015F550) = 0;
 
-u32 gif_paging_tail_tag DATA_SECTION(D_0015F554) = 0;
+int *gif_paging_tail_tag DATA_SECTION(D_0015F554) = 0;
 
 int draw_callback2_count DATA_SECTION(D_0015F568) = {0};
 
@@ -119,9 +118,9 @@ int level_fog_mode DATA_SECTION(D_0015F598) = {0};
 
 float draw_frame_time_ratio[6] DATA_SECTION(D_0015F6F8) = {0};
 
-u32 camera_visibility_grid DATA_SECTION(D_0015F720) = 0;
+char *camera_visibility_grid DATA_SECTION(D_0015F720) = 0;
 
-u32 occl_oct DATA_SECTION(D_0015F724) = 0;
+float *occl_oct DATA_SECTION(D_0015F724) = 0;
 
 int occl_invalid_grid DATA_SECTION(D_0015F72C) = {0};
 
@@ -205,19 +204,19 @@ EffectTexture effect_texture_definitions[112] DATA_SECTION(D_0018D540) = {0};
 
 u32 draw_callback_funcs[64] DATA_SECTION(D_0018DC40) = {0};
 
-u32 draw_callback_args[64] DATA_SECTION(D_0018DD40) = {0};
+void *draw_callback_args[64] DATA_SECTION(D_0018DD40) = {0};
 
 u32 draw_callback2_funcs[64] DATA_SECTION(D_0018DE40) = {0};
 
-u32 draw_callback2_args[64] DATA_SECTION(D_0018DF40) = {0};
+void *draw_callback2_args[64] DATA_SECTION(D_0018DF40) = {0};
 
 u32 draw_callback3_funcs[64] DATA_SECTION(D_0018E040) = {0};
 
-u32 draw_callback3_args[64] DATA_SECTION(D_0018E140) = {0};
+void *draw_callback3_args[64] DATA_SECTION(D_0018E140) = {0};
 
 u32 draw_callback4_funcs[64] DATA_SECTION(D_0018E240) = {0};
 
-u32 draw_callback4_args[64] DATA_SECTION(D_0018E340) = {0};
+void *draw_callback4_args[64] DATA_SECTION(D_0018E340) = {0};
 
 u32 effect_quad_entries[4] DATA_SECTION(D_0018E440) = {0};
 

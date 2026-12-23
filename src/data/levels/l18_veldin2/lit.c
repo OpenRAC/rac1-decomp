@@ -4,6 +4,8 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/menu.h"
+#include "structs/moby.h"
 
 u32 D_L18_0015F000[] DATA_SECTION(D_L18_0015F000) = {
 #include "data_inc/l18/D_L18_0015F000.inc"
@@ -267,9 +269,10 @@ u32 D_L18_001601C0[] DATA_SECTION(D_L18_001601C0) = {
 #include "data_inc/l18/D_L18_001601C0.inc"
 };
 
-u32 D_L18_00160328[2] DATA_SECTION(D_L18_00160328) = {0};
+int D_L18_00160328[2] DATA_SECTION(D_L18_00160328) = {0};
 
-u32 D_L18_00160330[4] DATA_SECTION(D_L18_00160330) = {0};
+MenuTextItem D_L18_00160330 DATA_SECTION(D_L18_00160330) = {0};
+DATA_ALIGNMENT(D_L18_00160330, u32);
 
 u32 D_L18_00160340[] DATA_SECTION(D_L18_00160340) = {
 #include "data_inc/l18/D_L18_00160340.inc"
@@ -1923,7 +1926,7 @@ float deplanetizer_flash_size DATA_SECTION(D_L18_001625B0) = 0;
 
 int deplanetizer_glow_quad_alpha DATA_SECTION(D_L18_001625B4) = {0};
 
-u32 l18_deplanetizer_glow_moby DATA_SECTION(D_L18_001625B8) = 0;
+Moby *l18_deplanetizer_glow_moby DATA_SECTION(D_L18_001625B8) = 0;
 
 float deplanetizer_beam_length DATA_SECTION(D_L18_001625BC) = 0;
 

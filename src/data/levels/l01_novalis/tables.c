@@ -6,8 +6,10 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 novalis_moby_update_table[] DATA_SECTION(D_L01_0020BE00) = {
+ResidentClassDefaults novalis_moby_update_table[] DATA_SECTION(D_L01_0020BE00) = {
 #include "data_inc/l01/D_L01_0020BE00.inc"
 };
 
@@ -31,10 +33,10 @@ u32 D_L01_0020C70C[] DATA_SECTION(D_L01_0020C70C) = {
 #include "data_inc/l01/D_L01_0020C70C.inc"
 };
 
-u32 novalis_camera_types[] DATA_SECTION(D_L01_0020C780) = {
+CameraType novalis_camera_types[] DATA_SECTION(D_L01_0020C780) = {
 #include "data_inc/l01/D_L01_0020C780.inc"
 };
 
-u32 novalis_sound_box_updates[] DATA_SECTION(D_L01_0020C880) = {
+SoundUpdaterType novalis_sound_box_updates[] DATA_SECTION(D_L01_0020C880) = {
 #include "data_inc/l01/D_L01_0020C880.inc"
 };

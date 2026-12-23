@@ -6,8 +6,10 @@
    to the next; the jump tables come with their functions. A block takes its name from
    include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/camera.h"
+#include "structs/level_records.h"
 
-u32 aridia_moby_update_table[] DATA_SECTION(D_L02_001FB280) = {
+ResidentClassDefaults aridia_moby_update_table[] DATA_SECTION(D_L02_001FB280) = {
 #include "data_inc/l02/D_L02_001FB280.inc"
 };
 
@@ -23,10 +25,10 @@ u32 D_L02_001FB9DC[] DATA_SECTION(D_L02_001FB9DC) = {
 #include "data_inc/l02/D_L02_001FB9DC.inc"
 };
 
-u32 aridia_camera_types[] DATA_SECTION(D_L02_001FBA00) = {
+CameraType aridia_camera_types[] DATA_SECTION(D_L02_001FBA00) = {
 #include "data_inc/l02/D_L02_001FBA00.inc"
 };
 
-u32 aridia_sound_box_updates[] DATA_SECTION(D_L02_001FBB00) = {
+SoundUpdaterType aridia_sound_box_updates[] DATA_SECTION(D_L02_001FBB00) = {
 #include "data_inc/l02/D_L02_001FBB00.inc"
 };

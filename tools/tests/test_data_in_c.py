@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import data_in_c as d  # noqa: E402
+import overlay_data  # noqa: E402
 
 WORDS = """
 /* 0 165580 00000001 */ .word 0x00000001
@@ -233,6 +234,46 @@ class WriteOutTest(unittest.TestCase):
         self.assertIsNone(d.float_literal("0x7F800000"))
         self.assertIsNone(d.float_literal("0x00000001"))
         self.assertIsNone(d.float_literal("0x80000000"))
+
+
+class WordsTest(unittest.TestCase):
+    def test_bytes_and_shorts_as_words(self):
+        self.assertEqual(d.as_words("u8", ["0x01", "2", "0", "0xFF"]), ["0xFF000201"])
+        self.assertEqual(d.as_words("u16", ["1", "-1"]), ["0xFFFF0001"])
+        self.assertIsNone(d.as_words("u8", ["1", "2", "3"]))
+        self.assertIsNone(d.as_words("char", ['"abc"']))
+
+    def test_a_symbol_over_two_shorts_is_a_number(self):
+        fields = [(0, "i", 2), (2, "i", 2), (4, "p", 4)]
+        found = ["(u32)ref_D_001A0010 + 0x4", "(u32)ref_D_001A0010"]
+        self.assertEqual(d.render_typed(found, fields, 8), ["0x14", "0x1A", "(void *)ref_D_001A0010"])
+        with self.assertRaises(ValueError):
+            d.render_typed(["(u32)ref_D_001A0010"], [(0, "i", 2)], 2)
+
+    def test_a_union_takes_only_zeros(self):
+        fields = [(0, "i", 4), (0, "f", 4)]
+        self.assertEqual(d.render_typed(["0x0"], fields, 4), ["0x0", "0.000000000e+00f"])
+        with self.assertRaises(ValueError):
+            d.render_typed(["0x1"], fields, 4)
+
+
+class LevelBlockTest(unittest.TestCase):
+    TYPES = {"Cell": ("structs/menu.h", 10, [(at, "i", 2) for at in range(0, 10, 2)]), "Moby *": ("structs/moby.h", 4, [(0, "p", 4)])}
+
+    def test_the_zeros_after_the_records_are_alignment(self):
+        raw = b"\1" * 30 + bytes(2)
+        self.assertEqual(overlay_data.alignment_after(0x001B0000, raw, 10), 2)
+        self.assertEqual(overlay_data.alignment_after(0x001B0000, b"\1" * 32, 10), 0)
+        self.assertEqual(overlay_data.alignment_after(0x001B0004, raw, 10), 0)
+        self.assertEqual(len(overlay_data.typed_values("Cell", 0x001B0000, raw, self.TYPES)), 15)
+        with self.assertRaises(ValueError):
+            overlay_data.typed_values("Cell", 0x001B0000, b"\1" * 32, self.TYPES)
+        text = overlay_data.declaration("D_L00_001B0000", "Cell", raw, {}, self.TYPES)
+        self.assertTrue(text.endswith("DATA_ALIGNMENT(D_L00_001B0000, u16);\n"))
+
+    def test_a_pointer(self):
+        self.assertEqual(overlay_data.declaration("D_L00_001B0004", "Moby *", bytes(4), {}, self.TYPES),
+                         "Moby *D_L00_001B0004 DATA_SECTION(D_L00_001B0004) = 0;\n")
 
 
 if __name__ == "__main__":

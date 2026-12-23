@@ -8,6 +8,7 @@
    together. Starts at 0x002B33E8. */
 #include "common.h"
 #include "callees.h"
+#include "enums/hero_anim.h"
 #include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
@@ -180,8 +181,8 @@ void devastator_update(Moby *m) {
     if (level_game_mode != GAME_MODE_CUTSCENE && !vars->cooldown && !g_hero.item_use_locked && m->seq < 2 &&
         (g_controller_state.held & g_hero.items[0].button_mask) && scale_ticks(22) < g_hero.items[0].ready_frames) {
         velocity.q = 0;
-        if (m->next_seq == 0)
-            MobyBlendAnimation(m, 1, 0, scale_ticks(4));
+        if (m->next_seq == ITEM_ANIM_COMES_OUT)
+            MobyBlendAnimation(m, ITEM_ANIM_READY, 0, scale_ticks(4));
         if (g_hero.state.current == HERO_STATE_LOOK_WITH_WEAPON && (g_hero.moby->flags & MOBY_HIDDEN)) {
             velocity.f[2] = g_frame_time * 10.0f;
             transform_vector(&velocity, &velocity, from_view);
@@ -338,7 +339,7 @@ void devastator_update(Moby *m) {
         vars->cooldown = scale_ticks(35);
     }
     /* The flash: up in 5 ticks, down in 10, in the colour of fire. Sequence 2 is the weapon being put away. */
-    if (m->seq != 2 && vars->flash_timer > 0) {
+    if (m->seq != ITEM_ANIM_FIRES && vars->flash_timer > 0) {
         if (vars->flash_timer > scale_ticks(10)) {
             red = IntToFloat(scale_ticks(5) + scale_ticks(10) - vars->flash_timer) / (float)scale_ticks(5);
             green = IntToFloat(scale_ticks(5) + scale_ticks(10) - vars->flash_timer) * 0.8f / (float)scale_ticks(5);
@@ -369,7 +370,7 @@ void devastator_update(Moby *m) {
         vars->light = -1;
         vars->flash_timer = 0;
     }
-    if (m->next_seq == 2) {
+    if (m->next_seq == ITEM_ANIM_FIRES) {
         release_point_light_slot(vars->light);
         vars->light = -1;
         vars->flash_timer = 0;
@@ -467,8 +468,8 @@ void visibomb_update(Moby *m) {
             }
         }
     }
-    if ((m->anim_flags & MOBY_ANIM_LOOPED) != 0 && m->next_seq != 1)
-        MobyBlendAnimation(m, 1, 0, 0);
+    if ((m->anim_flags & MOBY_ANIM_LOOPED) != 0 && m->next_seq != ITEM_ANIM_READY)
+        MobyBlendAnimation(m, ITEM_ANIM_READY, 0, 0);
     m->flags |= MOBY_NO_BOUNDS;
 }
 
@@ -1081,7 +1082,7 @@ void blaster_update(Moby *m) {
     if (g_hero.state.current == HERO_STATE_LOOK)
         HeroEnterMoveState(HERO_STATE_LOOK_WITH_WEAPON, 1);
     /* Not while the weapon is still coming out. */
-    if (m->next_seq == 0 && m->next_frame < 3)
+    if (m->next_seq == ITEM_ANIM_COMES_OUT && m->next_frame < 3)
         vars->cooldown = scale_ticks(7);
     if (g_hero.state.current == HERO_STATE_LOOK_WITH_WEAPON && (g_hero.moby->flags & MOBY_HIDDEN)) {
         /* First person: the shot starts beside the camera, and the target is what the middle of the screen shows, up to
@@ -1221,18 +1222,18 @@ void blaster_update(Moby *m) {
     if (!(((g_controller_state.held & g_hero.items[0].button_mask) && get_ammo(-1)) ||
           (!(scale_ticks(9) < g_hero.item_anim_frames) && g_hero.item_anim_active)) ||
         g_hero.state.current == HERO_STATE_STAND_STILL || level_game_mode == GAME_MODE_CUTSCENE) {
-        if ((m->next_seq != 0 || (m->anim_flags & MOBY_ANIM_LOOPED)) &&
+        if ((m->next_seq != ITEM_ANIM_COMES_OUT || (m->anim_flags & MOBY_ANIM_LOOPED)) &&
             g_hero.state.current != HERO_STATE_STAND_STILL && level_game_mode != GAME_MODE_CUTSCENE) {
-            if (m->next_seq != 1)
-                MobyBlendAnimation(m, 1, 0, scale_ticks(7));
+            if (m->next_seq != ITEM_ANIM_READY)
+                MobyBlendAnimation(m, ITEM_ANIM_READY, 0, scale_ticks(7));
         } else if (g_hero.state.current == HERO_STATE_STAND_STILL || level_game_mode == GAME_MODE_CUTSCENE) {
-            MobySetAnimation(m, 1, 0);
+            MobySetAnimation(m, ITEM_ANIM_READY, 0);
             MobyAnimAdvance(m);
         }
         cancel_hero_item_animation();
         vars->cooldown = 0;
     }
-    if (m->seq != 2 && vars->flash_timer > 0) {
+    if (m->seq != ITEM_ANIM_FIRES && vars->flash_timer > 0) {
         /* The light of the shot goes out in its last 9 ticks. */
         red = IntToFloat(vars->flash_timer < scale_ticks(9) ? vars->flash_timer : scale_ticks(9)) * 0.7f /
               (float)scale_ticks(9);
@@ -2232,13 +2233,13 @@ void pyrocitor_update(Moby *moby) {
             moby->state = PYROCITOR_APPEARS;
             break;
         case PYROCITOR_APPEARS:
-            if (moby->seq == 1)
+            if (moby->seq == ITEM_ANIM_READY)
                 moby->state = PYROCITOR_READY;
-            if (moby->seq != 0)
+            if (moby->seq != ITEM_ANIM_COMES_OUT)
                 break;
             if (get_moby_anim_frame(moby) > 10.0f && (g_controller_state.held & g_hero.items[0].button_mask) &&
-                moby->next_seq != 1)
-                MobyBlendAnimation(moby, 1, 0, scale_ticks(5));
+                moby->next_seq != ITEM_ANIM_READY)
+                MobyBlendAnimation(moby, ITEM_ANIM_READY, 0, scale_ticks(5));
             break;
         case PYROCITOR_READY:
             if (vars->glow == 0) {

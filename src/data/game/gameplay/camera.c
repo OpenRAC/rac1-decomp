@@ -1,17 +1,18 @@
 /* Data owned by src/game/gameplay/camera.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
-
 #include "structs/camera.h"
+#include "structs/level_rail.h"
+#include "structs/vector.h"
 
-u8 g_hero_platform_carry[16] DATA_SECTION(D_0013F590) = {0};
+Vec4 g_hero_platform_carry DATA_SECTION(D_0013F590) = {0};
 
 u8 hero_gravity_dir[16] DATA_SECTION(D_0013F6E0) = {0};
 
-u32 cam_activation_rule7_table[2] DATA_SECTION(D_0015F040) = {0};
+LevelRail *cam_activation_rule7_table[2] DATA_SECTION(D_0015F040) = {0};
 
 int cam_post_upd_routine_cnt DATA_SECTION(D_0015F08C) = {0};
 
-u32 gCameraDefs[2] DATA_SECTION(D_0015F090) = {0};
+CameraDef *gCameraDefs[2] DATA_SECTION(D_0015F090) = {0};
 
 int cam_coll_mode DATA_SECTION(D_0015F098) = {0};
 

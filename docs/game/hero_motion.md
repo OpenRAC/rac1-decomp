@@ -181,4 +181,3 @@ Most have a `BUG:` note in the code.
 
 - What the seven joints of the face are that move in what we call the blink (assumed).
 - What the item ids are for that `initialize_hero` reads and never uses.
-- What `shared_return_two` was for.

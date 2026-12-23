@@ -18,10 +18,8 @@ void zero_five_words(s32 *words) {
 /* The rest of that function, which the split of the program counts as one of its own. */
 INCLUDE_ASM("asm/overlays", func_L00_001EB438);
 
-/* Clears the fourth word. Nothing calls it. */
-void ClearWordIndex3(int *words) {
-    words[3] = 0;
-}
+/* Not a function: the end of the one before it. */
+INCLUDE_ASM("asm/overlays", func_L00_001EB440);
 
 /* Copies the five values of an orbit camera, turned by YAW: the first one is an angle.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:

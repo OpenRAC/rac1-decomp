@@ -948,7 +948,7 @@ void machinegun_turret_projectile_update(Moby *moby) {
 
 /* ---- Bombs of the Bombomatic ---- */
 
-#define CLASS_881 881 /* its bombs go through it; what it is, is not known */
+#define CLASS_881 881 /* its bombs go through it, but no level has this class */
 
 typedef struct BombomaticBombVars {
     Vec4 velocity; /* 0x00 per frame */
@@ -1347,10 +1347,10 @@ extern u8 saved_mission_state[]; /* 16 for each level; 255: done, also when that
 extern float frame_scale MACRO_ADDR;
 
 /* The wings of the doors: each door has two mobys, which slide away from each other */
-#define DOOR_LEFT_WING_CLASS 1013
-#define DOOR_RIGHT_WING_CLASS 1014
-#define SMALL_DOOR_RIGHT_WING_CLASS 1064
-#define SMALL_DOOR_LEFT_WING_CLASS 1065
+#define DOOR_LEFT_WING_CLASS MOBY_CLASS_UMBRIS_SLIDING_DOOR_WING_1013
+#define DOOR_RIGHT_WING_CLASS MOBY_CLASS_UMBRIS_SLIDING_DOOR_WING_1014
+#define SMALL_DOOR_RIGHT_WING_CLASS MOBY_CLASS_UMBRIS_SLIDING_DOOR_WING_1064
+#define SMALL_DOOR_LEFT_WING_CLASS MOBY_CLASS_UMBRIS_SLIDING_DOOR_WING_1065
 
 /* Moby.state of a wing */
 enum DoorWingState {
@@ -1952,7 +1952,7 @@ void shock_wave_update(Moby *moby) {
 
 /* ---- Glow balls of the Snagglebeast ---- */
 
-#define CLASS_1045 1045 /* its balls go through it; what it is, is not known */
+#define CLASS_1045 1045 /* its balls go through it, but no level has this class */
 
 /* A ball that the Snagglebeast throws (GLOW_BALL_CLASS) */
 typedef struct GlowBallVars {
@@ -3210,7 +3210,7 @@ void bridge_plate_update(Moby *moby) {
 
 /* ---- Falling boards ---- */
 
-#define FALLING_BOARD_CLASS 1080
+#define FALLING_BOARD_CLASS MOBY_CLASS_UMBRIS_FALLING_BOARD
 
 enum FallingBoardState {
     BOARD_STARTS = 0,

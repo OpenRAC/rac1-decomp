@@ -551,7 +551,7 @@ void swinging_door_update(struct Moby *moby) {
 /* These things break only from hits with HIT_FROM_GIANT_CLANK. */
 #define HIT_RECORDS 64 /* in quartu_moby_hits */
 
-#define BIG_PROP_CLASS 148 /* Moby.oclass */
+#define BIG_PROP_CLASS MOBY_CLASS_QUARTU_TANK_TOWER
 
 enum PropState { PROP_STARTS = 0, PROP_STANDS = 1 };
 

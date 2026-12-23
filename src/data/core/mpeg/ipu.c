@@ -9,7 +9,7 @@ u32 ipu_default_vq_table[] DATA_SECTION(D_001331A0) = {
 #include "data_inc/D_001331A0.inc"
 };
 
-u16 t10k_time_zone[] DATA_SECTION(D_001331D0) = {
+short t10k_time_zone[] DATA_SECTION(D_001331D0) = {
 #include "data_inc/D_001331D0.inc"
 };
 
