@@ -14,6 +14,8 @@
 # anywhere else tools/build_sn.sh passes WINE=wine (see tools/toolchain.sh
 # and tools/docker/).
 WINE ?=
+# How to start the toolchain's Linux programs: directly on Linux, else in the container (tools/linux_program.py).
+LINUX_PROGRAM ?=
 
 # COMPILERS. Retail's two code segments were built by two different SN
 # sub-builds of GCC 2.95.3, which is why no single compiler ever matched
@@ -58,7 +60,7 @@ CFLAGS := -O2 -G2 -Iinclude -Wa,-I,.
 ifeq ($(wildcard toolchain/ee-gcc-2.9-991111-01/bin/ee-gcc),)
 CC_LIBGCC := $(WINE) $(SN_114)/bin/ee-gcc.exe
 else
-CC_LIBGCC := toolchain/ee-gcc-2.9-991111-01/bin/ee-gcc
+CC_LIBGCC := $(LINUX_PROGRAM) toolchain/ee-gcc-2.9-991111-01/bin/ee-gcc
 endif
 
 # Every core_text object, in link order, from the one list that rac1.ld.sh
@@ -153,7 +155,7 @@ ifeq ($(wildcard toolchain/ee-gcc-2.9-991111-01/bin/ee-gcc),)
 CC_EE29_01 := $(WINE) $(SN_114)/bin/ee-gcc.exe
 INC_EE29_01 := $(EE29_INC)
 else
-CC_EE29_01 := toolchain/ee-gcc-2.9-991111-01/bin/ee-gcc
+CC_EE29_01 := $(LINUX_PROGRAM) toolchain/ee-gcc-2.9-991111-01/bin/ee-gcc
 INC_EE29_01 :=
 endif
 $(EE29_CORE): build-sn/core/%.o: src/core/%.c config/file_cflags.txt tools/file_cflags.py tools/fix_volatile_slot.py tools/check_macro_slots.py tools/fix_jump_tables.py tools/jump_tables.py tools/gas210.py tools/dtls29_as.py config/core_rodata.txt config/core_text.objects

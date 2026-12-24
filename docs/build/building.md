@@ -1,60 +1,7 @@
 # Build
 
-You need your own disc dump in `baserom/` and the toolchain in `toolchain/`. Run commands from the repository root.
-
-## Setup
-
-### Prerequisites
-- **Linux & macOS**: [Docker](https://www.docker.com/) or [Podman](https://podman.io/) (uses our prebuilt Wine container via GitHub Container Registry).
-- **Windows**: Git Bash, Python 3.10+, and community toolchain mirrors.
-
-### Steps
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/OpenRAC/rac1-decomp.git
-   cd rac1-decomp
-   ```
-   *(On Windows, keep the directory path short to avoid path length limits in the legacy toolchain's `make`.)*
-
-2. **Provide your original executable:**
-   Copy `SCES_509.16` from your disc image into `baserom/`:
-   ```bash
-   # Expected SHA-1: 79956931bd62fafd8d20fa2eae796dbaf2e15e83
-   cp /path/to/SCES_509.16 baserom/SCES_509.16
-   ```
-   For the level code, also copy your disc image to `baserom/SCES_509.16.iso`. To check every version, add `baserom/SCES_509.16_v1.00.iso`, `baserom/SCUS_971.99.iso` and `baserom/SCPS_150.37.iso` ([versions.md](versions.md)).
-
-3. **Install dependencies and fetch toolchains:**
-   ```bash
-   # Windows (native):
-   pip install -r requirements.txt
-   python tools/overlays.py dump
-   python tools/versions.py dump --version us  # also pal_v1 and jp
-   bash tools/setup_asm.sh
-   git clone https://github.com/AngheloAlf/SN-Systems-ProDG_for_PS2_3.01 toolchain/sn-prodg-3.01
-   git clone https://github.com/AngheloAlf/sce_ps2_sdk_24 toolchain/sn-prodg-24
-   bash tools/setup_compilers.sh
-   python tools/gcc323.py --setup  # public C frontend; uses Docker/Podman on Windows
-
-   # Linux & macOS (via container wrapper):
-   bash tools/docker/run.sh python3 tools/overlays.py dump
-   bash tools/docker/run.sh python3 tools/versions.py dump --version us  # also pal_v1 and jp
-   bash tools/docker/run.sh bash tools/setup_asm.sh
-   git clone https://github.com/AngheloAlf/SN-Systems-ProDG_for_PS2_3.01 toolchain/sn-prodg-3.01
-   git clone https://github.com/AngheloAlf/sce_ps2_sdk_24 toolchain/sn-prodg-24
-   bash tools/setup_compilers.sh
-   bash tools/docker/run.sh python tools/gcc323.py --setup
-   ```
-
-4. **Build and verify:**
-   ```bash
-   # Windows (native):
-   bash tools/build_sn.sh
-
-   # Linux & macOS (via container):
-   bash tools/docker/run.sh bash tools/build_sn.sh
-   ```
+First set up your computer, once: [setup.md](setup.md). Run commands from the repository root. Those with
+`bash tools/docker/run.sh` in front run in the build container. If you build without it, leave that part out.
 
 ## Build
 
@@ -68,6 +15,17 @@ A good build ends with:
 every function is at its retail address
 image matches retail outside the decompiled near-misses (0 bytes differ inside them)
 ```
+
+## The other versions
+
+One disc is enough to build. To check the other versions too, put their disc images in `baserom/` and run:
+
+```sh
+bash tools/docker/run.sh python3 tools/find_discs.py              # gives the images their names
+bash tools/docker/run.sh python3 tools/versions.py dump --version us  # also pal_v1 and jp
+```
+
+More in [versions.md](versions.md).
 
 ## Check everything
 

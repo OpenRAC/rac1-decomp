@@ -11,6 +11,8 @@ import shlex
 import subprocess
 import sys
 
+import linux_program
+
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = 'GNU assembler 2.9-ee-991111'
 FILES = {
@@ -32,7 +34,9 @@ def command():
                 raise RuntimeError('Missing or unexpected DTL-S13010 assembler/runtime; see docs/build/toolchain.md.')
             path.chmod(path.stat().st_mode | 0o100)
         if sys.platform != 'linux':
-            raise RuntimeError('Use a Linux host or the build container, or EE_DTLS29_AS with a compatible runner for the same binary.')
+            base = Path('toolchain/ee-as-dtls13010')
+            return [*linux_program.prefix(), (base / 'lib/ld-2.3.6.so').as_posix(), '--library-path',
+                    (base / 'lib').as_posix(), (base / 'as.bin').as_posix()]
         # A 32-bit Linux binary, run with its own bundled loader and libc:
         # directly on an x86 host, through a local QEMU user-mode runner
         # if one is installed.
@@ -54,7 +58,7 @@ def main():
     output.unlink(missing_ok=True)
     try:
         subprocess.run([*command(), '-O2', '-G2', '-mabi=eabi', '-I', '.',
-                        '-o', str(output), sys.argv[1]], check=True)
+                        '-o', output.as_posix(), sys.argv[1]], check=True)
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         output.unlink(missing_ok=True)
         raise SystemExit(str(error))

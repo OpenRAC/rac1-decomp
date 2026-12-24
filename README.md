@@ -42,7 +42,7 @@ names, types and structs. Live numbers are on [ByteMatch](https://bytematch.dev/
 
 | I want to | Read |
 | --- | --- |
-| Build the game | [Building](docs/build/building.md) |
+| Build the game | [Setup on Windows, macOS and Linux](docs/build/setup.md) |
 | Read the code for the first time | [The tour](docs/game/tour.md): one jump, from the button to the picture |
 | Understand the game code | [How the game works](docs/game/README.md), [architecture](docs/game/architecture.md), [mobys (game objects)](docs/game/mobys.md), [data structures](docs/game/data-structures.md) |
 | Read how the hero works | [The hero](docs/game/hero.md): states, jumps, water, rails and vehicles |
@@ -68,23 +68,18 @@ How the versions fit together: [docs/build/versions.md](docs/build/versions.md).
 
 ## Quick setup
 
-On Linux and macOS the build runs in a container, so you need [Docker](https://www.docker.com/) or
-[Podman](https://podman.io/).
+The build runs in a container on Windows, macOS and Linux. You need Git, and [Podman](https://podman.io/) or
+[Docker](https://www.docker.com/). [docs/build/setup.md](docs/build/setup.md) shows how to install them on each system, and
+how to build without the container.
 
 ```sh
-git clone https://github.com/OpenRAC/rac1-decomp.git && cd rac1-decomp
-cp /path/to/SCES_509.16 baserom/              # the executable from your disc
-cp /path/to/your-disc.iso baserom/SCES_509.16.iso
-git clone https://github.com/AngheloAlf/SN-Systems-ProDG_for_PS2_3.01 toolchain/sn-prodg-3.01
-git clone https://github.com/AngheloAlf/sce_ps2_sdk_24 toolchain/sn-prodg-24
-bash tools/setup_compilers.sh
-bash tools/docker/run.sh python3 tools/gcc323.py --setup
-bash tools/docker/run.sh python3 tools/overlays.py dump
-bash tools/docker/run.sh bash tools/setup_asm.sh
-bash tools/docker/run.sh bash tools/build_sn.sh
+git clone https://git.openrac.dev/OpenRAC/rac1-decomp.git && cd rac1-decomp
+cp /path/to/your-disc.iso baserom/                 # your own disc; the file name does not matter
+bash tools/docker/run.sh bash tools/setup.sh       # once: compilers, disc files, assembly
+bash tools/docker/run.sh bash tools/build_sn.sh    # build and compare with the disc
 ```
 
-Windows, the other versions and every step in detail: [docs/build/building.md](docs/build/building.md).
+The other versions, the checks and data in C: [docs/build/building.md](docs/build/building.md).
 
 ## Contributing
 

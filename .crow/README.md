@@ -107,4 +107,4 @@ git only for publish's fetches and push, never the tools the job runs, its comma
 log. The repositories are visible only to signed-in users, so a pull request's
 clone step, the only one signed in, merges it into its target branch.
 
-`.github/workflows/docker-publish.yml` still publishes the build image to ghcr.io on GitHub.
+The build container is published by hand (docs/build/containers.md), not by CI.

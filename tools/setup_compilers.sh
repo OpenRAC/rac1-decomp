@@ -18,7 +18,8 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 fetch() {
-  curl -fsSL -o "$work/$1" "$RELEASE/$1"
+  # Not `-o`: curl on Windows may not know Git Bash's /tmp.
+  curl -fsSL "$RELEASE/$1" > "$work/$1"
   echo "$2  $work/$1" | sha256sum -c --quiet -
 }
 

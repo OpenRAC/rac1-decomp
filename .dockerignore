@@ -1,6 +1,9 @@
-# tools/docker/Dockerfile only needs requirements.txt. Keep the build context
+# tools/docker/Dockerfile only needs these four. Keep the build context
 # tiny: a working tree also holds toolchain/, baserom/ and asm/.
 *
 !requirements.txt
+!tools/docker/constraints.txt
+!tools/docker/entrypoint.sh
+!tools/docker/stat32.c
 # tools/docker/ghidra-mcp/Dockerfile copies its entrypoint.
 !tools/docker/ghidra-mcp/entrypoint.sh

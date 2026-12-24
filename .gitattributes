@@ -1,3 +1,5 @@
+# Git for Windows changes line ends to CRLF by default, and then the shell scripts do not run.
+* text=auto eol=lf
 # Generated: collapsed in PR diffs, and left out of the language stats.
 include/names.h linguist-generated
 include/names/*.h linguist-generated

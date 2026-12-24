@@ -2,10 +2,10 @@
 Where the SN toolchain lives and how to run it -- the Python side of
 tools/toolchain.sh, for the tools that start toolchain programs themselves.
 
-The toolchain is 32-bit Windows programs. On Windows they run directly and
-the build uses SN's own make.exe. Anywhere else they run through Wine (see
-tools/docker/) and the build uses the host's GNU make. WINE=... and
-MAKE_SN=... in the environment override either choice.
+The toolchain is 32-bit Windows programs and a few Linux ones
+(tools/linux_program.py). On Windows the Windows ones run directly, anywhere
+else through Wine (see tools/docker/). The build uses the host's GNU make.
+WINE=... and MAKE_SN=... in the environment override either choice.
 """
 import os
 import shlex
@@ -36,6 +36,6 @@ def start_wineserver() -> None:
 
 def make_sn(*args: str) -> list[str]:
     """Command line that runs Makefile.sn with the right make and Wine."""
-    default = f"{TC}/make.exe" if ON_WINDOWS else f"make -j{os.cpu_count() or 4}"
-    make = shlex.split(os.environ.get("MAKE_SN", default))
-    return [*make, "-f", "Makefile.sn", "WINE=" + " ".join(WINE), *args]
+    make = shlex.split(os.environ.get("MAKE_SN", f"make -j{os.cpu_count() or 4}"))
+    linux_program = "" if sys.platform == "linux" else "python tools/linux_program.py"
+    return [*make, "-f", "Makefile.sn", "WINE=" + " ".join(WINE), "LINUX_PROGRAM=" + linux_program, *args]

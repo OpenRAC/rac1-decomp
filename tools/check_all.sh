@@ -13,6 +13,7 @@ read -r -a FORMAT_PATHS <<< "${FORMAT_PATHS:-}"
 
 run() { bash tools/docker/run.sh "$@"; }
 
+python3 tools/check_toolchain.py
 run bash tools/build_sn.sh | tail -6
 rm -rf build-sn/overlays/report
 run python3 tools/gen_progress_report.py --no-build | tail -1

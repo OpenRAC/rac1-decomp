@@ -24,7 +24,8 @@ To match a function, the full procedure is in [`docs/contributing/workflow.md`](
 4. Verify from scratch with `bash tools/check_all.sh`. It rebuilds, checks every version and refreshes the
    progress report. Commit the report with your change: CI fails if it is out of date.
 
-On macOS and Linux, prefix each of these with `bash tools/docker/run.sh`, except `tools/check_all.sh`, which starts the
+Set up your computer with [`docs/build/setup.md`](docs/build/setup.md) first. In the container, which is the preferred way
+on every system, prefix each of these with `bash tools/docker/run.sh`, except `tools/check_all.sh`, which starts the
 container itself.
 m2c and asm-differ are used from local clones (not vendored):
 

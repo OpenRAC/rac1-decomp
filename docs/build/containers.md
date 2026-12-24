@@ -1,13 +1,13 @@
 # Containers
 
 Two container images serve this repository. Both work with Podman or
-Docker, and both are published on GitHub Container Registry, so nothing has
-to be built locally.
+Docker. The build image is published on git.openrac.dev. The Ghidra image is
+built on your computer the first time that you start it.
 
 | Image | Purpose | Source |
 |---|---|---|
-| `ghcr.io/lynder063/rac1-build` | The build: SN ProDG under 32-bit Wine, plus the Python tools | `tools/docker/Dockerfile` |
-| `ghcr.io/lynder063/rac1-ghidra-ps2-mcp` | Headless Ghidra with PS2 EmotionEngine support, exposed to LLM agents over MCP | `tools/docker/ghidra-mcp/` |
+| `git.openrac.dev/openrac/rac1-build` | The build: SN ProDG under 32-bit Wine, plus the Python tools | `tools/docker/Dockerfile` |
+| `rac1-ghidra-ps2-mcp` (local) | Headless Ghidra with PS2 EmotionEngine support, exposed to LLM agents over MCP | `tools/docker/ghidra-mcp/` |
 
 Neither image contains the game. Both read your own `baserom/SCES_509.16`
 from a mount (README step 2), and the build image also needs `toolchain/`
@@ -15,7 +15,7 @@ from a mount (README step 2), and the build image also needs `toolchain/`
 
 ## rac1-build
 
-Every build and decompilation tool runs through it on Linux and macOS:
+Every build and decompilation tool runs through it on Windows, macOS and Linux ([setup.md](setup.md)):
 
 ```sh
 bash tools/docker/run.sh bash tools/setup_asm.sh
@@ -29,22 +29,39 @@ command exits. It picks the image in this order:
 
 1. a locally built `localhost/rac1-build:latest` (Podman) or
    `rac1-build:latest` (Docker);
-2. `ghcr.io/lynder063/rac1-build:latest` if already pulled;
-3. a pull from GHCR;
+2. `git.openrac.dev/openrac/rac1-build:1.1` if already pulled;
+3. a pull of that image;
 4. if the pull fails, a local build from `tools/docker/Dockerfile`
-   (about 15 minutes).
+   (a few minutes, more on an ARM Mac).
 
 Overrides, as environment variables:
 
 | Variable | Effect |
 |---|---|
 | `CONTAINER_CLI` | `podman` or `docker`; default: Podman if installed |
-| `RAC1_BUILD_IMAGE` | image to pull instead of `ghcr.io/lynder063/rac1-build:latest` |
+| `RAC1_BUILD_IMAGE` | image to pull instead of `git.openrac.dev/openrac/rac1-build:1.1` |
 
 The image is `linux/386` (32-bit Wine needs it); on x86-64 hosts it runs
-natively, on ARM Macs through emulation. Podman gets
-`--security-opt label=disable` so SELinux hosts (Fedora) can read the
-mount.
+natively, on ARM Macs through emulation.
+
+Files that the build writes belong to you. Podman, rootless Docker and Docker
+Desktop on macOS see to that themselves. With Docker on Linux and WSL,
+`run.sh` starts the container as your user, and `entrypoint.sh` makes a Wine
+prefix that belongs to that user. Podman gets `--security-opt label=disable`,
+so that SELinux hosts (Fedora) can read the mount.
+
+How the image is made (`tools/docker/Dockerfile`):
+
+- **The same tools in every build.** The base image is fixed by its digest, the
+  Debian packages by a date of snapshot.debian.org, the Python packages by
+  `constraints.txt`.
+- **Small.** The packages that only compile Python modules stay in a first
+  stage. Wine's prefix has links to Wine's DLLs, not copies.
+- **Nothing private.** `.dockerignore` lets only four files into the build, so
+  game files and compilers cannot get into the image.
+- **Works on folders of Windows and macOS.** The old Linux compilers stop at
+  file numbers above 32 bits. `stat32.c` gives them shorter ones.
+- **Clean end.** `--init` removes finished processes. `--rm` removes the container.
 
 To rebuild the image yourself, for example after changing
 `requirements.txt`:
@@ -54,10 +71,17 @@ podman build --platform linux/386 -t localhost/rac1-build:latest -f tools/docker
 ```
 
 A local image takes precedence over the published one; remove it
-(`podman rmi localhost/rac1-build:latest`) to go back. On pushes to
-`main` that touch `tools/docker/` or `requirements.txt`,
-`.github/workflows/docker-publish.yml` rebuilds and publishes the GHCR
-image.
+(`podman rmi localhost/rac1-build:latest`) to go back.
+
+A published version never changes, so everybody builds with the same one.
+After a change to the Dockerfile or `requirements.txt`, build the image, run
+`tools/check_all.sh` with it, publish it as the next version, and write that
+version in `tools/docker/run.sh` and `tools/linux_program.py`:
+
+```sh
+podman login git.openrac.dev
+podman push localhost/rac1-build:latest git.openrac.dev/openrac/rac1-build:1.2
+```
 
 ## rac1-ghidra-ps2-mcp
 
@@ -113,7 +137,7 @@ project is kept on the host, so later starts take seconds.
 |---|---|---|
 | `GHIDRA_MCP_AUTH_TOKEN` | `rac1-local` | bearer token for both services |
 | `GHIDRA_PROJECTS_DIR` | `~/.local/share/rac1-ghidra` | where the analysed project is stored |
-| `GHIDRA_MCP_IMAGE` | `ghcr.io/lynder063/rac1-ghidra-ps2-mcp:latest` | image to run |
+| `GHIDRA_MCP_IMAGE` | `rac1-ghidra-ps2-mcp:latest`, built if it is not there | image to run |
 | `GHIDRA_MCP_CONTAINER` | `ghidra-ps2-mcp` | container name |
 | `JAVA_OPTS` | `-Xmx4g -XX:+UseG1GC` | JVM options; raise `-Xmx` if analysis runs out of memory |
 | `CONTAINER_CLI` | Podman if installed | `podman` or `docker` |
@@ -121,11 +145,11 @@ project is kept on the host, so later starts take seconds.
 To redo the import and analysis, delete the projects directory, or start
 the container with `-e FORCE_REIMPORT=1`.
 
-Build the image locally with:
+`start` builds the image if you do not have it. To build it again after a change:
 
 ```sh
 podman build -t localhost/rac1-ghidra-ps2-mcp:latest -f tools/docker/ghidra-mcp/Dockerfile .
-GHIDRA_MCP_IMAGE=localhost/rac1-ghidra-ps2-mcp:latest bash tools/docker/ghidra_mcp.sh start
+bash tools/docker/ghidra_mcp.sh start
 ```
 
 ### Connecting an agent

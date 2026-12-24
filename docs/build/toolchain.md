@@ -18,13 +18,29 @@ the README). They are third-party mirrors of commercial software.
 | `bin/ee-gcc.exe`: Sony's **gcc 2.9-ee-991111** (or native Linux ELF `bin/ee-gcc` in `toolchain/ee-gcc-2.9-991111-01/`) | decompme/compilers or `sce_ps2_sdk_24` | compiles libgcc (`src/libgcc/`) and `ee29` SDK objects (`src/core/`) to `.s` |
 | `bin/ee-as.exe` | `SN-Systems-ProDG_for_PS2_3.01` → `toolchain/sn-prodg-3.01/usr/local/sce/ee/gcc/` | assembles the standalone data objects (`tools/build_sn_data.sh`) |
 | `bin/ee-ld.exe` | same | links everything at retail addresses |
-| `bin/make.exe` (GNU make 3.77) | same | runs `Makefile.sn` (on native Linux, host `make` is used directly) |
+| `bin/make.exe` (GNU make 3.77) | same | not used: too old for `Makefile.sn`, which needs the host's `make` |
 | `bin/ee-size.exe` | same | prints object sizes at the end of `make` |
 | `ee/bin/as.bin`: GNU as **2.9-ee-991111**, DTL-S13010 build, with its own `ld-2.3.6.so`/`libc-2.3.6.so` | decompme/compilers `ee-gcc2.9-991111-01-dtls13010.tar.gz` → `toolchain/ee-as-dtls13010/` | assembles `00119D88.o` (the `dtls29-real` profile), through `tools/dtls29_as.py` |
 
 The other SN sub-builds in the mirrors, v1.36 (`ee-gcc2953.exe` in
 `sn-prodg-3.01`) and v2.74 (`ee-gcc295.exe` in `sn-prodg-24`), are not
 used; see the next section.
+
+### Check them, and keep a copy
+
+`python3 tools/check_toolchain.py` compares the compilers with the checksums in `config/toolchain.sha256`. It works for a
+copy from any place. `--toolchain FOLDER` checks another folder, a backup for example.
+
+The mirrors belong to other people and can go away. Without these compilers nobody can show that the code matches. So keep
+your own copy, and do not publish it:
+
+```sh
+tar cJf toolchain.tar.xz toolchain                                        # the compilers
+podman save git.openrac.dev/openrac/rac1-build:1.1 | xz > rac1-build-image.tar.xz    # the container with Wine and Python
+```
+
+To use the copy, unpack `toolchain.tar.xz` in the root of the repository, run `podman load -i rac1-build-image.tar.xz`, and
+check the compilers. With Docker the commands are the same.
 
 ### PS2DEV GCC 3.2.3 C frontend
 
@@ -102,8 +118,8 @@ All game code is compiled with **`-O2 -G2 -Iinclude -Wa,-I,.`**.
   is no native Linux build of SN ProDG in existence.
   - However, **native Linux execution without containers** is fully supported via `Wine`:
     `tools/toolchain.sh` auto-detects `Linux` and uses host `WINE=wine` and host `make`.
-  - The container (`tools/docker/run.sh`) is provided for platforms without 32-bit Wine
-    (such as macOS Apple Silicon or immutable container hosts like Fedora CoreOS).
+  - The container (`tools/docker/run.sh`) is the preferred way on every system: it is the
+    same everywhere and needs no 32-bit Wine on the host ([setup.md](setup.md)).
 - **Sony EE-GCC 2.9-991111-01**: Unlike SN ProDG, Sony's compiler exists as a native
   32-bit Linux ELF binary (`toolchain/ee-gcc-2.9-991111-01/bin/ee-gcc`). When present,
   `Makefile.sn` automatically runs this native Linux binary directly.
@@ -237,9 +253,11 @@ gives that whole file; there are no per-function flags.
 The toolchain is 32-bit Windows programs that import nothing but
 `KERNEL32.dll` (the C runtime is linked in statically), so Wine runs them
 unchanged. `tools/toolchain.sh`, and `tools/toolchain.py` for the Python
-tools, choose how: on Windows the programs run directly and the build
-uses SN's `make.exe`; anywhere else each program runs through `wine` and
-the build uses the host's GNU make with `-j`. `WINE=...` and
+tools, choose how: on Windows the programs run directly, anywhere else each
+program runs through `wine`. The build uses the host's GNU make with `-j`;
+SN's `make.exe` is version 3.77 and too old for `Makefile.sn`. A few
+compilers are Linux programs, which `tools/linux_program.py` runs in the
+container on Windows and macOS. `WINE=...` and
 `MAKE_SN=...` override either.
 
 `tools/docker/` packages that as an image: 32-bit (`linux/386`) Debian
@@ -266,8 +284,7 @@ Why a 32-bit container rather than an amd64 one:
 Measured on an Apple M5 Max (18 cores) under QEMU emulation:
 `tools/setup_asm.sh` takes about 1.5 minutes, one small object about 3
 seconds, and `tools/build_sn.sh` (clean build of every object, link and
-audit, `make -j18`) about 37 seconds. The first image build takes about 15
-minutes, most of it compiling Levenshtein for asm-differ.
+audit, `make -j18`) about 37 seconds.
 
 **Verified equivalent.** On 2026-09-23 a from-scratch container build
 reproduced the committed `progress/report.json` byte for byte: all 1,688

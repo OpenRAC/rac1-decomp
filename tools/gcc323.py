@@ -18,7 +18,10 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import urllib.request
+
+import linux_program
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = ROOT / "toolchain/ps2dev-gcc323"
@@ -81,6 +84,32 @@ def run_logged(command: list[str], cwd: Path, log: Path, **kwargs) -> None:
         raise RuntimeError("Compiler setup failed; see " + str(log))
 
 
+def build_frontend(archive: Path, patch: Path, folder: Path) -> None:
+    """Unpack, patch and build the frontend in FOLDER, and install it in PREFIX."""
+    extract_source(archive, folder)
+    source = folder / "gcc-3.2.3"
+    with patch.open("r") as changes:
+        run_logged(["patch", "--batch", "-p1"], source, WORK / "patch.log", stdin=changes)
+    build = folder / "build-ee"
+    build.mkdir()
+    env = dict(os.environ, CFLAGS=HOST_CFLAGS)
+    run_logged([str(source / "configure"), "--prefix=" + str(PREFIX), "--target=ee",
+                "--enable-languages=c", "--with-newlib", "--without-headers",
+                "--disable-shared", "--disable-threads", "--disable-multilib", "--disable-nls"],
+               build, WORK / "configure.log", env=env)
+    jobs = str(min(os.cpu_count() or 1, 4))
+    print("Building the pinned C frontend (logs in " + str(WORK) + ")", flush=True)
+    run_logged(["make", "-j" + jobs, "all-libiberty", "CFLAGS=" + HOST_CFLAGS, "MAKEINFO=true"],
+               build, WORK / "libiberty.log")
+    run_logged(["make", "-C", "gcc", "-j" + jobs, "cc1", "xgcc", "cpp0", "stmp-int-hdrs",
+                "CFLAGS=" + HOST_CFLAGS, "MAKEINFO=true"], build, WORK / "compiler.log")
+    binary = PREFIX / "bin"
+    binary.mkdir(parents=True, exist_ok=True)
+    for original, installed in (("xgcc", "ee-gcc"), ("cc1", "cc1"), ("cpp0", "cpp0")):
+        shutil.copy2(build / "gcc" / original, binary / installed)
+    shutil.copytree(build / "gcc/include", binary / "include", dirs_exist_ok=True)
+
+
 def setup() -> None:
     manifest = PREFIX / "manifest.json"
     if manifest.exists():
@@ -101,36 +130,10 @@ def setup() -> None:
     fetch(SOURCE_URL, archive, SOURCE_SHA256)
     fetch(PATCH_URL, patch, PATCH_SHA256)
     WORK.mkdir(parents=True, exist_ok=True)
-    source = WORK / "source/gcc-3.2.3"
-    stamp = WORK / "source/patched.ok"
-    if not stamp.exists():
-        if source.exists():
-            raise RuntimeError("Interrupted source extraction/patch; inspect " + str(source))
-        extract_source(archive, WORK / "source")
-        with patch.open("r") as changes:
-            run_logged(["patch", "--batch", "-p1"], source, WORK / "patch.log", stdin=changes)
-        stamp.write_text(PATCH_SHA256 + "\n")
-    if stamp.read_text().strip() != PATCH_SHA256:
-        raise RuntimeError("Source patch stamp differs from the pinned release.")
-    build = WORK / "build-ee"
-    build.mkdir(exist_ok=True)
-    if not (build / "Makefile").exists():
-        env = dict(os.environ, CFLAGS=HOST_CFLAGS)
-        run_logged([str(source / "configure"), "--prefix=" + str(PREFIX), "--target=ee",
-                    "--enable-languages=c", "--with-newlib", "--without-headers",
-                    "--disable-shared", "--disable-threads", "--disable-multilib", "--disable-nls"],
-                   build, WORK / "configure.log", env=env)
-    jobs = str(min(os.cpu_count() or 1, 4))
-    print("Building the pinned C frontend (logs in " + str(WORK) + ")", flush=True)
-    run_logged(["make", "-j" + jobs, "all-libiberty", "CFLAGS=" + HOST_CFLAGS, "MAKEINFO=true"],
-               build, WORK / "libiberty.log")
-    run_logged(["make", "-C", "gcc", "-j" + jobs, "cc1", "xgcc", "cpp0", "stmp-int-hdrs",
-                "CFLAGS=" + HOST_CFLAGS, "MAKEINFO=true"], build, WORK / "compiler.log")
+    # Not in the repository: thousands of small files are very slow on a folder of Windows or macOS.
+    with tempfile.TemporaryDirectory(prefix="gcc323-") as temporary:
+        build_frontend(archive, patch, Path(temporary))
     binary = PREFIX / "bin"
-    binary.mkdir(parents=True, exist_ok=True)
-    for original, installed in (("xgcc", "ee-gcc"), ("cc1", "cc1"), ("cpp0", "cpp0")):
-        shutil.copy2(build / "gcc" / original, binary / installed)
-    shutil.copytree(build / "gcc/include", binary / "include", dirs_exist_ok=True)
     # Exercise the driver and preprocessor, not merely the existence of cc1.
     smoke = WORK / "smoke.c"
     smoke.write_text("int gcc323_smoke(int value) { return value + 1; }\n")
@@ -166,25 +169,8 @@ def container_argument(value: str, root) -> str:
 
 
 def in_container(arguments: list[str]) -> int:
-    cli = os.environ.get("CONTAINER_CLI") or shutil.which("podman") or shutil.which("docker")
-    if not cli:
-        raise RuntimeError("GCC 3.2.3 on this host requires Docker/Podman; see docs/build/toolchain.md.")
-    image = os.environ.get("RAC1_BUILD_IMAGE")
-    platform_args = []
-    if not image:
-        local = "localhost/rac1-build:latest" if "podman" in Path(cli).name else "rac1-build:latest"
-        present = subprocess.run([cli, "image", "inspect", local], capture_output=True).returncode == 0
-        if present:
-            image = local
-        else:
-            image = "ghcr.io/lynder063/rac1-build:latest"
-            platform_args = ["--platform", "linux/386"]
-    # An explicitly selected/local image already chooses the host platform.
-    # For the registry default, select the same 32-bit variant as run.sh.
     args = [container_argument(a, ROOT) for a in arguments]
-    return subprocess.call([cli, "run", "--rm", "--init", *platform_args,
-                            "-v", ROOT.as_posix() + ":/work", "-w", "/work", image,
-                            "python", "tools/gcc323.py", *args])
+    return subprocess.call([*linux_program.container_prefix(), "python", "tools/gcc323.py", *args])
 
 
 def native_command(args: list[str]) -> list[str]:

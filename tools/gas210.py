@@ -3,7 +3,7 @@
 
 EE_GAS210 may specify a command (including a host runner). On Linux, the
 default is the SDK mirror's ELF assembler, with our local QEMU runner when
-installed. Other hosts can use the Linux build container or EE_GAS210.
+installed. Other systems run it in the build container (linux_program.py).
 """
 import hashlib
 import os
@@ -11,6 +11,8 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
+
+import linux_program
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = 'GNU assembler 2.10-ee-001003-1'
@@ -26,7 +28,7 @@ def command():
         if not assembler.is_file() or hashlib.sha256(assembler.read_bytes()).hexdigest() != SHA256:
             raise RuntimeError('Missing original GNU 2.10-ee assembler in the SDK binary mirror.')
         if sys.platform != 'linux':
-            raise RuntimeError('GNU 2.10-ee requires Linux/the build container, or EE_GAS210 with a compatible runner.')
+            return [*linux_program.prefix(), assembler.relative_to(ROOT).as_posix()]
         assembler.chmod(assembler.stat().st_mode | 0o100)
         qemu = ROOT / 'toolchain/host-runners/qemu/usr/bin/qemu-i386-static'
         sysroot = ROOT / 'toolchain/host-runners/linux32'
@@ -44,7 +46,7 @@ def main():
     output.unlink(missing_ok=True)
     try:
         subprocess.run([*command(), '-O2', '-G2', '-mabi=eabi', '-I', '.',
-                        '-o', str(output), sys.argv[1]], check=True)
+                        '-o', output.as_posix(), sys.argv[1]], check=True)
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         output.unlink(missing_ok=True)
         raise SystemExit(str(error))

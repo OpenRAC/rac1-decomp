@@ -4,12 +4,10 @@
 #
 #   bash tools/build_sn.sh
 #
-# Prerequisites: baserom/SCES_509.16, `bash tools/setup_asm.sh` done, and the
-# toolchain mirrors in toolchain/ (see README.md). On Windows keep the repo at
-# a SHORT path: the toolchain's make 3.77 fails with "CreateProcess ...
-# failed" when the working directory path is long. Elsewhere the programs run
-# through Wine (tools/toolchain.sh; `bash tools/docker/run.sh bash
-# tools/build_sn.sh` on macOS).
+# Prerequisites: tools/setup.sh has run (docs/build/setup.md). On Windows
+# keep the repo at a SHORT path. Outside Windows the programs run through
+# Wine (tools/toolchain.sh), best in the container:
+# `bash tools/docker/run.sh bash tools/build_sn.sh`.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 . tools/toolchain.sh

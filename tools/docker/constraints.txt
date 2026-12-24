@@ -1,0 +1,22 @@
+# The version of every Python package in the build image (Dockerfile), also of the ones that others bring in.
+# To renew: build the image without this file, then `pip freeze` in it.
+colorama==0.4.6
+crunch64==0.6.2
+cxxfilt==0.3.0
+graphviz==0.21
+intervaltree==3.1.0
+Levenshtein==0.28.0
+n64img==0.3.3
+pycparser==3.12
+pyelftools==0.33
+pygfxd==1.0.5
+pylibyaml==0.1.0
+pypng==0.20220715.0
+PyYAML==6.0.3
+rabbitizer==1.16.2
+RapidFuzz==4.0.1
+sortedcontainers==2.4.0
+spimdisasm==1.42.4
+splat64==0.50.0
+tqdm==4.67.1
+watchdog==7.1.1

@@ -1,9 +1,10 @@
 # Sourced by the build scripts: where the SN toolchain lives and how to run it.
 #
-# The toolchain is 32-bit Windows programs. On Windows (Git Bash) they run
-# directly and the build uses SN's own make.exe. Anywhere else they run
-# through Wine and the build uses the host's GNU make, in parallel;
-# tools/docker/ provides a ready-made 32-bit Wine environment for that.
+# The toolchain is 32-bit Windows programs and a few Linux ones
+# (tools/linux_program.py). On Windows (Git Bash) the Windows ones run
+# directly, anywhere else through Wine; tools/docker/ provides a ready-made
+# environment for that. The build needs a current GNU make: SN's own
+# make.exe is version 3.77 and too old for Makefile.sn.
 # Override either choice with WINE=... or MAKE_SN=... in the environment.
 TC=toolchain/sn-prodg-3.01/usr/local/sce/ee/gcc/bin
 
@@ -23,7 +24,11 @@ unset _dir
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
     : "${WINE=}"
-    : "${MAKE_SN=$TC/make.exe}" ;;
+    if [ -z "${MAKE_SN:-}" ] && ! command -v make >/dev/null 2>&1; then
+      echo "GNU make not found. Run: winget install ezwinports.make, then open a new Git Bash (docs/build/setup.md)" >&2
+      exit 1
+    fi
+    : "${MAKE_SN=make -j$(nproc 2>/dev/null || echo 4)}" ;;
   *)
     if [ -z "${WINE+x}" ]; then
       if command -v wine >/dev/null 2>&1; then
@@ -58,6 +63,8 @@ esac
 # Add local virtual environment to PATH if present so python/splat tools are available
 if [ -d "$PWD/.venv/bin" ]; then
   export PATH="$PWD/.venv/bin:$PATH"
+elif [ -d "$PWD/.venv/Scripts" ]; then
+  export PATH="$PWD/.venv/Scripts:$PATH"
 elif [ -n "$OPENRAC_TOP" ] && [ -d "$OPENRAC_TOP/.venv/bin" ]; then
   export PATH="$OPENRAC_TOP/.venv/bin:$PATH"
 fi
@@ -75,4 +82,8 @@ fi
 sn() { $WINE "$@"; }
 
 # make_sn ARGS...          run Makefile.sn with the right make and Wine
-make_sn() { $MAKE_SN -f Makefile.sn WINE="$WINE" "$@"; }
+case "$(uname -s)" in
+  Linux) LINUX_PROGRAM= ;;
+  *) LINUX_PROGRAM="python tools/linux_program.py" ;;
+esac
+make_sn() { $MAKE_SN -f Makefile.sn WINE="$WINE" LINUX_PROGRAM="$LINUX_PROGRAM" "$@"; }

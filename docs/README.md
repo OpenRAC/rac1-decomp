@@ -1,14 +1,15 @@
 # Docs
 
 Every doc of this repository, by folder. New here? To learn how the game works, read [game/README.md](game/README.md).
-To work on the code, read [building.md](build/building.md), then
+To work on the code, read [setup.md](build/setup.md) and [building.md](build/building.md), then
 [how to check a change](game/conventions.md#6-verifying-a-change).
 
 ## build/: build and check the match
 
 | Doc | What it covers |
 |---|---|
-| [building.md](build/building.md) | Setup, build, checks, data in C, moving files, format |
+| [setup.md](build/setup.md) | Set up Windows, macOS or Linux, with and without the container |
+| [building.md](build/building.md) | Build, checks, data in C, moving files, format |
 | [versions.md](build/versions.md) | PAL v2.00, PAL v1.00, NTSC-J and NTSC-U |
 | [overlays.md](build/overlays.md) | Level code |
 | [toolchain.md](build/toolchain.md) | Compilers and assemblers, and why each is used |
@@ -133,6 +134,7 @@ The levels, by number:
 | `python3 tools/gate_loop.py` | The same, and it reverts any file that breaks a match |
 | `bash tools/land_pr.sh BRANCH` | Merges a PR once its newest commit passes |
 | `python3 tools/ratchets.py --check` | Counts of things to reduce. They may only go down |
+| `python3 tools/check_toolchain.py` | The compilers in `toolchain/` are the right ones, by checksum |
 | `python3 tools/check_sections.py` | The contents lists of the big files fit the files |
 | `python3 tools/fakematch_scan.py --check` | Every fakematch site has a row in `config/fakematch.tsv` |
 

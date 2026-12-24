@@ -27,40 +27,57 @@ if [ -z "$CONTAINER_CLI" ]; then
   elif command -v docker >/dev/null 2>&1; then
     CONTAINER_CLI="docker"
   else
-    echo "Error: Neither podman nor docker found in PATH" >&2
+    echo "Error: neither podman nor docker found. Install one: docs/build/setup.md" >&2
     exit 1
   fi
 fi
-
-GHCR_IMAGE="${RAC1_BUILD_IMAGE:-ghcr.io/lynder063/rac1-build:latest}"
-if [ "$CONTAINER_CLI" = "podman" ]; then
-  LOCAL_IMAGE="localhost/rac1-build:latest"
-else
-  LOCAL_IMAGE="rac1-build:latest"
+if ! $CONTAINER_CLI info >/dev/null 2>&1; then
+  echo "Error: '$CONTAINER_CLI info' fails. Is it running? Start Docker Desktop, or run 'podman machine start'." >&2
+  exit 1
 fi
-IMAGE_TO_RUN=""
+cli_name=$(basename "${CONTAINER_CLI%% *}" .exe)
 
-if $CONTAINER_CLI image inspect "$LOCAL_IMAGE" >/dev/null 2>&1; then
-  IMAGE_TO_RUN="$LOCAL_IMAGE"
-elif $CONTAINER_CLI image inspect "$GHCR_IMAGE" >/dev/null 2>&1; then
-  IMAGE_TO_RUN="$GHCR_IMAGE"
+PUBLISHED_IMAGE="${RAC1_BUILD_IMAGE:-git.openrac.dev/openrac/rac1-build:1.1}"
+LOCAL_IMAGE="rac1-build:latest"
+[ "$cli_name" = podman ] && LOCAL_IMAGE="localhost/$LOCAL_IMAGE"
+
+if [ -z "${RAC1_BUILD_IMAGE:-}" ] && $CONTAINER_CLI image inspect "$LOCAL_IMAGE" >/dev/null 2>&1; then
+  image="$LOCAL_IMAGE"
+elif $CONTAINER_CLI image inspect "$PUBLISHED_IMAGE" >/dev/null 2>&1; then
+  image="$PUBLISHED_IMAGE"
 else
-  echo "Image not found locally. Attempting to pull prebuilt image from GitHub Container Registry ($GHCR_IMAGE)..."
-  if $CONTAINER_CLI pull "$GHCR_IMAGE"; then
-    IMAGE_TO_RUN="$GHCR_IMAGE"
+  echo "Downloading the build container $PUBLISHED_IMAGE (only the first time)..." >&2
+  if $CONTAINER_CLI pull --platform linux/386 "$PUBLISHED_IMAGE" >&2; then
+    image="$PUBLISHED_IMAGE"
   else
-    echo "Pull failed or offline. Building $LOCAL_IMAGE locally (this may take ~15 minutes)..."
-    $CONTAINER_CLI build --platform linux/386 -t "$LOCAL_IMAGE" -f "$repo/tools/docker/Dockerfile" "$repo"
-    IMAGE_TO_RUN="$LOCAL_IMAGE"
+    echo "That failed. Building it here instead (a few minutes, more on an ARM Mac)..." >&2
+    (cd "$repo" && $CONTAINER_CLI build --platform linux/386 -t "$LOCAL_IMAGE" -f tools/docker/Dockerfile .) >&2
+    image="$LOCAL_IMAGE"
   fi
 fi
 
-tty=; [ -t 0 ] && [ -t 1 ] && tty=-it
-sec_opts=()
-if [ "$CONTAINER_CLI" = "podman" ]; then
-  # On SELinux systems (e.g. Fedora), container volume mounts require label disable
-  sec_opts+=(--security-opt label=disable)
+opts=()
+[ -t 0 ] && [ -t 1 ] && opts+=(-it)
+# SELinux systems (Fedora) do not let a container read a mount otherwise.
+[ "$cli_name" = podman ] && opts+=(--security-opt label=disable)
+# The files that the build writes have to belong to you. Podman, rootless Docker and Docker Desktop on macOS and Linux see
+# to that. Else Docker writes as root on Linux and WSL, so there the container gets your user.
+if [ "$cli_name" = docker ] && [ "$(uname -s)" = Linux ] && [ "$(id -u)" != 0 ]; then
+  if kind=$($CONTAINER_CLI info --format '{{.OperatingSystem}} {{.SecurityOptions}}' 2>/dev/null); then
+    grep -qi microsoft /proc/version && kind=${kind/Docker Desktop/WSL}
+    case "$kind" in
+      *rootless* | *"Docker Desktop"*) ;;
+      *) opts+=(--user "$(id -u):$(id -g)") ;;
+    esac
+  fi
 fi
+# Git Bash: the programs want C:/... for the folder here, and no change to the paths in the container.
+source=$mount
+case "$(uname -s)" in
+  MINGW* | MSYS*)
+    source=$(cygpath -m "$mount")
+    export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' ;;
+esac
 
 # ${a[@]+...}: bash 3.2 (macOS) treats an empty array as unset under set -u.
 # --init: a tiny init as PID 1 reaps orphaned processes. Without it the
@@ -68,4 +85,4 @@ fi
 # processes (gen_progress_report.py compiling every overlay file) never
 # reaps the orphans; process creation then fails partway through with
 # Wine's "Not enough space".
-exec $CONTAINER_CLI run --rm --init $tty ${sec_opts[@]+"${sec_opts[@]}"} --platform linux/386 -v "$mount:$mount" -w "$repo" "$IMAGE_TO_RUN" "$@"
+exec $CONTAINER_CLI run --rm --init ${opts[@]+"${opts[@]}"} --platform linux/386 -v "$source:$mount" -w "$repo" "$image" "$@"

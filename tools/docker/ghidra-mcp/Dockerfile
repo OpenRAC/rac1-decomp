@@ -2,7 +2,7 @@ FROM docker.io/library/eclipse-temurin:21-jdk
 
 LABEL org.opencontainers.image.title="Ghidra MCP Server with PS2 EmotionEngine Decompiler" \
       org.opencontainers.image.description="Ghidra 12.1.3 headless server with bethington/ghidra-mcp v7 and chaoticgd/ghidra-emotionengine-reloaded PS2 R5900 support" \
-      org.opencontainers.image.source="https://github.com/lynder063/rac1-decomp"
+      org.opencontainers.image.source="https://git.openrac.dev/OpenRAC/rac1-decomp"
 
 ARG GHIDRA_VERSION=12.1.3
 ARG GHIDRA_DATE=20260817
