@@ -30,7 +30,11 @@ mirror() {
   git init -q "toolchain/$1.part"
   # The checksums are of the files as they are in the repository, so no change of line ends.
   git -C "toolchain/$1.part" config core.autocrlf false
-  git -C "toolchain/$1.part" fetch -q --depth=1 "https://github.com/AngheloAlf/$2" "$3"
+  # A repository that is gone makes git ask for a password. Fail instead.
+  if ! GIT_TERMINAL_PROMPT=0 git -C "toolchain/$1.part" fetch -q --depth=1 "https://github.com/AngheloAlf/$2" "$3"; then
+    echo "*** Could not download $1. If it is gone for good: docs/build/toolchain.md, \"Where the compilers come from\"" >&2
+    exit 1
+  fi
   git -C "toolchain/$1.part" checkout -q FETCH_HEAD
   mv "toolchain/$1.part" "toolchain/$1"
 }

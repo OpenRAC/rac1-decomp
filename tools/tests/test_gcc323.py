@@ -51,7 +51,7 @@ class FrontendTests(unittest.TestCase):
         path.write_bytes(b"incorrect")
         with patch.object(gcc323.urllib.request, "urlopen") as fetch:
             with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
-                gcc323.fetch("https://example.invalid/source", path, "0" * 64)
+                gcc323.fetch(("https://example.invalid/source",), path, "0" * 64)
             fetch.assert_not_called()
 
     def test_container_paths_do_not_change_macro_values(self):

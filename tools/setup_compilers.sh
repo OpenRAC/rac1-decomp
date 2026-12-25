@@ -28,7 +28,8 @@ if [ -x toolchain/ee-gcc-2.9-991111-01/bin/ee-gcc ]; then
 else
   fetch "$GCC_ARCHIVE" "$GCC_SHA256"
   mkdir -p toolchain/ee-gcc-2.9-991111-01
-  tar xJf "$work/$GCC_ARCHIVE" -C toolchain/ee-gcc-2.9-991111-01
+  # Not the owner in the archive: as root in the container, that makes files you cannot delete.
+  tar --no-same-owner -xJf "$work/$GCC_ARCHIVE" -C toolchain/ee-gcc-2.9-991111-01
   echo "installed toolchain/ee-gcc-2.9-991111-01"
 fi
 
@@ -37,7 +38,7 @@ if [ -f toolchain/ee-as-dtls13010/as.bin ]; then
 else
   fetch "$AS_ARCHIVE" "$AS_SHA256"
   mkdir -p toolchain/ee-as-dtls13010/lib "$work/as"
-  tar xzf "$work/$AS_ARCHIVE" -C "$work/as"
+  tar --no-same-owner -xzf "$work/$AS_ARCHIVE" -C "$work/as"
   cp "$work/as/ee/bin/as.bin" toolchain/ee-as-dtls13010/
   cp -L "$work/as/lib/ld-2.3.6.so" "$work/as/lib/libc-2.3.6.so" "$work/as/lib/libc.so.6" toolchain/ee-as-dtls13010/lib/
   echo "installed toolchain/ee-as-dtls13010"

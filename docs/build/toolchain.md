@@ -69,13 +69,48 @@ Pinned public inputs:
 | Input | Source | SHA-256 |
 |---|---|---|
 | GNU GCC 3.2.3 | [GNU release](https://ftp.gnu.org/gnu/gcc/gcc-3.2.3/gcc-3.2.3.tar.bz2) | `9229434cfdfb79d3183149ac09e1093be642d4be377cc491e75c23b856243fda` |
-| Published PS2DEV patch | [ps2toolchain at 33030016](https://github.com/ps2dev/ps2toolchain/blob/33030016e8d4d4f95ec62b0e088361c3cbe9aca3/patches/gcc-3.2.3-PS2.patch) | `0f563efed36319b8ad08c343aa324286c7c4038a239faa926826bde2e0afcfc7` |
+| Published PS2DEV patch | `tools/patches/`, a copy from [ps2toolchain at 33030016](https://github.com/ps2dev/ps2toolchain/blob/33030016e8d4d4f95ec62b0e088361c3cbe9aca3/patches/gcc-3.2.3-PS2.patch) | `0f563efed36319b8ad08c343aa324286c7c4038a239faa926826bde2e0afcfc7` |
 
-The setup verifies both downloads before extracting/building them. Installed
+The setup tries three mirrors if the GNU server does not answer. It verifies both files before extracting/building them. Installed
 binaries are checked against the setup manifest on every invocation. Missing
 or changed compiler files fail explicitly; there is no fallback to assembly
 or to a different compiler. This profile identifies a reproducible source
 reconstruction tool, not the compiler originally used for the handwritten code.
+
+## Where the compilers come from
+
+The compilers are not in this repository. `tools/setup.sh` gets them from public places, and `config/toolchain.sha256` has
+the checksum of every file, so everybody builds with the same ones.
+
+| Folder in `toolchain/` | Source |
+|---|---|
+| `sn-prodg-3.01`, `sn-prodg-24` | GitHub repositories of AngheloAlf, at a fixed commit |
+| `ee-gcc-2.9-991111-01`, `ee-as-dtls13010` | the release of decompme/compilers |
+| `ps2dev-gcc323` | built from the GNU source (four servers) and the patch in `tools/patches/` |
+
+If one of the GitHub sources is gone, look in [Software Heritage](https://www.softwareheritage.org/), a public archive of
+source repositories. These permanent names work in the search field of its [archive](https://archive.softwareheritage.org/):
+
+| File or folder in `toolchain/` | Name in the archive |
+|---|---|
+| `sn-prodg-3.01/usr/local/sce/ee/gcc` | `swh:1:dir:6ec6d8927199dfcbca9292b2451a66ecabaeae3a` |
+| `sn-prodg-24/local/sce/ee/gcc` | `swh:1:dir:e44495eda8d7c43a2b0b8e04afea1f27d4022a0a` |
+| `ee-gcc-2.9-991111-01/bin/ee-gcc` | `swh:1:cnt:b7871b035f8496d4353b33bc2d3abf976d6d4021` |
+| `ee-gcc-2.9-991111-01/ee/bin/as` | `swh:1:cnt:d1295a4a4b72707af6364adcfb4e7e665329a789` |
+| `ee-gcc-2.9-991111-01/lib/gcc-lib/ee/2.9-ee-991111-01/cc1` | `swh:1:cnt:87354da411368d2c80eae4dfc5b4aa97db25c7f9` |
+| `ee-gcc-2.9-991111-01/lib/gcc-lib/ee/2.9-ee-991111-01/cc1plus` | `swh:1:cnt:c09f757c903767a66edf582a1b9bd330fb5b08c9` |
+| `ee-gcc-2.9-991111-01/lib/gcc-lib/ee/2.9-ee-991111-01/cpp` | `swh:1:cnt:c38e95457289f5dd37255ef8f55f0a8af24af518` |
+| `ee-as-dtls13010/as.bin` | `swh:1:cnt:c2f8a25a906c8a8a0177759e8d243e040e10d4ec` |
+| `ee-as-dtls13010/lib/ld-2.3.6.so` | `swh:1:cnt:0ac14ed15b5ca1abf83a8c03165e4427711030a6` |
+| `ee-as-dtls13010/lib/libc-2.3.6.so`, `libc.so.6` | `swh:1:cnt:449df6fc2fa98c8eb7f206d4111e71ff6c152bf2` |
+
+The setup does not download from the archive by itself. We tried: the archive is made for looking up single things and
+refuses a program that gets hundreds of files. Ask the people of the archive first if you need a whole folder.
+
+**Do not add the compilers to this repository, its releases or the container.** SN Systems and Sony own ProDG and the SDK, and
+no licence lets us share them. A git submodule does not help: it is only a link, and stops working with the original. The GNU
+based programs of Sony may only be shared together with their exact source. The PS2 patch for GCC 3.2.3 is free software, so
+that one is here.
 
 ## Compilers and flags
 

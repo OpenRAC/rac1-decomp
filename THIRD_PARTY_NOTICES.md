@@ -1114,6 +1114,13 @@ check. In parentheses, Lombyte's name.
 - `src/overlays/shared/vendor_002F7700.c`: `func_L01_00303810` (`FUN_L01_00302438`)
 - `src/overlays/shared/vendor_002FF000.c`: `func_L06_00309170` (`FUN_L06_00307d30`)
 
+## PS2DEV patch for GCC 3.2.3
+
+`tools/patches/gcc-3.2.3-PS2.patch` is an unchanged copy from [ps2toolchain](https://github.com/ps2dev/ps2toolchain) at
+`33030016e8d4d4f95ec62b0e088361c3cbe9aca3`, by the PS2DEV contributors. It changes GNU GCC 3.2.3 (Copyright (C) Free Software
+Foundation, Inc.) and is under the GNU General Public License, version 2 or later, like GCC. `tools/gcc323.py` applies it to
+the source from GNU.
+
 ## PAL v2 matching additions (2026-10-23)
 
 The following reconstructions build on the NTSC decomp (Lombyte), pinned at

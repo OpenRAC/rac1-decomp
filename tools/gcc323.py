@@ -26,11 +26,15 @@ import linux_program
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = ROOT / "toolchain/ps2dev-gcc323"
 WORK = ROOT / "build-sn/gcc323-bootstrap"
-SOURCE_URL = "https://ftp.gnu.org/gnu/gcc/gcc-3.2.3/gcc-3.2.3.tar.bz2"
+# Tried in this order. The last three are mirrors.
+SOURCE_URLS = ("https://ftp.gnu.org/gnu/gcc/gcc-3.2.3/gcc-3.2.3.tar.bz2",
+               "https://gcc.gnu.org/pub/gcc/releases/gcc-3.2.3/gcc-3.2.3.tar.bz2",
+               "https://mirrors.kernel.org/gnu/gcc/gcc-3.2.3/gcc-3.2.3.tar.bz2",
+               "https://ftpmirror.gnu.org/gnu/gcc/gcc-3.2.3/gcc-3.2.3.tar.bz2")
 SOURCE_SHA256 = "9229434cfdfb79d3183149ac09e1093be642d4be377cc491e75c23b856243fda"
 PATCH_COMMIT = "33030016e8d4d4f95ec62b0e088361c3cbe9aca3"
-PATCH_URL = ("https://raw.githubusercontent.com/ps2dev/ps2toolchain/" + PATCH_COMMIT
-             + "/patches/gcc-3.2.3-PS2.patch")
+# patches/gcc-3.2.3-PS2.patch of github.com/ps2dev/ps2toolchain at PATCH_COMMIT, unchanged.
+PATCH = ROOT / "tools/patches/gcc-3.2.3-PS2.patch"
 PATCH_SHA256 = "0f563efed36319b8ad08c343aa324286c7c4038a239faa926826bde2e0afcfc7"
 # Host flags only. Large-file interfaces also handle Windows bind-mount inodes
 # when this frontend is built in the project's 32-bit Linux container.
@@ -41,16 +45,25 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def fetch(url: str, path: Path, expected: str) -> None:
+def fetch(urls: tuple[str, ...], path: Path, expected: str) -> None:
+    """Get PATH from the first of URLS that works and has the expected file."""
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(path.suffix + ".part")
-        print("Downloading " + url, flush=True)
-        with urllib.request.urlopen(url, timeout=60) as response, temporary.open("wb") as output:
-            shutil.copyfileobj(response, output)
-        if digest(temporary) != expected:
-            raise ValueError("Checksum mismatch: " + str(temporary))
-        temporary.replace(path)
+        for url in urls:
+            print("Downloading " + url, flush=True)
+            try:
+                with urllib.request.urlopen(url, timeout=60) as response, temporary.open("wb") as output:
+                    shutil.copyfileobj(response, output)
+            except OSError as error:
+                print("That failed: " + str(error), flush=True)
+                continue
+            if digest(temporary) == expected:
+                temporary.replace(path)
+                break
+            print("That is another file: the checksum is wrong", flush=True)
+        else:
+            raise RuntimeError("Could not download " + path.name)
     if digest(path) != expected:
         raise ValueError("Checksum mismatch: " + str(path))
 
@@ -126,13 +139,13 @@ def setup() -> None:
         if shutil.which(tool) is None:
             raise RuntimeError("Compiler setup needs " + tool + "; use the repository build container.")
     archive = PREFIX / "downloads/gcc-3.2.3.tar.bz2"
-    patch = PREFIX / "downloads/gcc-3.2.3-PS2.patch"
-    fetch(SOURCE_URL, archive, SOURCE_SHA256)
-    fetch(PATCH_URL, patch, PATCH_SHA256)
+    if digest(PATCH) != PATCH_SHA256:
+        raise ValueError("Checksum mismatch: " + str(PATCH))
+    fetch(SOURCE_URLS, archive, SOURCE_SHA256)
     WORK.mkdir(parents=True, exist_ok=True)
     # Not in the repository: thousands of small files are very slow on a folder of Windows or macOS.
     with tempfile.TemporaryDirectory(prefix="gcc323-") as temporary:
-        build_frontend(archive, patch, Path(temporary))
+        build_frontend(archive, PATCH, Path(temporary))
     binary = PREFIX / "bin"
     # Exercise the driver and preprocessor, not merely the existence of cc1.
     smoke = WORK / "smoke.c"
