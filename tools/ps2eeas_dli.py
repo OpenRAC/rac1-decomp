@@ -23,16 +23,41 @@ GS-register shapes), every one exact:
   for each further chunk a left shift up to its position and an `ori`,
   and a final shift for trailing zero bits.
 
+It also keeps a float-to-word move next to the branch that tests it. For
+`cvt.w.s $f1,$f0; mfc1 $2,$f1` and then a noreorder branch that reads $2,
+GNU as writes a hazard nop after the mfc1 where `.set noreorder` begins;
+ps2eeas did not: none of the 17 compiled sites in retail's NTSC-U listings
+has it. After other FP instructions it did (`sub.s; mfc1; nop; bltz` in
+func_004539F0). The mfc1 is put into a noreorder block of its own.
+
+Two more forms that the compiler writes and GNU as reads otherwise:
+
+- `li.d` of a double into a general register is the `dli` of its 64 bits (func_00122360 builds
+  0.1 with `ori; dsll; ori; dsll; ori; dsll; ori`); GNU as loads the doubles that are not short
+  from a literal pool, which no retail code has;
+- `la $4,1($4)`, a sum that the compiler writes as an address, is one `addiu $4,$4,1`
+  (func_L13_004DD350). GNU as goes through $at when both registers are the same, and that pair
+  stands nowhere on the disc.
+
 This rewrites each `dli` line into explicit instructions before the first
 assembly, so tools/ps2eeas_nops.py measures the real code.
 
 usage: python tools/ps2eeas_dli.py IN.s OUT.s
 """
 import re
+import struct
 import sys
 
 M64 = (1 << 64) - 1
+WORD = re.compile(r"(?:cvt|trunc)\.w\.s\s+(\$f\d+)\s*,")
+MOVE = re.compile(r"mfc1\s+(\$\w+)\s*,\s*(\$f\d+)$")
+BRANCH = re.compile(r"b(?:eq|ne|lez|gtz|ltz|gez)l?\s+(.*)$")
+LABEL = re.compile(r"\s*\$L\w*:")
 DLI = re.compile(r"^(\s*)dli\s+(\$\w+)\s*,\s*(-?(?:0x[0-9A-Fa-f]+|\d+))\s*(#.*)?$")
+
+
+LI_D = re.compile(r"^(\s*)li\.d\s+(\$\d+)\s*,\s*([-+0-9.eE]+)\s*(#.*)?$")
+LA_SELF = re.compile(r"^(\s*)la\s+(\$\d+)\s*,\s*(-?\d+)\(\2\)\s*(#.*)?$")
 
 
 def _shift(r, n, out, op="dsll"):
@@ -91,19 +116,53 @@ def expand(c: int, r: str) -> list[str]:
         pos = new
 
 
+def _code(line: str) -> str:
+    return line.split("#", 1)[0].strip()
+
+
+def keep_word_moves(lines: list[str]) -> int:
+    """Puts each `mfc1` of a converted word that the next instruction, a noreorder branch,
+    reads into a noreorder block of its own. Changes LINES; returns the number of moves."""
+    # labels emit nothing: retail has the two next to each other also where the branch is a jump's target
+    code = [j for j, line in enumerate(lines)
+            if _code(line) and not LABEL.match(line)
+            and _code(line).split() not in ([".set", "nomacro"], [".set", "macro"])]
+    moves = []
+    for a, b, c, d in zip(code, code[1:], code[2:], code[3:]):
+        word, move = WORD.match(_code(lines[a])), MOVE.match(_code(lines[b]))
+        if not word or not move or move.group(2) != word.group(1):
+            continue
+        if _code(lines[c]).split() != [".set", "noreorder"]:
+            continue
+        branch = BRANCH.match(_code(lines[d]))
+        if branch and move.group(1) in re.split(r"\s*,\s*", branch.group(1))[:-1]:
+            moves.append(b)
+    for j in moves:
+        lines[j] = f"\t.set\tnoreorder\n{lines[j]}\t.set\treorder\n"
+    return len(moves)
+
+
+def rewrite(line: str) -> list[str] | None:
+    """The instructions that ps2eeas writes for one line of assembly, or None to leave it."""
+    if m := DLI.match(line):
+        return [m[1] + ins for ins in expand(int(m[3], 0), m[2])]
+    if m := LI_D.match(line):
+        return [m[1] + ins for ins in expand(struct.unpack("<Q", struct.pack("<d", float(m[3])))[0], m[2])]
+    if (m := LA_SELF.match(line)) and -0x8000 <= int(m[3]) < 0x8000:
+        return [f"{m[1]}addiu\t{m[2]},{m[2]},{m[3]}"]
+    return None
+
+
 def main() -> None:
     src, dst = sys.argv[1:3]
     out, n = [], 0
     for line in open(src):
-        m = DLI.match(line.rstrip("\n"))
-        if m:
-            indent, reg, value = m.group(1), m.group(2), int(m.group(3), 0)
-            out += [f"{indent}{ins}\n" for ins in expand(value, reg)]
-            n += 1
-        else:
-            out.append(line)
+        new = rewrite(line.rstrip("\n"))
+        out += [line] if new is None else [ins + "\n" for ins in new]
+        n += new is not None
+    moves = keep_word_moves(out)
     open(dst, "w").writelines(out)
-    print(f"ps2eeas_dli: {n} dli expanded {src} -> {dst}")
+    print(f"ps2eeas_dli: {n} constant(s) expanded, {moves} word move(s) kept {src} -> {dst}")
 
 
 if __name__ == "__main__":
