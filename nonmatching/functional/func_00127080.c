@@ -1,4 +1,4 @@
-/* functional: medium. fcheck: unchecked (never called in fcheck's capture run of the title, menu and level 0; OpenRAC tools/fcheck_gate.py, 2026-10-18). Plain-C version of the EE multimedia-instruction code: 16-wide half-pel bilinear row filter of two reference quadwords (halfword intermediates), averaged into the 16-halfword destination row. Decoded from the assembly alone. The rounding constant is 2 for the first row only and 1 afterwards, because the assembly rebuilds it as 1 after the first row (kept as in retail). Argument record: +0 dst, +4 alignment byte offset, +8 rows, +0xC rows of the second pass, +0x10 stride, +0x14 and +0x18 the two source quadword pointers. */
+/* functional: medium. fcheck: unchecked (never called in fcheck's capture run of the title, menu and level 0; OpenRAC tools/fcheck_gate.py, 2026-10-18). Plain-C version of the EE multimedia-instruction code: 16-wide half-pel bilinear row filter of two reference quadwords (halfword intermediates), averaged into the 16-halfword destination row. Decoded from the assembly alone. The rounding constant is 2 for the first row only and 1 afterwards, because the assembly rebuilds it as 1 after the first row (kept as in retail). Same result as the PAL game in PCSX2 on a boot movie call and 25 random inputs (2026-12-26). Argument record: +0 dst, +4 alignment byte offset, +8 rows, +0xC rows of the second pass, +0x10 stride, +0x14 and +0x18 the two source quadword pointers. */
 typedef unsigned char u8_7080;
 typedef unsigned short u16_7080;
 
@@ -50,10 +50,10 @@ void func_00127080(void *arg0) {
                     s0[i] = s1[i];
                     v = (u16_7080)((u16_7080)(v + rnd) >> 2);
                     v = (u16_7080)(v + d);
-                    rnd = 1;
                     v = (u16_7080)((u16_7080)(v + 1) >> 1);
                     ((u16_7080 *)dst)[i] = v;
                 }
+                rnd = 1;
                 dst += stride * 2;
             } while (rows > 0);
         }
