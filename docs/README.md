@@ -38,6 +38,7 @@ page and level with what it covers.
 |---|---|
 | [README.md](game/README.md) | Start here: where to begin, the words, all pages and levels, which page belongs to which folder |
 | [tour.md](game/tour.md) | For new readers: one jump, from the button to the picture, through the real code |
+| [testing_in_game.md](game/testing_in_game.md) | Testing in the running game with PCSX2 |
 | [architecture.md](game/architecture.md) | The program, the levels, dispatch tables, where to look for what |
 | [system.md](game/system.md) | Start, main loop, loading, flight, controller |
 | [gameplay.md](game/gameplay.md) | Game modes, time, missions, messages |

@@ -7,7 +7,7 @@ files next to it. Pvars that both files use are in `include/pvars/umbris.h`, the
 are in the C file.
 
 Where facts come from: **(code)** read from the C, and so is all without a tag; **(data)** read from the placed mobys of
-PAL v2.00; **(assumed)** a guess that fits. Nothing was tested in a running game.
+PAL v2.00; **(assumed)** a guess that fits. **(tested)** seen in the [running game](testing_in_game.md).
 
 Times are in [ticks](README.md#words). A mission is done when its byte in `saved_mission_state` is
 255. `umbris_mission_state_at_load` is a copy of these bytes, made when the level is loaded.
@@ -143,8 +143,8 @@ height 2 and does not come back.
 
 ## Around the arena: riser, hatch, ammo
 
-- **Riser (1128).** Goes up by 9, at 0.6 per second, when the Snagglebeast gets to `SNAGGLEBEAST_DIES` (data). What it
-  looks like is not known. The code can also bring it back, but the boss never has the state for that again. When the
+- **Riser (1128).** Goes up by 9, at 0.6 per second, when the Snagglebeast gets to `SNAGGLEBEAST_DIES` (data). It is
+  a rounded metal door, 9.75 wide and 7.45 high (data: the model). The code can also bring it back, but the boss never has the state for that again. When the
   mission was done before the level was loaded it stays down.
 - **Swinging hatch (1133).** Lies 36 above the arena, where the scene of the boss plays (data). Held level until the
   scenes get to `SCENES_FIGHT_STARTS`. Then it falls and swings like a pendulum until it hangs down. The way back does not work: its step is 30 radians, where degrees were most likely meant,

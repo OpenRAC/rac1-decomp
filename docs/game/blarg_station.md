@@ -100,7 +100,7 @@ The voice (`queue_moby_dialogue_line`) has one line for the start, three for the
 |---|---|
 | 0x00 | gas vents |
 | 0x04, 0x08 | snappers that come with the escape |
-| 0x0C | cuboid that is raised by 10; purpose unknown |
+| 0x0C | cuboid 16, which is raised by 10. It is the trigger of the two frog spawners 642 and 643 (their var 0x04) and lies too low until the escape, so that the frogs come only then (measured) |
 | 0x10 | commandos that go |
 | 0x14, 0x18 | frogs that come |
 | 0x1C | guards of the button |
@@ -198,7 +198,7 @@ States (`GAS_VENT_*`): SETUP, SWINGS, BLOWS, PAUSES, OFF.
 
 | Offset | Field |
 |---|---|
-| 0x20 | target info; 0x50 and 0x54 are set while the hero is in the cuboid at 0x90 (reader not known) |
+| 0x20 | target info; 0x50 and 0x54 are set while the hero is in the cuboid at 0x90; no code reads them |
 | 0x60 | swings |
 | 0x64, 0x68, 0x6C | angle to each side, seconds for once there and back, start phase |
 | 0x70, 0x74, 0x78 | seconds it blows, seconds it pauses, extra delay at the start |
@@ -300,11 +300,9 @@ Rows of `gSpecialItems` that this level sets (seen in game code). The mission li
 - Which class runs which function: the moby table of level 6.
 - Counts, groups, cuboids and links: the PAL level data, read with tools/extract.
 - Looks: the class models, rendered from the same data.
-- Not checked in a running game.
+- (tested): seen in the [running game](testing_in_game.md).
 
 ## Unknown
 
-- What cuboid 0x0C of the countdown is for.
-- Who reads the command that the last warship piece gets.
-- Vars 0x44 and 0x48 of the red button, 0x150 and 0x16C of Fred, 0x74 and 0x88 of the lift.
-- Who reads the two values that a gas vent sets in its target info.
+Set, but read by no code that was found: the command that the last warship piece gets, vars 0x44 and 0x48 of the red
+button, 0x150 and 0x16C of Fred, 0x74 and 0x88 of the lift, and the two values that a gas vent sets in its target info.

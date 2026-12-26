@@ -15,7 +15,8 @@ files, `offset_effects.c` and `axis_roll_matrix.c`, have three particles and a m
 paratroopers are in `src/overlays/shared/scoutbot_and_paratrooper.c`: see [shared_enemies.md](shared_enemies.md).
 
 Tags: (measured) was read from the level's own data in the PAL 2.00 files: placed objects, their vars, the mission
-list. (assumed) has no proof. What has no tag is what the matched C does. Nothing was watched in the running game.
+list. (assumed) has no proof. What has no tag is what the matched C does. (tested) was seen in the
+[running game](testing_in_game.md).
 
 Common to all: state 0 sets the object up once. Times are in [ticks](README.md#words). #N is the
 number of an object in the level.
@@ -187,7 +188,8 @@ call the class M671. BUG: the sparks of the left half get a negative alpha.
 
 **Moving surfaces (600 and 1649).** Three models over each other are drawn in six passes. Each pass has a texture that
 slides, and is mixed with, added to or taken from the picture. Two passes fade between 20 and 84 from the camera, and
-farther away a part of the textures stands still. What they look like was not seen. The code is the same as in
+farther away a part of the textures stands still. 600 is a waterfall and 1649 a stream (tested: each is gone
+when the object is hidden). The code is the same as in
 Pokitaru (`layered_render_batches.c`).
 
 **Hints (1349).** They tell the hero to get or use the Grindboots at the start of the rail and the Magneboots at the

@@ -5,7 +5,7 @@ version. How the hero chooses, draws and holds an item, the Wrench and the Swing
 [hero_items.md](hero_items.md).
 
 Where facts come from: **(code)** read from the C, which is what a line without a tag is; **(data)** read from the
-tables of level 0, PAL v2.00; **(assumed)** a guess that fits. Nothing was tested in a running game. Lengths are in
+tables of level 0, PAL v2.00; **(assumed)** a guess that fits. **(tested)** seen in the [running game](testing_in_game.md). Lengths are in
 game units, speeds in units a second, gravity in units a second squared. Times are in [ticks](README.md#words).
 An angle is measured to each side of the aim.
 
@@ -327,7 +327,7 @@ US and PAL v1.00 differ from v2.00 in these ways:
 
 ## Unknown
 
-- Animation 130 of the hero, which `walloper_update` tests for, and who reads the factor that it sets.
-- Classes 166 and 167 have no name in `moby_class.h`. 166 is a spawner that is no weapon.
+- Class 166. It is an untextured grey box that wakes four other mobys and breaks at the third hit. Every level has the
+  class, none has one placed (data), so it is most likely left from a test.
 - `select_doom_bot_target` stops testing for walls after the first creature that is more than 30 away. That looks like a
   mistake.

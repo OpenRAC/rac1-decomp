@@ -8,9 +8,9 @@ play the same has to keep them too. This page is a selection, sorted by what the
 grep -rnw "BUG" src include
 ```
 
-(assumed) means that it looks like a mistake, but what was meant is a guess. All of this was read in the code; nothing was
-tried in a running game. A name in brackets is the function to look at. "50 Hz" and "60 Hz" are the two speeds of the
-PAL version ([gameplay.md](gameplay.md#frames-and-time)).
+(assumed) means that it looks like a mistake, but what was meant is a guess. All of this was read in the code; (tested) was
+tried in the [running game](testing_in_game.md) too. A name in brackets is the function to look at. "50 Hz" and "60 Hz"
+are the two speeds of the PAL version ([gameplay.md](gameplay.md#frames-and-time)).
 
 ## Movement and camera
 
@@ -78,10 +78,10 @@ PAL version ([gameplay.md](gameplay.md#frames-and-time)).
 | Novalis | The bomber stops its search at the first target that is hidden | `bomber_jet_update` |
 | Kerwan | The mine layer always flies away from the hero, whatever side the hit came from | `handle_mine_layer_damage` |
 | Kerwan | Only the first robot that is left on the train is hidden (assumed) | `metropolis_train_locomotive_update` |
-| Kerwan | A ship that was shot down stays away for good when the camera sees its place at the moment it should come back (assumed) | `update_ship_hit` |
+| Kerwan | A ship that was shot down stays away for good when the camera sees its place at the moment it should come back (tested) | `update_ship_hit` |
 | Rilgar | A hit that counts but has no damage destroys an Extermitank: the same bomb or strong shot, again within 30 ticks | `handle_extermitank_hits_and_sync_children` |
 | Rilgar | A taunted tank sees less far, not further (assumed) | the same |
-| Rilgar | A race that is started again asks for the music of the level (assumed) | `hoverboard_girl_update` |
+| Rilgar | A race that is started again asks for the music of the level (tested) | `hoverboard_girl_update` |
 | Blarg Station | The first pause of the gas vents is too short | `toxic_gas_vent_update` |
 | Umbris | The music of the boss starts far from the arena, on every visit after the boss scene | `umbris_scene_progression_update` |
 | Umbris | The shake of a shock wave grows again from 30 units on | `spawn_shock_wave` |
@@ -99,7 +99,7 @@ PAL version ([gameplay.md](gameplay.md#frames-and-time)).
 | Oltanis | A taxi can start from the wrong stop | `taxi_update_l14` |
 | Quartu | One enemy outside is enough for a door to close | `swinging_door_update` |
 | Quartu | The rocket of an Ultramech always starts level | `ultramech_unlimited_update` |
-| Kalebo III | The skill point of the grind rail can be had without staying on the rail (assumed) | `grindrail_skill_point_update` |
+| Kalebo III | The skill point of the grind rail can be had without staying on the rail (tested) | `grindrail_skill_point_update` |
 | Fleet | Turrets are always in the middle of the radar | `select_fighter_jet_target_and_draw_contacts` |
 | Fleet | A robot dog that watches does not calm down by itself | `robot_dog_1382_update` |
 | Veldin 2 | Drek does not chase the hero by distance: it is measured to another arena. Drek only chases after a slam on the red lock | `choose_drek_boss_attack` |

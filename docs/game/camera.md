@@ -261,6 +261,13 @@ orbit; 2 orbits around the hero), `next_kind` (what the switch asked for), then 
   `up`, `rot`, `pos`, `saved_rot`. `step_camera_orbit_blend` steps yaw/pitch/distance toward the target
   and rebuilds the basis.
 
+### Fields that nothing uses
+
+Some fields of the states are only set. This was tested in PCSX2 for the camera behind the hero (21 fields), the camera
+of the Swingshot (15) and that of the hoverboard (19): filled with 1000 and with -1 they changed nothing in the view,
+while a used field next to them did (tested). Their comments in `include/structs/camera.h` say what the code sets. For the
+pose and the orbit camera (0xC0, 0xF0) and `Camera.unk_80` and `unk_82` only the code was read.
+
 ## 4. The functions
 
 Executable (`src/game/gameplay/camera.c`), in address order. Callers are from the retail assembly (`jal`); "level"

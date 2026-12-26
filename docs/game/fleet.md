@@ -17,7 +17,7 @@ sentrybots, the seeking mines, the spiderbots and the force fields are in `src/o
 see [shared_enemies.md](shared_enemies.md).
 
 Tags: (measured) was read from the level's own data in the PAL 2.00 files: placed objects, their vars, the mission
-list. (assumed) has no proof. What has no tag is what the matched C does. Nothing was watched in the running game.
+list. (assumed) has no proof. What has no tag is what the matched C does. (tested) was seen in the [running game](testing_in_game.md).
 
 Common to all: state 0 sets the object up once. Times are in [ticks](README.md#words). #N is the
 number of an object in the level.
@@ -95,7 +95,7 @@ The order of 2 to 5 is from the places of the objects (assumed).
 The flight, the radar and the display are nearly the same as in Pokitaru and Gemlik.
 
 **Turret (347)**, 15 health; only the weapons of the jet hurt it. TURRET_WAITS; TURRET_FIRES_AT_PLACE while the hero
-walks on the hull; TURRET_FIRES_AT_JET, when it also sends ships; TURRET_EXPLODES. The mission of the turrets and the
+walks on the hull, and its shots kill them at once by electricity (tested); TURRET_FIRES_AT_JET, when it also sends ships; TURRET_EXPLODES. The mission of the turrets and the
 jet is number 7 of the level (measured); it is not in the mission list. When that is done it is gone from the start.
 Seven Blarg ships belong to each turret, spread over a path by `spread_blarg_ships_on_path`.
 

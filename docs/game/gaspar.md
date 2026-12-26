@@ -7,7 +7,8 @@ Level 9, the Blarg depot on Gaspar. The code that only this level has:
 - `src/overlays/l09_gaspar/sky_shells.c`: the sky and the liquid that covers the ground.
 
 Tags: (seen in game code) is what the matched C does. (measured) was read from the level's own data in the PAL 2.00
-files: placed objects, their vars, missions and texts. (assumed) has no proof. Nothing was watched in the running game.
+files: placed objects, their vars, missions and texts. (assumed) has no proof. (tested) was seen in the
+[running game](testing_in_game.md).
 
 State 0 of an object sets it up once. Times are in [ticks](README.md#words). `command` is the field by which one object
 starts another.
@@ -52,7 +53,7 @@ shuttle. The one gate in it is a lift that works only after the hero was in cubo
 extra: shooting them down gives wrecks to stand on and a skill point.
 
 The liquid has its surface at height 25. What falls in it splashes and sinks. The debris treats the ground there as
-burning; that it is lava is assumed.
+burning, and it is lava: the hero is thrown up, loses health each time and burns to death (tested).
 
 ## Airships
 

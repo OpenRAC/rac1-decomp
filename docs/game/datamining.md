@@ -5,9 +5,9 @@ Documentation only; nothing here proposes a code change.
 
 ## Top findings
 
-- **Hidden 20-button code system** (verified code, untested in game): hold R2+L1 in the pause menu; 91 codes give items, planets, special items, skill points ([§1](#1-hidden-button-code-system)).
-- **"I-5" debug menu** in every level, game mode -1; no retail code found that enters it (inferred) ([§2](#2-the-i-5-debug-menu-game-mode--1)).
-- **`printf` is an empty stub** (verified); all diagnostics, incl. a per-level `*** MEMORY MAP ***`, are formatted and discarded ([§3](#3-debug-leftovers), [§7](#7-memory-budget-the-memory-map-report)).
+- **Hidden 20-button code system** (all 91 codes tested in game): hold R2+L1 in the pause menu; 91 codes give items, planets, special items, skill points ([§1](#1-hidden-button-code-system)).
+- **"I-5" debug menu** in every level, game mode -1; no retail code found that enters it (inferred), but it opens and works in PCSX2 ([§2](#2-the-i-5-debug-menu-game-mode--1)).
+- **`printf` is an empty stub** (verified); all diagnostics, incl. a per-level `*** MEMORY MAP ***`, are formatted and discarded, and can be brought back in PCSX2 ([§3](#3-debug-leftovers), [§7](#7-memory-budget-the-memory-map-report)).
 - **Dev environment** (inferred from verified strings): project code `I5`, Maya-authored levels, header `walk.h`, spelling `Ratchett` ([§4](#4-development-environment)).
 - **SDK 2.5.x libraries**, libpad2 + libdbc, 989snd ([§8](#8-libraries-and-versions)).
 - **Region and save folder come from `SYSTEM.CNF`** at boot: `BESCES-50916RATCHET` (verified) ([§9](#9-file-system-region-and-language)).
@@ -67,7 +67,7 @@ different; those from 0x5B on have no effect. **verified**
 |---|---|---|---|
 | 0x00-0x24 | `item_available[c] = 1; items_acquired[c] = 1` | 37-byte per-item arrays | item owned / item obtained (**verified**: `grant_inventory_item` in `moby_ground_collision.c` sets the same two arrays; `check_mission_condition` in `src/game/gameplay/missionfunc.c` tests them as condition types 2 and 3) |
 | 0x25-0x36 | `UnlockPlanet(c - 0x24)` (`unlock_planet`) | `level_available[1..18]` + `gGalaxyList` | planets 1-18, Novalis to Veldin (return) (**verified** call; planet order from `docs/build/overlays.md`) |
-| 0x37-0x3C | `gSpecialItems[c - 0x37] = 1` (`gSpecialItems`) | first 6 special-item flags | `enum SpecialItem` in `include/enums/special_item.h`: Zoomerator, Raritanium, Codebot, 3 not known, Premium and Ultra Nanotech |
+| 0x37-0x3C | `gSpecialItems[c - 0x37] = 1` (`gSpecialItems`) | first 6 special-item flags | `enum SpecialItem` in `include/enums/special_item.h`: Zoomerator, Raritanium, Codebot, 3 unused, Premium and Ultra Nanotech. No code reads flag 3, and the Items page has five icons for the six (tested) |
 | 0x3D-0x5A | if `gSkillPoints[c - 0x3D] == 0`: set it, `Moby_PlayCommonSound(1,0,0)`, `ShowBanner(0x53DB, -1)` | 30 skill-point flags (`gSkillPoints`) | the same three steps the game uses for every real skill-point award (e.g. in `l08_batalia/commando_deserter_and_effects.c` and `shared/hero_gadget_use.c`) (**verified**) |
 | 0x5B-0x90 | nothing | | |
 
@@ -94,8 +94,8 @@ different; those from 0x5B on have no effect. **verified**
 ### 1.4 All 91 working codes
 
 Hold **R2 + L1** (not L2/R1) in the pause menu, press the 20 buttons in
-order. ↑↓←→ = D-pad (or left stick), □ = Square, ○ = Circle. Static
-derivation, **untested in game**.
+order. ↑↓←→ = D-pad (or left stick), □ = Square, ○ = Circle. All 91 were
+entered on PAL v2.00 in PCSX2, and each set exactly the flags of its row.
 
 | Code | Index | Buttons (hold R2+L1, then press) | Effect |
 |---|---|---|---|
@@ -249,7 +249,33 @@ Value tables: `debug_menu_toggle_value_texts` (off/on), `debug_menu_control_mode
   at L00 0x202E48, `start_scene`); none store -1, nor does the ELF.
   names.tsv cites TCRF for "0xFFFFFFFF: Debug Menu", consistent with
   memory poking. The code is live, but no button path was found.
-  **untested in game**
+
+### 2.1 In the running game
+
+Writing -1 to the game mode opens the menu, in every version (tested). `tools/pcsx2_probe.py menu` does it
+([testing_in_game.md](testing_in_game.md)). Cross and Triangle change a value, Select or R3 closes the menu.
+
+On NTSC-U and NTSC-J it can be read at once. On PAL v2.00 every letter is a black box: the font is read from the disc and is
+the same on all three discs, but soon after the start its place in the video memory is empty. What clears it was not found.
+Each level has a function that loads the font, `LoadCachedTexture`, and nothing calls it. When it is called once, the menu
+is readable on PAL too, and the tool does that.
+
+What the rows do on Veldin 1, PAL v2.00 (tested):
+
+| Row | Effect |
+|---|---|
+| Ratchett, Camera | off: that part stands still |
+| Step | the game stands still, and goes on one frame for each press of L3 (code) |
+| Control `camera` | the camera flies free, all else stands still. The D-pad, L1, L2, R1 and R2 move it, not the stick |
+| Control `cam+chr` | the hero is carried along with the camera |
+| Control `volume` | the free camera, and the objects go on |
+| Drawdist `near` | far terrain and objects are no longer drawn |
+| Screen `small` | the picture is small, and shows what lies outside the normal view: what is drawn there and what is left out |
+| Scene | when the menu closes, that scene of the level plays |
+| Invinc | nothing: the hero is still hit. No code reads it |
+| Tv Mode | only its own value changes |
+| Profile | no bars were seen |
+| all of DRAW | nothing: no code reads these flags |
 
 ---
 
@@ -260,8 +286,9 @@ Value tables: `debug_menu_toggle_value_texts` (off/on), `debug_menu_control_mode
 `STUB_printf` (`src/game/system/stub.c`, matched) is
 `void f(int, ...) {}`: 22 callers in the ELF, plus every level (memory map,
 `Transition to level %d`, `loaded irx modules`, `Unsupported language %d`,
-...). An emulator breakpoint there would show all diagnostics
-(**inferred**, untested).
+...). With a jump to a logger written over it, the game prints all of them
+again: how, and what they say, is in
+[testing_in_game.md](testing_in_game.md#the-debug-messages-of-the-game).
 
 ### 3.2 Diagnostics and where they are used
 
@@ -397,7 +424,8 @@ estimated mem: %.1fM
 All but the last two lines are `%.1fK`. The order is likely the post-load
 memory layout (**inferred**). "ratchett seqs" = hero animation sequences;
 tfrag = terrain fragment. Hooking the stub would print real per-level
-numbers (**untested**).
+numbers, and it does: they are in
+[testing_in_game.md](testing_in_game.md#memory-of-each-level).
 
 ---
 

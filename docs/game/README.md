@@ -74,15 +74,17 @@ in ticks, as `scale_ticks(n)`, and the pages give the n. At 60 Hz n ticks are n 
 | (code), (seen in game code) | read from the C or the assembly |
 | (data), (measured) | read from the level data of PAL v2.00: placed mobys, their vars, paths, texts, models |
 | (assumed), (inferred) | a guess that fits, without a proof |
+| (tested) | seen in the running game: PAL v2.00 in PCSX2. How: [testing_in_game.md](testing_in_game.md) |
 | (public) | from public documents, which the page names |
 | BUG | a mistake of the original game. It stays, as the code must match |
 
-Nearly everything was read and not tried: unless a page says so, nobody has checked it in the running game.
+Most things were read and not tried. What has the tag (tested) was checked in the running game.
 
 ## Pages
 
 | Page | What it covers |
 |---|---|
+| [testing_in_game.md](testing_in_game.md) | How to check a statement in the running game with PCSX2: the tool, addresses, the debug messages of the game, the memory of each level |
 | [architecture.md](architecture.md) | Segments, source layout, the 19 level programs, dispatch tables (which function updates moby class N), boot, profiler stages, "where do I look for X" |
 | [system.md](system.md) | Start, main loop, memory, loading a level, the flight between levels, the controller |
 | [gameplay.md](gameplay.md) | Game modes, the order of a frame, frames and time (50 and 60 Hz), missions, messages that stop the game |

@@ -12,7 +12,7 @@ scenes. The fight itself is in [veldin2_drek.md](veldin2_drek.md).
 | `bone_glow_quads.c`, `flagged_pvar_word.c`, `save_serialize.c` | one small function each |
 
 Where facts come from: **(code)** read from the C, and so is all without a tag; **(data)** read from the placed mobys of
-PAL v2.00; **(assumed)** a guess that fits. Nothing was tested in a running game.
+PAL v2.00; **(assumed)** a guess that fits. **(tested)** seen in the [running game](testing_in_game.md).
 
 Times are in [ticks](README.md#words). Lengths are in metres. `#870` is the number of a
 placed moby.
@@ -22,7 +22,7 @@ placed moby.
 | 41 | rocket of the rocket tank | `rocket_tank_rocket_update` | made by code |
 | 1392 | barrier behind a Trespasser pad | `trespasser_barrier_update` | 2 |
 | 1402 | pool of the Hydrodisplacer | `water_pool_update_l18` | 3 |
-| 1432 | hidden mobys that go with a pool | `inert_moby_update` | 13 |
+| 1432 | the surface of the water round the pillars in a pool, hidden | `inert_moby_update` | 13 |
 | 1434, 1435 | the gun of the Deplanetizer | `deplanetizer_gun_update` | 1, 2 |
 | 1568 | a part of the gun | `deplanetizer_gun_part_update` | 1 |
 | 1454 | rocket tank | `rocket_tank_update` | 3 |
@@ -107,4 +107,5 @@ hidden in scene 3. If the level starts after that, 1434 and 1435 are turned in t
   once, at the first update of the level.
 - `set_weapon_radius_from_hero_distance` has nothing to do with an effect. It makes the robot's radius for
   weapons half its distance to the hero, so that weapons with a short range reach it too.
-- `inert_moby_update` does nothing; what the 13 hidden mobys in the pools are for is not known.
+- `inert_moby_update` does nothing, as the 13 hidden mobys (1432) are only there for their collision: each is a quarter of
+  a flat ring. Four make the water round a pillar. Without that collision the hero falls to the bottom of the pool (tested).

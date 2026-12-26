@@ -14,7 +14,7 @@ The helicopter, the enemies called Fred and the garage door are in
 `hero_*` files.
 
 Where facts come from: all without a tag is read from the C; **(data)** was read from the placed mobys of PAL v2.00;
-**(assumed)** is a guess that fits. Nothing was tested in a running game. Times are in [ticks](README.md#words). `Moby.command` is how mobys talk to each other. A cuboid is a box of the level that code asks "is the
+**(assumed)** is a guess that fits. **(tested)** seen in the [running game](testing_in_game.md). Times are in [ticks](README.md#words). `Moby.command` is how mobys talk to each other. A cuboid is a box of the level that code asks "is the
 hero in it?" (`is_point_in_cuboid`).
 
 | Class | Object | Update | Placed (data) |
@@ -90,8 +90,9 @@ ticks, and puffs or a trail of rings (235), each only for some of the classes. `
 `PathFollowerVars`.
 
 A hit, but not of a weak bomb, breaks a ship into three pieces (1705 to 1727; the red ships 75 and the blimps have none)
-and gives bolts: 10 to 20 for the hero, 3 to 5 else. It flies on unseen for 600 ticks. Bug of the game (assumed): it shows again
-only when its place is out of sight in the very frame when that time ends, else never.
+and gives bolts: 10 to 20 for the hero, 3 to 5 else. It flies on unseen for 600 ticks. Bug of the game (tested): it shows again
+only when its place is out of sight in the very frame when that time ends, else never. With that time ending for all
+246 ships and blimps at once, 33 stayed away.
 
 ## Robot dogs (573)
 

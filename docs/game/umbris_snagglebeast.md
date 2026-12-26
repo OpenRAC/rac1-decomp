@@ -6,7 +6,7 @@ Code: `src/overlays/l07_umbris/snagglebeast.c`. The bridges, the projectiles and
 `include/pvars/snagglebeast.h`, those of the mines and the bridges in `include/pvars/umbris.h`.
 
 Where facts come from: **(code)** read from the C; **(data)** read from the placed mobys of PAL v2.00; **(assumed)** a
-guess that fits. Nothing was tested in a running game.
+guess that fits. **(tested)** seen in the [running game](testing_in_game.md).
 
 | Object | Class | Update function | Placed |
 |---|---|---|---|
@@ -207,7 +207,9 @@ crate, which is wrong.
 
 ## Arena pillar
 
-Four pillars stand around the arena. The hero can stand on them, out of reach of most attacks (assumed). Only the cone
+Four pillars stand around the arena. The hero can stand on all four, 4 above the arena, out
+of reach of most attacks (tested: in 20 seconds of shock waves and a sweep the hero was not hit there, and lost all 4 health
+on the ground in 10). In another try one hit came after 13 seconds. Only the cone
 of state 9 breaks one: its hit has the damage 1.000123, a number that nothing else uses as far as was seen. The pillar
 then leaves 12 rocks and an explosion. The code also takes the hit from class 1045 in state 8, but level 7 has no such
 moby.
@@ -234,4 +236,6 @@ is so for all that are placed.
 - Names for the two fields of `Hero` that are written while they are caught: the place and direction they are held in.
 - `snagglebeast_start_cleared_word`: set to 0 at the start, no reader found.
 - What mobys 867, 869 and 1045 were: no level of any version has them.
-- Names for 1046, 1049, 1069 and 1113 to 1116. The names here say what they do, no text in the game names them.
+
+No text of the game names 1046, 1049, 1069 and 1113 to 1116. Their models are a flat sheet of 4 by 4 (the shock wave), a
+glowing blue ball, a plate of the bridge, and four pillars of rock (data).

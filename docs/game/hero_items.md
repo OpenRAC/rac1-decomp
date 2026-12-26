@@ -4,7 +4,7 @@ How an item is chosen, drawn, used and put away, how the Wrench attacks and is t
 "The hero" is the player character, mostly Ratchet.
 
 Where facts come from: **(code)** read from the C, which is what a line without a tag is; **(data)** read from the
-tables of level 0, PAL v2.00; **(assumed)** a guess that fits. Nothing was tested in a running game. Lengths are in
+tables of level 0, PAL v2.00; **(assumed)** a guess that fits. **(tested)** seen in the [running game](testing_in_game.md). Lengths are in
 game units, speeds in units a second. Times are in [ticks](README.md#words). A frame is one that the game
 draws, except in the parts on attacks, where it is one of the hero's animation.
 
@@ -33,7 +33,7 @@ draws, except in the parts on attacks, where it is one of the hero's animation.
 | 0 | hand | the weapons, the hand gadgets and the Wrench |
 | 1 | feet | Magneboots, Grindboots. Two mobys, one for each boot |
 | 2 | head | Sonic Summoner, O2 Mask, Pilot's Helmet |
-| 3 | back | Heli-Pack, Thruster-Pack, Hydro-Pack. The second moby is the plain pack, which never goes away |
+| 3 | back | Heli-Pack, Thruster-Pack, Hydro-Pack. The second moby is Clank himself (`ITEM_PLAIN_PACK`, class 601), who never goes away |
 | 4 | always on | Map-O-Matic, and the Bolt Grabber as the second moby |
 | 5 | always on | Persuader |
 | 6 | | not an item: the fields are used for dust at the feet and for the aim lock |
@@ -250,8 +250,12 @@ After both, the hook comes back at 80 a second.
 
 ## Unknown
 
-- The meaning of `ItemDef.unk_20`, which a switch sets to 32.
-- What the plain pack is for. It is the second moby of slot 3 in all cases, also without Clank, but hidden then.
-- Hero animations 90 and 130.
+- The meaning of `ItemDef.unk_20`. A switch sets it to 32 and no code reads it.
+
+The "plain pack" is the model of Clank on the back of the hero; the three packs are only the parts that he folds out
+(data: the models). Without Clank it is there too, but hidden.
+
+Two animations of the hero that no code starts (data: drawn from level 0): 90 is a hurt idle in which he wipes his
+head, 2.9 seconds; 130 is an idle in which he looks round and waves an arm, 5.7 seconds.
 
 

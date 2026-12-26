@@ -5,7 +5,8 @@ level has is in the page of that level, for example [quartu.md](quartu.md) or [g
 the hero are in [weapons.md](weapons.md).
 
 Where facts come from: **(code)** read from the C, which is what a line without a tag is; **(assumed)** a guess that
-fits. Nothing was tested in a running game. Lengths are in game units, speeds in units a second. Times are in [ticks](README.md#words).
+fits. **(tested)** seen in the [running game](testing_in_game.md).
+Lengths are in game units, speeds in units a second. Times are in [ticks](README.md#words).
 
 "Levels" in the tables below are those whose list of moby updates has the class (`config/overlays/names.tsv`). That
 says that the code is there, not that one is placed there.
@@ -223,6 +224,9 @@ guess that it is a mistake. The code is kept as it is. The comment at each funct
 
 ## Not known
 
-- What class 635 is, which Sentrybots like to look at.
-- What makes the falling pieces 1221 and 1222 (`falling_moby_update`: Kerwan, Umbris, Hoven, Quartu).
-- The bits 0x2 and 0x100000 in the flags of some hits.
+- What class 635 is, which Sentrybots like to look at. No level has the class (data), so it was cut.
+- What makes the falling pieces 1221 and 1222 (`falling_moby_update`: Kerwan, Umbris, Hoven, Quartu). 1221 is a dark
+  rod with a yellow band, 1222 a ring with two blades (data: the models). They look like parts of a machine that was
+  cut (assumed).
+- The bits 0x2 and 0x100000 in the flags of some hits. Rockets and shots that hurt the hero send 0x2, and no code was
+  found that asks for it. 0x100000 is asked for in `HIT_HURTS_ENEMIES`, and no code was found that sends it.

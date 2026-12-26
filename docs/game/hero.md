@@ -94,8 +94,8 @@ Snagglebeast `BEAM_HELD` while its beam holds the hero.
 | `QUICKSAND_STUCK`, `QUICKSAND_JUMP` | stuck in quicksand, and the jump out |
 | `DEADLY_GROUND_SINK` | goes under in deadly ground or quicksand |
 | `BURN_JUMP`, `BURN_DEATH`, `CLANK_BURN_DEATH` | thrown up by burning ground, and burnt to death (libdl: lava) |
-| `FREEZE_IN_WATER` | dies in `GROUND_ICE_WATER`: floats while an object fades in around the hero; ice water that freezes (assumed; libdl) |
-| `ELECTRIC_DEATH` | killed at once by moby 1259 or 1368; electric (assumed; libdl) |
+| `FREEZE_IN_WATER` | dies in `GROUND_ICE_WATER`: the hero floats in an ice cube that fades in (tested on Hoven) |
+| `ELECTRIC_DEATH` | killed at once by electricity: an arc light of Hoven, 1259 (tested), or a turret shot of the Fleet, 1368 (tested) |
 | `DYING_UNDERWATER` | killed at once by moby 655, in the water or on a ledge |
 | `ZIPLINE` | hangs from a rail and slides along (libdl: zip) |
 | `BEAM_HELD` | held in the Snagglebeast's beam |
@@ -280,6 +280,5 @@ Kept, and marked `BUG` in the code:
 - What `OLD_HOVERBOARD` was. Only Kalebo III has its movement, with gravity 18 and ramps; it has no transitions.
 - State 0x50 (`HERO_STATE_CLANK_80`) is handled together with `CLANK_RUN`. No C starts it.
 - Ground type 6 sets a flag that nothing reads.
-- That `GROUND_ICE_WATER` is ice water, and that mobys 1259 and 1368 kill by electricity.
 - Fields of `struct Hero` still called `unk_...`: a few of the ship and two others. The code only sets them, always to
   the same numbers.

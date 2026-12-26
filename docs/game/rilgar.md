@@ -12,8 +12,8 @@ The objects of three files and two small ones:
   particles of the drain covers and the spray pipes are made.
 
 Tags: (seen in game code) is what the matched C does. (measured) was read from the level's own data in the PAL 2.00
-files: class table, placed objects, their vars, and the models. (assumed) has no proof. Nothing was watched in the
-running game.
+files: class table, placed objects, their vars, and the models. (assumed) has no proof. (tested) was seen in the
+[running game](testing_in_game.md).
 
 Common to all: state 0 sets the object up once. `trigger` is the number of another object of the level, and the object
 starts when that one's `command` is not 0; for all that have one it is a floor button, class 830 (measured). Its
@@ -118,7 +118,9 @@ saved, so it stays broken when the hero comes back.
 
 **Fog zone (841).** Two volumes set the fog: one gives the sewer its own, the other brings back the level's. A third,
 between them, blends the water tint by how deep the hero is in it. While they are in the outer volume, the height of the
-water over them is set to 500; why is unknown.
+water over them is set to 500. This keeps the hero swimming in the pipe, which climbs from 16 to 44: above the water
+that they dived into, the old height would let them fall out of the water (tested at height 45.5: with 44 they fall,
+with 500 they swim on).
 Vars: outside fog 0x00 to 0x0C, inside fog 0x10 to 0x1C, volumes in, out and tint.
 
 **Drain cover (844).** A round cover, 2 across (measured).
@@ -128,7 +130,7 @@ Vars: outside fog 0x00 to 0x0C, inside fog 0x10 to 0x1C, volumes in, out and tin
    tilts to their side.
 4. Falls back, with a sound, and starts again.
 
-A hero under it is hit. A hidden object of class 904, a square of 0.1, goes with it; its use is unknown.
+A hero under it is hit. A hidden object of class 904, a square of 0.1, goes with it. It has no texture and no code reads it.
 Vars: `MobyRide` 0x20, velocity 0x60, home 0x70, rise_height 0x80, hover_height 0x84, hover_frames 0x88, timer 0x8C,
 tilt speeds 0x90, wobble angles 0x98 and steps 0xA0, sound 0xA8, marker 0xAC.
 
@@ -141,7 +143,8 @@ them leads and has the number of the floor button.
    (measured). All 36 have the same height.
 3. When the hero comes to a place near the end (211, 338, 25), once, and the water is already higher than
    `rilgar_flood_skip_height`, the last stage, the fastest, starts at once.
-   If that is to help them or to press them is not known.
+   Most likely that helps them (assumed): the place is in a tunnel with its ceiling at 27, so they are under water, and
+   the next floors are at 35 and 39 (measured).
 4. At 44 the flood is done. A tile under the water of its place is removed. If the mission was done before, it starts
    so.
 
@@ -280,7 +283,7 @@ Vars: `MobyRide` 0x20, position 0x60 and rotation 0x70 without the wobble, stop[
 voice 0xB2, start_stop 0xB4, end_stop 0xB6, missions 0xB8 and 0xBC, blend or place on the path 0xC0, its speed 0xC4,
 three wobble phases (height 0xC8, pitch 0xCC, roll 0xD0), path speed 0xD4 and acceleration 0xD8, barrier path 0xDC
 (seven points round the hero in
-flight). The use of 0xB0 is unknown.
+flight). 0xB0 is only set to -1.
 Bug of the game: a taxi with no stop near would read the word before stop[]. None is placed so (measured).
 
 ## Hoverboard race girl (918)
@@ -291,9 +294,8 @@ If either of two talks on Aridia was not had, scene 13 takes the place of the fi
 - Step 3 puts the hero at the start, with the race music. If they die, they come back beside her.
 - `command` 1, from the end of the race: they came first and have no Zoomerator yet. She talks (step 4), gives it, tells
   of the skill point if they got it (the race in at most 96 seconds, 95 at 60 Hz), and the game saves.
-- `command` 3, from the box after a race: they race again. It asks for the music of the level, not of the race: a bug
-  of
-  the game (assumed).
+- `command` 3, from the box after a race: they race again. It asks for the music of the level, not of the race: a bug of
+  the game (tested: the first race changes to track 2, a race again stays at track 0).
 - `command` 2: they are put beside her and the music ends. Who sends it was not found.
 
 She looks at the hero when they move near her, else around. A secret: each high jump in front of her (within 15, in 70
@@ -308,7 +310,8 @@ Versions: PAL 1.00 has no test for the Visibomb view before a talk and does not 
 
 - The bouncer sells the way to Qwark. After the last scene (step 5) he opens Umbris, the game saves and he goes. He is
   not there once Umbris is open.
-- The salesman sells the RYNO. Steps 3 and 4 give it; what makes them differ is unknown. He is not there once the hero
+- The salesman sells the RYNO. Step 3 is the sale, for 150,000 bolts. Step 4 is for a hero who has it, but not from this
+  playthrough (`DIALOG_NEEDS_ITEM_NOT_USED`): "To get R.Y.N.O. again", for nothing (measured). He is not there once the hero
   has it.
 - Both look at the hero while they move within 8 and in front of them, and for 2 seconds after.
 - The trailer and the television are hidden in scenes. The television floats up and down by 1.
@@ -477,8 +480,8 @@ The table `camera_types` calls them, and
 ## Unknown
 
 - Who sends `command` 2 to the race girl.
-- The use of class 904 and of the word at 0x00 of the spray pipes.
-- Why the fog zone sets the water height to 500.
-- The difference between the salesman's steps 3 and 4.
+- The use of the word at 0x00 of the spray pipes. No code reads it.
 - What class 942 is, which a spatial trigger never hides.
-- Why water tile 47 has no collision.
+
+Water tile 47 has no collision of its own because the level has a water surface at the same place and height, 61.2
+(measured).

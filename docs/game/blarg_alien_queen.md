@@ -2,7 +2,7 @@
 
 The boss of Blarg Station (level 6), the crabs that are all over the level, and what belongs to the fight. Code: `src/overlays/l06_blarg/hangar_door_and_gas_vents.c`, where the vars structs and the state enums are. The rest of the level is in [blarg_station.md](blarg_station.md).
 
-Facts carry a tag. (seen in game code): read in the C. (measured): read from the PAL level data. (assumed): not proven. Times are for 60 frames a second. Nothing was tested in a running game.
+Facts carry a tag. (seen in game code): read in the C. (measured): read from the PAL level data. (assumed): not proven. Times are for 60 frames a second. (tested): seen in the [running game](testing_in_game.md).
 
 | Object | Class | Update function | Placed |
 |---|---|---|---|
@@ -44,7 +44,7 @@ The skill point is for a fight without any other item than the wrench: holding C
 
 ### Afterwards
 
-She is gone on later visits when `gSpecialItems[35]` is set and the hero does not have the Grindboots. With the Grindboots she is there again (seen in game code; why is not known).
+She is gone on later visits when `gSpecialItems[35]` is set and the hero does not have the Grindboots. With the Grindboots she is there again (tested: she waits in state 1). Why is not known; it gives a second chance for the skill point, which needs the wrench only (assumed).
 
 ### Versions
 
@@ -117,4 +117,6 @@ Floor panels of the two bridges between the doors and the arena (measured). They
 ## Unknown
 
 - Why she comes back for a hero with the Grindboots.
-- What camera 18 is, which her last state releases if the level has one.
+
+Camera 18, which her last state releases, is the camera of a boss fight; Drek on Veldin 2 has it too. One stands in her
+arena at (211, 346, 142) (measured).

@@ -114,7 +114,8 @@ The Suck Cannon can take one: `SAW_IN_CANNON`, until its shot has flown.
 Thirteen soldiers on the roofs, with 2 health. One keeps away from the hero: it goes to the point of its path that is
 farthest from them. There it fires salvos of three shots, 10 m/s, at a target within 14 m, and only while it is in the
 picture. When the target is within 2.5 m it swings the gun, which hits within 1 m for 1 damage. After a hit it runs
-after the hero for 240 ticks, and changes to its other path.
+after the hero for 240 ticks, and changes to its other path. One, instance 185 in the
+game's own message, lacks a path and is deleted at the start (tested).
 
 | State | Name | |
 |---|---|---|

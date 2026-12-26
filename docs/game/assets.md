@@ -578,7 +578,7 @@ exact LBAs and sizes of every reference are printed by
 | 0x04f8 | frontbin | 1 / 1 | sectors |
 | 0x0500 | mission ss | 81 / 81 | sectors |
 | 0x0788 | planets | 19 / 19 | sectors |
-| 0x0820 | unknown stuff2 | 38 / 38 | sectors |
+| 0x0820 | maps: 19 plain, 19 for the Map-o-Matic (public: ReRAC) | 38 / 38 | sectors |
 | 0x0950 | goodies images | 10 / 10 | sectors |
 | 0x09a0 | character sketches | 19 / 19 | sectors |
 | 0x0a38 | character renders | 19 / 19 | sectors |
@@ -590,17 +590,17 @@ exact LBAs and sizes of every reference are printed by
 | 0x0f00 | qwark boss audio | 185 / 240 | LBA only |
 | 0x12c0 | IOP modules (compressed bundle) | 1 / 1 | sectors |
 | 0x12c8 | spaceships | 4 / 4 | sectors |
-| 0x12e8 | unknown animation | 20 / 20 | sectors |
+| 0x12e8 | scenes of take-off and landing: 10 NTSC, 10 PAL (public: ReRAC) | 20 / 20 | sectors |
 | 0x1388 | space plates | 6 / 6 | sectors |
 | 0x13b8 | transition | 1 / 1 | sectors |
 | 0x13c0 | space audio | 36 / 36 | sectors |
 | 0x14e0 | sound bank | 1 / 1 | sectors |
-| 0x14e8 | unknown wad | 1 / 1 | sectors |
+| 0x14e8 | title screen (public: ReRAC) | 1 / 1 | sectors |
 | 0x14f0 | music | 1 / 1 | sectors |
 | 0x14f8 | hud header | 1 / 1 | sectors |
 | 0x1500 | hud banks | 5 / 5 | sectors |
 | 0x1528 | all text | 1 / 1 | sectors |
-| 0x1530 | unknown things | 28 / 28 | sectors |
+| 0x1530 | scenes of the weapons in the shop: 14 NTSC, 14 PAL (public: ReRAC) | 28 / 28 | sectors |
 | 0x1610 | post credits sequence | 1 / 1 | sectors |
 | 0x1618 | post credits audio | 18 / 18 | sectors |
 | 0x16a8 | credits images (NTSC) | 20 / 20 | sectors |

@@ -6,7 +6,7 @@ Code: `src/overlays/shared/hero_*.c`. The record of everything about the hero is
 the global `g_hero`); numbers that these files share are in `include/enums/hero_motion.h`.
 
 Where facts come from: **(code)** read from the C, and this holds for all that has no mark; **(data)** read from the
-level data of PAL v2.00; **(assumed)** a guess that fits. Nothing was tested in a running game.
+level data of PAL v2.00; **(assumed)** a guess that fits. **(tested)** seen in the [running game](testing_in_game.md).
 
 ## Words
 
@@ -179,5 +179,7 @@ Most have a `BUG:` note in the code.
 
 ## Not known
 
-- What the seven joints of the face are that move in what we call the blink (assumed).
-- What the item ids are for that `initialize_hero` reads and never uses.
+- All of the seven joints that move in the blink. 16 and 17 are the cheeks, 19 and 20 the pupils (data: the model). 18
+  and 21 have no points of the model of their own, and 15 was not made out.
+
+`initialize_hero` also reads some item ids and never uses them (code).

@@ -10,7 +10,7 @@ The hoverboard, its rings and its camera are the ones of [Rilgar](rilgar.md), in
 `src/overlays/shared/trigger_switches_and_hoverboard.c`. The hero's own part is in the `hero_*` files of the level.
 
 Where facts come from: all without a tag is read from the C; **(data)** was read from the placed mobys of PAL v2.00;
-**(assumed)** is a guess that fits. Nothing was tested in a running game. Times are in [ticks](README.md#words). `Moby.command` is how mobys talk to each other. A mission is done when its byte in `saved_mission_state`
+**(assumed)** is a guess that fits. **(tested)** seen in the [running game](testing_in_game.md). Times are in [ticks](README.md#words). `Moby.command` is how mobys talk to each other. A mission is done when its byte in `saved_mission_state`
 is 255.
 
 | Class | Object | Update | Placed (data) |
@@ -76,7 +76,7 @@ pressed when the hero passes and leans out to its side, or by a weapon, and stay
 they are on; when all of a group are on, `grindrail_barrier_update` (shared) takes a barrier off the rail.
 
 **Skill point (1561).** The hero has to ride through one cuboid and reach the next (67 and 68, data) without a
-collision. Bug of the game (assumed): only a collision stops it, so leaving the rail and walking there counts too.
+collision. Bug of the game: only a collision stops it, so leaving the rail and going there on foot counts too (tested).
 
 ## Test dummies
 
